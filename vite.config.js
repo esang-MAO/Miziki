@@ -64,13 +64,21 @@ function serviceWorkerPlugin() {
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
       const paths = [];
-      (function walk(dir) {
+      // _redirects and _headers at dist/'s root are host control files
+      // (Cloudflare Pages/Workers reads them to configure routing/headers)
+      // rather than app files: Cloudflare consumes them and never serves
+      // them over HTTP, so a cache.addAll() entry for either would always
+      // fail and keep the service worker's install from ever completing
+      // (docs/40_THE_DOMAIN.md finding 4).
+      const SKIP_AT_ROOT = new Set(['_redirects', '_headers']);
+      (function walk(dir, isRoot) {
         for (const name of fs.readdirSync(dir)) {
+          if (isRoot && SKIP_AT_ROOT.has(name)) continue;
           const full = path.join(dir, name);
-          if (fs.statSync(full).isDirectory()) walk(full);
+          if (fs.statSync(full).isDirectory()) walk(full, false);
           else paths.push(BASE + path.relative(distDir, full).split(path.sep).join('/'));
         }
-      })(distDir);
+      })(distDir, true);
 
       let sw = fs.readFileSync(path.resolve(__dirname, 'src/sw-template.js'), 'utf8');
       sw = sw.replace('"__MIZIKI_PRECACHE_LIST__"', JSON.stringify(paths));
