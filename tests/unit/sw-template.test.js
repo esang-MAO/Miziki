@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldServeFromCache } from '../../src/sw-template.js';
+import { shouldServeFromCache, shouldUseCachedResponse } from '../../src/sw-template.js';
 
 const ORIGIN = 'https://esang-mao.github.io';
 const PRECACHE_LIST = ['/Miziki/miziki.html', '/Miziki/assets/app.js'];
@@ -40,4 +40,16 @@ test('shouldServeFromCache: an unparseable url goes to the network rather than t
   assert.equal(shouldServeFromCache({
     url: 'not a url', method: 'GET', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
   }), false);
+});
+
+test('shouldUseCachedResponse: a plain cached response is used', () => {
+  assert.equal(shouldUseCachedResponse({ redirected: false }), true);
+});
+
+test('shouldUseCachedResponse: a redirected cached response (finding 4a) falls through to the network', () => {
+  assert.equal(shouldUseCachedResponse({ redirected: true }), false);
+});
+
+test('shouldUseCachedResponse: no cached response falls through to the network', () => {
+  assert.equal(shouldUseCachedResponse(undefined), false);
 });
