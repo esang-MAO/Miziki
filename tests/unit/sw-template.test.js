@@ -2,18 +2,18 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { shouldServeFromCache, shouldUseCachedResponse } from '../../src/sw-template.js';
 
-const ORIGIN = 'https://esang-mao.github.io';
-const PRECACHE_LIST = ['/Miziki/miziki.html', '/Miziki/assets/app.js'];
+const ORIGIN = 'https://miziki.app';
+const PRECACHE_LIST = ['/miziki.html', '/assets/app.js'];
 
 test('shouldServeFromCache: a same-origin GET for a listed file is cached', () => {
   assert.equal(shouldServeFromCache({
-    url: ORIGIN + '/Miziki/miziki.html', method: 'GET', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
+    url: ORIGIN + '/miziki.html', method: 'GET', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
   }), true);
 });
 
 test('shouldServeFromCache: a same-origin GET for a file not in the list goes to the network', () => {
   assert.equal(shouldServeFromCache({
-    url: ORIGIN + '/Miziki/not-listed.js', method: 'GET', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
+    url: ORIGIN + '/not-listed.js', method: 'GET', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
   }), false);
 });
 
@@ -26,13 +26,13 @@ test('shouldServeFromCache: a cross-origin request (Supabase) goes to the networ
 
 test('shouldServeFromCache: a non-GET request goes to the network, even for a listed file', () => {
   assert.equal(shouldServeFromCache({
-    url: ORIGIN + '/Miziki/miziki.html', method: 'POST', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
+    url: ORIGIN + '/miziki.html', method: 'POST', origin: ORIGIN, hasRange: false, precacheList: PRECACHE_LIST,
   }), false);
 });
 
 test('shouldServeFromCache: a Range request goes to the network, even for a listed file', () => {
   assert.equal(shouldServeFromCache({
-    url: ORIGIN + '/Miziki/miziki.html', method: 'GET', origin: ORIGIN, hasRange: true, precacheList: PRECACHE_LIST,
+    url: ORIGIN + '/miziki.html', method: 'GET', origin: ORIGIN, hasRange: true, precacheList: PRECACHE_LIST,
   }), false);
 });
 

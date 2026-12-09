@@ -30,7 +30,11 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm run test:unit
-      - run: npm run build
+      # The app's default base is now miziki.app's root ('/'); this build
+      # keeps serving the old address (github.io/Miziki/) until docs/40_
+      # THE_DOMAIN.md's DM3 replaces it with a moved notice, so it still
+      # needs the project-site prefix set explicitly.
+      - run: MIZIKI_BASE=/Miziki/ npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

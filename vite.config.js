@@ -43,11 +43,12 @@ function copyThemeBoot() {
   };
 }
 
-// The base this build is deployed under — GitHub Pages' '/Miziki/' unless
-// MIZIKI_BASE overrides it (Netlify previews set it to '/'). Read once
-// here so both the `base` config below and serviceWorkerPlugin's own
-// precache-path building agree with each other.
-const BASE = process.env.MIZIKI_BASE || '/Miziki/';
+// The base this build is deployed under — miziki.app's root '/' unless
+// MIZIKI_BASE overrides it (the GitHub Pages workflow sets it to
+// '/Miziki/' for the old address's moved notice). Read once here so both
+// the `base` config below and serviceWorkerPlugin's own precache-path
+// building agree with each other.
+const BASE = process.env.MIZIKI_BASE || '/';
 
 // BD14 (docs/38_BEFORE_THE_DOMAIN.md): at closeBundle, once every other
 // file is already in dist/ (registered after copyThemeBoot above, so its
@@ -90,12 +91,11 @@ function serviceWorkerPlugin() {
 
 module.exports = defineConfig({
   // The deployed app is saved to the home screen at this exact path
-  // (https://esang-mao.github.io/Miziki/miziki.html) — base must stay
-  // '/Miziki/' so every asset URL the build emits resolves correctly
-  // under GitHub Pages' project-site prefix. The GitHub Actions workflow
-  // never sets MIZIKI_BASE, so that deploy is unaffected by this env var
-  // and always gets '/Miziki/'. Netlify (a root-domain preview, not a
-  // project-site subpath) sets MIZIKI_BASE=/ in netlify.toml instead.
+  // (https://miziki.app/miziki.html) — base stays '/' so every asset URL
+  // the build emits resolves correctly at the domain root. The old
+  // address at github.io/Miziki/ still serves the same app for now
+  // (docs/40_THE_DOMAIN.md), so deploy.yml sets MIZIKI_BASE=/Miziki/
+  // explicitly for that build.
   base: BASE,
   build: {
     outDir: 'dist',

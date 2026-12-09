@@ -2,10 +2,10 @@
 // the perf harness. Vite's own `vite preview` would do this too, but
 // shelling out to a second CLI and waiting for its own startup banner is
 // more moving parts than this harness needs — a few dozen lines of plain
-// `http` cover exactly what nav.perf.js asks for: serve `dist/` under
-// `/Miziki/` (vite.config.js's own default `base`, unset here on purpose —
-// see that file's own entry in CLAUDE.md — so this matches the real
-// GitHub Pages deploy, not a Netlify-style root-mounted preview).
+// `http` cover exactly what nav.perf.js asks for: serve `dist/` under `/`
+// (vite.config.js's own default `base`, unset here on purpose — see that
+// file's own entry in CLAUDE.md — so this matches the real miziki.app
+// deploy).
 import http from 'node:http';
 import { createReadStream, existsSync, statSync } from 'node:fs';
 import path from 'node:path';
@@ -16,7 +16,7 @@ const MIME = {
   '.png': 'image/png', '.ico': 'image/x-icon',
 };
 
-export function serveDist(distDir, basePath = '/Miziki/'){
+export function serveDist(distDir, basePath = '/'){
   const server = http.createServer((req, res) => {
     let urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
     if(!urlPath.startsWith(basePath)){

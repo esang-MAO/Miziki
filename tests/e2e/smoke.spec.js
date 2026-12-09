@@ -10,7 +10,7 @@
 // tests/audio-render/run.js, so this adds no new test-framework config.
 // Run by hand with `npm run test:e2e`; wired into .github/workflows/
 // pr-checks.yml as its own required job, against the real built `dist/`
-// (GitHub Pages' own /Miziki/ base, served by the same static server
+// (miziki.app's own root '/' base, served by the same static server
 // tests/perf/lib/static-server.js already uses).
 //
 // No network: social config is empty in a fresh checkout, so this path
