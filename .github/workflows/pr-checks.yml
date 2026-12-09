@@ -40,13 +40,12 @@ jobs:
       - run: npm run check-doc-links
       - run: npm run check-no-realtime
       - run: npm run build
-      - run: MIZIKI_BASE=/ npm run build
 
   # BD12 (docs/38_BEFORE_THE_DOMAIN.md): the one check that imports a real
   # file, plays it, reloads and proves the library survived -- nothing
   # above does that; `npm run build` only proves the bundle compiles.
-  # Built against the real GitHub Pages base (/Miziki/, vite.config.js's
-  # own default), not the Netlify-preview root base `checks` also builds.
+  # Built against miziki.app's root base ('/', vite.config.js's own
+  # default), same base `checks` builds above.
   e2e:
     runs-on: ubuntu-latest
     steps:

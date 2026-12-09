@@ -1,7 +1,7 @@
 # Miziki
 
-A local-first music player for iPhone (installed from Safari to the home screen), served from GitHub Pages at
-https://esang-mao.github.io/Miziki/miziki.html. It plays FLAC, WAV, ALAC and MP3 files the user picks from their device. Nothing is uploaded. An optional social layer (Supabase) sits on top, and the player must work fully without it.
+A local-first music player for iPhone (installed from Safari to the home screen), served from Cloudflare Workers at
+https://miziki.app/miziki.html. It plays FLAC, WAV, ALAC and MP3 files the user picks from their device. Nothing is uploaded. An optional social layer (Supabase) sits on top, and the player must work fully without it.
 
 Long-term plan: finish modularizing the codebase, build out the Supabase social layer, then wrap the app with Capacitor for the App Store.
 
@@ -42,7 +42,7 @@ Long-term plan: finish modularizing the codebase, build out the Supabase social 
 - `supabase/migrations/` — schema/RPCs/RLS, applied in numeric order. **Never edit an applied migration** — add a new one. From `012_migrations_log.sql` on, each asserts the prior version is logged and logs its own. **Every new migration is applied to the staging project first** (`docs/SUPABASE_SETUP.md`'s staging section) **and ships with an undo file**, `supabase/migrations/undo/NNN_name.undo.sql`, holding the statements that reverse it. An undo file is never applied by routine; it exists so a bad migration can be backed out by hand.
 - `tests/unit/` — `node:test` tests for extracted pure functions (`npm run test:unit`); several mock modules that would otherwise need a browser or a wide unrelated dependency web — expected here, not a smell.
 - `tests/client.test.js` — social-client tests against a local Postgres (see its own header for connection defaults). BD12 (docs/38_BEFORE_THE_DOMAIN.md) made this CI-gating: `pr-checks.yml`'s `client-tests` job stands up a Postgres service container, loads `tests/supabase_stub.sql` then every `supabase/migrations/*.sql` file in order, and runs it. `tests/perf/` — `nav.perf.js` (`npm run perf`, not CI) plus fixtures.
-- `tests/e2e/smoke.spec.js` (BD12) — the one end-to-end check: imports two real files through the built app, plays one, confirms the position advances past Vinyl's needle-drop lead-in, reloads, and confirms both tracks and the last-played-track resume state survived. Plain Node + `@playwright/test`'s `chromium` launcher against the real built `dist/` (GitHub Pages' `/Miziki/` base), same posture as `tests/perf/nav.perf.js`/`tests/audio-render/run.js` — no new test-framework config. `npm run test:e2e`; CI-gating via `pr-checks.yml`'s `e2e` job.
+- `tests/e2e/smoke.spec.js` (BD12) — the one end-to-end check: imports two real files through the built app, plays one, confirms the position advances past Vinyl's needle-drop lead-in, reloads, and confirms both tracks and the last-played-track resume state survived. Plain Node + `@playwright/test`'s `chromium` launcher against the real built `dist/` (miziki.app's own root `/` base), same posture as `tests/perf/nav.perf.js`/`tests/audio-render/run.js` — no new test-framework config. `npm run test:e2e`; CI-gating via `pr-checks.yml`'s `e2e` job.
 - `tests/audio-render/` — the offline-render harness for audio PRs: serves the repo unbuilt (native relative imports, no bundler) and drives Chromium/WebKit against real `OfflineAudioContext` specs. Not CI; run by hand, paste results into the PR.
 - `docs/` — plan docs for multi-PR efforts, `docs/PRIVACY_POLICY.md`/`docs/TERMS_OF_USE.md` (canonical legal-screen source), `docs/MODERATION.md`, `docs/design/`, `docs/perf/BASELINE.md`, `docs/CHANGELOG.md` (full history — read for *why*, not current state).
 
@@ -188,7 +188,7 @@ These shape behavior, not copy: the reasons behind them are never surfaced to th
 
 1. **No behavior changes in refactor PRs.** A move is a move. Fixes and features go in separate PRs.
 2. **One extraction per branch and PR**, small enough to review as a diff.
-3. **Deployed URL must not change:** it stays `https://esang-mao.github.io/Miziki/miziki.html`, because the home-screen app is saved to that URL. The build must keep base path `/Miziki/` and output a file named `miziki.html`.
+3. **Deployed URL must not change:** it stays `https://miziki.app/miziki.html`, because the home-screen app is saved to that URL. The build must keep base path `/` and output a file named `miziki.html`.
 4. Prefer ES modules with explicit imports and exports over new globals. When a module needs `S`, import `state.js` rather than reaching for `window`.
 5. Keep section comments and spec references (e.g. "CREDITS spec §2") when moving code — they're the project's design history.
 6. After every extraction, run the build, then the device checklist below.
@@ -234,15 +234,25 @@ Run on iPhone, and on an Android phone in Chrome (`docs/38_BEFORE_THE_DOMAIN.md`
 ## Commands
 
 - `npm install` — Vite, `fake-indexeddb`, `eslint`/`globals`, `@playwright/test` — dev-only, not part of the built app.
-- `npm run dev` — Vite dev server at `http://localhost:5173/Miziki/` (note the `/Miziki/`).
+- `npm run dev` — Vite dev server at `http://localhost:5173/`.
 - `npm run build` — builds to `dist/miziki.html` plus `dist/assets/` and `dist/src/theme-boot.js` (the one remaining file Vite copies verbatim, since it's a plain classic script, not `type="module"`). `dist/` is gitignored.
-- `npm run preview` — serves built `dist/` at `http://localhost:4173/Miziki/`, closest to real GitHub Pages.
+- `npm run preview` — serves built `dist/` at `http://localhost:4173/`, closest to real miziki.app.
 - `npm run lint` — ESLint over the whole repo, zero errors/warnings required. Both CI pipelines run this before `npm run test:unit`.
 - `npm test` — `tests/client.test.js` against a local Postgres (see its header for connection defaults). BD12: CI-gating via `pr-checks.yml`'s `client-tests` job (its own Postgres service container, schema loaded fresh per run).
 - `npm run test:unit` — `node:test` under `--experimental-test-module-mocks` (Node 22). No Postgres needed. Both CI pipelines run this before building.
 - `npm run test:e2e` — `tests/e2e/smoke.spec.js`: imports two real files through the built app in Chromium, plays one, reloads, confirms the library and the last-played-track resume state survived. BD12: CI-gating via `pr-checks.yml`'s `e2e` job, which builds `dist/` first.
 - `npm run perf` — `tests/perf/nav.perf.js`: builds `dist/`, seeds a synthetic 2,000-track library, drives Chromium under 4x CPU throttling to measure nav timing and reload time (median/p95 over 15 reps) plus backup-doc byte size. Writes `docs/perf/BASELINE.md`. **Not run in CI** — pass `--out <path>` to avoid overwriting the checked-in baseline.
 - `npm run test:audio-render` — `tests/audio-render/run.js`: serves the repo unbuilt, drives Chromium/WebKit against each spec under `tests/audio-render/specs/` with a real `OfflineAudioContext`. Skips an engine with no installed browser. **Not run in CI** — run by hand on an audio PR, paste numbers into the description.
+
+## Hosting (Cloudflare)
+
+The app is served from a Cloudflare Workers project named `miziki` (connected to this GitHub repo, build command `npm run build`, deploy command `npx wrangler deploy`), with DNS for `miziki.app` also on Cloudflare and Gandi staying as registrar. Two build variables make the Workers build produce the real app: `MIZIKI_BASE=/` and `NODE_VERSION=22`.
+
+- `wrangler.jsonc` tells `wrangler deploy` to serve `dist/` as static assets.
+- `public/_redirects` (copied into `dist/` by Vite) sends `/` to `/miziki.html`, since the entry point is `miziki.html`, not `index.html`, and Cloudflare doesn't read `netlify.toml`.
+- The service worker's precache list (built by `vite.config.js`'s `serviceWorkerPlugin`) skips `_redirects`/`_headers` at `dist/`'s root — Cloudflare consumes those as host control files and never serves them over HTTP, so a `cache.addAll()` entry for either would always fail and the worker would never install.
+
+The old address, `https://esang-mao.github.io/Miziki/miziki.html`, still serves the same app from GitHub Pages for now (`docs/40_THE_DOMAIN.md`'s DM3 retires it to a moved notice once testers have moved over).
 
 ## Deploy previews (Netlify)
 

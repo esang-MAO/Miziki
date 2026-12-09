@@ -1,7 +1,7 @@
 // The offline-render harness's own tiny static file server.
 //
 // Unlike tests/perf/lib/static-server.js (which serves the *built*
-// dist/, under /Miziki/, to match the real GitHub Pages deploy), this one
+// dist/, under /, to match the real miziki.app deploy), this one
 // serves the repo root unbuilt, at /. Every module under src/ uses only
 // relative imports (CLAUDE.md's refactor rules; confirmed by grep before
 // writing this file), so a real browser's native ES module loader can
