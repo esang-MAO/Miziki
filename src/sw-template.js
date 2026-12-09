@@ -33,6 +33,20 @@ export function shouldServeFromCache({ url, method, origin, hasRange, precacheLi
   return precacheList.includes(parsed.pathname);
 }
 
+// docs/40_THE_DOMAIN.md finding 4a: Cloudflare's default html_handling
+// redirects a request for /miziki.html to /miziki, so a cached response
+// for it (from install's cache.addAll(), which follows redirects before
+// storing) carries a different final .url than the request it's keyed
+// under. Handing that response straight back trips the Fetch spec's
+// no-redirections rule for navigations ("Response served by service
+// worker has redirections" in Safari). wrangler.jsonc's
+// assets.html_handling: "none" stops this for a fresh install, but an
+// already-installed worker's existing cache entry still needs this
+// check to fall through to the network instead of replaying it.
+export function shouldUseCachedResponse(cached){
+  return !!cached && cached.redirected !== true;
+}
+
 // `self`/`caches` don't exist under plain Node -- this whole block only
 // ever runs inside the real service worker itself.
 if(typeof self !== 'undefined' && typeof self.addEventListener === 'function'){
@@ -58,7 +72,9 @@ if(typeof self !== 'undefined' && typeof self.addEventListener === 'function'){
     });
     if(!serve) return; // let it through untouched -- the browser's own network fetch
     event.respondWith(
-      caches.open(CACHE_NAME).then(cache => cache.match(req).then(cached => cached || fetch(req))),
+      caches.open(CACHE_NAME).then(cache => cache.match(req).then(cached =>
+        shouldUseCachedResponse(cached) ? cached : fetch(req),
+      )),
     );
   });
 }

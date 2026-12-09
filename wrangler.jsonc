@@ -1,5 +1,11 @@
 {
   "name": "miziki",
   "compatibility_date": "2026-12-09",
-  "assets": { "directory": "./dist" }
+  // html_handling defaults to "auto-trailing-slash", which 302s
+  // /miziki.html -> /miziki -- the service worker's install handler then
+  // precaches that redirected response, and Safari refuses to serve a
+  // cached response with redirections back out ("Response served by
+  // service worker has redirections"), docs/40_THE_DOMAIN.md finding 4a.
+  // "none" serves every file at its own exact path, no rewriting.
+  "assets": { "directory": "./dist", "html_handling": "none" }
 }
