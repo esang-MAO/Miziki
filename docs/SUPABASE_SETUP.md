@@ -236,9 +236,12 @@ this step changes that so the email shows a code instead.
   - `https://deploy-preview-*--miziki.netlify.app/*` (Netlify's preview URL
     pattern — one per PR, e.g. `deploy-preview-48--miziki.netlify.app`; the
     wildcard covers all of them without adding one per PR)
-  - `https://esang-mao.github.io/Miziki/*` — the old address, still serving
-    the same app until `docs/40_THE_DOMAIN.md`'s DM3 retires it to a moved
-    notice; remove this entry then.
+
+`docs/40_THE_DOMAIN.md`'s DM3 retired the old `esang-mao.github.io/Miziki/*`
+address to a moved notice — it no longer serves the app, so its entry comes
+out of this list. Ken removes it from Supabase's own Redirect URLs by hand
+too; this file only tracks what should be there, it doesn't change Supabase
+itself.
 
 Today's code-based sign-in (`signInWithOtp` → enter the code →
 `verifyOtp`) never actually follows a redirect — there's no link to click,

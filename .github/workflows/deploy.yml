@@ -22,23 +22,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
+      # docs/40_THE_DOMAIN.md DM3: the old github.io address no longer
+      # serves the app. It publishes the plain, hand-written moved/ folder
+      # (a notice page plus a retiring service worker) instead -- no app
+      # build, no lint/test step. Those still gate every PR via
+      # pr-checks.yml; this job has nothing of its own left to check.
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run test:unit
-      # The app's default base is now miziki.app's root ('/'); this build
-      # keeps serving the old address (github.io/Miziki/) until docs/40_
-      # THE_DOMAIN.md's DM3 replaces it with a moved notice, so it still
-      # needs the project-site prefix set explicitly.
-      - run: MIZIKI_BASE=/Miziki/ npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: moved
 
   deploy:
     needs: build

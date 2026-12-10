@@ -20,7 +20,8 @@
     "check-no-realtime": "node scripts/check-no-realtime.mjs",
     "perf": "node tests/perf/nav.perf.js",
     "test:audio-render": "node tests/audio-render/run.js",
-    "test:e2e": "node tests/e2e/smoke.spec.js"
+    "test:e2e": "node tests/e2e/smoke.spec.js",
+    "test:moved-notice": "node tests/e2e/moved-notice.spec.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
