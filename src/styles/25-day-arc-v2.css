@@ -161,7 +161,7 @@
 }
 .sd-trend-rate b{
   display:block; font-family:var(--data); font-size:var(--fs-row); font-variant-numeric:tabular-nums;
-  color:var(--paper); font-weight:600;
+  color:var(--paper); font-weight:500;   /* HD6: Plex Mono's heaviest face; 600 was faked */
 }
 
 /* FS12 point 2: the disc's own "LIVE" mono badge over the time -- hidden

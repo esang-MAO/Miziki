@@ -525,7 +525,7 @@
 .crate-hold-preview{margin:0 var(--sp-1) var(--sp-2)}
 .crate-hold-preview-btn{display:block;width:100%;text-align:center;background:#2A1B38;
   border:none;border-radius:var(--radius-control);padding:var(--sp-2) var(--sp-1);
-  font-family:var(--data);font-size:var(--fs-row);font-weight:600;color:var(--on-dark);cursor:pointer}
+  font-family:var(--data);font-size:var(--fs-row);font-weight:500;color:var(--on-dark);cursor:pointer}
 .crate-hold-preview-btn:active,.crate-hold-preview-btn:focus-visible{background:#44314F}
 .crate-hold-preview-status{display:flex;flex-direction:column;gap:4px;padding:var(--sp-2) var(--sp-1)}
 .crate-hold-preview-label{margin:0;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.02em;
