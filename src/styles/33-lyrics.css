@@ -1,0 +1,89 @@
+/* LY2 (docs/43_LYRICS.md): Lyrics mode -- .lyrics-on on #playerOverlay
+   (src/lyrics/view.js's updateLyricsUI()). Decision 3: the words fill
+   the screen the way Focus fills it with the record. Everything Focus
+   hides goes (03-sleeve-pull.css's .focus-on rules), plus the platter and
+   the title block; the top row becomes a "Lyrics" kicker and Done; the
+   title, progress bar and controls stay as a strip at the bottom at 75%.
+
+   Hidden outside Lyrics mode: the view, its strip line, its top row. */
+.lyrics-view,.lyrics-meta,.lyrics-top-kicker,.lyrics-done-btn{display:none}
+.lyrics-hidden{display:none}
+/* decision 6: the pill shows whenever a track is loaded -- .at-rest is
+   the nothing-loaded state (shell/mini-player.js) */
+.player-overlay.at-rest #lyricsPill{display:none}
+.now-lyrics-pill[aria-pressed="true"]{background:var(--paper);color:var(--on-accent);border-color:var(--paper)}
+
+/* ---- the mode's own layout: one column the height of the player ---- */
+.player-overlay.lyrics-on{overflow:hidden}
+.player-overlay.lyrics-on .stage{display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding-bottom:0}
+.player-overlay.lyrics-on #platterStage,
+.player-overlay.lyrics-on .now-title-row,
+.player-overlay.lyrics-on #trackBy,
+.player-overlay.lyrics-on .glance-meta,
+.player-overlay.lyrics-on #focusStatusLine,
+.player-overlay.lyrics-on #trackSpec,
+.player-overlay.lyrics-on #trackSpecPhase,
+.player-overlay.lyrics-on #nowBottomRow,
+.player-overlay.lyrics-on #nowSundownExplainer,
+.player-overlay.lyrics-on .now-top-row #nowSideKicker,
+.player-overlay.lyrics-on .now-top-row #playerOverflowBtn{display:none}
+.player-overlay.lyrics-on .now{margin-top:0;flex:0 0 auto}
+.player-overlay.lyrics-on .lyrics-top-kicker{display:flex;align-items:center;gap:6px;
+  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--muted)}
+.lyrics-top-kicker svg,.now-lyrics-pill svg{fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.player-overlay.lyrics-on .lyrics-top-kicker svg{width:18px;height:18px;flex:0 0 auto}
+.player-overlay.lyrics-on .lyrics-done-btn{display:inline-flex;min-height:32px;padding:6px var(--sp-3)}
+
+/* ---- the words ---- */
+.player-overlay.lyrics-on .lyrics-view{display:block;position:relative;flex:1 1 auto;min-height:0;
+  overflow-y:auto;overscroll-behavior:contain;text-align:left;padding:28vh 0 40vh;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 82%,transparent 100%);
+  mask-image:linear-gradient(to bottom,transparent 0,#000 14%,#000 82%,transparent 100%)}
+.lyrics-lines,.lyrics-sheet{display:flex;flex-direction:column;gap:var(--sp-3)}
+.lyrics-line{display:block;width:100%;text-align:left;background:none;border:0;padding:0;margin:0;
+  font-family:var(--body);font-size:var(--fs-title);line-height:var(--lh-title);font-weight:500;
+  color:var(--muted);opacity:.7;cursor:pointer;
+  transition:color .3s ease,opacity .3s ease,font-size .3s ease}
+.lyrics-line.is-current{color:var(--paper);opacity:1;font-size:var(--fs-hero);line-height:var(--lh-title);font-weight:600}
+.lyrics-gap{min-height:var(--sp-3)}
+/* untimed and empty: a plain sheet from the top, no follow-along padding */
+.player-overlay.lyrics-on .lyrics-view[data-state="untimed"],
+.player-overlay.lyrics-on .lyrics-view[data-state="none"],
+.player-overlay.lyrics-on .lyrics-view[data-state="loading"]{padding:var(--sp-5) 0 30vh}
+.lyrics-note{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:0 0 var(--sp-4)}
+.lyrics-sheet{gap:var(--sp-1)}
+.lyrics-plain{font-family:var(--body);font-size:var(--fs-title);line-height:1.35;color:var(--paper);margin:0}
+.lyrics-plain.lyrics-gap{min-height:var(--sp-4)}
+.lyrics-empty{text-align:center;padding-top:20vh}
+.lyrics-empty-title{font-family:var(--body);font-size:var(--fs-title);color:var(--paper);margin:0}
+
+/* ---- the dimmed strip: song line, progress, times, controls ---- */
+.player-overlay.lyrics-on .lyrics-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px var(--sp-3);
+  flex:0 0 auto;margin:var(--sp-2) 0 var(--sp-1);font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
+.lyrics-meta-song{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-overlay.lyrics-on #scrub,
+.player-overlay.lyrics-on .times,
+.player-overlay.lyrics-on .transport{flex:0 0 auto}
+/* :not(.eve-glance), so the evening glance's own fade (29-evening-glance
+   .css) still takes these over when it runs -- decision 11: it may dim
+   the strip, never the words, and #lyricsView isn't in its lists at all */
+.player-overlay.lyrics-on:not(.eve-glance) .lyrics-meta,
+.player-overlay.lyrics-on:not(.eve-glance) #scrub,
+.player-overlay.lyrics-on:not(.eve-glance) .times,
+.player-overlay.lyrics-on:not(.eve-glance) .transport{opacity:.75}
+
+/* ---- in and out: a short fade of the whole stage ---- */
+@keyframes lyricsFade{from{opacity:0}to{opacity:1}}
+.player-overlay.lyrics-fade .stage{animation:lyricsFade .32s ease-out}
+@media (prefers-reduced-motion:reduce){
+  .player-overlay.lyrics-fade .stage{animation:none}
+  .lyrics-line{transition:none}
+}
+
+/* ---- desktop (decision 10): the words take the stage column; the side
+   panel stays as it is ---- */
+@media (min-width:1024px){
+  .player-overlay.lyrics-on .stage{flex-direction:column;align-items:stretch;align-self:stretch;margin:0;height:100%}
+  .player-overlay.lyrics-on .stage-info{flex:1 1 auto;min-height:0;height:100%;padding-top:0}
+  .player-overlay.lyrics-on .lyrics-view{padding:22vh 0 34vh}
+}

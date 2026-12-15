@@ -152,7 +152,6 @@ export function renderCreditsSheet(t, host){
   if(d.label) detailRows.push(['Label', d.label]);
   if(d.catalog) detailRows.push(['Catalog #', d.catalog]);
   if(d.isrc) detailRows.push(['ISRC', d.isrc]);
-  if(d.hasLyrics) detailRows.push(['Lyrics', 'Embedded']);
   if(detailRows.length){
     const section = el('div','credit-section');
     section.appendChild(el('h3', null, 'Details'));

@@ -144,7 +144,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 
 const {
   trackHasCreditsContent, openPersonOrArtist, creditRow,
-  openCreditsSheet, closeCreditsSheet, updateCreditsButtonForCurrent,
+  openCreditsSheet, closeCreditsSheet, updateCreditsButtonForCurrent, renderCreditsSheet,
   albumLinerNotes, albumCreditRoll, albumCreditPairs, rebuildPeopleIndex, renderPersonView,
   // GF7 (docs/29_GATEFOLD.md)
   albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride,
@@ -459,4 +459,19 @@ test('renderPersonView, signed in but no friends: the holder stays empty (no but
   const holder = section.children.find(c => c.className === 'credit-friends');
   assert.ok(holder); // the holder itself is always built, synchronously
   assert.equal(holder.children.length, 0); // but gets no button/list when there are no friends
+});
+
+// LY2 (docs/43_LYRICS.md): the Credits sheet's "Lyrics: Embedded" row is
+// gone -- the Lyrics button in the full player shows the words themselves.
+test('LY2: a track whose file only carries lyrics gets no "Lyrics" row in Credits', () => {
+  const d = emptyDetails(); d.hasLyrics = true; d.year = 1999;
+  resetState({ tracks: [fakeTrack('a', { details: d })], index: 0 });
+  const host = fakeEl();
+  renderCreditsSheet(S.tracks[0], host);
+  const texts = [];
+  const walk = (n) => { texts.push(n.textContent); n.children.forEach(walk); };
+  host.children.forEach(walk);
+  assert.ok(texts.includes('Year'));
+  assert.ok(!texts.includes('Lyrics'));
+  assert.ok(!texts.includes('Embedded'));
 });

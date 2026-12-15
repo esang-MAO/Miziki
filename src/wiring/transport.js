@@ -10,6 +10,7 @@ import { ensureContext, applyDeviceVolume } from '../audio/engine.js';
 import { pause, play, seek, toggleTrackSpecState } from '../player/transport.js';
 import { nextTrack, prevTrack, toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { continueFromResting, restingSecondaryAction, playAgainFromResting, toggleFocus } from '../player/queue.js';
+import { toggleLyrics, lyricsLineTime, pauseLyricsFollow } from '../lyrics/view.js';
 import { setMode } from '../audio/mode.js';
 import { queueSave } from '../storage/meta.js';
 import { wireSpinToScrub } from '../player/scrub.js';
@@ -127,6 +128,18 @@ export function wireTransport(){
   // current queue, no overflow menu involved.
   $('#focusPill').addEventListener('click', toggleFocus);
   $('#focusDoneBtn').addEventListener('click', toggleFocus);
+  // LY2 (docs/43_LYRICS.md): Lyrics mode -- the pill in, Done out (the
+  // swipe down is in wiring/swipe-close.js); a tap on a timed line seeks
+  // to it, and a hand on the words pauses the follow-along scroll.
+  $('#lyricsPill').addEventListener('click', toggleLyrics);
+  $('#lyricsDoneBtn').addEventListener('click', toggleLyrics);
+  const lyricsView = $('#lyricsView');
+  lyricsView.addEventListener('click', (ev) => {
+    const t = lyricsLineTime(ev.target);
+    if(t !== null) seek(t);
+  });
+  lyricsView.addEventListener('wheel', pauseLyricsFollow, { passive: true });
+  lyricsView.addEventListener('touchstart', pauseLyricsFollow, { passive: true });
   // FS10 point 4, frame 16 / UN11 point 3: the resting card's own explicit
   // "Play it again" (restarts side A) and one secondary button -- "Flip
   // to Side B" or "Back to the crate," whichever its current label

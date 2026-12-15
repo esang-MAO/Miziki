@@ -69,6 +69,7 @@
 <link rel="stylesheet" href="/src/styles/30-wear.css">
 <link rel="stylesheet" href="/src/styles/31-switch.css">
 <link rel="stylesheet" href="/src/styles/32-house-sleeve.css">
+<link rel="stylesheet" href="/src/styles/33-lyrics.css">
 </head>
 <body id="app">
 <!-- NV1: the sky gradient, as a real position:fixed layer instead of
@@ -1034,6 +1035,15 @@
           Focus
         </span>
         <button type="button" class="focus-done-btn p-btn" id="focusDoneBtn">Done</button>
+        <!-- LY2 (docs/43_LYRICS.md): Lyrics mode's own top row, the same
+             shape as Focus's above -- shown by .lyrics-on (33-lyrics.css).
+             Done, the pill and the swipe down all go through
+             src/lyrics/view.js's toggleLyrics(). -->
+        <span class="lyrics-top-kicker">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h12M4 14h16M4 18h9"/></svg>
+          Lyrics
+        </span>
+        <button type="button" class="lyrics-done-btn p-btn" id="lyricsDoneBtn">Done</button>
       </div>
       <div class="now-title-row">
         <h2 id="trackName">Nothing on the platter</h2>
@@ -1108,6 +1118,16 @@
         <button class="cta pill" id="flipPrompt" style="display:none">Turn to side B</button>
         <button class="link-btn" id="runoutPutAwayBtn" style="display:none">Put away</button>
       </div>
+    </div>
+
+    <!-- LY2 (docs/43_LYRICS.md): the words, in the platter's place while
+         .lyrics-on is set -- filled by src/lyrics/view.js (textContent
+         only), and the dimmed strip's one line above the progress bar:
+         the song, and where its lyrics came from. Hidden otherwise. -->
+    <div class="lyrics-view" id="lyricsView"></div>
+    <div class="lyrics-meta" id="lyricsMeta">
+      <span class="lyrics-meta-song" id="lyricsMetaSong"></span>
+      <span class="lyrics-meta-source" id="lyricsMetaSource"></span>
     </div>
 
     <div class="overflow-scrim" id="playerOverflowScrim"></div>
@@ -1194,6 +1214,12 @@
         <span id="nowPhaseWord"></span>
       </button>
       <div class="now-bottom-right">
+        <!-- LY2: the way into Lyrics mode -- shown whenever a track is
+             loaded (hidden at rest by 33-lyrics.css), filled while on. -->
+        <button type="button" class="now-focus-pill now-lyrics-pill" id="lyricsPill" aria-pressed="false">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 10h12M4 14h16M4 18h9"/></svg>
+          Lyrics
+        </button>
         <button type="button" class="now-focus-pill" id="focusPill" style="display:none">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>
           Focus

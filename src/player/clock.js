@@ -22,6 +22,7 @@ import { renderDialView } from '../sundown/dial-view.js';
 import { RPM_33 } from '../record-art/format.js';
 import { zoetropeRingAngleDeg } from '../record-art/zoetrope-motion.js';
 import { queueSave } from '../storage/meta.js';
+import { syncLyrics } from '../lyrics/view.js';
 
 // AU10 (docs/16_AUDIO.md §5, "the speed change"): the platter's own base
 // RPM, eased over S.rpmEase.ms when one's in flight (player/transport.js's
@@ -302,6 +303,9 @@ export function drawTime(){
     if(barScrub) barScrub.setAttribute('aria-valuetext', valueText);
   }
   updateFocusStatusLine();
+  // LY2 (docs/43_LYRICS.md): the highlighted line follows S.pos, and a new
+  // track's lyrics load here -- a no-op while Lyrics mode is off
+  syncLyrics();
 }
 
 // FS10 (docs/25_FROM_SCRATCH.md point 2): the pure arithmetic behind

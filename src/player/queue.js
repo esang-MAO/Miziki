@@ -14,6 +14,7 @@ import { openPlayerViaSheet, wakeEveningGlance } from '../shell/player-overlay.j
 import { endOfQueue, maybeSideFlip, stopAtRecordEndCeremony } from '../shell/runout.js';
 import { openLayer } from '../shell/nav-stack.js';
 import { REDUCED } from '../util/motion.js';
+import { exitLyrics } from '../lyrics/view.js';
 import { queueSave } from '../storage/meta.js';
 import { openPlaylistNameSheet } from '../library/playlist-sheet.js';
 import {
@@ -377,6 +378,10 @@ export function updateFocusUI(){
   // the whole bottom row below, but kept in step regardless.
   const playerQueueBtn = $('#playerQueueBtn');
   if(playerQueueBtn) playerQueueBtn.classList.toggle('focus-hidden', S.focus);
+  // LY2 (docs/43_LYRICS.md decision 7): Focus hides the Lyrics pill, the
+  // same way Lyrics hides this one (src/lyrics/view.js)
+  const lyricsPill = $('#lyricsPill');
+  if(lyricsPill) lyricsPill.classList.toggle('lyrics-hidden', S.focus);
   const ov = $('#playerOverlay');
   if(ov) ov.classList.toggle('focus-on', S.focus);
   // Point 2 ("the tab bar is hidden") and point 7 ("the sidebar and
@@ -388,6 +393,8 @@ export function updateFocusUI(){
 }
 
 export function toggleFocus(){
+  // LY2 decision 7: Focus and Lyrics are one or the other
+  if(!S.focus) exitLyrics();
   S.focus = !S.focus;
   updateFocusUI();
   // Entering or leaving Focus changes the idle-fade timing/condition

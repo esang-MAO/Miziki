@@ -17,6 +17,7 @@ import { $ } from '../util/dom.js';
 import { closeLayer } from '../shell/nav-stack.js';
 import { wireSwipeToClose } from '../shell/swipe-close.js';
 import { toggleFocus } from '../player/queue.js';
+import { toggleLyrics } from '../lyrics/view.js';
 
 const SHEETS = [
   { sheet: '#queueSheetBox', layer: 'queue' },
@@ -50,8 +51,15 @@ export function wireSwipeClose(){
       // minimised into the mini-bar" while Focus is on -- the same swipe
       // that would otherwise minimize instead ends Focus, same as Done,
       // and the player stays open at its ordinary (non-Focus) state.
-      onClose: () => { if(S.focus) toggleFocus(); else closeLayer('player'); },
-      isValidStart: (ev) => !ev.target.closest('#platterStage'),
+      // LY2 (docs/43_LYRICS.md): Lyrics mode the same way -- the swipe
+      // leaves Lyrics, and never starts on the words themselves, which
+      // scroll on their own.
+      onClose: () => {
+        if(S.focus) toggleFocus();
+        else if(S.lyricsOpen) toggleLyrics();
+        else closeLayer('player');
+      },
+      isValidStart: (ev) => !ev.target.closest('#platterStage') && !ev.target.closest('#lyricsView'),
     });
   }
 }
