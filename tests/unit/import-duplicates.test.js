@@ -50,7 +50,7 @@ mock.module(new URL('../../src/library/duplicates-ui.js', import.meta.url).href,
   },
 });
 mock.module(new URL('../../src/library/edit.js', import.meta.url).href, {
-  namedExports: { loadOverlayFor: async () => {} },
+  namedExports: { loadOverlayFor: async () => {}, cropSquareImage: async (b) => b },
 });
 const deletedIds = [];
 mock.module(new URL('../../src/library/delete.js', import.meta.url).href, {
@@ -400,6 +400,18 @@ test('addFiles: the sidecar image never reaches the decode loop (not counted as 
   await addFiles([
     fakeFile({ name: 'song.flac', title: 'Song A', album: 'My Album', relativePath: 'My Album/song.flac' }),
     fakeImageFile({ name: 'back.jpg', relativePath: 'My Album/back.jpg' }),
+  ]);
+  assert.equal(S.tracks.length, 1);
+  assert.equal(pathNoteCalls.some(c => /Could not decode/.test(c.msg)), false);
+});
+
+// HD3 (docs/42_SHARP.md): a folder's own cover.jpg used to reach the decode
+// loop and come back listed under "Could not decode".
+test('addFiles: a front-cover image beside an album folder is never listed under "Could not decode"', async () => {
+  resetAll();
+  await addFiles([
+    fakeFile({ name: 'song.flac', title: 'Song A', album: 'My Album', relativePath: 'My Album/song.flac' }),
+    fakeImageFile({ name: 'cover.jpg', relativePath: 'My Album/cover.jpg' }),
   ]);
   assert.equal(S.tracks.length, 1);
   assert.equal(pathNoteCalls.some(c => /Could not decode/.test(c.msg)), false);
