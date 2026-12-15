@@ -29,6 +29,14 @@ body.lib-scroll-lock{overflow:hidden}
    already attached when an element becomes displayed plays from scratch. */
 @keyframes route-enter{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 .route.on{animation:route-enter .14s ease-out}
+/* FT4 (docs/41_FIT.md): the library fades in without the rise on phones.
+   A transform on the route, even for 140ms, would carry the crate's
+   docked record row (position:fixed, 10-crate.css) along with it and
+   make it jump into place. */
+@keyframes route-fade{from{opacity:0}to{opacity:1}}
+@media (max-width:1023px){
+  #route-library.on{animation-name:route-fade}
+}
 @media (prefers-reduced-motion:reduce){
   .route.on{animation:none}
 }

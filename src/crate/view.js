@@ -165,15 +165,22 @@ function dividerDescFor(item){
 // the sr-only note (the film's own tag is aria-hidden, same as every
 // other seal-wrap child).
 function buildCrateCatalogCard(item, sealed){
-  const card = el('div','crate-catalog-card');
+  const playing = isNowPlayingAlbum(item);
+  // FT4 (docs/41_FIT.md): .is-playing lets the docked phone row show
+  // "Now playing" in place of Play (10-crate.css).
+  const card = el('div', playing ? 'crate-catalog-card is-playing' : 'crate-catalog-card');
   card.appendChild(el('div','crate-catalog-rule'));
   const body = el('div','crate-catalog-body');
   const text = el('div');
   const h3 = el('h3', null, item.album);
-  if(isNowPlayingAlbum(item)) h3.appendChild(el('span','crate-now-chip','● Now playing'));
+  if(playing) h3.appendChild(el('span','crate-now-chip','● Now playing'));
   text.appendChild(h3);
-  text.appendChild(el('p','crate-info-sub', item.artist));
-  text.appendChild(el('p','crate-info-meta', catalogLineFor(item)));
+  // FT4: artist and catalog line share a wrapper so the docked phone row
+  // can run them as one line ending in "…"; stacked as before elsewhere.
+  const lines = el('div','crate-info-lines');
+  lines.appendChild(el('p','crate-info-sub', item.artist));
+  lines.appendChild(el('p','crate-info-meta', catalogLineFor(item)));
+  text.appendChild(lines);
   const played = playedLineFor(item);
   if(played) text.appendChild(el('p','crate-info-played', played));
   if(sealed) text.appendChild(el('span','sr-only','Sealed, not played yet'));
@@ -396,7 +403,13 @@ export function applyCrateMiniInset(){
   // job; this is strictly "don't let the sidebar's own height break the
   // pre-existing phone-layout math" ahead of that.
   const tabbarH = (tabbarEl && !isDesktopShell()) ? tabbarEl.getBoundingClientRect().height : 0;
-  const infoReserve = info ? info.getBoundingClientRect().height : 84;
+  // FT4 (docs/41_FIT.md): on phones .crate-info is the record row docked
+  // on the mini player (position:fixed, 10-crate.css), not a card in flow.
+  // It still takes its own height off the bottom of the screen, so it's
+  // reserved the same way; only the 12px margin-top the "28" below counts
+  // for it no longer exists, so it comes back off here.
+  const infoDocked = !!info && getComputedStyle(info).position === 'fixed';
+  const infoReserve = info ? info.getBoundingClientRect().height - (infoDocked ? 12 : 0) : 84;
   // CR1 (docs/13_CRATE.md): the header row occupies its own line above the
   // stage (empty when there's nothing to show it, LB5's A-Z letter/artist
   // line otherwise) — its height has to come out of this same budget every

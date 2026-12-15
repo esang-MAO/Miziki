@@ -450,6 +450,55 @@
   background:#1A1410;color:var(--paper);font-size:16px;line-height:1;
   display:grid;place-content:center;cursor:pointer}
 
+/* FT4 (docs/41_FIT.md, Ken Dec 15): on phones the record card folds into
+   the mini player. .crate-info docks as a slim row on top of it (or on
+   the tab bar while nothing has played), drawn in the same --chrome as
+   the mini player so the two read as one piece: album, "artist · catalog
+   line" ending in "…", and Play. --dock-bottom is the tab bar plus mini
+   player height (shell/mini-player.js updateChromeInset()); the fallback
+   is the tab bar's own 58px. The crate keeps the room the cream card used
+   to take (crate/view.js applyCrateMiniInset()). Desktop keeps the card.
+   10px/12px/14px paddings match the mini player's own 10px sides. */
+@media (max-width:1023px){
+  .crate-info{position:fixed;left:0;right:0;z-index:40;
+    bottom:var(--dock-bottom,calc(58px + env(safe-area-inset-bottom)));
+    max-width:520px;margin:0 auto;min-height:0;
+    display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:10px;
+    padding:10px 12px 8px 14px;
+    background:var(--chrome);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    border:1px solid var(--line);border-bottom-color:rgba(239,233,223,.10)}
+  .crate-info:empty{display:none}
+  /* a record: the cream card's parts restyled as one row */
+  .crate-info .crate-catalog-card{grid-column:1 / -1;background:none;color:var(--paper);
+    box-shadow:none;border-radius:0;padding:0;overflow:visible}
+  .crate-info .crate-catalog-rule,
+  .crate-info .crate-info-played,
+  .crate-info .crate-now-chip{display:none}
+  .crate-info .crate-catalog-body{align-items:center;gap:10px}
+  .crate-info .crate-catalog-body>div{flex:1 1 auto;min-width:0}
+  .crate-info .crate-catalog-card h3{color:var(--paper);-webkit-line-clamp:1;line-clamp:1;margin:0}
+  .crate-info .crate-info-lines{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .crate-info .crate-catalog-card .crate-info-sub,
+  .crate-info .crate-catalog-card .crate-info-meta{display:inline;margin:0;
+    font-family:var(--body);font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted)}
+  .crate-info .crate-catalog-card .crate-info-meta::before{content:' · '}
+  .crate-info .crate-catalog-play{width:auto;height:36px;padding:0 14px;border-radius:999px;
+    background:var(--cream);color:var(--on-accent);font-family:var(--body);font-size:var(--fs-body);font-weight:600;
+    display:flex;align-items:center;gap:6px}
+  .crate-info .crate-catalog-play::after{content:'Play'}
+  /* the front record is the one playing: say so where Play was */
+  .crate-info .crate-catalog-card.is-playing .crate-catalog-play{display:none}
+  .crate-info .crate-catalog-card.is-playing .crate-catalog-body::after{content:'● Now playing';flex:none;
+    font-family:var(--body);font-size:var(--fs-caption);font-weight:500;color:var(--paper);
+    border:1px solid var(--line);border-radius:999px;padding:var(--sp-1) 10px}
+  /* a divider: name over its count line, Play all at the right */
+  .crate-info>h3{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crate-info>.crate-info-sub{display:none}
+  .crate-info>.crate-info-meta{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .crate-info>.crate-divider-playall{grid-column:2;grid-row:1 / span 2;margin:0;height:36px;
+    border-radius:999px;border:0}
+}
+
 
 /* CR5 ("pull a record out"): the hold card — a 450ms dwell on the front
    record's own catalog card shows Play next / Add to queue / Pin to staff
