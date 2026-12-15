@@ -41,6 +41,8 @@
      blue-black (10,14,18) -- chrome stops reading as a tint of the sky. */
   --panel:rgba(12,10,9,.55);
   --chrome:rgba(12,10,9,.92);
+  /* FT8: --chrome as it reads over --sky2, opaque (html's background) */
+  --chrome-solid:#0C0B0B;
   /* RF14 (docs/12_REFINE.md, point 4): .04 -> .07, for the same reason. */
   --raised:rgba(239,233,223,.07);
   --field:rgba(239,233,223,.06);
@@ -205,7 +207,14 @@
    was the browser's default white, flashing behind the status bar/notch
    on every pull-down. overscroll-behavior-y stops the bounce happening at
    all, which also reads as more "app-like" than a web page that bounces. */
-html,body{height:100%; background:var(--sky2); overscroll-behavior-y:none}
+html,body{height:100%; overscroll-behavior-y:none}
+body{background:var(--sky2)}
+/* FT8 (docs/41_FIT.md): a Home Screen install on iOS 27.2+ leaves a strip
+   under the tab bar (WebKit bug 301994) and fills it with the page's own
+   background -- html's, the canvas color. Painting html the tab bar's
+   solid color makes the strip read as part of the bar. body still paints
+   the sky, so nothing inside the viewport changes. */
+html{background:var(--chrome-solid)}
 body{
   margin:0; font-family:var(--body); color:var(--paper);
   /* TY1 (docs/22_TYPE.md, audit point 7): antialiasing is *for* light text
