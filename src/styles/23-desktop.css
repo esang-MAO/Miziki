@@ -401,8 +401,15 @@
      win over) 13-player-overlay.css's own .player-overlay .stage rule —
      two classes beats one regardless of which file loads later; a plain
      .stage{} here would lose the specificity fight and never apply. */
-  .player-overlay .stage{display:flex;flex-direction:row;align-items:flex-start;gap:40px;
-    flex:1 1 auto;min-width:0;max-width:none;margin:0;padding:0}
+  /* FT7 (docs/41_FIT.md): the platter and its info sat at the top of the
+     player with its bottom half empty. margin:auto 0 puts the pair in the
+     middle of the height the player has -- auto margins, not
+     align-self:center, so a short window never pushes the top out of
+     reach (auto margins drop to 0 when there's no room). align-items
+     lines the info column up with the platter's middle. The side panel
+     keeps its full height. */
+  .player-overlay .stage{display:flex;flex-direction:row;align-items:center;gap:40px;
+    flex:1 1 auto;min-width:0;max-width:none;margin:auto 0;padding:0}
   .platter-stage{flex:0 0 auto;margin:0}
   .stage-info{display:flex;flex-direction:column;flex:1 1 auto;min-width:0;padding-top:var(--sp-3)}
 

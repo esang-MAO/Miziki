@@ -134,8 +134,13 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
 .lib-tabs-group{display:flex;align-items:center;gap:16px;flex-wrap:nowrap;min-width:0;min-height:32px;
   overflow-x:auto;scrollbar-width:none;
   /* UN5 point 4: a right-edge fade, the one visual cue that the row keeps
-     scrolling past what's shown -- harmless when everything already fits
-     (the gradient's hard edge then just sits past the last tab). */
+     scrolling past what's shown. FT7 (docs/41_FIT.md): it wasn't harmless
+     when everything fits -- the group is only as wide as its tabs, so the
+     fade landed on the last tab and "Playlists" looked faded, even selected
+     on a 1,000px desktop. The 20px of end padding is what the fade covers
+     now: empty when the row fits, and still the last thing you reach when
+     it scrolls, so the last tab is never left faded. */
+  padding-right:20px;
   -webkit-mask-image:linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
   mask-image:linear-gradient(to right, #000 calc(100% - 20px), transparent 100%);
 }

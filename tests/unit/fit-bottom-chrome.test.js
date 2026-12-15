@@ -59,3 +59,21 @@ test('FT1: both gatefold ⋯ menus are placed through anchoredMenuTop()', () => 
   assert.doesNotMatch(src, /r\.bottom \+ window\.scrollY \+ 8/);
   assert.equal((src.match(/= gatefoldMenuTop\(menu, r\)/g) || []).length, 2);
 });
+
+// FT7 (docs/41_FIT.md): the tab row's right-edge fade covers only its own
+// end padding, never the last tab ("Playlists" looked faded even selected).
+test('FT7: the library tab row pads its end by at least the width its fade covers', () => {
+  const rule = ruleFor(css('01-header.css'), '.lib-tabs-group');
+  const fade = rule.match(/mask-image:linear-gradient\(to right, #000 calc\(100% - (\d+)px\)/);
+  const pad = rule.match(/padding-right:(\d+)px/);
+  assert.ok(fade, 'fade found');
+  assert.ok(pad && Number(pad[1]) >= Number(fade[1]), 'padding-right covers the fade');
+});
+
+// FT7: the desktop player sits in the middle of its height, with auto
+// margins so a short window never pushes its top out of reach.
+test('FT7: the desktop player stage centres itself with auto margins, not align-self', () => {
+  const rule = ruleFor(css('23-desktop.css'), '  .player-overlay .stage');
+  assert.match(rule, /margin:auto 0/);
+  assert.doesNotMatch(rule, /align-self:center/);
+});
