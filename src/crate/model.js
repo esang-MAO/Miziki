@@ -103,12 +103,6 @@ export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade
 export function crateGroupOptions(hasGenres = libraryHasGenres()){
   return hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
 }
-// FT3: how far the Now playing pill's ticker text travels -- how much
-// wider it is than its box. 0 (it fits, or is within a px of fitting)
-// means it stays still.
-export function crateTickerDistance(textWidth, boxWidth){
-  return textWidth > boxWidth + 1 ? Math.ceil(textWidth - boxWidth) : 0;
-}
 
 function albumGenreFor(idx){
   const counts = new Map();

@@ -88,10 +88,13 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 ## FT4: record card in the mini player
 
 **Changes:**
-- When the record in front isn't the one playing, a slim row on top of the mini player shows its album, artist and Play.
-- When it is the one playing, the row hides.
+- On phones, `.crate-info` docks as a slim row on top of the mini player (or the tab bar before anything has played), in the mini player's own chrome: album, "artist · catalog line" on one line, and Play. A divider shows its name, count line and Play all.
+- When the record in front is the one playing, the row says "Now playing" where Play was. It stays up rather than hiding, so the crate doesn't change size each time you flip onto or off the playing record (a change from the mockup, flagged to Ken).
+- The library route fades in without its rise on phones, because a transform on the route would carry the docked row with it.
 
-**Removes:** the cream catalog card under the crate.
+**Removes:** the cream catalog card under the crate on phones (desktop keeps it).
+
+**Preview focus (Ken runs):** the row sits on the mini player and the front record is fully visible above it; flip onto a divider and onto the playing album; tap Play; hold the row for the hold card; switch tabs and back.
 
 ---
 

@@ -18,7 +18,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 
 const {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum,
-  persistCrateAnchor, crateRailJumpTarget, libraryHasGenres, crateGroupOptions, crateTickerDistance, CRATE_GROUP_LABELS,
+  persistCrateAnchor, crateRailJumpTarget, libraryHasGenres, crateGroupOptions, CRATE_GROUP_LABELS,
   stickerFor, stickerAriaLabel, catalogLineFor, playedLineFor, eraTintFor, crate45ChipFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved,
   CRATE_PULL_UP_PX, CRATE_PULL_REVERSAL_PX, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION, CRATE_PENDING_RELEASE_MOVE_PX,
@@ -481,12 +481,6 @@ test('crateGroupOptions offers A–Z, Genre and Decade when genres exist (FT3)',
 
 test('crateGroupOptions leaves Genre out when the library has no genre tags (FT3)', () => {
   assert.deepEqual(crateGroupOptions(false), ['az', 'decade']);
-});
-
-test('crateTickerDistance: the ticker only moves when the text overflows (FT3)', () => {
-  assert.equal(crateTickerDistance(120, 160), 0);
-  assert.equal(crateTickerDistance(160.6, 160), 0);
-  assert.equal(crateTickerDistance(231.2, 160), 72);
 });
 
 test('CRATE_GROUP_LABELS covers every crate grouping', () => {
