@@ -148,8 +148,8 @@ else runLaunchSequence();
 // playback. import.meta.env.DEV is only true under `npm run dev` (same
 // guard as the deluxe/social-demo checks above): `vite dev` serves
 // unbundled source, not the built dist/sw.js this depends on. Scope is
-// the build's own base (import.meta.env.BASE_URL), so GitHub Pages
-// ('/Miziki/') and a Netlify preview ('/') both register correctly.
+// the build's own base (import.meta.env.BASE_URL), so miziki.app ('/')
+// and a Cloudflare preview ('/') both register correctly.
 if(!import.meta.env.DEV && 'serviceWorker' in navigator){
   navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js', {
     scope: import.meta.env.BASE_URL, type: 'module',
@@ -211,7 +211,7 @@ async function restoreLibrary(){
   // after the saved value restores so it always wins; queueSave() persists
   // the override like any other setting change. LI1 (docs/35_LEAD_IN.md):
   // import.meta.env.DEV is only true under `npm run dev` -- the literal
-  // `import.meta.env.DEV &&` here lets both the GitHub Pages and Netlify
+  // `import.meta.env.DEV &&` here lets both the production and Cloudflare
   // preview builds constant-fold the whole call away as dead code (so
   // `?deluxe=1` can no longer grant Deluxe on a live URL, and the call
   // doesn't even ship in the bundle); applyDeluxeUrlSwitch()'s own isDev
@@ -313,7 +313,7 @@ async function restoreLibrary(){
   // separate call is needed here).
   // LI1 (docs/35_LEAD_IN.md): import.meta.env.DEV gates this the same way
   // as the Deluxe switch above -- previously ?social=demo worked on any
-  // build (including the live GitHub Pages URL and Netlify previews) as
+  // build (including the live miziki.app URL and Cloudflare previews) as
   // long as the query param was present. Checked first so the dynamic
   // import below is unreachable, and Vite's build drops src/social/demo.js
   // from dist/ entirely rather than merely never calling it.
