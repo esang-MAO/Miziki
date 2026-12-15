@@ -324,7 +324,7 @@
 .crate-topbar-icon{flex:none;width:14px;height:14px;fill:currentColor}
 /* FT3 (docs/41_FIT.md): "Now playing: {album}" in whatever room the sort
    row leaves. When it doesn't fit, .ticking scrolls .crate-topbar-run
-   across by --tick-dist (crate/sort-menu.js), pausing at each end; with
+   across by --tick-dist (crate/ticker.js), pausing at each end; with
    reduced motion it stays still and ends in "…". */
 .crate-topbar-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crate-topbar-run{display:inline}

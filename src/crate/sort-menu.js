@@ -4,17 +4,16 @@
 // the old tap-to-cycle chip, where the only way to reach Decade from A–Z
 // was to tap twice without seeing what was coming.
 //
-// Also owns the Now playing pill's ticker: the pill sits between Sort and
-// the record count, so its text scrolls only when the album name doesn't
-// fit the room left. Reduced motion is handled in CSS (10-crate.css):
-// no animation, an ellipsis instead.
+// Also re-measures the Now playing pill's ticker (crate/ticker.js) when
+// the screen size changes.
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { listMenu } from '../ui/parts.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 import { renderTracks } from '../library/view.js';
-import { invalidateCrateModel, crateGroupOptions, crateTickerDistance, libraryHasGenres, CRATE_GROUP_LABELS } from './model.js';
+import { invalidateCrateModel, crateGroupOptions, libraryHasGenres, CRATE_GROUP_LABELS } from './model.js';
+import { updateTicker } from './ticker.js';
 
 const LAYER = 'crate-sort-menu';
 
@@ -72,17 +71,4 @@ export function wireCrateSortMenu(){
     const pill = document.querySelector('#crateNowSlot .crate-topbar.show');
     if(pill) updateTicker(pill);
   });
-}
-
-export function updateTicker(pill){
-  const box = pill.querySelector('.crate-topbar-text'), run = pill.querySelector('.crate-topbar-run');
-  if(!box || !run) return;
-  pill.classList.remove('ticking');
-  const dist = crateTickerDistance(run.scrollWidth, box.clientWidth);
-  if(!dist){ pill.style.removeProperty('--tick-dist'); return; }
-  pill.style.setProperty('--tick-dist', dist + 'px');
-  // ~30px a second, so a long name doesn't race past, plus the pauses at
-  // each end the keyframes hold.
-  pill.style.setProperty('--tick-time', Math.max(6, Math.round(dist / 30) + 4) + 's');
-  pill.classList.add('ticking');
 }

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { crateTickerDistance } from '../../src/crate/ticker.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const read = p => readFileSync(path.join(ROOT, p), 'utf8');
@@ -37,4 +38,10 @@ test('FT3: the ticker stops under reduced motion', () => {
   const i = css.indexOf('@media (prefers-reduced-motion:reduce){\n  .crate-topbar.ticking');
   assert.ok(i >= 0);
   assert.match(css.slice(i, css.indexOf('}\n}', i)), /animation:none/);
+});
+
+test('FT3: the ticker only moves when the text overflows', () => {
+  assert.equal(crateTickerDistance(120, 160), 0);
+  assert.equal(crateTickerDistance(160.6, 160), 0);
+  assert.equal(crateTickerDistance(231.2, 160), 72);
 });
