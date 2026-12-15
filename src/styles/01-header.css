@@ -166,13 +166,19 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;
   color:var(--paper);touch-action:manipulation;white-space:nowrap}
 .crate-group-cycle:active{background:var(--sel)}
-.crate-group-cycle-k{color:var(--muted)}
 .crate-group-cycle svg{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round}
 /* FS6 point 2: "N records" -- Archivo 13, --muted. 13px sits between the
    --fs-caption (12) and --fs-body (14) tokens; the plan's own literal
    figure, kept as-is rather than rounded to the nearest token. */
 .crate-record-count{font-family:var(--body);font-size:13px;color:var(--muted);white-space:nowrap}
+/* FT3 (docs/41_FIT.md): the Now playing pill's place in the sort row --
+   takes the room between Sort and the count, centred, and can shrink to
+   nothing so the count never wraps. */
+.crate-now-slot{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
+/* FT3: the Sort list is narrower than the 220px overflow menus; 160px
+   fits "Decade" plus the check. */
+.crate-sort-menu{width:160px}
 
 /* Profile > Library tools (S1 §5) */
 .lib-tools{margin-top:28px}

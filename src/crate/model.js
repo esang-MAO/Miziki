@@ -96,14 +96,18 @@ function compareCrateYear(a, b){
 }
 export function libraryHasGenres(){ return S.tracks.some(t => t.details && firstGenreValue(t.details.genre)); }
 
-// Crate-order chip (#crateGroupToggleTab): the order a tap steps through,
-// and the label each option shows. Genre is skipped when the library has
-// no genre tags — pass hasGenres explicitly from tests.
+// Crate Sort list (#crateGroupToggleTab, FT3 docs/41_FIT.md): the orders
+// it offers, in order, and the label each shows. Genre is left out when
+// the library has no genre tags — pass hasGenres explicitly from tests.
 export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade' };
-export function nextCrateGroup(current, hasGenres = libraryHasGenres()){
-  const order = hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
-  const i = order.indexOf(current);
-  return order[(i + 1) % order.length];
+export function crateGroupOptions(hasGenres = libraryHasGenres()){
+  return hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
+}
+// FT3: how far the Now playing pill's ticker text travels -- how much
+// wider it is than its box. 0 (it fits, or is within a px of fitting)
+// means it stays still.
+export function crateTickerDistance(textWidth, boxWidth){
+  return textWidth > boxWidth + 1 ? Math.ceil(textWidth - boxWidth) : 0;
 }
 
 function albumGenreFor(idx){

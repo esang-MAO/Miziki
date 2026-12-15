@@ -182,6 +182,10 @@
   font-family:var(--body); font-size:var(--fs-row); color:var(--paper); background:none; border:0;
 }
 .p-list-menu-item--danger{ color:var(--danger); }
+/* FT3 (docs/41_FIT.md): the choice in use in a pick-one list (the crate's
+   Sort list). A check in the text colour, never amber. */
+.p-list-menu-item.is-current{ display:flex; align-items:center; justify-content:space-between; }
+.p-list-menu-item.is-current::after{ content:'✓'; color:var(--paper); }
 .p-list-menu-divider{ height:1px; background:var(--line); margin:0 var(--sp-4); }
 
 /* ---- empty note ----
