@@ -18,6 +18,11 @@
 .top.on-profile{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .hdr-profile-actions{display:none}
 .top.on-profile:not(.on-profile-sub) .hdr-profile-actions{display:flex;align-items:center;gap:var(--sp-4);min-width:0;flex:1}
+/* FT6 (docs/41_FIT.md): on a Profile sub-page (Settings, Account, Privacy,
+   Listening, Records...) the header has nothing in it, so its padding and
+   divider were an empty ~45px strip above the page's own Back row. It
+   keeps only the status-bar inset. */
+.top.on-profile.on-profile-sub{padding:env(safe-area-inset-top) 0 0;border-bottom:none}
 /* A smaller, untaped twin of .store-sign (18-storefront.css) -- same
    paper/rotation language, sized to sit in a 44px-tall header row instead
    of the body. --fs-hero/--fs-row read like deliberate token choices but
@@ -28,7 +33,9 @@
 .hdr-profile-plate-card{display:inline-flex;align-items:baseline;gap:3px;max-width:100%;box-sizing:border-box;
   background:var(--stock-card);color:#26202C;border-radius:4px;transform:rotate(-1deg);
   padding:4px 10px 3px;box-shadow:0 1px 2px rgba(0,0,0,.3),0 4px 10px rgba(0,0,0,.25)}
-.hdr-profile-plate-name{font-family:var(--hand);font-weight:700;font-size:var(--fs-hero);line-height:var(--lh-hero);
+/* FT6 (docs/41_FIT.md): padding-right -- the hand face's last letter leans
+   past its own box, and overflow:hidden cut the "e" off "your crate". */
+.hdr-profile-plate-name{padding-right:.12em;font-family:var(--hand);font-weight:700;font-size:var(--fs-hero);line-height:var(--lh-hero);
   min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hdr-profile-plate-suffix{font-family:var(--hand);font-weight:500;font-size:var(--fs-row);line-height:1;
   color:#4A4250;flex:none}

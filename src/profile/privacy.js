@@ -46,7 +46,7 @@ function visibilityPicker(body, current){
 function renderSocialSection(body, status){
   const auth = status.auth;
   if(auth !== 'ready'){
-    body.appendChild(el('p','note', 'Sign in (from the Account screen) to set your crate’s visibility, control sharing, and manage follow requests and blocked accounts.'));
+    body.appendChild(el('p','note', 'Sign in with the Sign in button on Profile to set your crate’s visibility, control sharing, and manage follow requests and blocked accounts.'));
     return;
   }
 

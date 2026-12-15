@@ -504,7 +504,12 @@
   .store-wall{grid-column:1;order:2}
   /* right column, paired with the wall at the same order so grid's
      row-major auto-placement lands them on the same row */
-  .store-shelf-unit-section{grid-column:2;order:2}
+  /* FT6 (docs/41_FIT.md): the shelf unit is taller than the wall, so
+     sharing one row with it left ~240px empty under the wall before the
+     name card. Spanning the rows of the left column's items (orders 2-9:
+     wall, header, bio, visibility, requests, Listening, Pressings, open
+     card) lets them stack straight down beside it. */
+  .store-shelf-unit-section{grid-column:2;order:2;grid-row:span 8}
   /* the digging list below that, left column, paired with the Collection
      button above (order:21) */
   .store-section-digging{grid-column:1;order:21}

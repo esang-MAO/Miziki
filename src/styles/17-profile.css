@@ -105,7 +105,9 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
    actually need at this width — "wrap rather than truncate" per the
    doc's own instruction, in case a very large text-zoom setting ever
    makes one not fit. */
-.settings-appearance{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+/* FT6 (docs/41_FIT.md): one row of four. UN4 shortened Nychthemeron's
+   label to "Sun", so the 2x2 grid only cost a row. */
+.settings-appearance{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .settings-appearance button{text-align:center;white-space:normal;line-height:1.3}
 .settings-link-row{display:flex;align-items:center;justify-content:space-between;width:100%;
   background:none;border:0;border-bottom:1px solid var(--line);color:var(--paper);font-size:var(--fs-body);

@@ -101,7 +101,13 @@ export function renderProfile(opts = {}){
   // sentence case.
   const labels = {listening:'Listening', topAlbums:'Top albums', topSongs:'Top songs', playedThrough:'Played through',
     records:'Records', collection:'Records', socialSettings:'Account', privacy:'Privacy',
-    privacyPolicy:'Privacy policy', termsOfUse:'Terms of use', settings:'Settings'};
+    privacyPolicy:'Privacy policy', termsOfUse:'Terms of use', settings:'Settings', playback:'Playback'};
+  // FT6 (docs/41_FIT.md): Back is named after the page you came from.
+  // Settings' own rows set S.profileView.from = 'settings'; landing on
+  // Profile home or on Settings itself clears it, so a later way in from
+  // Profile (e.g. the storefront's Edit -> Account) says "Profile" again.
+  if(screen === 'home' || screen === 'settings') S.profileView.from = null;
+  const backTo = S.profileView.from === 'settings' ? 'settings' : 'home';
   crumb.style.display = screen === 'home' ? 'none' : 'block';
   if(screen !== 'home'){
     crumb.innerHTML = '';
@@ -110,8 +116,8 @@ export function renderProfile(opts = {}){
     // same one every other sub-screen in the app already uses, replacing
     // the hand-built .crumb-back/.crumb-label pair (still used by the
     // library route's own #crumb -- a UN18 cleanup, not this PR's).
-    const header = backHeader('Profile', labels[screen] || '');
-    header.backBtn.addEventListener('click', ()=>{ S.profileView.screen = 'home'; renderProfile(); });
+    const header = backHeader(backTo === 'settings' ? 'Settings' : 'Profile', labels[screen] || '');
+    header.backBtn.addEventListener('click', ()=>{ S.profileView.screen = backTo; renderProfile(); });
     crumb.appendChild(header);
   }
   // UN12 point 1's second half ("renderProfile() hides the top bar
@@ -125,7 +131,7 @@ export function renderProfile(opts = {}){
   // Records gets the wider of the two caps, the rest share the narrower
   // one; every other screen (home, Top albums/songs, Played through,
   // Privacy policy) stays full width, unchanged.
-  const NARROW_SCREENS = ['settings', 'listening', 'privacy', 'socialSettings', 'termsOfUse'];
+  const NARROW_SCREENS = ['settings', 'playback', 'listening', 'privacy', 'socialSettings', 'termsOfUse'];
   body.classList.toggle('profile-content-narrow', NARROW_SCREENS.includes(screen));
   body.classList.toggle('profile-content-wide', screen === 'records' || screen === 'collection');
   parkPlaybackSettings();
@@ -139,6 +145,7 @@ export function renderProfile(opts = {}){
   // the old Collection screen's route now opens Records on its Pressings tab
   else if(screen === 'collection'){ S.profileView.screen = 'records'; S.profileView.recordsFilter = 'pressings'; renderRecordsScreen(body); }
   else if(screen === 'settings') renderAppSettingsScreen(body);
+  else if(screen === 'playback') renderPlaybackScreen(body);
   else if(screen === 'socialSettings'){ renderSocialSettingsScreen(body); body.appendChild(legalLinksRow(renderProfile)); }
   // TR2 (docs/19_PLAYER.md): privacy.js's full Privacy screen and legal.js's
   // Privacy Policy/Terms of use text are real weight nobody needs until one
@@ -289,14 +296,14 @@ function renderAppSettingsScreen(body){
     label: 'Larger text', checked: S.largerText, onChange: v => setLargerText(v),
   }));
   appearance.appendChild(toggleRow({
-    label: 'Sky follows the seasons', desc: 'The sky’s colors shift slightly through the year.',
+    label: 'Sky follows the seasons', desc: 'Shifts slightly through the year.',
     checked: S.seasonalSky, onChange: v => setSeasonalSky(v),
   }));
   // RW7: on by default -- off shows every record new, but the data
   // keeps counting, so turning it back on later shows the true stage
   // with no gap.
   appearance.appendChild(toggleRow({
-    label: 'Show wear', desc: 'Records and sleeves look worn from play, alongside their metals.',
+    label: 'Show wear', desc: 'Records and sleeves wear with play.',
     checked: S.showWear, onChange: v => setShowWear(v),
   }));
   body.appendChild(appearance);
@@ -330,11 +337,18 @@ function renderAppSettingsScreen(body){
   }));
   body.appendChild(shelf);
 
-  const playback = el('div','settings-section');
-  playback.appendChild(el('div','settings-section-head', 'Playback'));
-  const panel = $('#playbackSettings');
-  if(panel) playback.appendChild(panel);
-  // AU6 (docs/16_AUDIO.md §3): "an EQ row in Settings › Playback that
+  // FT6 (docs/41_FIT.md): Playback, EQ, Sundown and Library tools share
+  // one section. Sundown and Library used to be one-row sections with
+  // their own headings, and Playback's nine controls with their helper
+  // text made Settings about three screens long -- they move to their own
+  // Playback page (renderPlaybackScreen() below), reached by one row here.
+  const more = el('div','settings-section');
+  more.appendChild(el('div','settings-section-head', 'Sound & library'));
+  more.appendChild(navRow({
+    label: 'Playback',
+    onClick: () => { S.profileView.screen = 'playback'; S.profileView.from = 'settings'; renderProfile(); },
+  }));
+  // AU6 (docs/16_AUDIO.md §3): "an EQ row in Settings that
   // shows the current preset and state (CUSTOM · ON)" -- a navRow(), same
   // as every other settings link row now. TR2 (docs/19_PLAYER.md):
   // eq-sheet.js's heavy sheet-rendering code is only ever needed once
@@ -342,39 +356,23 @@ function renderAppSettingsScreen(body){
   // imported -- eqStateLabel() above comes from the tiny eq-label.js leaf
   // instead, so the Settings screen itself never pulls in the full sheet
   // module just to show the state text.
-  playback.appendChild(navRow({
+  more.appendChild(navRow({
     label: 'EQ', value: eqStateLabel(),
     onClick: async () => { const { openEqSheet } = await import('../player/eq-sheet.js'); openEqSheet(); },
   }));
-  body.appendChild(playback);
-
-  // UN4 point 4: Sundown gets its own section -- a single row opening
-  // the sheet -- instead of sitting inside Account & privacy, where it
-  // has no real connection to either.
-  const sundown = el('div','settings-section');
-  sundown.appendChild(el('div','settings-section-head', 'Sundown'));
   // RF26 (docs/12_REFINE.md): "Settings › Sundown, for when nothing has
   // played yet" — the one way in that doesn't depend on a record being on
   // the platter (the knob) or loaded in the mini-player (its sun button).
-  sundown.appendChild(navRow({ label: 'Sundown', onClick: () => openSundownSheet() }));
-  body.appendChild(sundown);
-
-  // Library tools (layout/sides/sealed/play-in-full-player, find
-  // duplicates, clear history, test tone, forget library) -- UN3
-  // (docs/36_UNIFORMITY.md point 6, decision 11) already built the real
-  // sheet (shell/header.js's openLibraryToolsPanel()) that the library
-  // header's own "···" opens; this is just the same destination, one
-  // row, same as Account/Privacy below -- not the whole panel embedded
-  // inline the way it used to be.
-  const library = el('div','settings-section');
-  library.appendChild(el('div','settings-section-head', 'Library'));
-  library.appendChild(navRow({ label: 'Library tools', onClick: () => openLibraryToolsPanel() }));
-  body.appendChild(library);
+  more.appendChild(navRow({ label: 'Sundown', onClick: () => openSundownSheet() }));
+  // UN3 (docs/36_UNIFORMITY.md point 6): the same Library tools sheet the
+  // library header's "···" opens (shell/header.js), one row here.
+  more.appendChild(navRow({ label: 'Library tools', onClick: () => openLibraryToolsPanel() }));
+  body.appendChild(more);
 
   const links = el('div','settings-section');
   links.appendChild(el('div','settings-section-head', 'Account & privacy'));
-  links.appendChild(navRow({ label: 'Account', onClick: () => { S.profileView.screen = 'socialSettings'; renderProfile(); } }));
-  links.appendChild(navRow({ label: 'Privacy', onClick: () => { S.profileView.screen = 'privacy'; renderProfile(); } }));
+  links.appendChild(navRow({ label: 'Account', onClick: () => { S.profileView.screen = 'socialSettings'; S.profileView.from = 'settings'; renderProfile(); } }));
+  links.appendChild(navRow({ label: 'Privacy', onClick: () => { S.profileView.screen = 'privacy'; S.profileView.from = 'settings'; renderProfile(); } }));
   body.appendChild(links);
   body.appendChild(legalLinksRow(renderProfile));
 
@@ -390,6 +388,16 @@ function renderAppSettingsScreen(body){
     onClick: async () => { const { openDebugLogSheet } = await import('./debug-log-sheet.js'); openDebugLogSheet(); },
   }));
   body.appendChild(support);
+}
+
+// FT6 (docs/41_FIT.md): the Playback page. Borrows the static
+// #playbackSettings panel the same way Settings did (parkPlaybackSettings()
+// above hands it back before every render).
+function renderPlaybackScreen(body){
+  const playback = el('div','settings-section');
+  const panel = $('#playbackSettings');
+  if(panel) playback.appendChild(panel);
+  body.appendChild(playback);
 }
 
 // GS9 (docs/30_GROOVES_AND_SHELF.md): the season a given ‹ › position names
