@@ -14,7 +14,7 @@ import {
   gatefoldMoreMenuKeepFor, gatefoldKeepForPick, gatefoldMoreMenuSelect, gatefoldMoreMenuLook,
   gatefoldPlayRecord,
 } from '../gatefold/view.js';
-import { cropSquareImage } from '../library/edit.js';
+import { cropSquareImage, CUSTOM_COVER_PX } from '../library/edit.js';
 import { setAlbumBackCoverImage, clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
 import { toggleSealedFrontTurnedOver, commitPeel } from '../gatefold/sealed-front.js';
 import { closeLayer } from '../shell/nav-stack.js';
@@ -25,7 +25,7 @@ async function handleGfBackCoverFile(e){
   const albumId = currentGatefoldAlbumId();
   if(!file || !albumId) return;
   try{
-    const blob = await cropSquareImage(file, 800);
+    const blob = await cropSquareImage(file, CUSTOM_COVER_PX);
     await setAlbumBackCoverImage(albumId, blob);
     refreshGatefoldBackCover();
   }catch(_err){ /* bad image -- leave whatever was already showing */ }

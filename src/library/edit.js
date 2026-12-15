@@ -85,6 +85,14 @@ export async function loadOverlaysBatch(trackList){
   }
 }
 
+// HD1 (docs/42_SHARP.md): the size a cover or back cover the user picks is
+// saved at. The gatefold shows a cover in a 350pt panel -- about 1050px
+// on a 3x iPhone -- and the crate's 1200px L tier never upscales, so a
+// smaller saved copy reads soft there next to embedded art. 1200 matches
+// sync/images.js's own COVER_MAX_PX, so the copy on the device and the
+// backed-up copy are the same size.
+export const CUSTOM_COVER_PX = 1200;
+
 // downscale + center-crop any image Blob/File to a square JPEG, capped at maxDim —
 // the full player crops square art to a circle for the label and the sleeve
 // renders it square, so a centered square source is what every render target wants
