@@ -9,13 +9,14 @@ import assert from 'node:assert/strict';
 function fakeEl(){
   const children = [];
   const node = {
-    className: '', textContent: '', style: {}, src: '', alt: '',
+    className: '', textContent: '', style: {}, dataset: {}, src: '', alt: '',
     appendChild(child){ children.push(child); return child; },
     get childNodes(){ return children; },
     // NV4's own renderProfile() builds real back/link buttons (addEventListener)
     // outside of badges.js's own narrower needs — harmless no-ops here, since
     // no test in this file ever fires a click.
-    addEventListener(){},
+    // FT6: keeps the click handler so a test can press a row.
+    addEventListener(type, fn){ (node.on ||= {})[type] = fn; },
     setAttribute(){},
     classList: { add(){}, contains(){ return false; }, toggle(){}, remove(){} },
   };
@@ -269,6 +270,7 @@ function resetProfileState(){
   storefrontCalls.length = 0;
   rhythmCalls.length = 0;
   S.profileView.screen = 'home';
+  S.profileView.from = null;
   S.profileView.seasonOffset = 0;
   S.playedThrough = {};
   S.seasonSummaries = {};
@@ -419,4 +421,56 @@ test('playedThroughLine: sentence case for a whole-record entry', () => {
 test('playedThroughLine: a single side keeps its own letter, still sentence case', () => {
   const at = new Date(2026, 10, 9).getTime();
   assert.equal(playedThroughLine({whole:false, side:'B', phase:'night', at, albumId:'none'}), 'Side B · night · Mon 9 Nov');
+});
+
+// --- FT6 (docs/41_FIT.md): Settings fits, and Back names where you came from ---
+function findAll(node, pred, out = []){
+  for(const c of (node.childNodes || [])){ if(pred(c)) out.push(c); findAll(c, pred, out); }
+  return out;
+}
+const navRowNamed = (host, label) => findAll(host, c => c.className && String(c.className).startsWith('p-nav-row'))
+  .find(r => r.childNodes[0] && r.childNodes[0].textContent === label);
+
+test('Settings: Sundown and Library tools no longer get one-row sections of their own; Playback is one row', () => {
+  resetProfileState();
+  S.profileView.screen = 'settings';
+  renderProfile();
+  const body = profileHosts['#profileBody'];
+  const heads = findAll(body, c => c.className === 'settings-section-head').map(h => h.textContent);
+  assert.ok(!heads.includes('Sundown') && !heads.includes('Library') && !heads.includes('Playback'), heads.join(', '));
+  for(const label of ['Playback', 'EQ', 'Sundown', 'Library tools']) assert.ok(navRowNamed(body, label), label + ' row');
+});
+
+test('Back from Account says Settings when opened from Settings, and goes back there', () => {
+  resetProfileState();
+  S.profileView.screen = 'settings';
+  renderProfile();
+  navRowNamed(profileHosts['#profileBody'], 'Account').on.click();
+  const header = profileHosts['#profileCrumb'].childNodes[0];
+  assert.equal(header.backBtn.textContent, '‹ Settings');
+  header.backBtn.on.click();
+  assert.equal(S.profileView.screen, 'settings');
+});
+
+test('Back from Account says Profile when opened from Profile, even after an earlier visit via Settings', () => {
+  resetProfileState();
+  S.profileView.screen = 'settings';
+  renderProfile();
+  navRowNamed(profileHosts['#profileBody'], 'Account').on.click();
+  S.profileView.screen = 'home';
+  renderProfile();
+  S.profileView.screen = 'socialSettings';
+  renderProfile();
+  assert.equal(profileHosts['#profileCrumb'].childNodes[0].backBtn.textContent, '‹ Profile');
+});
+
+test('Playback opens its own page from Settings, with Back to Settings', () => {
+  resetProfileState();
+  S.profileView.screen = 'settings';
+  renderProfile();
+  navRowNamed(profileHosts['#profileBody'], 'Playback').on.click();
+  assert.equal(S.profileView.screen, 'playback');
+  const header = profileHosts['#profileCrumb'].childNodes[0];
+  assert.equal(header.backBtn.textContent, '‹ Settings');
+  assert.equal(header.childNodes[1].textContent, 'Playback');
 });

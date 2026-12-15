@@ -298,7 +298,7 @@ export const S = {
   // rhythm.js's seasonAtOffset()). Runtime-only like the rest of this
   // object; reset to 0 whenever the screen is entered fresh (storefront.js's
   // storeListeningRow()).
-  profileView:{screen:'home', recordsFilter:'all', seasonOffset:0},
+  profileView:{screen:'home', recordsFilter:'all', seasonOffset:0, from:null},
   // SH1 (docs/18_SHARE.md): one sheet -- Include toggles are per card now
   // (`shareSelectionByCard`), replacing the old shareSelection/
   // playerShareSelection pair. BD11 (docs/38_BEFORE_THE_DOMAIN.md) removed
