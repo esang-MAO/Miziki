@@ -33,7 +33,7 @@ test('applyDeluxeUrlSwitch: no deluxe param leaves S.deluxe untouched, in dev', 
   S.deluxe = false;
 });
 
-// LI1 (docs/35_LEAD_IN.md): outside dev (the production and Netlify
+// LI1 (docs/35_LEAD_IN.md): outside dev (the production and Cloudflare
 // preview builds), ?deluxe=1 on a live URL must not be able to grant
 // Deluxe -- this is the bug the gate exists to close.
 test('applyDeluxeUrlSwitch: no-op outside dev, even with ?deluxe=1', () => {

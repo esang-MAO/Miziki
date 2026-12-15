@@ -1,10 +1,11 @@
 name: PR checks
 
-# Runs on every pull request, independent of Netlify's build (which is now
-# PR deploy previews only — see CLAUDE.md's "Deploy previews (Netlify)"
-# section). GitHub Actions is free for public repos, so this is the
-# zero-cost place for lint/tests/build to gate a PR, whether or not the
-# Netlify preview build is the one that actually runs for a given push.
+# Runs on every pull request, independent of Cloudflare's own Workers
+# Builds run (which is now PR deploy previews only — see CLAUDE.md's
+# "Deploy previews (Cloudflare)" section). GitHub Actions is free for
+# public repos, so this is the zero-cost place for lint/tests/build to
+# gate a PR, whether or not the Cloudflare preview build succeeds for a
+# given push.
 on:
   pull_request:
 

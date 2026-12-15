@@ -233,9 +233,10 @@ this step changes that so the email shows a code instead.
 - **Redirect URLs:** add every place the app runs, so Supabase will accept
   any of them as a valid origin:
   - `https://miziki.app/*`
-  - `https://deploy-preview-*--miziki.netlify.app/*` (Netlify's preview URL
-    pattern — one per PR, e.g. `deploy-preview-48--miziki.netlify.app`; the
-    wildcard covers all of them without adding one per PR)
+
+`docs/40_THE_DOMAIN.md`'s DM4 retired the Netlify preview deploy — every PR
+preview now comes from the same `miziki.app` Cloudflare Workers project, so
+there's no separate preview-URL pattern to add here.
 
 `docs/40_THE_DOMAIN.md`'s DM3 retired the old `esang-mao.github.io/Miziki/*`
 address to a moved notice — it no longer serves the app, so its entry comes

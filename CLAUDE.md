@@ -251,23 +251,22 @@ Run on iPhone, and on an Android phone in Chrome (`docs/38_BEFORE_THE_DOMAIN.md`
 The app is served from a Cloudflare Workers project named `miziki` (connected to this GitHub repo, build command `npm run build`, deploy command `npx wrangler deploy`), with DNS for `miziki.app` also on Cloudflare and Gandi staying as registrar. Two build variables make the Workers build produce the real app: `MIZIKI_BASE=/` and `NODE_VERSION=22`.
 
 - `wrangler.jsonc` tells `wrangler deploy` to serve `dist/` as static assets.
-- `public/_redirects` (copied into `dist/` by Vite) sends `/` to `/miziki.html`, since the entry point is `miziki.html`, not `index.html`, and Cloudflare doesn't read `netlify.toml`.
+- `public/_redirects` (copied into `dist/` by Vite) sends `/` to `/miziki.html`, since the entry point is `miziki.html`, not `index.html`.
 - The service worker's precache list (built by `vite.config.js`'s `serviceWorkerPlugin`) skips `_redirects`/`_headers` at `dist/`'s root — Cloudflare consumes those as host control files and never serves them over HTTP, so a `cache.addAll()` entry for either would always fail and the worker would never install.
 
 The old address, `https://esang-mao.github.io/Miziki/`, no longer serves the app (`docs/40_THE_DOMAIN.md` DM3). `.github/workflows/deploy.yml` publishes the plain, hand-written `moved/` folder there instead of a built `dist/` — a notice page (`miziki.html` and `index.html`, same content) pointing to miziki.app, plus a retiring `sw.js` that deletes every cache, unregisters itself and reloads any open client so an installed home-screen icon stops showing the cached app. Not run through Vite; `moved/` has no build step and `deploy.yml`'s `build` job no longer runs `npm ci`/lint/tests/the app build — those stay gated by `pr-checks.yml` only. `tests/e2e/moved-notice.spec.js` (`npm run test:moved-notice`, not CI-gated) proves the hand-off: serves `moved/` under `/Miziki/`, installs the old built app's service worker first, then loads the new one, and confirms caches end up empty, the registration is gone, and the notice shows.
 
-## Deploy previews (Netlify)
+## Deploy previews (Cloudflare)
 
-Every PR gets a Netlify deploy preview, separate from the real GitHub Pages deploy — **GitHub Pages stays on `/Miziki/` and is untouched by this.**
+Every PR gets a Cloudflare Workers Builds preview, from the same `miziki` Workers project that serves production — the same build/deploy commands and build variables (`MIZIKI_BASE=/`, `NODE_VERSION=22`) apply to both, so there's nothing PR-specific to configure.
 
-- `netlify.toml` runs `npm run build` with `MIZIKI_BASE=/` (previews live at their own root, not `/Miziki/`), publishes `dist`, rewrites `/` to `/miziki.html` (status 200).
-- Locally: `MIZIKI_BASE=/ npm run build && MIZIKI_BASE=/ npm run preview`, then open `http://localhost:4173/miziki.html`.
-- A preview is a different origin from GitHub Pages, so its IndexedDB starts empty and prefs default off — not a code regression.
-- `miziki.netlify.app` (production domain) no longer updates on purpose — `netlify.toml`'s `[build].ignore` skips a rebuild whenever `$BRANCH` is `main`; every PR's own preview is unaffected.
+- A preview is a different origin from miziki.app, so its IndexedDB starts empty and prefs default off — not a code regression.
+- Locally: `npm run build && npm run preview`, then open `http://localhost:4173/miziki.html`.
+- Cloudflare posts the preview link as a PR comment once the build finishes.
 
 ### Node version
 
-Node **22**. Set in `.github/workflows/deploy.yml`, `netlify.toml` (`NODE_VERSION`), and `package.json`'s `engines` field — needed by `npm run test:unit` for `--experimental-test-module-mocks`.
+Node **22**. Set in `.github/workflows/deploy.yml` and `package.json`'s `engines` field — needed by `npm run test:unit` for `--experimental-test-module-mocks` — and as the `NODE_VERSION` build variable in the Cloudflare Workers project (see "Hosting (Cloudflare)" above).
 
 ## Changelog
 

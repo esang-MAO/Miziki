@@ -44,10 +44,13 @@ function copyThemeBoot() {
 }
 
 // The base this build is deployed under — miziki.app's root '/' unless
-// MIZIKI_BASE overrides it (the GitHub Pages workflow sets it to
-// '/Miziki/' for the old address's moved notice). Read once here so both
-// the `base` config below and serviceWorkerPlugin's own precache-path
-// building agree with each other.
+// MIZIKI_BASE overrides it. Nothing deploys under another base any more
+// (docs/40_THE_DOMAIN.md's DM3 retired the old GitHub Pages address to a
+// plain, hand-written moved/ folder that Vite never builds); the override
+// survives only for tests/e2e/moved-notice.spec.js, which still needs to
+// build the old app under its old '/Miziki/' base to prove the hand-off
+// works. Read once here so both the `base` config below and
+// serviceWorkerPlugin's own precache-path building agree with each other.
 const BASE = process.env.MIZIKI_BASE || '/';
 
 // BD14 (docs/38_BEFORE_THE_DOMAIN.md): at closeBundle, once every other
@@ -55,7 +58,7 @@ const BASE = process.env.MIZIKI_BASE || '/';
 // copy is included too), list every file and write dist/sw.js from
 // src/sw-template.js with the real precache list and build id substituted
 // in — see that file's own header comment for the placeholder format.
-// Runs for a Netlify preview build too (serviceWorker.register() itself,
+// Runs for a Cloudflare preview build too (serviceWorker.register() itself,
 // src/main.js, only ever reaches the real `navigator.serviceWorker` where
 // it exists, so this doesn't add any risk there).
 function serviceWorkerPlugin() {

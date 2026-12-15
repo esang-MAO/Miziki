@@ -21,10 +21,9 @@ const CACHE_NAME = 'miziki-' + BUILD_ID;
 // cross-origin request (Supabase), a non-GET, or a Range request (audio
 // seeking needs partial-content support the cached Response doesn't have)
 // -- is left for the browser to handle untouched. `precacheList` is a
-// list of root-relative paths (e.g. '/Miziki/miziki.html'), not full
-// URLs -- the build's own origin isn't known until it's actually
-// deployed (GitHub Pages vs. a Netlify preview), so only the path is
-// compared.
+// list of root-relative paths (e.g. '/miziki.html'), not full URLs -- the
+// build's own origin isn't known until it's actually deployed (miziki.app
+// vs. a Cloudflare preview), so only the path is compared.
 export function shouldServeFromCache({ url, method, origin, hasRange, precacheList }){
   if(method !== 'GET' || hasRange) return false;
   let parsed;
