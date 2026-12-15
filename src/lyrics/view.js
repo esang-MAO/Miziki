@@ -22,14 +22,14 @@ import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { REDUCED } from '../util/motion.js';
 import { lineAt } from './lrc.js';
-import { readEmbeddedLyrics } from './read.js';
+import { readLyrics } from './read.js';
 
 const FOLLOW_PAUSE_MS = 4000;   // how long a hand on the words stops them following
 const FADE_MS = 320;
 
 // what #lyricsView is showing: the track it's for, and
 // 'loading' | 'timed' | 'untimed' | 'none'
-let shown = {id: null, state: 'none', lines: [], at: -1};
+let shown = {id: null, state: 'none', lines: [], at: -1, source: null};
 let loadGen = 0;
 let followPausedUntil = 0;
 let fadeTimer = null;
@@ -88,24 +88,32 @@ export function syncLyrics(force){
 
 async function loadLyricsFor(t){
   const gen = ++loadGen;
-  shown = {id: t ? t.id : null, state: t ? 'loading' : 'none', lines: [], at: -1};
+  shown = {id: t ? t.id : null, state: t ? 'loading' : 'none', lines: [], at: -1, source: null};
   render(t);
   if(!t) return;
   let found = null;
-  try{ found = await readEmbeddedLyrics(t.id); }catch(_e){}  // unreadable reads as none
+  try{ found = await readLyrics(t.id); }catch(_e){}  // unreadable reads as none
   if(gen !== loadGen) return;   // the track changed while this one was reading
   shown.state = !found ? 'none' : (found.timed ? 'timed' : 'untimed');
   shown.lines = found ? found.lines : [];
+  shown.source = found ? found.source : null;
   render(t);
   syncLyrics(true);
 }
+
+// where the words on screen came from (decision 8), for the bottom strip
+const SOURCE_LABEL = {
+  file: 'Lyrics from the file',
+  lrc: 'Lyrics from the .lrc file',
+};
 
 function renderMeta(t){
   const song = $('#lyricsMetaSong'), src = $('#lyricsMetaSource');
   if(song) song.textContent = t && t.tags ? [t.tags.title, t.tags.artist].filter(Boolean).join(' · ') : (t ? t.name || '' : '');
   if(src){
-    src.textContent = shown.state === 'timed' ? 'Lyrics from the file'
-      : shown.state === 'untimed' ? 'Lyrics from the file · not timed' : '';
+    const from = SOURCE_LABEL[shown.source] || SOURCE_LABEL.file;
+    src.textContent = shown.state === 'timed' ? from
+      : shown.state === 'untimed' ? from + ' · not timed' : '';
   }
 }
 
@@ -141,6 +149,7 @@ function render(t){
   } else if(shown.state === 'none'){
     const empty = el('div', 'lyrics-empty');
     empty.appendChild(el('p', 'lyrics-empty-title', 'No lyrics in this file'));
+    empty.appendChild(el('p', 'lyrics-empty-hint', 'Add a .lrc file next to the song when you import it.'));
     host.appendChild(empty);
   }
 }

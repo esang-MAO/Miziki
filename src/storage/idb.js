@@ -42,7 +42,7 @@ export const DB = {
     try{
       this.db = await Promise.race([
         new Promise((res,rej)=>{
-          const r = indexedDB.open('miziki', 4);
+          const r = indexedDB.open('miziki', 5);
           r.onupgradeneeded = () => {
             const d = r.result;
             if(!d.objectStoreNames.contains('tracks'))   d.createObjectStore('tracks',   {keyPath:'id'});
@@ -58,6 +58,10 @@ export const DB = {
             if(!d.objectStoreNames.contains('profile'))      d.createObjectStore('profile',      {keyPath:'k'});
             if(!d.objectStoreNames.contains('achievements'))  d.createObjectStore('achievements',  {keyPath:'albumId'});
             if(!d.objectStoreNames.contains('collection'))    d.createObjectStore('collection',    {keyPath:'albumId'});
+            // version 5, LY3 (docs/43_LYRICS.md): words from an imported .lrc
+            // file (and, from LY4, a saved LRCLIB lookup), keyed by track id.
+            // Device-only, never backed up (decision 9)
+            if(!d.objectStoreNames.contains('lyrics'))        d.createObjectStore('lyrics',        {keyPath:'id'});
           };
           r.onsuccess = () => res(r.result);
           r.onerror = () => rej(r.error || new Error('open failed'));

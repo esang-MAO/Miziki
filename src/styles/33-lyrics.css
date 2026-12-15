@@ -56,6 +56,7 @@
 .lyrics-plain.lyrics-gap{min-height:var(--sp-4)}
 .lyrics-empty{text-align:center;padding-top:20vh}
 .lyrics-empty-title{font-family:var(--body);font-size:var(--fs-title);color:var(--paper);margin:0}
+.lyrics-empty-hint{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:var(--sp-3) auto 0;max-width:28ch;line-height:1.45}
 
 /* ---- the dimmed strip: song line, progress, times, controls ---- */
 .player-overlay.lyrics-on .lyrics-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px var(--sp-3);

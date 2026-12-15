@@ -4,10 +4,15 @@ import assert from 'node:assert/strict';
 // read.js reaches a track's file only through storage/repo.js's
 // tracks.audio() -- stopped at that door, so no IndexedDB is needed here.
 const files = new Map();
+// LY3: readLyrics() also reads the `lyrics` store (saved .lrc text) first.
+const saved = new Map();
 mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
-  namedExports: { tracks: { audio: async id => files.get(id) || null } },
+  namedExports: {
+    tracks: { audio: async id => files.get(id) || null },
+    lyrics: { get: async id => saved.get(id) || null },
+  },
 });
-const { readEmbeddedLyrics, readLyricsFromBlob } = await import('../../src/lyrics/read.js');
+const { readEmbeddedLyrics, readLyricsFromBlob, readLyrics } = await import('../../src/lyrics/read.js');
 
 // -- byte-fixture builders (same approach as tags.test.js: nothing real is
 // committed, every file is synthesized to the smallest real shape) --------
@@ -170,4 +175,36 @@ test('readEmbeddedLyrics reads the stored file for a track id, and null for none
   files.set('t1', new Blob([mp3([uslt('Hello')])]));
   assert.deepEqual(await readEmbeddedLyrics('t1'), {timed: false, lines: [{t: null, text: 'Hello'}]});
   assert.equal(await readEmbeddedLyrics('missing'), null);
+});
+
+// -- LY3: readLyrics() weighs a saved .lrc file against the file's own
+// lyrics, in decision 8's order ---------------------------------------------
+test('LY3: a saved .lrc file wins over timed lyrics inside the file', async () => {
+  files.set('s1', new Blob([mp3([uslt(LRC)])]));
+  saved.set('s1', {id: 's1', text: '[00:02.00]From the sidecar', timed: true, source: 'lrc'});
+  const r = await readLyrics('s1');
+  assert.equal(r.source, 'lrc');
+  assert.deepEqual(r.lines, [{t: 2, text: 'From the sidecar'}]);
+});
+
+test('LY3: with no .lrc saved, the file\'s own lyrics come back marked as from the file', async () => {
+  files.set('s2', new Blob([mp3([uslt('Plain words')])]));
+  const r = await readLyrics('s2');
+  assert.deepEqual(r, {timed: false, lines: [{t: null, text: 'Plain words'}], source: 'file'});
+});
+
+test('LY3: a saved row with no words in it is ignored, and nothing anywhere reads as null', async () => {
+  files.set('s3', new Blob([mp3([uslt(LRC)])]));
+  saved.set('s3', {id: 's3', text: '[ar:Someone]\n[ti:Nothing]', timed: false, source: 'lrc'});
+  assert.equal((await readLyrics('s3')).source, 'file');
+  assert.equal(await readLyrics('nowhere'), null);
+});
+
+test('LY3: a saved lookup (LY4) sits between the file\'s timed and untimed lyrics', async () => {
+  files.set('s4', new Blob([mp3([uslt('Plain words')])]));
+  saved.set('s4', {id: 's4', text: '[00:01.00]Looked up', timed: true, source: 'lrclib'});
+  assert.equal((await readLyrics('s4')).source, 'lrclib');
+  files.set('s5', new Blob([mp3([uslt(LRC)])]));
+  saved.set('s5', {id: 's5', text: '[00:01.00]Looked up', timed: true, source: 'lrclib'});
+  assert.equal((await readLyrics('s5')).source, 'file');
 });

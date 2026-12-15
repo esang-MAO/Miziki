@@ -14,6 +14,18 @@ function fileExt(name){
 }
 export function isPageImageName(name){ return PAGE_IMAGE_EXT.includes(fileExt(name)); }
 
+// LY3 (docs/43_LYRICS.md): a `.lrc` lyrics file pairs with the audio file
+// of the same name in the same folder ("Side A/Song.lrc" beside "Side
+// A/Song.flac"), ignoring case and the audio file's own extension. Both
+// sides of the pair go through lrcPairKey(), so a flat pick (no relative
+// path) pairs by file name alone.
+export function isLrcName(name){ return fileExt(name) === 'lrc'; }
+export function lrcPairKey(relativePath, name){
+  const path = relativePath || name || '';
+  const dot = path.lastIndexOf('.');
+  return (dot > path.lastIndexOf('/') ? path.slice(0, dot) : path).toLowerCase();
+}
+
 // BD10 (docs/38_BEFORE_THE_DOMAIN.md): the file-name forms a back-cover
 // scan is likely to carry -- a leading track/page number (dropped, same
 // as any other sidecar scan) then an exact match against a short list of

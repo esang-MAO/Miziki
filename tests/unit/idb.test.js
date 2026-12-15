@@ -34,16 +34,16 @@ function reqProm(r){
   return new Promise((resolve, reject) => { r.onsuccess = () => resolve(r.result); r.onerror = () => reject(r.error); });
 }
 
-const ALL_STORES = ['achievements', 'artwork', 'collection', 'meta', 'overlays', 'profile', 'sessions', 'tracks'];
-const KEY_PATHS = { tracks:'id', meta:'k', sessions:'albumId', overlays:'id', artwork:'id', profile:'k', achievements:'albumId', collection:'albumId' };
+const ALL_STORES = ['achievements', 'artwork', 'collection', 'lyrics', 'meta', 'overlays', 'profile', 'sessions', 'tracks'];
+const KEY_PATHS = { tracks:'id', meta:'k', sessions:'albumId', overlays:'id', artwork:'id', profile:'k', achievements:'albumId', collection:'albumId', lyrics:'id' };
 
-test('fresh install: DB.open() creates database "miziki" at version 4 with all eight stores and key paths', async () => {
+test('fresh install: DB.open() creates database "miziki" at version 5 with all nine stores and key paths', async () => {
   freshIndexedDB();
   resetDB();
   const ok = await DB.open();
   assert.equal(ok, true);
   assert.equal(DB.ok, true);
-  assert.equal(DB.db.version, 4);
+  assert.equal(DB.db.version, 5);
   assert.deepEqual(Array.from(DB.db.objectStoreNames).sort(), ALL_STORES.slice().sort());
   for (const [name, keyPath] of Object.entries(KEY_PATHS)){
     const store = DB.db.transaction(name, 'readonly').objectStore(name);
@@ -69,7 +69,7 @@ test('upgrade from an older version keeps every existing record and adds only th
 
   const ok = await DB.open();
   assert.equal(ok, true);
-  assert.equal(DB.db.version, 4);
+  assert.equal(DB.db.version, 5);
   assert.deepEqual(Array.from(DB.db.objectStoreNames).sort(), ALL_STORES.slice().sort());
 
   // the records from before the upgrade are still exactly there
@@ -83,7 +83,39 @@ test('upgrade from an older version keeps every existing record and adds only th
   assert.deepEqual(await DB.all('profile'), []);
   assert.deepEqual(await DB.all('achievements'), []);
   assert.deepEqual(await DB.all('collection'), []);
+  assert.deepEqual(await DB.all('lyrics'), []);
 
+  DB.db.close();
+});
+
+// LY3 (docs/43_LYRICS.md): version 4 -> 5 adds only the `lyrics` store. A
+// real version-4 database, all eight of its stores holding data, keeps
+// every row.
+test('upgrade from version 4 to 5 adds the lyrics store and keeps every row of all eight version-4 stores', async () => {
+  const factory = freshIndexedDB();
+  resetDB();
+  const v4 = { tracks:'id', meta:'k', sessions:'albumId', overlays:'id', artwork:'id', profile:'k', achievements:'albumId', collection:'albumId' };
+  const oldDb = await openAtVersion(factory, 'miziki', 4, (d) => {
+    for(const [name, keyPath] of Object.entries(v4)) d.createObjectStore(name, { keyPath });
+  });
+  const rows = {};
+  for(const [name, keyPath] of Object.entries(v4)){
+    rows[name] = { [keyPath]: name + '-1', note: 'kept ' + name };
+    await reqProm(oldDb.transaction(name, 'readwrite').objectStore(name).put(rows[name]));
+  }
+  const blob = new Blob([new Uint8Array([1, 2, 3])], { type: 'audio/flac' });
+  await reqProm(oldDb.transaction('tracks', 'readwrite').objectStore('tracks').put({ id: 'song|1|1', blob }));
+  oldDb.close();
+
+  assert.equal(await DB.open(), true);
+  assert.equal(DB.db.version, 5);
+  assert.deepEqual(Array.from(DB.db.objectStoreNames).sort(), ALL_STORES.slice().sort());
+  for(const name of Object.keys(v4)) assert.deepEqual(await DB.get(name, name + '-1'), rows[name], name + ' kept its row');
+  const song = await DB.get('tracks', 'song|1|1');
+  assert.equal(song.blob.size, 3);
+  assert.deepEqual(await DB.all('lyrics'), []);
+  assert.equal(await DB.put('lyrics', { id: 'song|1|1', text: '[00:01.00]hi', timed: true, source: 'lrc' }), true);
+  assert.equal((await DB.get('lyrics', 'song|1|1')).text, '[00:01.00]hi');
   DB.db.close();
 });
 
@@ -154,7 +186,7 @@ test('DB.open() installs an onversionchange handler that closes the connection, 
   // onversionchange per the IndexedDB spec, since both opens share one
   // underlying database (same factory, same name).
   const newDb = await new Promise((resolve, reject) => {
-    const r = factory.open('miziki', 5);
+    const r = factory.open('miziki', 6);
     r.onupgradeneeded = () => {};
     r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);

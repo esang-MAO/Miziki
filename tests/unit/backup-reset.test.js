@@ -133,6 +133,8 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   namedExports: {
     storage: { available(){ return true; }, async open(){} },
     tracks: { async all(){ return []; }, async get(){ return null; }, async put(){}, async del(){} },
+    // LY3: delete.js's own lyrics.del() import -- unused by these tests
+    lyrics: storeFor(new Map()),
     meta: {
       async get(k){ return metaStore.has(k) ? metaStore.get(k) : null; },
       async put(k, v){ metaStore.set(k, v); },

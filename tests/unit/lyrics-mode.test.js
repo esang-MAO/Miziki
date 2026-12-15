@@ -50,7 +50,7 @@ mock.module(new URL('../../src/util/motion.js', import.meta.url).href, {
 });
 let reader = async () => null;
 mock.module(new URL('../../src/lyrics/read.js', import.meta.url).href, {
-  namedExports: { readEmbeddedLyrics: (id) => reader(id) },
+  namedExports: { readLyrics: (id) => reader(id) },
 });
 
 const { S } = await import('../../src/state.js');
@@ -176,6 +176,8 @@ test('LY2: untimed lyrics show as a sheet with a note; no lyrics shows the empty
   assert.equal(lyricsShown().state, 'none');
   const title = host().all().find(k => k.classList.contains('lyrics-empty-title'));
   assert.equal(title.textContent, 'No lyrics in this file');
+  const hint = host().all().find(k => k.classList.contains('lyrics-empty-hint'));
+  assert.equal(hint.textContent, 'Add a .lrc file next to the song when you import it.');
   assert.equal(elCache.get('#lyricsMetaSource').textContent, '');
   exitLyrics();
 });
@@ -189,4 +191,20 @@ test('LY2: closing Lyrics stops syncLyrics from doing anything', async () => {
   S.index = 0; S.tracks = [track('z')];
   syncLyrics();
   assert.equal(lyricsShown(), before);
+});
+
+// LY3: the bottom strip says when the words came from a .lrc file
+test('LY3: lyrics from a .lrc file say so in the bottom strip', async () => {
+  reset();
+  reader = async () => ({...TIMED, source: 'lrc'});
+  toggleLyrics();
+  await flush();
+  assert.equal(elCache.get('#lyricsMetaSource').textContent, 'Lyrics from the .lrc file');
+  exitLyrics();
+  reset();
+  reader = async () => ({timed: false, lines: [{t: null, text: 'words'}], source: 'lrc'});
+  toggleLyrics();
+  await flush();
+  assert.equal(elCache.get('#lyricsMetaSource').textContent, 'Lyrics from the .lrc file · not timed');
+  exitLyrics();
 });

@@ -12,7 +12,7 @@ import { S, touchBackupKey, touchBackupMembership } from '../state.js';
 import { $ } from '../util/dom.js';
 import { albumKey } from '../record-art/tiers.js';
 import { idOf, idxOf, allIdx } from './model.js';
-import { tracks, overlays, artwork, meta } from '../storage/repo.js';
+import { tracks, overlays, artwork, meta, lyrics } from '../storage/repo.js';
 import { stop } from '../player/transport.js';
 import { setQueue, setQueueList, setQpos } from '../player/queue.js';
 import { stopSleepState } from '../player/sleep-timer.js';
@@ -104,6 +104,7 @@ export async function deleteTracks(idsToDelete){
     await tracks.del(id);
     await overlays.del(id);
     await artwork.del(id);
+    await lyrics.del(id);   // LY3: a .lrc file's words go with their song
   }
   // Catches the one case the per-album loop above can't: a thumbnail for an
   // album/track that was never played (so no stats row claims it) and is

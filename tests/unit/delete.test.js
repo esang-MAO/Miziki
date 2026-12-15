@@ -241,6 +241,23 @@ test('deleteTracks: removes the given tracks and nothing else', async () => {
   DB.db.close();
 });
 
+// LY3 (docs/43_LYRICS.md, decision 9): a .lrc file's words go with their song.
+test('deleteTracks: drops the deleted track\'s saved .lrc lyrics and leaves the others', async () => {
+  await openFresh();
+  resetState({
+    tracks: [fakeTrack({ id:'t1' }), fakeTrack({ id:'t2', tags:{ title:'B', artist:'A', album:'Al', albumArtist:'A', track:2 } })],
+    index: -1,
+  });
+  await DB.put('lyrics', { id:'t1', text:'[00:01.00]one', timed:true, source:'lrc' });
+  await DB.put('lyrics', { id:'t2', text:'[00:01.00]two', timed:true, source:'lrc' });
+
+  await deleteTracks(['t1']);
+
+  assert.equal(await DB.get('lyrics', 't1'), undefined);
+  assert.equal((await DB.get('lyrics', 't2')).text, '[00:01.00]two');
+  DB.db.close();
+});
+
 test('deleteTracks: dropping an album\'s last track un-seals it and persists the change', async () => {
   await openFresh();
   const t = fakeTrack({ id:'t1' });
