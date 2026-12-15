@@ -283,6 +283,14 @@ body{
    LIBRARY spec §3). The literal fallback only covers the sliver before that
    first measurement lands on load. */
 .wrap{max-width:520px;margin:0 auto;padding:0 20px var(--chrome-inset, calc(150px + env(safe-area-inset-bottom)))}
+/* FT1 (docs/41_FIT.md): --chrome-h is the bottom chrome's own height
+   (tab bar + mini-player, safe area included) -- --chrome-inset minus the
+   16px gutter updateChromeInset() adds for list padding. Anything fixed
+   that has to stay clear of the bars (a sheet's bottom edge, a banner, the
+   letter rail) reads this one value instead of its own guessed constant,
+   so it follows the mini-player in and out on every phone size.
+   23-desktop.css sets it to the desktop player bar's 88px. */
+:root{--chrome-h:calc(var(--chrome-inset, calc(150px + env(safe-area-inset-bottom))) - var(--sp-4))}
 
 /* NV1: a consistent pressed state for the app's main tappable controls,
    plus touch-action:manipulation so a quick double-tap on any of them

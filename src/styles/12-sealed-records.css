@@ -89,7 +89,25 @@
    its own controls sit in that strip. */
 .sealed-front{position:fixed;inset:0;z-index:41;display:none;
   background:linear-gradient(170deg,#1D2F38 0%,#101A20 62%,#07080C 100%);
-  color:#EFE9DF; --paper:#EFE9DF; --muted:#ABA298}
+  color:#EFE9DF; --paper:#EFE9DF; --muted:#ABA298;
+  /* FT1 (docs/41_FIT.md): one fluid geometry instead of fixed tops. The
+     cover starts under the close row (--sf-top, notch included) and is as
+     big as the width allows, but never so big that the title block
+     (--sf-text, room for a two-line title) and the hint + two buttons
+     (--sf-actions) can't fit under it -- so a short phone (an SE) gets a
+     smaller cover rather than a title running into the buttons, and a
+     wide one (a Pro Max) no longer has the title drawn over the cover's
+     bottom edge. Every piece that used to sit at 104px/124px/148px now
+     reads these. 520px matches the app's own max column width. */
+  --sf-top:calc(env(safe-area-inset-top) + var(--sp-4) + 44px + var(--sp-3));
+  --sf-text:96px; --sf-actions:132px;
+  --sf-size:min(100vw - 2 * var(--sp-4), 520px,
+    100vh - var(--sf-top) - var(--sf-text) - var(--sf-actions) - 2 * var(--sp-4) - var(--sp-5) - env(safe-area-inset-bottom));
+  --sf-left:calc(50% - var(--sf-size) / 2)}
+@supports (height:100dvh){
+  .sealed-front{--sf-size:min(100vw - 2 * var(--sp-4), 520px,
+    100dvh - var(--sf-top) - var(--sf-text) - var(--sf-actions) - 2 * var(--sp-4) - var(--sp-5) - env(safe-area-inset-bottom))}
+}
 .sealed-front.open{display:block}
 .sealed-front.show{opacity:1}
 .sealed-front:not(.show){opacity:0}
@@ -97,7 +115,7 @@
 @media (prefers-reduced-motion:reduce){ .sealed-front{transition:opacity .15s} }
 .sealed-front-close{position:absolute;left:var(--sp-4);top:calc(var(--sp-4) + env(safe-area-inset-top));
   font-size:var(--fs-row);font-weight:500;padding:6px var(--sp-1);min-height:44px;color:#EFE9DF}
-.sealed-front-cover{position:absolute;left:var(--sp-4);right:var(--sp-4);top:104px;aspect-ratio:1;
+.sealed-front-cover{position:absolute;left:var(--sf-left);width:var(--sf-size);top:var(--sf-top);aspect-ratio:1;
   border-radius:var(--radius-card);overflow:hidden;background:#1C1226;
   box-shadow:var(--sh-3)}
 .sealed-front-cover img{width:100%;height:100%;object-fit:cover;display:block}
@@ -105,7 +123,7 @@
    shrink-wrap-on-play peel uses (.shrink-sheen/.shrink-wrinkle), clipped
    live from JS (sealed-front.js's wirePeelDrag) into a triangular notch
    growing from the top-right corner as the drag/tap progresses. */
-.sealed-front-wrap{position:absolute;left:var(--sp-4);right:var(--sp-4);top:104px;aspect-ratio:1;
+.sealed-front-wrap{position:absolute;left:var(--sf-left);width:var(--sf-size);top:var(--sf-top);aspect-ratio:1;
   border-radius:var(--radius-card);overflow:hidden;pointer-events:none}
 .sealed-front-sheen{position:absolute;inset:0;background:rgba(255,255,255,.05)}
 .sealed-front-sheen::before{content:'';position:absolute;inset:0;
@@ -123,16 +141,16 @@
 .sealed-front-wrap.sealed-front-wrap-fading{transition:opacity .15s;opacity:0}
 /* the corner drag target itself — generous (88px) so a real finger has
    room, centered on the same corner the fold/notch grow from. */
-.sealed-front-hotspot{position:absolute;right:calc(var(--sp-4) + 10px);top:148px;
+.sealed-front-hotspot{position:absolute;right:calc(var(--sf-left) + 10px);top:calc(var(--sf-top) + 44px);
   width:88px;height:88px;background:none;border-radius:50%}
-.sealed-front-sticker{position:absolute;left:calc(var(--sp-4) + 16px);top:124px;padding:6px 10px;
+.sealed-front-sticker{position:absolute;left:calc(var(--sf-left) + 16px);top:calc(var(--sf-top) + 20px);padding:6px 10px;
   background:#E8D9A8;color:#26202C;border-radius:2px;transform:rotate(-5deg);box-shadow:0 2px 4px rgba(0,0,0,.35);
   font-family:var(--hand);font-size:22px;font-weight:700;line-height:1;pointer-events:none}
-.sealed-front-text{position:absolute;left:var(--sp-4);right:var(--sp-4);top:calc(104px + min(100vw - 2 * var(--sp-4), 350px) + 16px)}
+.sealed-front-text{position:absolute;left:var(--sf-left);width:var(--sf-size);top:calc(var(--sf-top) + var(--sf-size) + var(--sp-4))}
 .sealed-front-text h3{margin:0;font-family:var(--display);font-size:var(--fs-title);font-weight:600}
 .sealed-front-artist{margin:2px 0;font-size:var(--fs-body);color:var(--muted)}
 .sealed-front-format{margin:4px 0 0;font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
-.sealed-front-actions{position:absolute;left:var(--sp-4);right:var(--sp-4);bottom:calc(var(--sp-5) + env(safe-area-inset-bottom));
+.sealed-front-actions{position:absolute;left:var(--sp-4);right:var(--sp-4);max-width:520px;margin:0 auto;bottom:calc(var(--sp-5) + env(safe-area-inset-bottom));
   display:flex;flex-direction:column;gap:10px}
 .sealed-front-hint{margin:0;font-size:var(--fs-body);color:rgba(239,233,223,.85);text-align:center}
 /* GF13 fix 2 follow-up: this is the one real button on the screen besides

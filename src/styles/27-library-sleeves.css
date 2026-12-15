@@ -82,7 +82,10 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
    margin-right:18px (below) so a row's own ⋯ button never sits under a
    letter -- only while a rail is actually attached (.lib-has-rail,
    src/library/view.js's attachLetterRail()/renderTracksBody()). */
-.lib-rail{position:fixed;right:4px;top:96px;bottom:140px;width:18px;z-index:30}
+/* FT1 (docs/41_FIT.md): ends a gutter above the real bottom chrome, so the
+   last letters never sit under the mini-player and the rail gets the room
+   back when nothing is playing. */
+.lib-rail{position:fixed;right:4px;top:96px;bottom:calc(var(--chrome-h) + var(--sp-2));width:18px;z-index:30}
 .lib-has-rail .tracklist li,
 .lib-has-rail .artist-row{margin-right:18px}
 .letter-rail-item{position:absolute;right:0;background:none;border:none;cursor:pointer;
@@ -332,7 +335,7 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
    bar itself (miziki.html), positioned the same fixed-offset way
    .undo-banner already is (16-edit-sheet.css) -- above the mini-player
    and tab bar, never under them. */
-.pl-add-bar{position:fixed;left:16px;right:16px;bottom:calc(128px + env(safe-area-inset-bottom));
+.pl-add-bar{position:fixed;left:16px;right:16px;bottom:calc(var(--chrome-h) + var(--sp-3)); /* FT1: same rule as .undo-banner */
   max-width:488px;margin:0 auto;z-index:60}
 .pl-add-bar .p-btn{width:100%}
 /* .pl-row's own "picked" look -- the same rule .tracklist li.picked

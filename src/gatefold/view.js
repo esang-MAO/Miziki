@@ -51,6 +51,7 @@ import { queueSave } from '../storage/meta.js';
 import { openConfirmDelete, renderTracks, moverCtl, syncQueueOrder } from '../library/view.js';
 import { countForAlbum, deleteAlbum, deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
+import { anchoredMenuTop } from '../util/menu-position.js';
 
 // GATEFOLD spec §A3 — total ~950ms open, ~600ms close, independent of
 // SLEEVE_ANIM (opening the gatefold never touches playback or the sleeve)
@@ -1084,12 +1085,29 @@ export function openGatefoldMoreMenu(){
     lookBtn.querySelector('.look-row-disc').style.background = d.bg || '';
   }
   const r = btn.getBoundingClientRect(), menu = $('#gfMoreMenu');
-  menu.style.top = Math.round(r.bottom + window.scrollY + 8) + 'px';
+  menu.style.top = gatefoldMenuTop(menu, r) + 'px';
   menu.style.right = Math.round(window.innerWidth - r.right) + 'px';
   $('#gfMoreMenuScrim').classList.add('open');
   menu.classList.add('open');
   btn.setAttribute('aria-expanded', 'true');
   openLayer('gf-more-menu', closeGatefoldMoreMenu, { container: [menu, $('#gfMoreMenuScrim')] });
+}
+// FT1 (docs/41_FIT.md): both of the gatefold's ⋯ menus used to open 8px
+// under the button at any height, so on a short phone with every row
+// showing the last rows could run past the screen. Same measure-then-place
+// shape the player's own ⋯ menu uses (shell/player-overlay.js): a
+// laid-out-but-invisible pass for the real height, then anchoredMenuTop()
+// keeps it on screen.
+function gatefoldMenuTop(menu, r){
+  menu.style.visibility = 'hidden';
+  menu.style.display = 'flex';
+  const menuHeight = menu.offsetHeight;
+  menu.style.display = '';
+  menu.style.visibility = '';
+  return anchoredMenuTop({
+    buttonTop: r.top, buttonBottom: r.bottom, menuHeight,
+    viewportHeight: window.innerHeight, scrollY: window.scrollY, margin: 8,
+  });
 }
 export function isGatefoldMoreMenuOpen(){ return $('#gfMoreMenu').classList.contains('open'); }
 export function closeGatefoldMoreMenu(){
@@ -1118,7 +1136,7 @@ export function gatefoldMoreMenuKeepFor(){
   const btn = document.querySelector('.gf-more-btn'), menu = $('#gfKeepForMenu');
   if(btn){
     const r = btn.getBoundingClientRect();
-    menu.style.top = Math.round(r.bottom + window.scrollY + 8) + 'px';
+    menu.style.top = gatefoldMenuTop(menu, r) + 'px';
     menu.style.right = Math.round(window.innerWidth - r.right) + 'px';
   }
   $('#gfKeepForMenuScrim').classList.add('open');

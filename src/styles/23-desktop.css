@@ -143,6 +143,9 @@
      real slider wired to audio/engine.js's own n.deviceVolume node
      (applyDeviceVolume()), after the limiter — never a stand-in for
      master gain, which stays at unity exactly as before. */
+  /* FT1 (docs/41_FIT.md): the bottom chrome on desktop is this 88px
+     player bar, not the phone's tab bar + mini-player (00-base.css). */
+  :root{--chrome-h:88px}
   .mini-player{
     position:fixed;left:0;right:0;bottom:0;z-index:40;height:88px;
     max-width:none;margin:0;padding:0 var(--sp-5);gap:var(--sp-4);
