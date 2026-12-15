@@ -50,3 +50,24 @@ export function groupSidecarCandidatesByAlbumFolder(candidates){
   groups.forEach(list => list.sort((a,b) => a.name.localeCompare(b.name)));
   return groups;
 }
+
+// HD3 (docs/42_SHARP.md): the file-name forms a folder's own front-cover
+// image is likely to carry -- the names rippers, stores and media players
+// write beside the audio -- normalized the same way as isBackCoverName()
+// above. "AlbumArtSmall" is left out on purpose: it's a thumbnail.
+const FRONT_COVER_NAMES = ['cover','front','front cover','frontcover','folder','albumart','album art','albumartlarge'];
+
+export function isFrontCoverName(name){
+  const stem = stripExt(name).toLowerCase().trim().replace(/^\d+[\s\-_.]+/, '').replace(/[-_]+/g, ' ').trim();
+  return FRONT_COVER_NAMES.includes(stem);
+}
+
+// HD3: whether a folder's cover image should stand in for the art inside a
+// file. `embedded`/`folder` are {w, h} pixel sizes, or null where there's
+// no image (or it couldn't be read). The folder image wins only when it's
+// actually sharper -- its shorter side is larger -- or the file has none.
+export function shouldUseFolderCover(embedded, folder){
+  if(!folder || !(folder.w > 0) || !(folder.h > 0)) return false;
+  if(!embedded || !(embedded.w > 0) || !(embedded.h > 0)) return true;
+  return Math.min(folder.w, folder.h) > Math.min(embedded.w, embedded.h);
+}
