@@ -106,11 +106,14 @@ mock.module(new URL('../../src/sync/backup.js', import.meta.url).href, {
   },
 });
 const storageState = { available: false, putOk: true };
+const lyricsStore = new Map();
 const backCoverArtworkStore = new Map();
 mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   namedExports: {
     storage: { available: () => storageState.available },
     tracks: { put: async () => storageState.putOk },
+    // LY3 (docs/43_LYRICS.md): a paired .lrc file's own row
+    lyrics: { put: async (rec) => { lyricsStore.set(rec.id, rec); } },
     // BD10: gatefold/back-cover.js's own artwork-store use, same reason as
     // the sync/backup.js mock above.
     artwork: {
@@ -181,6 +184,7 @@ function resetAll(){
   storageState.available = false;
   storageState.putOk = true;
   backCoverArtworkStore.clear();
+  lyricsStore.clear();
   S.albumBackCover = {};
   S.backupUpdatedAt.albumBackCover = {};
 }
@@ -453,4 +457,81 @@ test('resolveDupSheetClose: closing Review right after its very first file (none
   const { choices, toast } = resolveDupSheetClose({ mode: 'review', finalAction: null, choices: [], reviewIndex: 0, n: 4 });
   assert.deepEqual(choices, ['skip', 'skip', 'skip', 'skip']);
   assert.equal(toast, "Skipped 4 you didn't review.");
+});
+
+// LY3 (docs/43_LYRICS.md): a .lrc file beside a song is saved for that song.
+function fakeLrcFile({ name, relativePath, text }){
+  return { name, size: text.length, lastModified: 1, type: '', webkitRelativePath: relativePath || name,
+    text: async () => text, arrayBuffer: async () => new ArrayBuffer(0) };
+}
+const LRC_TEXT = '\uFEFF[ti:Song A]\n[00:01.00]First line\n[00:04.00]Second line';
+
+test('LY3: a .lrc file beside a song in a folder is saved for that song, and never listed as undecodable', async () => {
+  resetAll();
+  storageState.available = true;
+  await addFiles([
+    fakeFile({ name: 'Song A.flac', title: 'Song A', relativePath: 'My Album/Song A.flac' }),
+    fakeLrcFile({ name: 'song a.LRC', relativePath: 'My Album/song a.LRC', text: LRC_TEXT }),
+  ]);
+  assert.equal(S.tracks.length, 1);
+  const row = lyricsStore.get(S.tracks[0].id);
+  assert.deepEqual(row, { id: S.tracks[0].id, text: LRC_TEXT.slice(1), timed: true, source: 'lrc' });
+  assert.equal(pathNoteCalls.some(c => /Could not decode/.test(c.msg)), false);
+});
+
+test('LY3: a .lrc file only pairs with the song of the same name in the same folder', async () => {
+  resetAll();
+  storageState.available = true;
+  await addFiles([
+    fakeFile({ name: 'Song A.flac', title: 'Song A', relativePath: 'Disc 1/Song A.flac' }),
+    fakeLrcFile({ name: 'Song A.lrc', relativePath: 'Disc 2/Song A.lrc', text: LRC_TEXT }),
+    fakeLrcFile({ name: 'Song B.lrc', relativePath: 'Disc 1/Song B.lrc', text: LRC_TEXT }),
+  ]);
+  assert.equal(S.tracks.length, 1);
+  assert.equal(lyricsStore.size, 0);
+});
+
+test('LY3: a song picked with its .lrc (no folders) pairs by file name', async () => {
+  resetAll();
+  storageState.available = true;
+  await addFiles([
+    fakeFile({ name: 'Song A.mp3', title: 'Song A', relativePath: '' }),
+    fakeLrcFile({ name: 'Song A.lrc', relativePath: '', text: 'Just the words\nNo timing' }),
+  ]);
+  const row = lyricsStore.get(S.tracks[0].id);
+  assert.equal(row.timed, false);
+  assert.equal(row.source, 'lrc');
+});
+
+test('LY3: nothing is saved for a song that was not stored, or for a .lrc with no words', async () => {
+  resetAll();
+  storageState.available = false;   // session-only: the song itself isn't saved
+  await addFiles([
+    fakeFile({ name: 'Song A.flac', title: 'Song A', relativePath: 'X/Song A.flac' }),
+    fakeLrcFile({ name: 'Song A.lrc', relativePath: 'X/Song A.lrc', text: LRC_TEXT }),
+  ]);
+  assert.equal(lyricsStore.size, 0);
+  resetAll();
+  storageState.available = true;
+  await addFiles([
+    fakeFile({ name: 'Song B.flac', title: 'Song B', relativePath: 'X/Song B.flac' }),
+    fakeLrcFile({ name: 'Song B.lrc', relativePath: 'X/Song B.lrc', text: '[ar:Someone]\n[ti:Song B]' }),
+  ]);
+  assert.equal(S.tracks.length, 1);
+  assert.equal(lyricsStore.size, 0);
+});
+
+test('LY3: a possible duplicate kept from the sheet still gets its .lrc', async () => {
+  resetAll();
+  storageState.available = true;
+  S.tracks = [existingTrack({ id: 'existing-1', title: 'Song A' })];
+  await addFiles([
+    fakeFile({ name: 'Song A (remaster).flac', title: 'Song A', relativePath: 'Y/Song A (remaster).flac' }),
+    fakeLrcFile({ name: 'Song A (remaster).lrc', relativePath: 'Y/Song A (remaster).lrc', text: LRC_TEXT }),
+  ]);
+  assert.equal(lyricsStore.size, 0);   // nothing until the choice lands
+  const { pending, onResolved } = openDuplicatesSheetCalls[0];
+  await onResolved(pending.map(item => ({ item, choice: 'keep' })));
+  const kept = S.tracks.find(t => t.id !== 'existing-1');
+  assert.equal(lyricsStore.get(kept.id).source, 'lrc');
 });

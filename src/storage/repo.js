@@ -111,6 +111,15 @@ export const artwork = {
   all(){ return DB.all('artwork'); },
 };
 
+// LY3 (docs/43_LYRICS.md): {id, text, timed, source:'lrc'} -- the raw text
+// of a .lrc file imported beside the song. Device-only (decision 9); lyrics
+// inside the audio file itself are never copied here.
+export const lyrics = {
+  get(id){ return DB.get('lyrics', id); },
+  put(rec){ return DB.put('lyrics', rec); },
+  del(id){ return DB.del('lyrics', id); },
+};
+
 export const profile = {
   get(key){ return DB.get('profile', key); },
   put(rec){ return DB.put('profile', rec); },

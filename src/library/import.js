@@ -20,7 +20,7 @@ import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
 import { setQueue } from '../player/queue.js';
 import { allIdx } from './model.js';
-import { storage, tracks } from '../storage/repo.js';
+import { storage, tracks, lyrics } from '../storage/repo.js';
 import { readHeader, readTags, readDetails, findArtworkBlob, emptyDetails } from './tags/index.js';
 import { openDuplicatesSheet } from './duplicates-ui.js';
 import { loadOverlayFor } from './edit.js';
@@ -34,7 +34,8 @@ import { healCrateArt } from '../crate/tiers.js';
 import { healAnalysis } from './thumbs.js';
 import { renderTracks } from './view.js';
 import { reconcileImportedTrack } from '../sync/backup.js';
-import { isPageImageName, isBackCoverName, isFrontCoverName, groupSidecarCandidatesByAlbumFolder } from './sidecar.js';
+import { isPageImageName, isBackCoverName, isFrontCoverName, groupSidecarCandidatesByAlbumFolder, isLrcName, lrcPairKey } from './sidecar.js';
+import { parseLrc, hasWords } from '../lyrics/lrc.js';
 import { folderCoverPicker } from './folder-cover.js';
 import { albumBackCoverIsUnset, setAlbumBackCoverImage } from '../gatefold/back-cover.js';
 
@@ -105,7 +106,12 @@ export async function addFiles(list){
   // folder-cover.js decides, per track, whether it replaces the art
   // inside the file.
   const frontCoverCandidates = [];
+  // LY3 (docs/43_LYRICS.md): a .lrc lyrics file beside a song is paired
+  // with it by name (sidecar.js's lrcPairKey()) and saved once that song is
+  // stored, instead of reaching the decode loop as "could not decode".
+  const lrcByKey = new Map();
   const files = allFiles.filter(f => {
+    if(isLrcName(f.name)){ lrcByKey.set(lrcPairKey(f.webkitRelativePath, f.name), f); return false; }
     if(!isPageImageName(f.name)) return true;
     if(isBackCoverName(f.name)){ backCoverCandidates.push(f); return false; }
     if(isFrontCoverName(f.name)){ frontCoverCandidates.push(f); return false; }
@@ -166,6 +172,7 @@ export async function addFiles(list){
     setPathNote('Importing ' + i + ' of ' + files.length + ' — ' + f.name);
     const id = f.name + '|' + f.size + '|' + (f.lastModified || 0);
     if(S.tracks.some(t => t.id === id)) continue;              // already in the library
+    const lrcFile = lrcByKey.get(lrcPairKey(f.webkitRelativePath, f.name)) || null;
     try{
       const raw = await f.arrayBuffer();
       const meta = readHeader(raw);
@@ -228,7 +235,7 @@ export async function addFiles(list){
         folderAlbumIds.set(dir, albumKey({tags}));
         pendingDupes.push({
           id, tags, details, buffer, trimmedDuration, gaplessDelaySec, gaplessPaddingSec,
-          sizeBytes: raw.byteLength, artBlob, fileBlob, fileName: f.name, existingTrack: dup,
+          sizeBytes: raw.byteLength, artBlob, fileBlob, fileName: f.name, existingTrack: dup, lrcFile,
           // normalized the same way the non-duplicate path below builds
           // its own t.meta -- finishDuplicateTrack() uses this as-is.
           meta: {
@@ -275,6 +282,7 @@ export async function addFiles(list){
         t.stored = true;
         t.blob = null;            // it lives on disk now; no need to hold it in memory
         t.artBlob = null;
+        await storeLrc(t.id, lrcFile);
       } else {
         notSaved.push(f.name);
       }
@@ -383,7 +391,23 @@ async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumId
     t.stored = true;
     t.blob = null;
     t.artBlob = null;
+    await storeLrc(t.id, item.lrcFile);
   }
+}
+
+// LY3 (docs/43_LYRICS.md): saves a paired .lrc file's own text to the
+// `lyrics` store under its song's id, only once the song itself is stored
+// (a session-only track would leave a row nothing points to). A file with
+// no words in it, or far too big to be lyrics, is skipped; so is one that
+// can't be read, without failing the song it sat beside.
+const LRC_MAX_BYTES = 512 * 1024;
+async function storeLrc(id, file){
+  if(!file || !(file.size > 0) || file.size > LRC_MAX_BYTES) return;
+  try{
+    const text = (await file.text()).replace(/^\uFEFF/, '');
+    const parsed = parseLrc(text);
+    if(hasWords(parsed)) await lyrics.put({ id, text, timed: parsed.timed, source: 'lrc' });
+  }catch(_e){ /* the song still imports; it just has no .lrc lyrics */ }
 }
 
 function makeTestTone(){

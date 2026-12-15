@@ -17,8 +17,11 @@
    The file is never read whole. Each format is walked from its own
    headers with Blob.slice(), so only the tag bytes come into memory --
    for a 40 MB FLAC that is usually a few kilobytes. Lyrics are read fresh
-   each time (decision 9: embedded lyrics are never copied into storage). */
-import { tracks } from '../storage/repo.js';
+   each time (decision 9: embedded lyrics are never copied into storage).
+
+   readLyrics(trackId) (LY3) is what the Lyrics screen calls: it weighs
+   these against a .lrc file saved in the `lyrics` store. */
+import { tracks, lyrics } from '../storage/repo.js';
 import { txt, u32be, synch, decodeText } from '../library/tags/bytes.js';
 import { flacVorbisMap } from '../library/tags/flac.js';
 import { mp4BoxChildren } from '../library/tags/mp4.js';
@@ -160,4 +163,25 @@ export async function readLyricsFromBlob(blob){
 export async function readEmbeddedLyrics(trackId){
   const blob = await tracks.audio(trackId);
   return readLyricsFromBlob(blob);
+}
+
+// LY3: the lyrics the Lyrics screen shows, from every source, in decision
+// 8's order: a .lrc file imported beside the song, then timed lyrics inside
+// the file, then a saved LRCLIB lookup (LY4), then untimed lyrics inside
+// the file. Comes back as {timed, lines, source} with source 'lrc', 'file'
+// or 'lrclib', or null when there are none anywhere.
+export async function readLyrics(trackId){
+  let saved = null;
+  try{
+    const row = await lyrics.get(trackId);
+    if(row && typeof row.text === 'string'){
+      const parsed = parseLrc(row.text);
+      if(hasWords(parsed)) saved = { ...parsed, source: row.source === 'lrclib' ? 'lrclib' : 'lrc' };
+    }
+  }catch(_e){}  // an unreadable row reads as none
+  if(saved && saved.source === 'lrc') return saved;
+  const inFile = await readEmbeddedLyrics(trackId);
+  const fromFile = inFile ? { ...inFile, source: 'file' } : null;
+  if(fromFile && fromFile.timed) return fromFile;
+  return saved || fromFile;
 }

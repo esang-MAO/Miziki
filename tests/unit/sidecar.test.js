@@ -4,7 +4,7 @@
 // isBackCoverName is BD10's own addition.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isPageImageName, isBackCoverName, groupSidecarCandidatesByAlbumFolder } from '../../src/library/sidecar.js';
+import { isPageImageName, isBackCoverName, groupSidecarCandidatesByAlbumFolder, isLrcName, lrcPairKey } from '../../src/library/sidecar.js';
 
 test('isPageImageName: matches common image extensions, case-insensitively', () => {
   assert.equal(isPageImageName('scan1.jpg'), true);
@@ -48,4 +48,26 @@ test('isBackCoverName: a word that merely contains a known name is not a match',
   assert.equal(isBackCoverName('front.jpg'), false);
   assert.equal(isBackCoverName('booklet-01.jpg'), false);
   assert.equal(isBackCoverName('noext'), false);
+});
+
+// LY3 (docs/43_LYRICS.md): a .lrc file pairs with the song of the same
+// name in the same folder.
+test('isLrcName: only the .lrc extension, in any case', () => {
+  assert.equal(isLrcName('Song.lrc'), true);
+  assert.equal(isLrcName('Song.LRC'), true);
+  assert.equal(isLrcName('Song.flac'), false);
+  assert.equal(isLrcName('lrc'), false);
+});
+
+test('lrcPairKey: the same key for a song and its .lrc, ignoring case and extension', () => {
+  assert.equal(lrcPairKey('Album/01 Song.flac'), lrcPairKey('album/01 song.LRC'));
+  assert.equal(lrcPairKey('', 'Song.mp3'), lrcPairKey('', 'Song.lrc'));
+  assert.equal(lrcPairKey('', 'Song.mp3'), 'song');
+});
+
+test('lrcPairKey: another folder, or another name, does not pair', () => {
+  assert.notEqual(lrcPairKey('Disc 1/Song.flac'), lrcPairKey('Disc 2/Song.lrc'));
+  assert.notEqual(lrcPairKey('A/Song.flac'), lrcPairKey('A/Song (live).lrc'));
+  // a dot in a folder name is not an extension
+  assert.equal(lrcPairKey('Vol. 2/Song'), 'vol. 2/song');
 });
