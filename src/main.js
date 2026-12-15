@@ -60,6 +60,7 @@ import { wireEdit } from './wiring/edit.js';
 import { wireAccount } from './wiring/account.js';
 import { wireShare } from './wiring/share.js';
 import { wireOverlays } from './wiring/overlays.js';
+import { wirePlayerFit } from './shell/player-fit.js';
 import { wireRoutes } from './wiring/routes.js';
 import { wireLifecycle } from './wiring/lifecycle.js';
 import { wirePullRefresh } from './wiring/pull-refresh.js';
@@ -89,6 +90,7 @@ wireEdit();
 wireAccount();
 wireShare();
 wireOverlays();
+wirePlayerFit();   // FT2 (docs/41_FIT.md): full player fits on one screen
 wireRoutes();
 wireLifecycle();
 wirePullRefresh();
