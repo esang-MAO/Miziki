@@ -119,6 +119,10 @@ export function updateChromeInset(){
     const miniVisible = mini && getComputedStyle(mini).display !== 'none';
     const miniH = miniVisible ? mini.offsetHeight : 0;
     document.documentElement.style.setProperty('--chrome-inset', (tabH + miniH + 16) + 'px');
+    // FT4 (docs/41_FIT.md): where the crate's record row docks on phones
+    // -- right on top of the mini player, or of the tab bar while nothing
+    // has played yet (10-crate.css .crate-info).
+    document.documentElement.style.setProperty('--dock-bottom', (tabH + miniH) + 'px');
     if(typeof applyCrateMiniInset === 'function') applyCrateMiniInset();
     if(typeof centerEmptyState === 'function' && !S.tracks.length && isLibraryRouteVisible()) centerEmptyState();
     // #libBody's own internal-scroll height (the Library scroll lock,
