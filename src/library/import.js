@@ -34,7 +34,8 @@ import { healCrateArt } from '../crate/tiers.js';
 import { healAnalysis } from './thumbs.js';
 import { renderTracks } from './view.js';
 import { reconcileImportedTrack } from '../sync/backup.js';
-import { isPageImageName, isBackCoverName, groupSidecarCandidatesByAlbumFolder } from './sidecar.js';
+import { isPageImageName, isBackCoverName, isFrontCoverName, groupSidecarCandidatesByAlbumFolder } from './sidecar.js';
+import { folderCoverPicker } from './folder-cover.js';
 import { albumBackCoverIsUnset, setAlbumBackCoverImage } from '../gatefold/back-cover.js';
 
 // Likely-duplicate match: same normalized artist+album+title identity,
@@ -98,11 +99,19 @@ export async function addFiles(list){
   // type filter) can, so there is nothing to do for an individual-file
   // pick (point 5 of this step).
   const backCoverCandidates = [];
+  // HD3 (docs/42_SHARP.md): a folder's own front-cover image (cover.jpg,
+  // folder.jpg, front.jpg...) is pulled out the same way, rather than
+  // reaching the decode loop and being listed under "Could not decode" --
+  // folder-cover.js decides, per track, whether it replaces the art
+  // inside the file.
+  const frontCoverCandidates = [];
   const files = allFiles.filter(f => {
-    if(!(isPageImageName(f.name) && isBackCoverName(f.name))) return true;
-    backCoverCandidates.push(f);
-    return false;
+    if(!isPageImageName(f.name)) return true;
+    if(isBackCoverName(f.name)){ backCoverCandidates.push(f); return false; }
+    if(isFrontCoverName(f.name)){ frontCoverCandidates.push(f); return false; }
+    return true;
   });
+  const artFor = folderCoverPicker(frontCoverCandidates);
   if(!files.length) return;
   // BD5 (docs/38_BEFORE_THE_DOMAIN.md): a batch that plainly won't fit never
   // starts at all, rather than failing file by file partway through once
@@ -164,7 +173,10 @@ export async function addFiles(list){
       // decodeAudioData detaches the buffer out from under us
       const tags = readTags(raw, f.name);
       const details = readDetails(raw);
-      const artBlob = findArtworkBlob(raw);
+      // BD10/HD3: this file's own folder (dirname of its webkitRelativePath,
+      // '' for a flat pick) -- where a sidecar cover would sit
+      const dir = (f.webkitRelativePath || '').split('/').slice(0, -1).join('/');
+      const artBlob = await artFor(dir, findArtworkBlob(raw));
       const fileBlob = new Blob([raw], {type: f.type || 'application/octet-stream'});
       // BD3 (docs/38_BEFORE_THE_DOMAIN.md): a file long enough to decode
       // into an unmanageable amount of memory never reaches decodeAudioFile()
@@ -213,7 +225,6 @@ export async function addFiles(list){
         // album it belongs to is never "new" -- BD10's folder->album
         // back-cover mapping doesn't need to wait on Keep/Replace/Skip
         // either way, so it's recorded now same as a normal track's own.
-        const dir = (f.webkitRelativePath || '').split('/').slice(0, -1).join('/');
         folderAlbumIds.set(dir, albumKey({tags}));
         pendingDupes.push({
           id, tags, details, buffer, trimmedDuration, gaplessDelaySec, gaplessPaddingSec,
@@ -255,11 +266,9 @@ export async function addFiles(list){
       {
         const aid = albumKey(t);
         if(shouldSealOnImport(tags.album, aid, isFirstImport, existingAlbumIds)){ S.sealed.add(aid); existingAlbumIds.add(aid); }
-        // BD10: this file's own folder (dirname of its webkitRelativePath,
-        // '' for a flat pick) is where a sidecar back-cover image would
-        // live, so the back-cover group keyed by that same folder belongs
-        // to this track's album.
-        const dir = (f.webkitRelativePath || '').split('/').slice(0, -1).join('/');
+        // BD10: this file's own folder (`dir`, above) is where a sidecar
+        // back-cover image would live, so the back-cover group keyed by
+        // that same folder belongs to this track's album.
         folderAlbumIds.set(dir, aid);
       }
       if(await storeTrack(t, fileBlob)){

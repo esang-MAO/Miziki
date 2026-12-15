@@ -4,7 +4,7 @@
 import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import {
-  cropSquareImage, revertTrack, undoLastEdit, openEditSheet,
+  cropSquareImage, CUSTOM_COVER_PX, revertTrack, undoLastEdit, openEditSheet,
   saveEditSheet, renderEditArtPreview, setAlbumFormatOverride,
 } from '../library/edit.js';
 import { albumKey } from '../record-art/tiers.js';
@@ -44,7 +44,7 @@ export function wireEdit(){
     e.target.value = '';
     if(!file) return;
     try{
-      const blob = await cropSquareImage(file, 800);
+      const blob = await cropSquareImage(file, CUSTOM_COVER_PX);
       S.editArtBlob = blob;
       renderEditArtPreview(URL.createObjectURL(blob));
     }catch(_err){ /* bad image — leave whatever preview was already showing */ }
@@ -80,7 +80,7 @@ export function wireEdit(){
     e.target.value = '';
     if(!file || !editBackCoverAlbumId) return;
     try{
-      const blob = await cropSquareImage(file, 800);
+      const blob = await cropSquareImage(file, CUSTOM_COVER_PX);
       await setAlbumBackCoverImage(editBackCoverAlbumId, blob);
       await paintEditBackCoverPreview(editBackCoverAlbumId);
       refreshGatefoldBackCover();

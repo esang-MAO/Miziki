@@ -36,9 +36,9 @@ export function crateTierIsCurrent(rec, tier){
   return had >= want;
 }
 
-// like cropSquareImage (left untouched for the existing 800/300px thumbs),
-// but halves repeatedly so a big reduction doesn't alias the way a single
-// drawImage step does (spec §B3)
+// halves repeatedly so a big reduction doesn't alias the way a single
+// drawImage step does (spec §B3) -- the same rule cropSquareImage()
+// follows since HD2 (docs/42_SHARP.md), kept as its own copy here
 function cropSquareImageStepped(file, maxDim, quality){
   return new Promise((resolve, reject) => {
     const img = new Image();

@@ -24,6 +24,7 @@ import { emptyDetails } from './tags/index.js';
 import { albumFormatFor, sideLengthsFor } from '../shell/ceremony-timing.js';
 import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
+import { downscaleSteps } from '../util/image-scale.js';
 
 // Which of an overlay's sparse `fields` land on t.tags (title/artist/
 // album/...) versus t.details (genre/year — CREDITS spec's own liner-
@@ -85,6 +86,14 @@ export async function loadOverlaysBatch(trackList){
   }
 }
 
+// HD1 (docs/42_SHARP.md): the size a cover or back cover the user picks is
+// saved at. The gatefold shows a cover in a 350pt panel -- about 1050px
+// on a 3x iPhone -- and the crate's 1200px L tier never upscales, so a
+// smaller saved copy reads soft there next to embedded art. 1200 matches
+// sync/images.js's own COVER_MAX_PX, so the copy on the device and the
+// backed-up copy are the same size.
+export const CUSTOM_COVER_PX = 1200;
+
 // downscale + center-crop any image Blob/File to a square JPEG, capped at maxDim —
 // the full player crops square art to a circle for the label and the sleeve
 // renders it square, so a centered square source is what every render target wants
@@ -95,9 +104,18 @@ export function cropSquareImage(file, maxDim){
       const side = Math.min(img.width, img.height);
       const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
       const out = Math.min(maxDim || 800, side);
-      const canvas = document.createElement('canvas');
-      canvas.width = out; canvas.height = out;
-      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, out, out);
+      // HD2 (docs/42_SHARP.md): halve down to the target rather than one
+      // drawImage() straight to it, which aliased fine detail and text
+      let canvas = null, curSize = side;
+      for(const next of downscaleSteps(side, out)){
+        const step = document.createElement('canvas');
+        step.width = next; step.height = next;
+        const cx = step.getContext('2d');
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        if(canvas) cx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, next, next);
+        else cx.drawImage(img, sx, sy, side, side, 0, 0, next, next);
+        canvas = step; curSize = next;
+      }
       URL.revokeObjectURL(img.src);
       canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', 0.9);
     };
