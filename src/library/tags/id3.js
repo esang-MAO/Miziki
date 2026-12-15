@@ -24,8 +24,8 @@ export function id3Tags(b, offset){
   return out;
 }
 
-function id3NullWidth(enc){ return (enc === 1 || enc === 2) ? 2 : 1; }
-function id3FindNull(bytes, enc, from){
+export function id3NullWidth(enc){ return (enc === 1 || enc === 2) ? 2 : 1; }
+export function id3FindNull(bytes, enc, from){
   const w = id3NullWidth(enc);
   for(let i = from; i + w <= bytes.length; i += w){
     if(w === 1){ if(bytes[i] === 0) return i; }
