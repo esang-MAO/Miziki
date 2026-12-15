@@ -91,6 +91,8 @@ globalThis.localStorage = (() => {
 })();
 
 const bodyEl = fakeEl('body');
+// FT5 (docs/41_FIT.md): the Sundown sheet's own scroller.
+const sundownSheetBody = { scrollTop: 0 };
 globalThis.document = {
   body: bodyEl,
   getElementById(id){ return routeEls[id] || null; },
@@ -103,6 +105,7 @@ globalThis.document = {
     if(sel === '#appHeader') return appHeader;
     if(sel === '#libToolsPanel') return libToolsPanel;
     if(sel === '#libToolsToggle') return libToolsToggle;
+    if(sel === '.sundown-sheet-body') return sundownSheetBody;
     return null;
   },
 };
@@ -196,15 +199,25 @@ test('showRoute: switching to the tab already on screen doesn\'t save over its o
   assert.equal(globalThis.window.scrollY, 300);
 });
 
-test('selectSundownView: Day and Sound each keep their own scroll position, independent of the route (the sheet floats over whatever route is on screen)', () => {
+test('selectSundownView: Day and Sound each keep their own scroll position, inside the sheet body', () => {
   selectSundownView('day');
-  globalThis.window.scrollY = 400;
+  sundownSheetBody.scrollTop = 400;
   selectSundownView('sound');
-  globalThis.window.scrollY = 77;
+  sundownSheetBody.scrollTop = 77;
   selectSundownView('day');
-  assert.equal(globalThis.window.scrollY, 400, 'Day\'s own remembered position comes back');
+  assert.equal(sundownSheetBody.scrollTop, 400, 'Day\'s own remembered position comes back');
   selectSundownView('sound');
-  assert.equal(globalThis.window.scrollY, 77, 'Sound\'s own remembered position comes back');
+  assert.equal(sundownSheetBody.scrollTop, 77, 'Sound\'s own remembered position comes back');
+});
+
+// FT5 (docs/41_FIT.md): the sheet floats over a route; switching Day/Sound
+// used to scroll the page behind it, so Settings jumped while you used it.
+test('selectSundownView: never moves the page behind the sheet', () => {
+  globalThis.window.scrollY = 640;
+  selectSundownView('day');
+  selectSundownView('sound');
+  selectSundownView('day');
+  assert.equal(globalThis.window.scrollY, 640);
 });
 
 // --- Ken, 2026-10-22: the Library scroll lock ----------------------------

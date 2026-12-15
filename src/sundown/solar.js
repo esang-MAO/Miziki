@@ -238,14 +238,6 @@ export function depthCaptionFor(key, target){
 export function nightPitchCaptionFor(nightPitch){
   return nightPitch === 'true'
     ? 'The platter slows on screen; the music plays at true speed and pitch.'
-    : 'At night, the music itself slows and deepens along with the platter.';
+    : 'The music itself slows and deepens along with the platter.';
 }
 
-// GS6: the mono number line underneath -- formatRateChange()'s own
-// percentage+semitone wording (RF27, "the number next to the sound"),
-// reused rather than a second copy of it, for what Slowed would do to the
-// audio at full depth; "pitch unchanged" when Keep pitch means it never
-// does.
-export function nightPitchMonoLine(nightPitch, target){
-  return nightPitch === 'true' ? 'pitch unchanged' : formatRateChange(target) + ' at full depth';
-}

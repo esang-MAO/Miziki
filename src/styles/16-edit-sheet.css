@@ -15,7 +15,9 @@
 /* FS14 (docs/25_FROM_SCRATCH.md): "sheet per FS12's sheet style" -- the
    16px top radius FS12 gave .sundown-sheet, shared here since every sheet
    on .edit-overlay (Edit track, sign-in, record) uses this one shell. */
-.edit-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow-y:auto;box-sizing:border-box;
+/* FT5 (docs/41_FIT.md): overscroll-behavior:contain -- scrolling to
+   either end of a sheet no longer carries on into the page behind it. */
+.edit-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
   background:var(--sky2);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
   padding:18px 20px calc(20px + env(safe-area-inset-bottom));
   transform:translateY(100%);transition:transform .2s ease-out}

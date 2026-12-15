@@ -18,7 +18,7 @@ import { $ } from '../util/dom.js';
 import { queueSave } from '../storage/meta.js';
 import { selectSundownView, lastSundownView } from '../shell/routes.js';
 import { wireDialGesture } from '../sundown/dial-gesture.js';
-import { DEPTH_TARGETS, depthKeyFor, depthCaptionFor, nightPitchCaptionFor, nightPitchMonoLine } from '../sundown/solar.js';
+import { DEPTH_TARGETS, depthKeyFor, depthCaptionFor, nightPitchCaptionFor } from '../sundown/solar.js';
 import { syncSundownSheetHeight, wireSundownSheetEntryPoints } from '../shell/sundown-sheet.js';
 import { setMode } from '../audio/mode.js';
 
@@ -36,8 +36,6 @@ function paintNightPitch(){
     b.setAttribute('aria-pressed', String(b.dataset.nightPitch === S.nightPitch)));
   const desc = $('#nightPitchDesc');
   if(desc) desc.textContent = nightPitchCaptionFor(S.nightPitch);
-  const mono = $('#nightPitchMono');
-  if(mono) mono.textContent = nightPitchMonoLine(S.nightPitch, S.target);
 }
 
 export function wireSundown(){

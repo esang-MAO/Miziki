@@ -378,6 +378,10 @@ export function renderEqSheet(){
 export function openEqSheet(){
   renderEqSheet();
   const overlay = $('#eqOverlay');
+  // FT5 (docs/41_FIT.md): open at the top, not wherever the last visit
+  // left the sheet's own scroll.
+  const box = overlay.querySelector('.eq-sheet-box');
+  if(box) box.scrollTop = 0;
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden','false');
   openLayer('eq', closeEqSheet, { container: overlay });

@@ -46,6 +46,11 @@
      15-gatefold-handoff.css) are the next-highest at 150. */
   position:fixed; inset:0; background:rgba(7,8,12,.55); z-index:160;
   opacity:0; pointer-events:none; transition:opacity .25s ease;
+  /* FT5 (docs/41_FIT.md): a drag on the dimmed area above the sheet
+     scrolled the page behind it (iOS pans the document under a fixed
+     element with nothing of its own to scroll). The scrim has no
+     content, so it never needs a pan of its own; a tap still closes. */
+  touch-action:none;
 }
 .sundown-sheet-scrim.open{ opacity:1; pointer-events:auto }
 
@@ -90,6 +95,9 @@
   /* FT1: the home-indicator inset on top of the 24px gutter, so the last
      line never ends under the home bar. */
   flex:1 1 auto; overflow-y:auto; padding:0 var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom)); -webkit-overflow-scrolling:touch;
+  /* FT5: reaching either end of the sheet's own scroll no longer carries
+     on into the page behind it. */
+  overscroll-behavior:contain;
 }
 
 /* D (docs/DESKTOP_LAYOUT.md) breakpoint: "no sheet on desktop" — the same

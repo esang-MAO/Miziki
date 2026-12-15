@@ -31,6 +31,13 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 | 6 | On a phone under ~800pt tall, the full player's bottom controls need a scroll. Five `max-height:700px` rules only cover the very shortest phones. | FT2 |
 | 7 | The Now playing pill takes its own row above the crate, and the Sort pill cycles on each tap with no way to see the choices. | FT3 |
 | 8 | The catalog card under the crate repeats what the mini player shows and takes the room the crate needs. | FT4 |
+| 9 | The EQ sheet's Hold to hear flat and Save preset sit under the bands, so on a phone they need a scroll. | FT5 |
+| 10 | Sundown repeats itself: the night-pitch caption opens with its own row label, and a second mono line says the same thing again. The labels over the sky are faint in light theme, and "Deepest" is cut off in the desktop panel. | FT5 |
+| 11 | Using the Sundown sheet moves the page behind it (Settings jumps), and on desktop it can open already scrolled down. Reaching the end of any sheet scrolls the page behind it. | FT5 |
+| 12 | Desktop Profile leaves a large gap in its left column, and on a small phone the shelf ends under the mini player. | FT6 |
+| 13 | Settings is long for what it holds, and the sub-page headers (Settings, Account, Privacy, Listening, Records) each take a tall strip. | FT6 |
+| 14 | The Playlists tab row fades its edges even when nothing overflows, and desktop adds a tall gap above it. | FT7 |
+| 15 | The desktop full player leaves its bottom half empty. | FT7 |
 
 ---
 
@@ -98,6 +105,57 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 
 ---
 
-## After
+## FT5: sheets
 
-The other fixes from the Dec 15 test (EQ preset footer, Sundown repeats, Profile on desktop, Settings length, Playlists fade, sub-page strip, background scroll under sheets) are a separate plan.
+**Read first:** `src/player/eq-sheet.js` `renderEqSheet()`/`openEqSheet()`; `src/shell/routes.js` `selectSundownView()`; `src/shell/sundown-sheet.js` `openSundownSheet()`; `src/shell/scroll-memory.js`; `25-day-arc-v2.css`; `26-sundown-sheet.css`.
+
+**Changes:**
+- EQ: Hold to hear flat and Save preset are a sticky row at the bottom of the sheet; the sheet may be 92dvh tall; it opens at the top.
+- Sundown: the night-pitch caption no longer opens with "At night, the music", and the mono line under it is gone. The dial is one `--dial-size` (fluid on phones, 240px in the desktop panel) and the sky behind it follows it. Text over the sky uses `--on-dark`, which is light in both themes. The depth buttons have less side padding so "Deepest" fits the desktop panel.
+- Day/Sound scroll memory saves and restores the sheet body's own scroll, not the window's, so the page behind the sheet never moves. Every open starts the sheet body at the top.
+- `overscroll-behavior:contain` on every sheet scroller (Sundown body, edit, share, social, picture sleeve); `touch-action:none` on the Sundown scrim.
+
+**Tests (Claude runs):** `tests/unit/routes.test.js` (Day/Sound memory lives on the sheet body; the page behind never moves), `tests/unit/sundown-sheet.test.js` (opens at the top), `tests/unit/solar.test.js` (the caption never repeats its row label).
+
+**Preview focus (Ken runs):** on a phone, open EQ from the player and check both buttons without scrolling; open Sundown from Settings, switch Day/Sound, scroll to the end, close it, and check Settings hasn't moved; open Sundown in light theme and read the labels over the sky; on desktop, open Sundown and check it starts at the top and "Deepest" fits.
+
+**Removes:** `nightPitchMonoLine()`, `#nightPitchMono` and its CSS; the desktop `.day-dial` 340px rule; the window-scroll save/restore in `selectSundownView()`.
+
+**Not in this step:** a scroll lock on the page body behind a sheet. Toggling body overflow mid-scroll is an iOS Safari problem this app already hit (#164, reverted in #165); `overscroll-behavior` and the scrim's `touch-action` stop the page moving without it.
+
+---
+
+## FT6: Profile and Settings
+
+**Read first:** `src/profile/screens.js` (`renderProfile()`, `renderAppSettingsScreen()` and the sub-page renderers); `23-desktop.css` Profile layout; the sub-page header CSS.
+
+**Changes:**
+- Desktop Profile: the name card goes to the top of the left column so the column has no gap. The shelf ends above the bottom bars on every phone (`--chrome-h`), and the "your crate" label no longer clips.
+- Settings: Appearance's options sit in one row; one-row sections are merged; helper text is shorter; Playback moves to its own page (approved on the fixes page).
+- Sub-pages: one compact header row with Back and the page title. Back is named after the page you came from.
+
+**Tests (Claude runs):** unit tests for the Back label and the Settings sections, in the existing Profile test file.
+
+**Preview focus (Ken runs):** desktop Profile with and without a crate; Settings on a small phone; open Account from Settings and from Profile and read the Back label each time.
+
+**Removes:** the separate one-row Settings sections; the tall sub-page header strip.
+
+**Not in this step:** the Profile tab's own content and order beyond the desktop gap.
+
+---
+
+## FT7: small polish
+
+**Read first:** the Playlists tab row CSS; `23-desktop.css` full player.
+
+**Changes:**
+- Playlists tabs fade their edges only while the row actually overflows, and desktop loses the extra gap above the row.
+- Desktop full player: the player is centred in the height it has instead of leaving its bottom half empty.
+
+**Tests (Claude runs):** a unit test for the overflow check behind the fade.
+
+**Preview focus (Ken runs):** Playlists with two playlists and with many; the full player on a desktop window.
+
+**Removes:** the always-on fade mask.
+
+**Not in this step:** the Queue and More icons that drew blank in the test browser. They need a check on a real phone before anything changes.

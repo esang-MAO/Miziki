@@ -41,7 +41,12 @@ export function selectSundownView(view){
   // switching to the view already on screen (e.g. re-tapping the same tab)
   // must never fight the scroll position the user is already at
   const isNewView = currentSundownView !== view;
-  if(currentSundownView && isNewView) saveScrollPosition('sundown-view:' + currentSundownView);
+  // FT5 (docs/41_FIT.md): Day and Sound scroll inside the sheet's own body
+  // (.sundown-sheet-body), not the page. This used to save/restore the
+  // window's scroll -- left over from when Sundown was a route -- which
+  // moved the page behind the sheet (Settings jumped while you used it).
+  const sheetBody = $('.sundown-sheet-body');
+  if(currentSundownView && isNewView && sheetBody) saveScrollPosition('sundown-view:' + currentSundownView, sheetBody);
   document.querySelectorAll('[data-sundown-view]').forEach(b =>
     b.setAttribute('aria-selected', String(b.dataset.sundownView === view)));
   const dayEl = $('#sundownDayView'), soundEl = $('#sundownSoundView');
@@ -51,7 +56,7 @@ export function selectSundownView(view){
   // (src/theme-boot.js) — never synced, never part of prefs/backup.
   try{ localStorage.setItem(SUNDOWN_VIEW_KEY, view); }catch(_e){} // private browsing/quota -- expected, not logged
   currentSundownView = view;
-  if(isNewView) restoreScrollPosition('sundown-view:' + view);
+  if(isNewView && sheetBody) restoreScrollPosition('sundown-view:' + view, sheetBody);
 }
 export function lastSundownView(){
   try{ return localStorage.getItem(SUNDOWN_VIEW_KEY) === 'sound' ? 'sound' : 'day'; }
