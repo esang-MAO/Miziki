@@ -38,7 +38,7 @@ import { openSealedFront } from '../gatefold/sealed-front.js';
 import { isSingleRecord, openPictureSleeve } from '../gatefold/picture-sleeve.js';
 import { playNext, addToQueue } from '../player/queue.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
-import { updateTicker } from './sort-menu.js';
+import { updateTicker } from './ticker.js';
 import { trackIdentityKey, selectVariant, getVariantDef } from '../record-art/tiers.js';
 import { fmt } from '../util/text.js';
 import {
@@ -648,7 +648,7 @@ export function renderCrate(host){
   nowPlayingBtn.appendChild(nowPlayingIcon);
   // FT3 (docs/41_FIT.md): .crate-topbar-text is the clip box and
   // .crate-topbar-run the text that scrolls inside it when it doesn't fit
-  // (crate/sort-menu.js updateTicker()).
+  // (crate/ticker.js updateTicker()).
   const nowPlayingClip = el('span','crate-topbar-text');
   const nowPlayingText = el('span','crate-topbar-run');
   nowPlayingClip.appendChild(nowPlayingText);
@@ -922,7 +922,7 @@ export function renderCrate(host){
   // playing album has been scrolled away from — tapping it scrolls back
   // (CRATE spec §4, "Now playing"). FT3 (docs/41_FIT.md): it sits in the
   // sort row, between Sort and the count, and its text scrolls as a ticker
-  // only when it doesn't fit there (crate/sort-menu.js updateTicker()). The
+  // only when it doesn't fit there (crate/ticker.js updateTicker()). The
   // row is the same height with or without it, so showing it no longer
   // changes the crate's height budget (applyCrateMiniInset()).
   let topbarShown = false, topbarText = '';
