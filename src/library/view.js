@@ -697,7 +697,7 @@ function playlistMosaicEntry(pl, present){
 
 // The mosaic itself: 2x2 grid (4, or 3 padded with a repeat), a diagonal
 // split (2), a single cover (1), or UN5's empty-note treatment, scaled to
-// the tile, for 0. Art comes from the crate's own "S" (640px) tier
+// the tile, for 0. Art comes from the crate's own "S" (720px) tier
 // (src/crate/tiers.js, built lazily and LRU-cached there) -- the same
 // resolver/fallback order every other cover in the app already follows
 // (crate/view.js's own setCardImage(), gatefold/view.js's art lookups):

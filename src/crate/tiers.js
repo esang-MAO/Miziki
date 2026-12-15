@@ -1,15 +1,21 @@
-/* ================= S4: crate image tiers (640px "S", 1200px "L") =========
+/* ================= S4: crate image tiers (720px "S", 1200px "L") =========
    Stored in the existing `artwork` store (keyed by id, never `meta` — that
    would read hundreds of MB into memory on every launch) under prefixed
    ids `crate640:<albumId>` / `crate1200:<albumId>`, built lazily and
    fetched through a small LRU of object URLs. See the image-quality spec
-   §B1-B3. No DB version bump — the store already exists. */
+   §B1-B3. No DB version bump — the store already exists. HD4
+   (docs/42_SHARP.md) raised "S" from 640 to 720px; the stored key keeps
+   its old `crate640:` name so nothing already built is orphaned. */
 import { S } from '../state.js';
 import { sleep } from '../util/async.js';
 import { albumKey } from '../record-art/tiers.js';
 import { artwork } from '../storage/repo.js';
 
-const CRATE_TIER_S_PX = 640, CRATE_TIER_L_PX = 1200;
+// HD4: the crate's centre card is 278 x .86 ≈ 239pt, about 717px on a 3x
+// iPhone, so "S" covers it while flicking, not only after the L swap
+export const CRATE_TIER_S_PX = 720, CRATE_TIER_L_PX = 1200;
+// the size a record with no `px` on it was built at (before HD4 stored one)
+const CRATE_TIER_LEGACY_PX = { S: 640, L: 1200 };
 const CRATE_TIER_S_Q = 0.88, CRATE_TIER_L_Q = 0.92;
 const CRATE_TIER_S_CAP = 40, CRATE_TIER_L_CAP = 4;
 // albumId -> object URL; Map insertion order is LRU recency.
@@ -17,6 +23,18 @@ export const crateArtCache = { S: new Map(), L: new Map() };
 const crateArtBuilding = new Set();                      // 'tier:albumId' in flight, so concurrent askers don't double-build
 
 function crateTierKey(tier, albumId){ return (tier === 'L' ? 'crate1200:' : 'crate640:') + albumId; }
+
+// HD4: whether a stored tier record was built at (at least) the tier's
+// current size. Each record carries the `px` it was built at; one without
+// it predates HD4 and counts as its old size. A source image smaller than
+// the tier is never upscaled, so `px` is the size asked for, not the
+// blob's -- an album whose art is only 500px still counts as current.
+export function crateTierIsCurrent(rec, tier){
+  if(!rec) return false;
+  const want = tier === 'L' ? CRATE_TIER_L_PX : CRATE_TIER_S_PX;
+  const had = rec.px > 0 ? rec.px : CRATE_TIER_LEGACY_PX[tier === 'L' ? 'L' : 'S'];
+  return had >= want;
+}
 
 // like cropSquareImage (left untouched for the existing 800/300px thumbs),
 // but halves repeatedly so a big reduction doesn't alias the way a single
@@ -72,14 +90,17 @@ export async function buildCrateTier(albumId, tier){
   try{
     const key = crateTierKey(tier, albumId);
     const existing = await artwork.get(key);
-    if(existing) return true;   // resumable: a heal pass just skips what's already built
+    // resumable: a heal pass just skips what's already built at the
+    // current size; HD4: an older, smaller one is rebuilt in place
+    if(crateTierIsCurrent(existing, tier)) return true;
     const srcUrl = crateArtSourceFor(albumId);
     if(!srcUrl) return false;
     const blob = await (await fetch(srcUrl)).blob();
     const px = tier === 'L' ? CRATE_TIER_L_PX : CRATE_TIER_S_PX;
     const q = tier === 'L' ? CRATE_TIER_L_Q : CRATE_TIER_S_Q;
     const out = await cropSquareImageStepped(blob, px, q);
-    await artwork.put({id: key, blob: out});
+    await artwork.put({id: key, blob: out, px});
+    if(existing) revokeCrateArtTier(albumId, tier);   // HD4: drop a cached URL to the old, smaller copy
     return true;
   }catch(_e){ return false; }
   finally{ crateArtBuilding.delete(buildKey); }
