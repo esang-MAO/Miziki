@@ -10,7 +10,7 @@ import { ensureContext, applyDeviceVolume } from '../audio/engine.js';
 import { pause, play, seek, toggleTrackSpecState } from '../player/transport.js';
 import { nextTrack, prevTrack, toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { continueFromResting, restingSecondaryAction, playAgainFromResting, toggleFocus } from '../player/queue.js';
-import { toggleLyrics, lyricsLineTime, pauseLyricsFollow } from '../lyrics/view.js';
+import { toggleLyrics, lyricsLineTime, lyricsLookupTap, pauseLyricsFollow } from '../lyrics/view.js';
 import { setMode } from '../audio/mode.js';
 import { queueSave } from '../storage/meta.js';
 import { wireSpinToScrub } from '../player/scrub.js';
@@ -130,11 +130,13 @@ export function wireTransport(){
   $('#focusDoneBtn').addEventListener('click', toggleFocus);
   // LY2 (docs/43_LYRICS.md): Lyrics mode -- the pill in, Done out (the
   // swipe down is in wiring/swipe-close.js); a tap on a timed line seeks
-  // to it, and a hand on the words pauses the follow-along scroll.
+  // to it, and a hand on the words pauses the follow-along scroll. LY4:
+  // "Look up on LRCLIB" on the no-lyrics screen.
   $('#lyricsPill').addEventListener('click', toggleLyrics);
   $('#lyricsDoneBtn').addEventListener('click', toggleLyrics);
   const lyricsView = $('#lyricsView');
   lyricsView.addEventListener('click', (ev) => {
+    if(lyricsLookupTap(ev.target)) return;
     const t = lyricsLineTime(ev.target);
     if(t !== null) seek(t);
   });
