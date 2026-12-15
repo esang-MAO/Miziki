@@ -76,6 +76,12 @@ export function openSundownSheet(view){
   if(!sheet) return;
   const v = view === 'sound' || view === 'day' ? view : lastSundownView();
   selectSundownView(v);
+  // FT5 (docs/41_FIT.md): every open starts at the top. The body kept its
+  // last scroll between opens, so on desktop the sheet could open already
+  // scrolled down. Switching Day/Sound while open still keeps each view's
+  // own position (selectSundownView above).
+  const sheetBody = $('.sundown-sheet-body');
+  if(sheetBody) sheetBody.scrollTop = 0;
   syncSundownSheetHeight(v);
   // FS12 (docs/25_FROM_SCRATCH.md point 3): the EQ row's own value
   // (eqStateLabel(), src/player/eq-label.js) -- this markup is static,

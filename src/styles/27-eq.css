@@ -1,7 +1,9 @@
 /* AU6 (docs/16_AUDIO.md §3): the EQ sheet. .edit-overlay/.edit-sheet/
    .edit-head/.edit-close (16-edit-sheet.css) already give it its chrome;
    this file is only the EQ-specific content below the head row. */
-.eq-sheet-box{max-width:480px}
+/* FT5 (docs/41_FIT.md): a little taller than other sheets (92 vs 86) --
+   EQ is the one sheet with a curve, a band row and controls under it. */
+.eq-sheet-box{max-width:480px;max-height:92vh;max-height:92dvh}
 
 /* Ken, 2026-11-10: "EQ ›" inside the Sundown sheet's Sound tab
    (src/wiring/character.js) opens this same #eqOverlay, but
@@ -70,6 +72,11 @@
   background:none;color:var(--muted)}
 .eq-auto-btn.active{color:var(--paper);border-color:var(--paper)}
 
-.eq-bottom-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-5)}
+/* FT5 (docs/41_FIT.md): Hold to hear flat and Save preset stay pinned to
+   the bottom of the sheet while the bands above scroll, so neither needs a
+   scroll to reach on a short phone. The background matches .edit-sheet's
+   so bands scrolling under the row don't show through it. */
+.eq-bottom-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-5);
+  position:sticky;bottom:0;z-index:1;background:var(--sky2);padding:var(--sp-3) 0}
 .eq-bottom-row .cta{flex:1}
 .eq-hold-flat[aria-pressed="true"]{background:var(--sel)}

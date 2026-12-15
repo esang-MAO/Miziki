@@ -9,17 +9,40 @@
    sitting behind the dial/event-row/cards, not the app-wide .sky-bg
    layer (00-base.css), which is untouched and still follows DA3's model. */
 .sd-sky-bg{
-  position:absolute; left:0; right:0; top:0; height:420px;
+  /* FT5 (docs/41_FIT.md): the sky ends just under the event row, which
+     sits the dial's own size plus ~117px (eyebrow, phase row, the dial's
+     margins, the event row) below the view's top -- so it follows
+     --dial-size instead of a fixed 420px drawn for a 300px dial. */
+  position:absolute; left:0; right:0; top:0; height:calc(var(--dial-size) + 120px);
   border-radius:0 0 28px 28px; overflow:hidden; z-index:-1;
 }
 .sd-sky-layer{
   position:absolute; inset:0; opacity:0;
 }
-#sundownDayView{ position:relative; }
+/* FT5 (docs/41_FIT.md): one dial size for every screen -- about 60% of
+   the sheet's width on a phone, never past 280px, never under 200px
+   (still a comfortable spin target). A fixed 300px (340px on desktop,
+   wider than the 360px desktop panel's own 328px of content) made the
+   Day view scroll on every phone and cut the dial off on desktop. */
+#sundownDayView{ position:relative; --dial-size:clamp(200px, 60vw, 280px); }
+@media (min-width:1024px){
+  #sundownDayView{ --dial-size:240px; }
+}
+/* FT5: every sky phase (arc.js's SKY_STOPS) is dark, in light theme too,
+   so the text drawn over it reads in --on-dark (light in both themes)
+   rather than --paper/--muted, which turn to dark ink in light theme
+   and disappeared into the dusk sky. */
+#sundownDayView .sd-eyebrow,
+#sundownDayView .sd-eyebrow.sd-previewing,
+#sundownDayView .sd-phase-word,
+#sundownDayView .sd-trend-rate b,
+#sundownDayView .sd-event-row em{ color:var(--on-dark); }
+#sundownDayView .sd-trend-word,
+#sundownDayView .sd-event-row{ color:color-mix(in srgb, var(--on-dark) 72%, transparent); }
 
 .day-dial-wrap{ display:flex; justify-content:center; margin:var(--sp-2) 0 14px; }
 .day-dial{
-  position:relative; width:300px; height:300px; border-radius:50%;
+  position:relative; width:var(--dial-size, 300px); height:var(--dial-size, 300px); border-radius:50%;
   flex:none;
   /* §4.4 (PR 5): a drag surface, not just a display — touch-action:none
      stops the browser's own scroll/pan from fighting the gesture, the
@@ -206,9 +229,6 @@
   background:var(--paper); border-color:var(--paper); color:var(--on-accent);
 }
 
-@media (min-width:1024px){
-  .day-dial{ width:340px; height:340px; }
-}
 
 /* ============== §4.3 (PR 6): the Sound view ============== */
 
@@ -279,16 +299,13 @@
 .sd-tabs,
 .sd-night-pitch-seg{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
 .sd-depth-seg{ grid-template-columns:repeat(5, minmax(0, 1fr)); }
+/* FT5 (docs/41_FIT.md): five one-word options in a 328px-wide desktop
+   panel (or a 375pt phone) leave "Deepest" no room inside .p-seg's 8px
+   side padding, so it ran past its own segment -- 4px a side here gives
+   it the room without shrinking the type. */
+.sd-depth-seg button{ padding-left:var(--sp-1); padding-right:var(--sp-1); }
 .sd-tabs button[aria-selected="true"]{ background:var(--paper); color:var(--sky1); font-weight:600; }
 
-/* GS6 (docs/30_GROOVES_AND_SHELF.md): the mono rate-change line under the
-   night-pitch row -- same small mono readout look as .sd-section-label's
-   family, but sentence case (it's a value, not a heading) and not
-   uppercased. */
-#nightPitchMono{
-  font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.04em; color:var(--muted);
-  margin:-10px 0 18px;
-}
 
 /* §4.3 item 4: four character cards, 2x2 — read-only readouts of the
    current (drifted) value; presets below are how they're set. */

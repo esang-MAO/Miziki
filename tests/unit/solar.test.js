@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeRate, computePlatterRate, depthKeyFor, depthCaptionFor, formatRateChange, DEPTH_TARGETS, nightPitchCaptionFor, nightPitchMonoLine, semitoneLowerHigherText } from '../../src/sundown/solar.js';
+import { computeRate, computePlatterRate, depthKeyFor, depthCaptionFor, formatRateChange, DEPTH_TARGETS, nightPitchCaptionFor, semitoneLowerHigherText } from '../../src/sundown/solar.js';
 import { solarEvent } from '../../src/sundown/sun-math.js';
 import { S } from '../../src/state.js';
 
@@ -92,9 +92,12 @@ test('nightPitchCaptionFor: each mode names its own behavior', () => {
   assert.match(nightPitchCaptionFor('true'), /true speed and pitch/);
 });
 
-test('nightPitchMonoLine: Keep pitch reads as unchanged, Slowed names the rate (RF27)', () => {
-  assert.equal(nightPitchMonoLine('true', 0.80), 'pitch unchanged');
-  assert.equal(nightPitchMonoLine('slowed', 0.80), formatRateChange(0.80) + ' at full depth');
+// FT5 (docs/41_FIT.md): the caption sits right under the row's own label,
+// "At night, the music" -- it must not open by repeating it.
+test('nightPitchCaptionFor: never repeats the row label it sits under', () => {
+  for(const mode of ['slowed', 'true']){
+    assert.doesNotMatch(nightPitchCaptionFor(mode), /^At night, the music/);
+  }
 });
 
 // RF9 (docs/12_REFINE.md): "Sundown, set once" collapsed Auto/Manual, the
