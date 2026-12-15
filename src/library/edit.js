@@ -24,6 +24,7 @@ import { emptyDetails } from './tags/index.js';
 import { albumFormatFor, sideLengthsFor } from '../shell/ceremony-timing.js';
 import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
+import { downscaleSteps } from '../util/image-scale.js';
 
 // Which of an overlay's sparse `fields` land on t.tags (title/artist/
 // album/...) versus t.details (genre/year — CREDITS spec's own liner-
@@ -95,9 +96,18 @@ export function cropSquareImage(file, maxDim){
       const side = Math.min(img.width, img.height);
       const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
       const out = Math.min(maxDim || 800, side);
-      const canvas = document.createElement('canvas');
-      canvas.width = out; canvas.height = out;
-      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, out, out);
+      // HD2 (docs/42_SHARP.md): halve down to the target rather than one
+      // drawImage() straight to it, which aliased fine detail and text
+      let canvas = null, curSize = side;
+      for(const next of downscaleSteps(side, out)){
+        const step = document.createElement('canvas');
+        step.width = next; step.height = next;
+        const cx = step.getContext('2d');
+        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
+        if(canvas) cx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, next, next);
+        else cx.drawImage(img, sx, sy, side, side, 0, 0, next, next);
+        canvas = step; curSize = next;
+      }
       URL.revokeObjectURL(img.src);
       canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', 0.9);
     };
