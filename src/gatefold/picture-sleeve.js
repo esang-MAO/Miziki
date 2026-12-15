@@ -131,7 +131,10 @@ export function openPictureSleeve(item){
 
   sheet.classList.add('open');
   sheet.setAttribute('aria-hidden','false');
-  requestAnimationFrame(() => { sheet.classList.add('show'); body.focus(); });
+  // FT1 (docs/41_FIT.md): preventScroll -- focusing the body (for screen
+  // readers) used to scroll the sheet down to it, so the sleeve opened
+  // part-way down with its own top edge and "‹ Crate" cut off.
+  requestAnimationFrame(() => { sheet.classList.add('show'); body.focus({ preventScroll: true }); });
   openLayer('picture-sleeve', closePictureSleeve, { instantClose: closePictureSleeveInstant, container: sheet });
 }
 
