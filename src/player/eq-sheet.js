@@ -15,6 +15,7 @@
    value label and redraw the canvas. This is what keeps a mid-drag
    native <input type="range"> from losing its own pointer capture. */
 import { $, el } from '../util/dom.js';
+import { canvasDpr } from '../util/viewport.js';
 import { makeSwitch } from '../ui/switch.js';
 import { queueSave } from '../storage/meta.js';
 import { openLayer } from '../shell/nav-stack.js';
@@ -43,7 +44,7 @@ function fmtDb(db){ const v = Math.round(db * 10) / 10; return (v > 0 ? '+' : ''
 
 function drawCurve(canvas){
   if(!canvas) return;
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = canvasDpr();   // HD5: up to 3x, was capped at 2
   const w = canvas.clientWidth || 280, h = canvas.clientHeight || 110;
   if(canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)){
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);

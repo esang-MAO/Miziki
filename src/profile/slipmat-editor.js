@@ -7,6 +7,7 @@
    textContent like every other screen. */
 import { S } from '../state.js';
 import { el } from '../util/dom.js';
+import { canvasDpr } from '../util/viewport.js';
 import { queueSave } from '../storage/meta.js';
 import { storeSwitch } from './storefront.js';
 import {
@@ -139,7 +140,7 @@ async function openAdjust(host, blob, rerender){
   const box = el('div', 'slipmat-editor');
   const preview = el('div', 'slipmat-preview');
   const canvas = document.createElement('canvas');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = canvasDpr();   // HD5: up to 3x, was capped at 2
   canvas.width = canvas.height = Math.round(PREVIEW_PX * dpr);
   preview.appendChild(canvas);
   const mark = el('span', 'slipmat-mark', 'MIZIKI');
