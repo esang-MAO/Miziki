@@ -1045,6 +1045,20 @@ test('updateFocusUI hides the Queue overflow row while Focus is on, restores it 
   assert.ok(!elCache.get('#queueBtn').classList.contains('focus-hidden'));
 });
 
+// LY2 (docs/43_LYRICS.md decision 7): Focus and Lyrics are one or the
+// other -- turning Focus on closes Lyrics first.
+test('LY2: toggleFocus turning Focus on closes Lyrics', () => {
+  resetState({ tracks: [fakeAlbumTrack('X','A')], queue: [0], qpos: 0, index: 0 });
+  S.lyricsOpen = true;
+  toggleFocus();
+  assert.equal(S.focus, true);
+  assert.equal(S.lyricsOpen, false);
+  assert.ok(elCache.get('#lyricsPill').classList.contains('lyrics-hidden'));
+  toggleFocus();
+  assert.equal(S.lyricsOpen, false);   // Lyrics doesn't come back by itself
+  assert.ok(!elCache.get('#lyricsPill').classList.contains('lyrics-hidden'));
+});
+
 // FS10 point 2/9: "Done (top right) or a swipe down ends Focus; playback
 // carries on" -- toggleFocus() (the handler both Done and swipe-close
 // call, see src/wiring/transport.js and src/wiring/swipe-close.js) never

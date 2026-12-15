@@ -10,6 +10,7 @@ import { currentDayPosition } from '../sundown/solar.js';
 import { eveningGlanceLevel, EVENING_GLANCE_FIRST_MS, EVENING_GLANCE_DEEP_MS, FOCUS_GLANCE_FIRST_MS } from '../player/evening-glance.js';
 import { anchoredMenuTop } from '../util/menu-position.js';
 import { resetSundownExplainerDisplay } from '../player/clock.js';
+import { exitLyrics } from '../lyrics/view.js';
 
 // Library selection always arrives via the sheet — something is being
 // started. The sheet must settle fully before the disc transition begins.
@@ -63,6 +64,8 @@ export function closePlayer(){
   exitGlance();
   clearEveningGlance();
   resetSundownExplainerDisplay();
+  // LY2 (docs/43_LYRICS.md): the player always opens on the record
+  exitLyrics();
   const ov = $('#playerOverlay');
   ov.classList.remove('open');
   ov.setAttribute('aria-hidden','true');
@@ -220,7 +223,9 @@ function fitGlanceTitle(){
 }
 
 function enterGlance(){
-  if(!isDesktopShell() || !S.playerOpen || !current()) return;
+  // LY2: someone reading along isn't idle, and the glance's signage-sized
+  // title would sit over the words
+  if(!isDesktopShell() || !S.playerOpen || !current() || S.lyricsOpen) return;
   const ov = $('#playerOverlay');
   if(!ov.classList.contains('open') || ov.classList.contains('glance')) return;
   ov.classList.add('glance');

@@ -329,6 +329,9 @@ export const S = {
   // record only" outright (same boundary behavior in player/queue.js's
   // advance(), plus the Focus screen/idle-fade/can't-minimize UI mode).
   focus:false,
+  // LY2 (docs/43_LYRICS.md): Lyrics mode -- per session, never saved, so
+  // the player always opens on the record (src/lyrics/view.js).
+  lyricsOpen:false,
   // RW3 (docs/23_RHYTHM_AND_WEAR.md): Stop between records at sunset and
   // midnight (Sundown › Day). Saved, default off -- see storage/prefs.js's
   // serializePrefs/parsePrefs.
