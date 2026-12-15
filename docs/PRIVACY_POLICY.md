@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: November 7, 2026**
+**Last updated: December 15, 2026**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -70,7 +70,10 @@ optional account features (sign-in, backup, social).
 - **Contacts, analytics, advertising identifiers, or tracking of any
   kind.** Miziki makes no requests to any third party at all, other than
   your own Supabase project (the service that stores the account data
-  above) when you've signed in.
+  above) when you've signed in, and LRCLIB (lrclib.net, a free lyrics
+  library) when you tap "Look up on LRCLIB" on a song with no lyrics.
+  That tap sends that one song's artist, title, album and length, and
+  nothing about you; the lyrics that come back stay on your device.
 
 ## Who can see what
 

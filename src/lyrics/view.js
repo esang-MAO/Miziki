@@ -14,6 +14,10 @@
        record Sundown has slowed reads slower too (decision 12).
      - lyricsLineTime(): what a tap on a line seeks to.
 
+   LY4: a song with no lyrics anywhere gets a "Look up on LRCLIB" button
+   (lyricsLookupTap(), src/lyrics/lrclib.js). Nothing is sent until it's
+   tapped.
+
    Focus and Lyrics are one or the other (decision 7): Lyrics won't open
    while Focus is on, and player/queue.js's toggleFocus() closes Lyrics
    before Focus opens. Words from a file only ever go in with textContent
@@ -23,6 +27,7 @@ import { $, el } from '../util/dom.js';
 import { REDUCED } from '../util/motion.js';
 import { lineAt } from './lrc.js';
 import { readLyrics } from './read.js';
+import { lookUpLyrics } from './lrclib.js';
 
 const FOLLOW_PAUSE_MS = 4000;   // how long a hand on the words stops them following
 const FADE_MS = 320;
@@ -33,6 +38,7 @@ let shown = {id: null, state: 'none', lines: [], at: -1, source: null};
 let loadGen = 0;
 let followPausedUntil = 0;
 let fadeTimer = null;
+let lookupFor = null;   // the track id a LRCLIB lookup is running for (LY4)
 
 export function lyricsShown(){ return shown; }
 
@@ -105,6 +111,7 @@ async function loadLyricsFor(t){
 const SOURCE_LABEL = {
   file: 'Lyrics from the file',
   lrc: 'Lyrics from the .lrc file',
+  lrclib: 'Lyrics from LRCLIB',
 };
 
 function renderMeta(t){
@@ -147,11 +154,63 @@ function render(t){
     shown.lines.forEach(l => sheet.appendChild(el('p', l.text ? 'lyrics-plain' : 'lyrics-plain lyrics-gap', l.text)));
     host.appendChild(sheet);
   } else if(shown.state === 'none'){
-    const empty = el('div', 'lyrics-empty');
-    empty.appendChild(el('p', 'lyrics-empty-title', 'No lyrics in this file'));
-    empty.appendChild(el('p', 'lyrics-empty-hint', 'Add a .lrc file next to the song when you import it.'));
-    host.appendChild(empty);
+    host.appendChild(renderEmpty(t));
   }
+}
+
+// LY4: the "none" state. "Look up on LRCLIB" is the only thing in the app
+// that sends anything about a song off the device, so the line under it
+// says exactly what goes and when (decision 5).
+function renderEmpty(t){
+  const empty = el('div', 'lyrics-empty');
+  empty.appendChild(el('p', 'lyrics-empty-title', 'No lyrics in this file'));
+  if(t){
+    const busy = lookupFor === t.id;
+    const btn = el('button', 'p-btn lyrics-lookup', busy ? 'Looking up…' : 'Look up on LRCLIB');
+    btn.type = 'button';
+    btn.disabled = busy;
+    empty.appendChild(btn);
+    empty.appendChild(el('p', 'lyrics-lookup-note',
+      'Sends the artist, title, album and length to LRCLIB, a free lyrics library. Nothing is sent until you tap the button.'));
+    const status = el('p', 'lyrics-lookup-status', LOOKUP_SAYS[shown.lookup] || '');
+    status.setAttribute('aria-live', 'polite');
+    empty.appendChild(status);
+  }
+  empty.appendChild(el('p', 'lyrics-empty-hint', 'Add a .lrc file next to the song when you import it.'));
+  return empty;
+}
+
+// one plain line for each way a lookup can come back empty (LY4)
+const LOOKUP_SAYS = {
+  missing: 'This song needs a title and artist before it can be looked up.',
+  notfound: "LRCLIB doesn't have lyrics for this song.",
+  instrumental: 'LRCLIB lists this song as instrumental.',
+  offline: "You're offline. Try again once you're connected.",
+  error: "LRCLIB didn't answer. Try again in a moment.",
+};
+
+// A tap on "Look up on LRCLIB" (wiring/transport.js). True when the tap
+// was on the button, so the caller doesn't also treat it as a line tap.
+export function lyricsLookupTap(target){
+  const btn = target && target.closest ? target.closest('.lyrics-lookup') : null;
+  if(!btn) return false;
+  const t = current();
+  if(!btn.disabled && t && shown.state === 'none' && shown.id === t.id && lookupFor === null) runLookup(t);
+  return true;
+}
+
+async function runLookup(t){
+  lookupFor = t.id;
+  shown.lookup = null;
+  render(t);
+  const res = await lookUpLyrics(t);
+  lookupFor = null;
+  // the song changed, or Lyrics closed, while LRCLIB was answering: what
+  // was found is saved and shows next time; there's nothing to redraw
+  if(shown.id !== t.id) return;
+  if(res.status === 'found'){ shown.id = null; syncLyrics(true); return; }
+  shown.lookup = res.status;
+  render(t);
 }
 
 function highlight(i, jump){

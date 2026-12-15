@@ -56,6 +56,15 @@
 .lyrics-plain.lyrics-gap{min-height:var(--sp-4)}
 .lyrics-empty{text-align:center;padding-top:20vh}
 .lyrics-empty-title{font-family:var(--body);font-size:var(--fs-title);color:var(--paper);margin:0}
+/* LY4: "Look up on LRCLIB" -- the plain .p-btn outline. The plan asked
+   for amber, but amber is kept to the label and the Sundown dial (FS2,
+   tests/unit/amber-scope.test.js), and a paper fill would compete with
+   the words, so it's the secondary look. */
+.lyrics-lookup{margin-top:var(--sp-5)}
+.lyrics-lookup:disabled{opacity:.6}
+.lyrics-lookup-note{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);margin:var(--sp-2) auto 0;max-width:32ch;line-height:1.45}
+.lyrics-lookup-status{font-family:var(--body);font-size:var(--fs-body);color:var(--paper);margin:var(--sp-3) auto 0;max-width:30ch;min-height:1.45em;line-height:1.45}
+.lyrics-lookup-status:empty{display:none}
 .lyrics-empty-hint{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:var(--sp-3) auto 0;max-width:28ch;line-height:1.45}
 
 /* ---- the dimmed strip: song line, progress, times, controls ---- */
