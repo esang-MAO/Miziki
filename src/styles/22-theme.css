@@ -61,7 +61,7 @@
   --ring:rgba(38,32,44,.55);
   --dot:rgba(38,32,44,.28);
   --panel:rgba(255,252,246,.55);
-  --chrome:rgba(246,241,231,.92);
+  --chrome:rgba(246,241,231,.92); --chrome-solid:#F5F0E6;
   --raised:rgba(255,255,255,.55);
   --field:rgba(21,35,43,.06);
   --sel:rgba(154,71,0,.12);
@@ -110,7 +110,7 @@
     --ring:rgba(38,32,44,.55);
     --dot:rgba(38,32,44,.28);
     --panel:rgba(255,252,246,.55);
-    --chrome:rgba(246,241,231,.92);
+    --chrome:rgba(246,241,231,.92); --chrome-solid:#F5F0E6;
     --raised:rgba(255,255,255,.55);
     --field:rgba(21,35,43,.06);
     --sel:rgba(154,71,0,.12);
@@ -151,7 +151,7 @@
   --ring:rgba(239,233,223,.40);
   --dot:rgba(239,233,223,.3);
   --panel:rgba(12,10,9,.55);
-  --chrome:rgba(12,10,9,.92);
+  --chrome:rgba(12,10,9,.92); --chrome-solid:#0C0B0B;
   --raised:rgba(239,233,223,.07);
   --field:rgba(239,233,223,.06);
   --sel:rgba(239,233,223,.10);

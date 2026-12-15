@@ -38,6 +38,7 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 | 13 | Settings is long for what it holds, and the sub-page headers (Settings, Account, Privacy, Listening, Records) each take a tall strip. | FT6 |
 | 14 | The Playlists tab row fades its edges even when nothing overflows, and desktop adds a tall gap above it. | FT7 |
 | 15 | The desktop full player leaves its bottom half empty. | FT7 |
+| 16 | Installed on the Home Screen on iOS 27.2 or later, every screen shows an empty strip about 62pt tall under the tab bar, in the page's sky color (Ken's phone, iOS 27.3 RC, Dec 15). | FT8 |
 
 ---
 
@@ -159,3 +160,21 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 **Removes:** the always-on fade mask.
 
 **Not in this step:** the Queue and More icons that drew blank in the test browser. They need a check on a real phone before anything changes.
+
+## FT8: strip under the tab bar matches the bar
+
+**Cause:** an iOS bug, not the app's layout. On iOS 27.2 and later, a Home Screen web app gets a viewport about one status bar shorter than the screen ([WebKit bug 301994](https://bugs.webkit.org/show_bug.cgi?id=301994), reopened for iOS 27). iOS fills the leftover strip itself with the page's background color. No page code can reach into the strip. The Safari 27.3 release notes (Dec 14) fix only the blur at the top of the screen, not this.
+
+**Read first:** `00-base.css`'s `html,body` rule and `--chrome`; the three `--chrome` overrides in `22-theme.css`.
+
+**Changes:**
+- New `--chrome-solid` beside every `--chrome`: the tab bar's color as it reads over `--sky2`, made opaque (`#0C0B0B` dark, `#F5F0E6` light).
+- `html` paints `--chrome-solid`, so the strip iOS fills reads as part of the tab bar. `body` still paints `--sky2`, so nothing inside the viewport changes.
+
+**Tests (Claude runs):** `html` paints `--chrome-solid` and `body` keeps `--sky2`; every `--chrome` has a `--chrome-solid` that matches it composited over that theme's `--sky2`.
+
+**Preview focus (Ken runs):** on the iPhone, close Miziki fully and reopen it from the Home Screen (iOS picks up the color only on relaunch), then check the strip in dark and light themes.
+
+**Removes:** `html`'s own `--sky2` background. Only `body` paints the sky now.
+
+**Not in this step:** removing the strip itself, which needs Apple's fix. The native build (Capacitor) doesn't run as a Home Screen web app, so it shouldn't have this strip.
