@@ -59,8 +59,8 @@
    moved out to the shared static row above the stage (#crateSortRow,
    01-header.css). LB5 (docs/36A_LIBRARY_AND_LAUNCH.md decision 12): the
    now-playing indicator that used to live here moved out to its own
-   .crate-topbar row (Ken, 2026-11-10: that row now sits above this one,
-   directly under #crateSortRow's count line, not below the stage) --
+   .crate-topbar pill (FT3, docs/41_FIT.md: now inside #crateSortRow,
+   between Sort and the count) --
    this row now holds only the A-Z "letter · artist" line
    (.crate-letter-line), left-aligned, and is empty (zero height) in
    genre/decade or on a non-A-Z section. */
@@ -313,16 +313,32 @@
    so this now only needs a bottom gap (leading the stack), matching
    .crate-header/.crate-section-header's own margin-bottom just below it,
    rather than the top gap it needed trailing .crate-info. */
-.crate-topbar{display:none;align-items:center;gap:8px;height:40px;width:fit-content;max-width:100%;
-  padding:0 var(--sp-3) 0 10px;margin:0 auto var(--sp-2);
+/* FT3 (docs/41_FIT.md): now in the sort row (01-header.css
+   .crate-now-slot), 36px to match the Sort pill so the row's height never
+   changes when it appears. */
+.crate-topbar{display:none;align-items:center;gap:8px;height:36px;width:fit-content;max-width:100%;min-width:0;
+  padding:0 var(--sp-3) 0 10px;margin:0;
   border:1px solid var(--line);border-radius:999px;background:var(--field);
   font-family:var(--body);font-size:var(--fs-caption);font-weight:500;color:var(--paper);cursor:pointer}
 .crate-topbar.show{display:flex}
 .crate-topbar-icon{flex:none;width:14px;height:14px;fill:currentColor}
-/* "Now playing: {album}", ending with "…" at a fixed 220px regardless of
-   how long the album name is -- the addendum's own "ending with '…' (max-
-   width 220px)". */
-.crate-topbar-text{flex:0 1 auto;min-width:0;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* FT3 (docs/41_FIT.md): "Now playing: {album}" in whatever room the sort
+   row leaves. When it doesn't fit, .ticking scrolls .crate-topbar-run
+   across by --tick-dist (crate/sort-menu.js), pausing at each end; with
+   reduced motion it stays still and ends in "…". */
+.crate-topbar-text{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crate-topbar-run{display:inline}
+.crate-topbar.ticking .crate-topbar-text{text-overflow:clip}
+.crate-topbar.ticking .crate-topbar-run{display:inline-block;
+  animation:crate-tick var(--tick-time,8s) linear infinite}
+@keyframes crate-tick{
+  0%,15%{transform:translateX(0)}
+  85%,100%{transform:translateX(calc(-1 * var(--tick-dist,0px)))}
+}
+@media (prefers-reduced-motion:reduce){
+  .crate-topbar.ticking .crate-topbar-text{text-overflow:ellipsis}
+  .crate-topbar.ticking .crate-topbar-run{display:inline;animation:none}
+}
 .crate-topbar-chevron{flex:none;width:16px;height:16px;opacity:.6}
 .crate-topbar-chevron path{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .crate-flat-wrap{margin-top:10px}

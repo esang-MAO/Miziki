@@ -7,7 +7,7 @@
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { queueSave } from '../storage/meta.js';
-import { invalidateCrateModel, nextCrateGroup } from '../crate/model.js';
+import { wireCrateSortMenu } from '../crate/sort-menu.js';
 import {
   renderTracks, enterSelectMode, exitSelectMode, selectAllVisible,
   openConfirmDelete, closeConfirmDelete, confirmDeleteAction,
@@ -39,16 +39,9 @@ export function wireLibraryView(){
   // RF8 (docs/12_REFINE.md): #crateGroupToggleTab is now the one home for
   // this control (the old Profile › Library tools copy, #crateGroupToggle,
   // was removed).
-  // Crate-order chip: one tap steps A–Z → Genre → Decade → A–Z. Genre is
-  // skipped when the library has no genre tags (the same rule
-  // updateCrateGroupToggleUI() applies), via nextCrateGroup().
-  const groupChip = document.getElementById('crateGroupToggleTab');
-  if(groupChip) groupChip.addEventListener('click', ()=>{
-    S.crateGroup = nextCrateGroup(S.crateGroup);
-    invalidateCrateModel();
-    queueSave();
-    renderTracks();
-  });
+  // FT3 (docs/41_FIT.md): it opens the Sort list (crate/sort-menu.js)
+  // instead of stepping through the orders on each tap.
+  wireCrateSortMenu();
   // CR10 (docs/13_CRATE.md point 3): the desktop sidebar's BINS list —
   // "each jumps the crate." #sidebarBins itself is static markup (never
   // torn down); its [data-bin] rows are rebuilt on every renderTracks()

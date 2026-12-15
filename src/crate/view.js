@@ -27,7 +27,7 @@ import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, persistCrateAnchor,
-  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, nextCrateGroup, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
+  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor,
 } from './model.js';
@@ -38,6 +38,7 @@ import { openSealedFront } from '../gatefold/sealed-front.js';
 import { isSingleRecord, openPictureSleeve } from '../gatefold/picture-sleeve.js';
 import { playNext, addToQueue } from '../player/queue.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
+import { updateTicker } from './sort-menu.js';
 import { trackIdentityKey, selectVariant, getVariantDef } from '../record-art/tiers.js';
 import { fmt } from '../util/text.js';
 import {
@@ -204,10 +205,15 @@ function updateCrateGroupToggleUI(){
     // chip alone.
     const sortRow = $('#crateSortRow');
     if(sortRow) sortRow.style.display = 'flex';
+    // FT3 (docs/41_FIT.md): the pill reads just "Sort"; the order in use
+    // is said to screen readers here and ticked in the list it opens.
     const label = CRATE_GROUP_LABELS[S.crateGroup] || CRATE_GROUP_LABELS.az;
-    $('#crateGroupCycleLabel').textContent = label;
-    const next = CRATE_GROUP_LABELS[nextCrateGroup(S.crateGroup, hasGenres)];
-    tabToggle.setAttribute('aria-label', `Crate order: ${label}. Tap for ${next}.`);
+    tabToggle.setAttribute('aria-label', `Sort the crate. Now ${label}.`);
+    // FT3: the Now playing pill lives in this row now. renderCrate() puts
+    // a fresh one in the slot after this runs; the reduced-motion flat
+    // list has none, so the slot starts empty either way.
+    const slot = $('#crateNowSlot');
+    if(slot) slot.replaceChildren();
   }
 }
 
@@ -399,22 +405,9 @@ export function applyCrateMiniInset(){
   const headerReserve = headerEl
     ? headerEl.getBoundingClientRect().height + (parseFloat(getComputedStyle(headerEl).marginBottom) || 0)
     : 0;
-  // LB5 (docs/36A_LIBRARY_AND_LAUNCH.md decision 12): the now-playing chip
-  // is a real sibling in flow (Ken, 2026-11-10: now above .crate-header/
-  // sectionHeaderSlot, see wrap.appendChild order above), not content
-  // inside an always-present row — its own height (0 while display:none,
-  // real height once .show is toggled on) has to come out of this same
-  // budget too, same reasoning as headerReserve/sectionHeaderReserve, or
-  // the chip appearing could push the page into scrolling at the exact
-  // moment it's needed (updateNowPlayingTopBar() already calls this
-  // function again whenever shown/hidden changes). Measured the same way
-  // regardless of where in the flow the chip actually sits, so this needed
-  // no change when the chip's position moved — only margin-bottom now,
-  // not margin-top, since it leads the stack instead of trailing it.
-  const chipEl = document.querySelector('.crate-topbar');
-  const chipReserve = chipEl
-    ? chipEl.getBoundingClientRect().height + (parseFloat(getComputedStyle(chipEl).marginBottom) || 0)
-    : 0;
+  // FT3 (docs/41_FIT.md): the now-playing pill used to take its own row
+  // here and reserve its height; it sits in #crateSortRow now, above
+  // .crate-wrap, so wrapTop below already accounts for it.
   // CR14 (docs/14_CRATE_SECTIONS.md PR 2): the new section header (prev
   // arrow · name + dots · next arrow) sits above .crate-stage too, same
   // "its height has to come out of this same budget every render" reasoning
@@ -435,7 +428,7 @@ export function applyCrateMiniInset(){
   // already covers, so after .crate-info's own 12px margin-top cancels
   // part of it, the two reservations land flush with zero net overflow —
   // verified against the actual rendered page height, not just by eye.
-  const available = window.innerHeight - wrapTop - miniH - tabbarH - infoReserve - headerReserve - sectionHeaderReserve - chipReserve - 28;
+  const available = window.innerHeight - wrapTop - miniH - tabbarH - infoReserve - headerReserve - sectionHeaderReserve - 28;
   // the stage always claims all available room instead of capping and
   // banking the rest as dead space below the info panel — the info panel
   // sits flush just above the mini player, and the crate itself (the thing
@@ -640,8 +633,13 @@ export function renderCrate(host){
     nowPlayingIcon.appendChild(rect);
   });
   nowPlayingBtn.appendChild(nowPlayingIcon);
-  const nowPlayingText = el('span','crate-topbar-text');
-  nowPlayingBtn.appendChild(nowPlayingText);
+  // FT3 (docs/41_FIT.md): .crate-topbar-text is the clip box and
+  // .crate-topbar-run the text that scrolls inside it when it doesn't fit
+  // (crate/sort-menu.js updateTicker()).
+  const nowPlayingClip = el('span','crate-topbar-text');
+  const nowPlayingText = el('span','crate-topbar-run');
+  nowPlayingClip.appendChild(nowPlayingText);
+  nowPlayingBtn.appendChild(nowPlayingClip);
   const nowPlayingChevron = document.createElementNS(SVGNS, 'svg');
   nowPlayingChevron.setAttribute('class','crate-topbar-chevron');
   nowPlayingChevron.setAttribute('viewBox','0 0 24 24');
@@ -697,12 +695,11 @@ export function renderCrate(host){
   // has scrolled yet.
   const rail = el('div','crate-rail crate-rail-idle');
   const info = el('div','crate-info');
-  // Ken (2026-11-10): the now-playing chip is appended first, directly
-  // under the "{n} records" count line (#crateSortRow, a static sibling
-  // just above .crate-wrap in the DOM — see miziki.html) — ahead of
-  // .crate-header (A-Z's letter/artist line) and sectionHeaderSlot
-  // (genre/decade's chip row), rather than after .crate-info/the stage.
-  wrap.appendChild(nowPlayingBtn);
+  // FT3 (docs/41_FIT.md, Ken Dec 15): the now-playing pill sits in the
+  // sort row itself, between Sort and the record count, instead of taking
+  // its own row above the crate.
+  const nowSlot = $('#crateNowSlot');
+  if(nowSlot) nowSlot.replaceChildren(nowPlayingBtn);
   wrap.appendChild(header); wrap.appendChild(sectionHeaderSlot); wrap.appendChild(stage); wrap.appendChild(rail); wrap.appendChild(info);
 
   // GF12 (docs/29_GATEFOLD.md): the desktop crate detail panel (D5) is
@@ -908,31 +905,32 @@ export function renderCrate(host){
     if(h !== lastInfoH){ lastInfoH = h; applyCrateMiniInset(); }
   }
 
-  // LB5 (docs/36A_LIBRARY_AND_LAUNCH.md decision 12): a chip centred under
-  // the info card for when the playing album has been scrolled away from —
-  // tapping it scrolls back (CRATE spec §4, "Now playing"). "Now playing:
-  // {album}" with the text itself clipped by CSS (max-width:220px,
-  // text-overflow:ellipsis) rather than truncated here, so it always ends
-  // with "…" at the same width regardless of character widths.
-  let topbarShown = false;
+  // LB5 (docs/36A_LIBRARY_AND_LAUNCH.md decision 12): a pill for when the
+  // playing album has been scrolled away from — tapping it scrolls back
+  // (CRATE spec §4, "Now playing"). FT3 (docs/41_FIT.md): it sits in the
+  // sort row, between Sort and the count, and its text scrolls as a ticker
+  // only when it doesn't fit there (crate/sort-menu.js updateTicker()). The
+  // row is the same height with or without it, so showing it no longer
+  // changes the crate's height budget (applyCrateMiniInset()).
+  let topbarShown = false, topbarText = '';
   function updateNowPlayingTopBar(position){
     const shouldShow = nowPlayingIdx >= 0 && Math.round(position) !== nowPlayingIdx;
     const changed = shouldShow !== topbarShown;
     topbarShown = shouldShow;
     if(shouldShow){
       const item = itemAt(nowPlayingIdx);
-      nowPlayingText.textContent = 'Now playing: ' + item.album;
+      const text = 'Now playing: ' + item.album;
       nowPlayingBtn.classList.add('show');
+      // called on every scroll frame, so only re-measure the ticker when
+      // the pill appears or its text changes
+      if(changed || text !== topbarText){
+        topbarText = text;
+        nowPlayingText.textContent = text;
+        updateTicker(nowPlayingBtn);
+      }
     } else {
       nowPlayingBtn.classList.remove('show');
     }
-    // the chip is a real sibling in .crate-wrap's own flow (LB5), not an
-    // always-present row's own inline content — showing/hiding it changes
-    // .crate-topbar's own real height, which applyCrateMiniInset() has to
-    // fold into its "available" stage-height budget the same way it
-    // already does for .crate-header/.crate-section-header above the
-    // stage, so the chip appearing never pushes the page into scrolling.
-    if(changed) applyCrateMiniInset();
   }
 
   function updateInfoPanel(idx){

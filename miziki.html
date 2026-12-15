@@ -253,20 +253,22 @@
          same posture as "Share artist" just above. -->
     <div class="overflow-scrim" id="playlistMoreMenuScrim"></div>
     <div class="overflow-menu" id="playlistMoreMenu" role="menu"></div>
-    <!-- FS6 (docs/25_FROM_SCRATCH.md point 2): the crate's own sort-chip +
-         record-count line -- sort chip left, "N records" right, nothing
-         else on it. Shown only in crate mode (updateCrateGroupToggleUI(),
-         crate/view.js); the A-Z/Genre/Decade cycle itself is the same
-         control CR14 wired, just relocated out of the tab-row column. -->
+    <!-- FS6 (docs/25_FROM_SCRATCH.md point 2): the crate's own sort row.
+         Shown only in crate mode (updateCrateGroupToggleUI(),
+         crate/view.js). FT3 (docs/41_FIT.md): Sort (opens the Sort list,
+         crate/sort-menu.js) · the Now playing pill (#crateNowSlot, filled
+         by renderCrate()) · "N records". -->
     <div class="crate-sort-row" id="crateSortRow" style="display:none">
       <button class="crate-group-cycle" id="crateGroupToggleTab" type="button"
-              aria-label="Crate order: A–Z. Tap to change.">
-        <span class="crate-group-cycle-k">Sort</span>
-        <span class="crate-group-cycle-v" id="crateGroupCycleLabel">A–Z</span>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9l5-5 5 5M7 15l5 5 5-5"/></svg>
+              aria-haspopup="menu" aria-expanded="false" aria-label="Sort the crate. Now A–Z.">
+        <span>Sort</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
       </button>
+      <span class="crate-now-slot" id="crateNowSlot"></span>
       <span class="crate-record-count" id="crateRecordCount"></span>
     </div>
+    <div class="overflow-scrim" id="crateSortMenuScrim"></div>
+    <div class="overflow-menu crate-sort-menu" id="crateSortMenu" role="presentation"></div>
     <div id="libBody"></div>
   </section>
 
