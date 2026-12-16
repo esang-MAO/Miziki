@@ -131,7 +131,7 @@ mock.module(new URL('../../src/gatefold/back-cover.js', import.meta.url).href, {
     backCoverMenuRowsVisible(turnedOver){ return !!turnedOver; },
   },
 });
-const { gatefoldSideSplits, gatefoldSideWearShares, isGatefoldOpen, gatefoldFormatLines, GATEFOLD_LIVE_CHROME_IDS } = await import('../../src/gatefold/view.js');
+const { gatefoldSideSplits, gatefoldSideWearShares, isGatefoldOpen, gatefoldFormatLines, GATEFOLD_LIVE_CHROME_IDS, gatefoldSidePlayTargets } = await import('../../src/gatefold/view.js');
 const { isSingleRecord, isPictureSleeveOpen } = await import('../../src/gatefold/picture-sleeve.js');
 const { S } = await import('../../src/state.js');
 
@@ -177,6 +177,21 @@ test('gatefoldSideSplits: each disc splits into its own time-balanced sides', ()
   assert.deepEqual(sides[1], {label:'SIDE B', idx:[1]});
   assert.deepEqual(sides[2], {label:'SIDE C', idx:[2]});
   assert.deepEqual(sides[3], {label:'SIDE D', idx:[3,4]});
+});
+
+// GX4 (docs/47_GATEFOLD_EXITS.md decision 17): a Play pill on each side
+// heading, only when the record has two or more sides, starting that
+// side's first track and named "Play side A".
+test('gatefoldSidePlayTargets: a pill per side on a two-sided record, none on one side', () => {
+  S.albumSides = true;
+  S.tracks = [fakeTrack(1, 60), fakeTrack(1, 60), fakeTrack(1, 60), fakeTrack(1, 60), fakeTrack(1, 60)];
+  assert.deepEqual(gatefoldSidePlayTargets(gatefoldSideSplits([0, 1, 2, 3, 4])),
+    [{ name: 'Play side A', first: 0 }, { name: 'Play side B', first: 2 }]);
+  S.tracks = [fakeTrack(1, 600), fakeTrack(1, 600), fakeTrack(2, 600), fakeTrack(2, 600), fakeTrack(2, 600)];
+  assert.deepEqual(gatefoldSidePlayTargets(gatefoldSideSplits([0, 1, 2, 3, 4])).map(t => t.name),
+    ['Play side A', 'Play side B', 'Play side C', 'Play side D']);
+  assert.deepEqual(gatefoldSidePlayTargets([{ label: 'SIDE A', idx: [0, 1] }]), []);
+  assert.deepEqual(gatefoldSidePlayTargets(null), []);
 });
 
 test('isGatefoldOpen reads the module-private GF state (null when closed)', () => {

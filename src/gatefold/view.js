@@ -175,6 +175,14 @@ export function gatefoldSideSplits(trackIdx){
   return splitSides(trackIdx, S.tracks, S.albumSides);
 }
 
+// GX4 (docs/47_GATEFOLD_EXITS.md decision 17): a side heading's Play pill,
+// only on a record with two or more sides. Each starts its side's first
+// track, named "Play side A".
+export function gatefoldSidePlayTargets(sides){
+  if(!Array.isArray(sides) || sides.length < 2) return [];
+  return sides.map(side => ({ name: 'Play side ' + side.label.replace('SIDE ', ''), first: side.idx[0] }));
+}
+
 function gatefoldNowGlyph(){
   const span = el('span','gf-now-glyph');
   span.innerHTML = '<span></span><span></span><span></span>';
@@ -463,6 +471,7 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
     // straight through regardless.
     const discGroups = discGroupsFor(trackIdx, S.tracks);
     const discStartIdx = discGroups.length > 1 ? new Set(discGroups.map(g => g.idx[0])) : null;
+    const sidePlays = gatefoldSidePlayTargets(sides);
     sides.forEach((side, si) => {
       if(discStartIdx && discStartIdx.has(side.idx[0])){
         const group = discGroups.find(g => g.idx[0] === side.idx[0]);
@@ -472,6 +481,20 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
       const head = el('div','gf-side-head');
       head.appendChild(el('b', null, side.label));
       head.appendChild(el('span', null, side.idx.length + (side.idx.length===1?' track · ':' tracks · ') + fmt(total)));
+      // GX4 decision 17: "▶ Play" starts the side the way a tap on its
+      // first row does -- the same handler, so the queue (the whole record
+      // from there), the hand-off and the sleeve flourish all match. Track
+      // order and select mode return above, before any side heading, so
+      // the pill never shows there (decision 16).
+      if(sidePlays.length){
+        const target = sidePlays[si];
+        const play = el('button', 'gf-side-play');
+        play.type = 'button';
+        play.setAttribute('aria-label', target.name);
+        play.appendChild(el('span', 'gf-side-play-pill', '▶ Play'));
+        play.addEventListener('click', () => (playHandler || gatefoldPlayTrack)(trackIdx, target.first));
+        head.appendChild(play);
+      }
       host.appendChild(head);
       if(showWear && totalPlays > 0){
         // QC4 (docs/24_QUIET_COUNTS.md point 2): the bar still shows each
