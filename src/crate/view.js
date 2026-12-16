@@ -41,6 +41,8 @@ import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { updateTicker } from './ticker.js';
 import { trackIdentityKey, selectVariant, getVariantDef } from '../record-art/tiers.js';
 import { fmt } from '../util/text.js';
+import { realDayPosition } from '../sundown/solar.js';
+import { pickCandidates, pickRecord, rememberPick, pickTarget, riffleDurationMs, rifflePosAt, riffleSpeed } from './pick.js';
 import {
   playHookPreview, stopHookPreview, hookPreviewInfo, hookPreviewElapsedSec, hookPreviewAnalyser,
 } from '../audio/hook-preview.js';
@@ -292,6 +294,38 @@ function buildSectionChips(sections, activeIdx, onJump){
 // (CRATE spec §6). CR14: "no sliding. Show the section header with arrows;
 // arrows swap the flat list to that section instantly" — the list itself
 // is sliced to the active section's own [start,end) span.
+// PK2 (docs/45_PICK_A_RECORD.md): "Pull one for me" in the Sort list
+// (crate/sort-menu.js) reaches whichever crate is on screen through this
+// handle, the same way the Sort list already reaches renderTracks(). Each
+// render sets it (the 3D stage or the reduced-motion flat list) and an
+// empty crate clears it. Nothing here plays anything (decision 5).
+let crateHandle = null;
+
+function pullCandidatesFor(model){
+  const playing = model.items.find(isNowPlayingAlbum);
+  return {nowMs: Date.now(), phase: realDayPosition().phase,
+    playingAlbumId: playing ? playing.albumId : null, recent: S.crate.recentPicks};
+}
+
+// Decision 11: the row shows only when there's a record to pull.
+export function crateCanPull(){
+  if(!crateHandle) return false;
+  return pickCandidates(crateHandle.model, pullCandidatesFor(crateHandle.model)).length > 0;
+}
+
+// Picks a record and moves the crate to it; its album id, or null.
+export function pullRecordFromCrate(){
+  if(!crateHandle) return null;
+  const {model, sectionIdx, moveTo} = crateHandle;
+  const albumId = pickRecord(model, pullCandidatesFor(model));
+  if(!albumId) return null;
+  const target = pickTarget(model, albumId, sectionIdx());
+  if(!target) return null;
+  rememberPick(albumId);
+  moveTo(target);
+  return albumId;
+}
+
 function renderCrateFlat(host, model){
   updateCrateGroupToggleUI();
   let activeIdx = Math.max(0, sectionIndexAt(model.sections, S.crate.pos || 0));
@@ -328,19 +362,36 @@ function renderCrateFlat(host, model){
     if(countEl) countEl.textContent = crateCountLabel(count, section);
   }
   renderList();
+  // PK2 decision 14: Reduce Motion has no flip-through to show, so the
+  // pull crossfades the list (the same 150ms fade a row tap uses) to the
+  // record's section and brings its row into view, focused so VoiceOver
+  // reads it.
+  crateHandle = {model, sectionIdx: () => activeIdx, moveTo: target => {
+    const body = $('#libBody');
+    if(body){ body.style.transition = 'opacity 150ms ease'; body.style.opacity = '0'; }
+    setTimeout(() => {
+      activeIdx = target.sectionIdx;
+      S.crate.pos = target.idx;
+      renderList();
+      const row = listSlot.querySelector('[data-crate-idx="' + target.idx + '"]');
+      if(row){ row.tabIndex = -1; row.scrollIntoView({block:'center'}); row.focus({preventScroll:true}); }
+      if(body) body.style.opacity = '1';
+    }, 150);
+  }};
 }
 
 function renderFlatList(host, model, section){
   const list = el('div','crate-flat-list');
   list.setAttribute('role','listbox');
   list.setAttribute('aria-label','Crate');
-  model.items.slice(section.start, section.end).forEach(item => {
+  model.items.slice(section.start, section.end).forEach((item, j) => {
     if(item.type === 'div'){
       list.appendChild(el('div','crate-flat-divider', item.label + ' — ' + item.meta));
       return;
     }
     const row = el('div','crate-flat-item');
     row.setAttribute('role','option');
+    row.dataset.crateIdx = String(section.start + j);
     if(isNowPlayingAlbum(item)) row.classList.add('crate-flat-current');
     const sealed = isAlbumSealed(item.albumId);
     const art = thumbURL['album:' + item.albumId] || (S.tracks[item.idx[0]] && S.tracks[item.idx[0]].art);
@@ -479,6 +530,7 @@ export function applyCrateMiniInset(){
 
 export function renderCrate(host){
   const model = ensureCrateModel();
+  crateHandle = null;
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
   // yet, not a bare caption — the same lip the populated bin shows, under
   // a cream "Fill the crate" card wired straight to the header's own
@@ -1116,6 +1168,38 @@ export function renderCrate(host){
     rafHandle = requestAnimationFrame(step);
   }
 
+  // PK2 (docs/45_PICK_A_RECORD.md decisions 2, 13, 14): "Pull one for me"
+  // -- move to the record's section first if it isn't this one (the same
+  // sideways move a swipe makes), then flip through to it with
+  // riffleDurationMs()/rifflePosAt() (crate/pick.js). A touch cancels it
+  // where it is, as it cancels a flick (the pointerdown's cancelAnim()).
+  function riffleTo(target){
+    cancelAnim();
+    if(target.sectionIdx !== activeSectionIdx){
+      switchToSectionIndex(target.sectionIdx, !REDUCED, () => riffleWithin(target.idx));
+      return;
+    }
+    riffleWithin(target.idx);
+  }
+  function riffleWithin(idx){
+    cancelAnim();
+    const token = ++animToken;
+    const start = S.crate.pos, dur = riffleDurationMs(idx - start), t0 = performance.now();
+    const land = () => { S.crate.pos = idx; draw(0); onSettled(); };
+    if(REDUCED || start === idx){ land(); return; }
+    function step(now){
+      if(token !== animToken) return;
+      if(pausedNow()){ land(); return; }
+      const p = clamp((now - t0) / dur, 0, 1);
+      S.crate.pos = rifflePosAt(start, idx, p);
+      draw(clamp(riffleSpeed(start, idx, p, dur) * 40, 0, 1));
+      if(p < 1) rafHandle = requestAnimationFrame(step);
+      else land();
+    }
+    rafHandle = requestAnimationFrame(step);
+  }
+  crateHandle = {model, sectionIdx: () => activeSectionIdx, moveTo: riffleTo};
+
   // ---- CR14 (docs/14_CRATE_SECTIONS.md PR 2): horizontal section swipe ----
   // A pointerdown's axis isn't known until the first few pixels of
   // movement — hStartX/hStartY/hGestureT0 are stashed at every pointerdown
@@ -1162,10 +1246,10 @@ export function renderCrate(host){
   // snapshot this section's own position, animate the whole stack off
   // toward the edge, then swap the active section's bounds and resolve its
   // own remembered (or default) position before drawing it back in.
-  function switchToSectionIndex(toIdx, animate){
+  function switchToSectionIndex(toIdx, animate, then){
     const fromSection = curSection();
     toIdx = clamp(toIdx, 0, model.sections.length - 1);
-    if(toIdx === activeSectionIdx){ springBackHorizontal(); return; }
+    if(toIdx === activeSectionIdx){ springBackHorizontal(); if(then) then(); return; }
     S.crate.sectionPos[fromSection.key] = S.crate.pos;
     const settle = () => {
       activeSectionIdx = toIdx;
@@ -1178,6 +1262,7 @@ export function renderCrate(host){
       updateHeaderLeft();
       draw(0);
       onSettled();
+      if(then) then();
     };
     if(!animate){ settle(); return; }
     const dir = toIdx > activeSectionIdx ? -1 : 1;

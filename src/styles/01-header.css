@@ -188,9 +188,12 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    takes the room between Sort and the count, centred, and can shrink to
    nothing so the count never wraps. */
 .crate-now-slot{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
-/* FT3: the Sort list is narrower than the 220px overflow menus; 160px
-   fits "Decade" plus the check. */
-.crate-sort-menu{width:160px}
+/* FT3: the Sort list is narrower than the 220px overflow menus. PK2
+   (docs/45_PICK_A_RECORD.md): 180px fits "Pull one for me" on one line,
+   and that row reads a weight heavier than the orders under it (a weight
+   change, never a colour: it's an action, not a state). */
+.crate-sort-menu{width:180px}
+.crate-sort-menu .crate-sort-pull{font-weight:500}
 
 /* Profile > Library tools (S1 §5) */
 .lib-tools{margin-top:28px}

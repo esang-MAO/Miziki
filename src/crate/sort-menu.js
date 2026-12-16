@@ -4,6 +4,11 @@
 // the old tap-to-cycle chip, where the only way to reach Decade from A–Z
 // was to tap twice without seeing what was coming.
 //
+// PK2 (docs/45_PICK_A_RECORD.md decision 1): "Pull one for me" is the
+// list's first row, above a divider and the orders. It's a plain menuitem
+// (never checked), and it's left out when there's no record to pull
+// (decision 11).
+//
 // Also re-measures the Now playing pill's ticker (crate/ticker.js) when
 // the screen size changes.
 import { S } from '../state.js';
@@ -14,21 +19,27 @@ import { queueSave } from '../storage/meta.js';
 import { renderTracks } from '../library/view.js';
 import { invalidateCrateModel, crateGroupOptions, libraryHasGenres, CRATE_GROUP_LABELS } from './model.js';
 import { updateTicker } from './ticker.js';
+import { crateCanPull, pullRecordFromCrate } from './view.js';
 
 const LAYER = 'crate-sort-menu';
+export const PULL_LABEL = 'Pull one for me';
 
 export function openCrateSortMenu(btn){
   const menu = $('#crateSortMenu'), scrim = $('#crateSortMenuScrim');
   if(!menu || !scrim) return;
   const options = crateGroupOptions(libraryHasGenres());
   menu.innerHTML = '';
-  const list = listMenu([options.map(key => ({
+  const orders = options.map(key => ({
     label: CRATE_GROUP_LABELS[key],
     onClick: () => pickCrateGroup(key),
-  }))]);
+  }));
+  const canPull = crateCanPull();
+  const list = listMenu(canPull ? [[{label: PULL_LABEL, onClick: pullOne}], orders] : [orders]);
   // Mark the order in use. The check is drawn by CSS (05-parts.css's
   // .is-current), the paper colour, never amber (amber never signals state).
-  list.querySelectorAll('.p-list-menu-item').forEach((item, i) => {
+  const items = Array.from(list.querySelectorAll('.p-list-menu-item'));
+  if(canPull) items.shift().classList.add('crate-sort-pull');
+  items.forEach((item, i) => {
     item.setAttribute('role', 'menuitemradio');
     const current = options[i] === S.crateGroup;
     item.setAttribute('aria-checked', String(current));
@@ -52,6 +63,11 @@ export function closeCrateSortMenu(){
   if(menu) menu.classList.remove('open');
   if(scrim) scrim.classList.remove('open');
   if(btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function pullOne(){
+  closeLayer(LAYER);
+  pullRecordFromCrate();
 }
 
 function pickCrateGroup(key){
