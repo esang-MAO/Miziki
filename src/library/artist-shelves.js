@@ -112,7 +112,7 @@ function eyebrow(text){ return el('h3','artist-eyebrow', text); }
 
 // LB8 point 4: "one line per record (cover, title ending with '…', '{n}
 // plays')". `entries` is the artist page's own [album, trackIdx[]] list.
-// `onOpen(album, aidx)` opens that record the same way its shelf sleeve
+// `onOpen(album, aidx, list)` opens that record the same way its shelf sleeve
 // above does (openAlbumFromLibrary(), passed in by the caller rather than
 // imported here, to avoid a circular import with library/view.js).
 // `artFor(albumId, firstTrack)` resolves a cover the same way, passed in
@@ -120,6 +120,8 @@ function eyebrow(text){ return el('h3','artist-eyebrow', text); }
 // real-chains into profile/screens.js/crate/model.js/audio/engine.js (its
 // own file-top comment), exactly the wide dependency web this module's
 // own header says it stays free of for its unit tests.
+// GX2 (docs/47_GATEFOLD_EXITS.md): `list` is this section's own records,
+// in its order, as [album, aidx] pairs, for the gatefold's next/previous.
 export function appendMostSpun(host, entries, onOpen, artFor){
   const counts = S.mergedStats ? S.mergedStats.sessionCounts : S.sessionCounts;
   const top = topRecordsFor(entries, S.tracks, counts, S.albumLastPlayed);
@@ -139,7 +141,7 @@ export function appendMostSpun(host, entries, onOpen, artFor){
     } else btn.appendChild(el('span','most-spun-art g-art','◍'));
     btn.appendChild(el('span','most-spun-title', x.album));
     btn.appendChild(el('span','most-spun-plays', x.plays + (x.plays === 1 ? ' play' : ' plays')));
-    btn.addEventListener('click', () => onOpen && onOpen(x.album, x.aidx));
+    btn.addEventListener('click', () => onOpen && onOpen(x.album, x.aidx, top.map(r => [r.album, r.aidx])));
     li.appendChild(btn);
     list.appendChild(li);
   });

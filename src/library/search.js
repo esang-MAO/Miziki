@@ -21,7 +21,7 @@ import { setQueue } from '../player/queue.js';
 import { isFavorite } from './favorites.js';
 import { openPersonOrArtist, personEntryFor, PERSON_ROLE_KEYS } from './credits.js';
 import { queueSave } from '../storage/meta.js';
-import { renderTracks, groupRow, songRow, artistRow, playlistMosaicArt, openAlbumFromLibrary } from './view.js';
+import { renderTracks, groupRow, songRow, artistRow, playlistMosaicArt, openAlbumFromLibrary, libraryOrigin } from './view.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 
 // LB10 (docs/36A_LIBRARY_AND_LAUNCH.md decision 15): 'title' is new here —
@@ -358,12 +358,17 @@ function searchSeeAllButton(n, type, label){
   return b;
 }
 
+// GX2 (docs/47_GATEFOLD_EXITS.md): a record opened from search names
+// Search on its back button; its next/previous are the album results shown.
+function searchOrigin(albums){
+  return libraryOrigin('search', 'Search', albums.map(album => [album, allIdx().filter(i => S.tracks[i].tags.album === album)]));
+}
 function appendAlbumRows(host, albums, textQ){
   albums.forEach(album => {
     const idx = allIdx().filter(i => S.tracks[i].tags.album === album);
     const artist = S.tracks[idx[0]].tags.albumArtist;
     const row = groupRow(album, artist + ' · ' + idx.length + (idx.length===1?' track':' tracks'),
-      idx, () => openAlbumFromLibrary(album, idx));
+      idx, () => openAlbumFromLibrary(album, idx, searchOrigin(albums)));
     host.appendChild(highlightRowLabel(row, '.g-text b', album, textQ));
   });
 }

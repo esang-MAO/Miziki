@@ -35,6 +35,7 @@ import { resolveLastPlayedAlbum } from '../launch/intro.js';
 import { renderTracks } from '../library/view.js';
 import { openGatefold } from '../gatefold/view.js';
 import { openSealedFront } from '../gatefold/sealed-front.js';
+import { makeOrigin } from '../gatefold/exits.js';
 import { isSingleRecord, openPictureSleeve } from '../gatefold/picture-sleeve.js';
 import { playNext, addToQueue } from '../player/queue.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
@@ -134,11 +135,21 @@ function syncCardSticker(card, item){
   if(sticker && sticker.kind !== 'sealed') card.appendChild(buildStickerEl(sticker));
 }
 
+// The crate's records, in the order on screen, as next/previous reads them.
+function crateOrigin(){
+  return makeOrigin('crate', 'Crate', () => ensureCrateModel().items.filter(it => it.type === 'rec'));
+}
+
 // GF12 (docs/29_GATEFOLD.md): exported now that library/view.js's own
 // Albums-tab and artist-album drill-downs open through it too, the same
 // sealed -> single -> gatefold order the crate has always used — one
 // implementation of that branch, not three.
+// GX2 (docs/47_GATEFOLD_EXITS.md): `opts.origin` (gatefold/exits.js's
+// makeOrigin()) names where the record was opened from, for the gatefold's
+// back button and, from GX3, its next/previous. With none given, the record
+// came from the crate itself: crateOrigin().
 export function openCrateAlbum(item, opts){
+  opts = { ...opts, origin: (opts && opts.origin) || crateOrigin() };
   const v = S.view;
   // PK3 decision 15: opening another record takes the tag off the pulled
   // one; opening the pulled record itself keeps it for the way back.
@@ -154,7 +165,7 @@ export function openCrateAlbum(item, opts){
   // real gatefold and its left panel. Unchanged on desktop too — a
   // sealed record still opens the sealed front there, same as on a
   // phone.
-  if(isAlbumSealed(item.albumId)){ openSealedFront(item); return; }
+  if(isAlbumSealed(item.albumId)){ openSealedFront(item, { origin: opts.origin }); return; }
   // docs/17_SINGLES.md: a single — one side, one track — opens the flat,
   // fading picture sleeve instead of the gatefold's two-panel swing.
   // Sealing (above) takes precedence over this check.

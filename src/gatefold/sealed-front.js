@@ -42,7 +42,7 @@ import { openLayer, closeLayer } from '../shell/nav-stack.js';
 // wireTearDrag() (50%) and start-sequence.js's shrink-wrap drag (60%).
 const PEEL_COMMIT = 0.55;
 
-let FRONT = null;   // {item, turnedOver}, null when closed
+let FRONT = null;   // {item, turnedOver, returnFocus, origin}, null when closed
 let peelGesture = null;   // the live drag/tap listeners, torn down on close
 
 export function isSealedFrontOpen(){ return !!FRONT; }
@@ -95,6 +95,9 @@ async function paintCover(item, turnedOver){
 export async function commitPeel(){
   if(!FRONT) return;
   const item = FRONT.item;
+  // GX2 (docs/47_GATEFOLD_EXITS.md decision 9): the record keeps the back
+  // label it was opened with, through the peel.
+  const origin = FRONT.origin;
   if(peelGesture){ peelGesture.cancel(); peelGesture = null; }
   const wrap = $('#sealedFrontWrap');
   if(REDUCED){
@@ -119,7 +122,7 @@ export async function commitPeel(){
   // route, not nested over another open layer, so closing it always
   // empties the stack.
   closeLayer('sealed-front', {skipHistory: true});
-  openGatefold(item, {});
+  openGatefold(item, { origin });
 }
 
 // drives the wrap's own clip-path live from a drag starting anywhere on
@@ -174,9 +177,9 @@ function wirePeelDrag(hotspot, wrap, fold){
   } };
 }
 
-export function openSealedFront(item){
+export function openSealedFront(item, opts){
   if(FRONT) return;
-  FRONT = { item, turnedOver: false, returnFocus: document.activeElement };
+  FRONT = { item, turnedOver: false, returnFocus: document.activeElement, origin: (opts && opts.origin) || null };
   const sheet = $('#sealedFront');
   sheet.setAttribute('aria-label', item.album + ' by ' + item.artist);
   const wrap = $('#sealedFrontWrap');
