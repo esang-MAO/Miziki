@@ -45,6 +45,7 @@ import {
   librarySortBar, librarySortComparator, sortAlbumGroups, renderSearchResults,
 } from './search.js';
 import { centerEmptyState, renderCrate, openCrateAlbum } from '../crate/view.js';
+import { makeOrigin } from '../gatefold/exits.js';
 import { buildHouseSleeve, plainSleeveKind } from '../ui/house-sleeve.js';
 import { setPathNote } from '../ui/path-note.js';
 import { updateLibTabsForLayout, updateHeaderActionsAvailability, refreshLibraryTools } from '../shell/header.js';
@@ -575,9 +576,22 @@ export async function applyTrackNumbersInOrder(){
 // already does, rather than a second implementation of that branch.
 // albumArtistFor() (crate/model.js) resolves the artist the same way the
 // crate does, so the two agree on the exact same album.
-export function openAlbumFromLibrary(album, idx){
-  openCrateAlbum({kind:'album', albumId: albumKey(S.tracks[idx[0]]), album, artist: albumArtistFor(idx),
-    year: albumYearFor(idx), idx});
+// GX2 (docs/47_GATEFOLD_EXITS.md): `origin` (gatefold/exits.js's
+// makeOrigin()) names the list the record was opened from -- the Albums
+// list, an artist, search -- for the gatefold's back button and its
+// next/previous (GX3). libraryAlbumItem() is the one place a library
+// [album, idx] pair becomes the item openCrateAlbum() takes, so a list of
+// them builds the same items.
+export function libraryAlbumItem(album, idx){
+  return {kind:'album', albumId: albumKey(S.tracks[idx[0]]), album, artist: albumArtistFor(idx),
+    year: albumYearFor(idx), idx};
+}
+export function openAlbumFromLibrary(album, idx, origin){
+  openCrateAlbum(libraryAlbumItem(album, idx), origin ? { origin } : undefined);
+}
+// An origin over a list of [album, idx] pairs, in order.
+export function libraryOrigin(from, label, pairs){
+  return makeOrigin(from, label, () => pairs.map(([album, idx]) => libraryAlbumItem(album, idx)));
 }
 
 export function groupRow(label, sub, indices, onTap){
@@ -1691,7 +1705,7 @@ function renderTracksBody(host){
     appendRowsChunked(host, groups, ([album, idx]) => {
       const artist = S.tracks[idx[0]].tags.albumArtist;
       const row = groupRow(album, artist + ' · ' + idx.length + (idx.length===1?' track':' tracks'),
-        idx, () => openAlbumFromLibrary(album, idx));
+        idx, () => openAlbumFromLibrary(album, idx, libraryOrigin('albums', 'Albums', groups)));
       if(isAlbumSealed(albumKey(S.tracks[idx[0]]))) row.querySelector('.g-text b').appendChild(el('span','new-tag','NEW'));
       return row;
     });
@@ -1795,7 +1809,7 @@ function renderTracksBody(host){
           btn.appendChild(im);
         } else btn.appendChild(el('span','g-art','◍'));
         btn.title = album;
-        btn.addEventListener('click', () => openAlbumFromLibrary(album, aidx));
+        btn.addEventListener('click', () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, entries)));
         item.appendChild(btn);
         const cap = el('span','shelf-caption');
         cap.appendChild(el('b', null, album));
@@ -1815,7 +1829,7 @@ function renderTracksBody(host){
       host.appendChild(shelf);
       // the local shelves (docs/21_ARTIST_PAGE.md) — on-device stats only,
       // each omitted until it has something to show
-      appendMostSpun(host, entries, (album, aidx) => openAlbumFromLibrary(album, aidx),
+      appendMostSpun(host, entries, (album, aidx, spun) => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, spun)),
         (albumId, firstTrack) => thumbURL['album:' + albumId] || firstTrack.art);
       appendArtistHistory(host, v.group, idx);
       appendPressings(host, entries);

@@ -49,9 +49,16 @@
   --panel:rgba(12,10,9,.55); --accent-text:#E9A24A;
 }
 /* TY3 (docs/22_TYPE.md): a button -- Archivo, sentence case. */
-.gf-back{position:absolute;top:calc(14px + env(safe-area-inset-top));left:16px;z-index:6;
+/* GX2 (docs/47_GATEFOLD_EXITS.md decision 10): a 44px pill with the ⋯
+   button's own quiet fill, vertically centred on it (8px + 44/2 = 14px +
+   32/2). It names where the record came from, so a long artist name is
+   cut with an ellipsis rather than running under the title. */
+.gf-back{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:6;
+  display:flex;align-items:center;min-height:44px;max-width:min(60vw,240px);padding:0 14px;
+  border-radius:999px;background:rgba(239,233,223,.12);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper);opacity:0;
-  transition:opacity .15s;padding:6px var(--sp-1)}
+  transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-back{opacity:1}
 /* GF14: #gfBack's mirror on the right -- same fixed top-corner spot, same
    fade-in, so "record options" opens from a predictable place regardless

@@ -52,6 +52,7 @@ import { openConfirmDelete, renderTracks, moverCtl, syncQueueOrder } from '../li
 import { countForAlbum, deleteAlbum, deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
 import { anchoredMenuTop } from '../util/menu-position.js';
+import { closeDragCommits, scrolledToTop, canPullClose, startsPull, backButtonText, backButtonName } from './exits.js';
 
 // GATEFOLD spec §A3 — total ~950ms open, ~600ms close, independent of
 // SLEEVE_ANIM (opening the gatefold never touches playback or the sleeve)
@@ -66,12 +67,8 @@ document.documentElement.style.setProperty('--gatefold-push-duration', GATEFOLD_
 document.documentElement.style.setProperty('--gatefold-close-duration', GATEFOLD_ANIM.closeMs + 'ms');
 document.documentElement.style.setProperty('--gatefold-swing-easing', GATEFOLD_ANIM.swingEasing);
 
-// GF2 point 1: the drag-down-to-close thresholds -- past 120px of travel,
-// or a release velocity past 0.6px/ms (a short, sharp flick covers much
-// less than 120px but still clearly means "close"), commits; short of
-// both, the overlay springs back.
-const GF_CLOSE_DRAG_DISTANCE = 120;
-const GF_CLOSE_DRAG_VELOCITY = 0.6;
+// GF2 point 1's drag-down-to-close thresholds moved to ./exits.js (GX2),
+// shared with the pull on the panel: closeDragCommits().
 
 // GF2/GF3 (docs/29_GATEFOLD.md point 2): the one place that reads
 // gatefoldGeometry() and publishes it as CSS custom properties, the same
@@ -96,6 +93,17 @@ pushGatefoldGeometryVars(gatefoldGeometry());
 export let GF = null;   // ephemeral render state for the open gatefold; null when closed
 
 export function isGatefoldOpen(){ return !!GF; }
+// GX2 (docs/47_GATEFOLD_EXITS.md decision 9): both back buttons name where
+// the record was opened from -- "‹ Crate", "‹ Albums", an artist, "‹ Search".
+// The artist's name is user data, so it goes in by textContent only.
+function gatefoldSetBackLabel(origin){
+  for(const id of ['gfBack', 'gfFlatBack']){
+    const b = document.getElementById(id);
+    if(!b) continue;
+    b.textContent = backButtonText(origin);
+    b.setAttribute('aria-label', backButtonName(origin));
+  }
+}
 // GX1 (docs/47_GATEFOLD_EXITS.md): the app's own chrome that stays live
 // over an open record -- both direct children of body#app, alongside
 // #gatefold itself, so nav-stack's applyInert() leaves them reachable.
@@ -1618,12 +1626,80 @@ function gatefoldTeardownGestures(){
 // keeps a vertical scroll from also triggering a panel switch — plus a
 // drag-down on the info strip to close (§A3, §A7)
 function gatefoldWireGestures(){
+  const stage = $('#gfStage');
+  const flatBody = $('#gfFlatBody');
+  const info = $('#gfInfo');
+
+  // GF2 point 1: drag the info strip down and the whole overlay follows the
+  // finger live (translateY + a matching opacity fade). Release past
+  // GF_CLOSE_DRAG_DISTANCE *or* GF_CLOSE_DRAG_VELOCITY (a flick, even a
+  // short one) commits: the drag transform clears and closeLayer('gatefold')
+  // takes over with its own close animation (the swing/fade §A3 already
+  // plays). Short of either threshold, it springs back to rest with a plain
+  // transition instead. REDUCED skips the live follow (no transform writes
+  // while dragging) but still decides commit-vs-spring-back on release from
+  // the same distance/velocity the finger actually moved.
+  // GX2 (docs/47_GATEFOLD_EXITS.md decisions 3, 11): the same close drag
+  // now also runs from a pull on the panel (#gfStage, #gfFlatBody) that
+  // starts with the list at its top -- one implementation, three places.
+  let closeDrag = null;
+  const beginCloseDrag = y => { closeDrag = { lastY: y, startY: y, lastT: performance.now(), dy: 0, v: 0 }; };
+  const resetCloseDragTransform = () => {
+    const overlay = $('#gatefold');
+    overlay.style.transition = 'transform 200ms ease, opacity 200ms ease';
+    overlay.style.transform = '';
+    overlay.style.opacity = '';
+  };
+  const moveCloseDrag = y => {
+    if(!closeDrag) return;
+    const dy = Math.max(0, y - closeDrag.startY);
+    const now = performance.now();
+    const dt = now - closeDrag.lastT;
+    if(dt > 0) closeDrag.v = (y - closeDrag.lastY) / dt;
+    closeDrag.lastY = y; closeDrag.lastT = now; closeDrag.dy = dy;
+    if(REDUCED || !dy) return;
+    const overlay = $('#gatefold');
+    overlay.style.transition = 'none';
+    overlay.style.transform = 'translateY(' + dy + 'px)';
+    overlay.style.opacity = String(Math.max(0.4, 1 - dy / 500));
+  };
+  // `cancelled`: the browser took the gesture (pointercancel), so it never
+  // commits, only springs back.
+  const endCloseDrag = cancelled => {
+    if(!closeDrag) return;
+    const { dy, v } = closeDrag;
+    closeDrag = null;
+    if(!cancelled && closeDragCommits(dy, v)){
+      $('#gatefold').style.transform = ''; $('#gatefold').style.opacity = '';
+      closeLayer('gatefold');
+    } else if(dy > 0){
+      resetCloseDragTransform();
+    }
+  };
+
+  // GX2 decision 12: a pull starts only with every scroller under the
+  // finger at its top, outside track order/select mode, and never from a
+  // mouse (a mouse drag there selects text; the back button and Escape
+  // cover the desktop). Decided at pointer-down, committed on the first
+  // locked move if that move goes down (startsPull()).
+  const pullAllowedAt = (e, root) => e.pointerType !== 'mouse' && canPullClose(GF) && scrolledToTop(e.target, root);
+  const maybeStartPull = (g, e, dx, dy, host) => {
+    if(g.locked !== 'v' || g.pulling || g.pullChecked) return;
+    g.pullChecked = true;
+    if(!startsPull(g.atTop, dx, dy)) return;
+    g.pulling = true;
+    beginCloseDrag(g.y);
+    host.setPointerCapture?.(e.pointerId);
+  };
+
   let start = null;
-  const onDown = e => { start = {x:e.clientX, y:e.clientY, locked:null, t:performance.now()}; };
+  const onDown = e => { start = {x:e.clientX, y:e.clientY, locked:null, t:performance.now(), atTop: pullAllowedAt(e, stage), pulling:false, pullChecked:false}; };
   const onMove = e => {
     if(!start || !GF || GF.mode === 'short') return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     if(!start.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) start.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    maybeStartPull(start, e, dx, dy, stage);
+    if(start.pulling){ moveCloseDrag(e.clientY); return; }
     if(start.locked === 'h' && GF.mode !== 'wide'){
       $('#gatefold').classList.add('gf-panel-dragging');
       const base = GF.panel === 'left' ? -GF.geom.panDistance : GF.geom.panDistance;
@@ -1635,13 +1711,15 @@ function gatefoldWireGestures(){
   const onUp = e => {
     if(!start) return;
     const dx = e.clientX - start.x;
-    if(start.locked === 'h' && GF && GF.mode !== 'wide'){
+    if(start.pulling){
+      stage.releasePointerCapture?.(e.pointerId);
+      endCloseDrag(e.type === 'pointercancel');
+    } else if(start.locked === 'h' && GF && GF.mode !== 'wide'){
       if(Math.abs(dx) > 60) gatefoldSwitchPanel(dx < 0 ? 'left' : (GF.panel === 'left' && dx > 0 ? 'right' : GF.panel));
       else gatefoldSwitchPanel(GF.panel);
     }
     start = null;
   };
-  const stage = $('#gfStage');
   stage.addEventListener('pointerdown', onDown);
   stage.addEventListener('pointermove', onMove);
   stage.addEventListener('pointerup', onUp);
@@ -1651,74 +1729,69 @@ function gatefoldWireGestures(){
   // #gfStage, so the stage's own listeners above never fire there — swipe
   // needs its own (simpler: no live camera pan, just swap panels on release)
   let flatStart = null;
-  const onFlatDown = e => { flatStart = {x:e.clientX, y:e.clientY, locked:null}; };
+  const onFlatDown = e => { flatStart = {x:e.clientX, y:e.clientY, locked:null, atTop: pullAllowedAt(e, flatBody), pulling:false, pullChecked:false}; };
   const onFlatMove = e => {
     if(!flatStart || !GF || GF.mode !== 'short') return;
     const dx = e.clientX - flatStart.x, dy = e.clientY - flatStart.y;
     if(!flatStart.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) flatStart.locked = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    maybeStartPull(flatStart, e, dx, dy, flatBody);
+    if(flatStart.pulling) moveCloseDrag(e.clientY);
   };
   const onFlatUp = e => {
     if(!flatStart) return;
     const dx = e.clientX - flatStart.x;
-    if(flatStart.locked === 'h' && GF && GF.mode === 'short' && Math.abs(dx) > 60)
+    if(flatStart.pulling){
+      flatBody.releasePointerCapture?.(e.pointerId);
+      endCloseDrag(e.type === 'pointercancel');
+    } else if(flatStart.locked === 'h' && GF && GF.mode === 'short' && Math.abs(dx) > 60)
       gatefoldSwitchPanel(dx < 0 ? 'left' : (GF.panel === 'left' && dx > 0 ? 'right' : GF.panel));
     flatStart = null;
   };
-  const flatBody = $('#gfFlatBody');
   flatBody.addEventListener('pointerdown', onFlatDown);
   flatBody.addEventListener('pointermove', onFlatMove);
   flatBody.addEventListener('pointerup', onFlatUp);
   flatBody.addEventListener('pointercancel', onFlatUp);
 
-  // GF2 point 1: drag the info strip down and the whole overlay follows the
-  // finger live (translateY + a matching opacity fade), with pointer
-  // capture so a fast drag that leaves #gfInfo's own bounds still delivers
-  // its move/up events here. Release past GF_CLOSE_DRAG_DISTANCE *or*
-  // GF_CLOSE_DRAG_VELOCITY (a flick, even a short one) commits: the drag
-  // transform clears and closeLayer('gatefold') takes over with its own
-  // close animation (the swing/fade §A3 already plays). Short of either
-  // threshold, it springs back to rest with a plain transition instead.
-  // REDUCED skips the live follow (no transform writes while dragging) but
-  // still decides commit-vs-spring-back on release from the same distance/
-  // velocity the finger actually moved, so it isn't just the old flat
-  // "any downward motion closes" check.
-  let infoDrag = null;
-  const onInfoDown = e => {
-    infoDrag = { startY: e.clientY, lastY: e.clientY, lastT: performance.now(), dy: 0, v: 0 };
-    info.setPointerCapture?.(e.pointerId);
+  // GX2 decision 12, iPhone: the tracklist scrolls natively (no
+  // touch-action is set), so Safari would take a downward drag at the top
+  // as an overscroll and cancel the pointer stream. A non-passive
+  // touchmove cancels the native scroll only when the gesture started at
+  // the top and its first move goes down; everything else scrolls as
+  // before, untouched.
+  let touchPull = null;
+  const onTouchStart = e => {
+    const t = e.touches[0];
+    touchPull = e.touches.length === 1 && canPullClose(GF) && scrolledToTop(e.target, e.currentTarget)
+      ? { x: t.clientX, y: t.clientY, decided: false, pull: false } : null;
   };
-  const resetInfoDragTransform = () => {
-    const overlay = $('#gatefold');
-    overlay.style.transition = 'transform 200ms ease, opacity 200ms ease';
-    overlay.style.transform = '';
-    overlay.style.opacity = '';
-  };
-  const onInfoMove = e => {
-    if(!infoDrag) return;
-    const dy = Math.max(0, e.clientY - infoDrag.startY);
-    const now = performance.now();
-    const dt = now - infoDrag.lastT;
-    if(dt > 0) infoDrag.v = (e.clientY - infoDrag.lastY) / dt;
-    infoDrag.lastY = e.clientY; infoDrag.lastT = now; infoDrag.dy = dy;
-    if(REDUCED || !dy) return;
-    const overlay = $('#gatefold');
-    overlay.style.transition = 'none';
-    overlay.style.transform = 'translateY(' + dy + 'px)';
-    overlay.style.opacity = String(Math.max(0.4, 1 - dy / 500));
-  };
-  const onInfoUp = e => {
-    if(!infoDrag) return;
-    const { dy, v } = infoDrag;
-    infoDrag = null;
-    info.releasePointerCapture?.(e.pointerId);
-    if(dy > 0 && (dy > GF_CLOSE_DRAG_DISTANCE || v > GF_CLOSE_DRAG_VELOCITY)){
-      $('#gatefold').style.transform = ''; $('#gatefold').style.opacity = '';
-      closeLayer('gatefold');
-    } else if(dy > 0){
-      resetInfoDragTransform();
+  const onTouchMove = e => {
+    if(!touchPull) return;
+    const t = e.touches[0];
+    const dx = t.clientX - touchPull.x, dy = t.clientY - touchPull.y;
+    if(!touchPull.decided){
+      if(!dx && !dy) return;
+      touchPull.decided = true;
+      touchPull.pull = startsPull(true, dx, dy);
     }
+    if(touchPull.pull && e.cancelable) e.preventDefault();
   };
-  const info = $('#gfInfo');
+  const onTouchEnd = () => { touchPull = null; };
+  for(const host of [stage, flatBody]){
+    host.addEventListener('touchstart', onTouchStart, { passive: true });
+    host.addEventListener('touchmove', onTouchMove, { passive: false });
+    host.addEventListener('touchend', onTouchEnd);
+    host.addEventListener('touchcancel', onTouchEnd);
+  }
+
+  // The info strip's drag (GF2 point 1), with pointer capture so a fast
+  // drag that leaves #gfInfo's own bounds still delivers its move/up here.
+  const onInfoDown = e => { beginCloseDrag(e.clientY); info.setPointerCapture?.(e.pointerId); };
+  const onInfoMove = e => moveCloseDrag(e.clientY);
+  const onInfoUp = e => {
+    if(!closeDrag) return;
+    info.releasePointerCapture?.(e.pointerId);
+    endCloseDrag(false);
+  };
   info.addEventListener('pointerdown', onInfoDown);
   info.addEventListener('pointermove', onInfoMove);
   info.addEventListener('pointerup', onInfoUp);
@@ -1741,6 +1814,12 @@ function gatefoldWireGestures(){
     flatBody.removeEventListener('pointermove', onFlatMove);
     flatBody.removeEventListener('pointerup', onFlatUp);
     flatBody.removeEventListener('pointercancel', onFlatUp);
+    for(const host of [stage, flatBody]){
+      host.removeEventListener('touchstart', onTouchStart);
+      host.removeEventListener('touchmove', onTouchMove);
+      host.removeEventListener('touchend', onTouchEnd);
+      host.removeEventListener('touchcancel', onTouchEnd);
+    }
     info.removeEventListener('pointerdown', onInfoDown);
     info.removeEventListener('pointermove', onInfoMove);
     info.removeEventListener('pointerup', onInfoUp);
@@ -1861,7 +1940,9 @@ export function openGatefold(item, opts){
   // Sundown preview slider, never Pure/Vinyl or the playback rate --
   // point 2's own "this is about time of day, not playback speed").
   const night = isAfterSunset(currentDayPosition().phase);
-  GF = {item, trackIdx, panel:'right', seq: ++gfSeqCounter, mode, returnFocus: document.activeElement, geom, discGroups, turnedOver: false, night, reordering: false, selecting: false, selection: new Set()};
+  GF = {item, trackIdx, panel:'right', seq: ++gfSeqCounter, mode, returnFocus: document.activeElement, geom, discGroups, turnedOver: false, night, reordering: false, selecting: false, selection: new Set(),
+    origin: (opts && opts.origin) || null};
+  gatefoldSetBackLabel(GF.origin);
   pushGatefoldGeometryVars(geom);
 
   const overlay = $('#gatefold');

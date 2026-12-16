@@ -64,6 +64,9 @@ mock.module(new URL('../../src/library/view.js', import.meta.url).href, {
     groupRow: groupRowMock, songRow: songRowMock, artistRow: artistRowMock,
     playlistMosaicArt: playlistMosaicArtMock,
     openAlbumFromLibrary: openAlbumFromLibraryMock,
+    // GX2 (docs/47_GATEFOLD_EXITS.md): search names its origin for the
+    // gatefold's back button; the stand-in keeps what it was given.
+    libraryOrigin: (from, label, pairs) => ({ from, label, pairs }),
   },
 });
 // Since step 7b, favorites.js's REDUCED, credits.js's closePlayer/showRoute
