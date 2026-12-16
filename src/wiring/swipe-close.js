@@ -25,6 +25,7 @@ const SHEETS = [
   { sheet: '#editSheetBox', layer: 'edit' },
   { sheet: '#shareSheetBox', layer: 'share' },
   { sheet: '#sleepSheetBox', layer: 'sleep' },
+  { sheet: '#marksSheetBox', layer: 'marks' },   // BM3
   { sheet: '#recordSheetBox', layer: 'record-sheet' },
   { sheet: '#dupSheetBox', layer: 'duplicate-prompt' },
   // LB2 (docs/36A_LIBRARY_AND_LAUNCH.md): the playlist name sheet is

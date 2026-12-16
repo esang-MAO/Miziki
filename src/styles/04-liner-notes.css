@@ -105,6 +105,19 @@
   background:var(--cream);pointer-events:none}
 .mark-flag:focus-visible{outline:none}
 .mark-flag:focus-visible .mark-flag-tag{outline:2px solid var(--paper);outline-offset:2px}
+/* BM3 (decisions 5, 9, 14): the Marks list (player/marks-sheet.js). Each
+   row jumps on a tap; its × removes. The tag is the same manila stock as
+   the tags over the bar. */
+.marks-sheet-track{margin:0 0 var(--sp-2);font-size:var(--fs-caption);color:var(--muted)}
+.marks-row{display:flex;align-items:center;gap:var(--sp-2);border-bottom:1px solid var(--line)}
+.marks-row-go{flex:1;display:flex;align-items:center;gap:var(--sp-3);min-height:52px;padding:0;border:0;
+  background:none;color:var(--paper);text-align:left;cursor:pointer}
+.marks-row-go .mark-flag-tag{font-size:17px}
+.marks-row-time{font-family:var(--body);font-size:var(--fs-row);font-variant-numeric:tabular-nums}
+.marks-row-x{width:44px;height:44px;flex:0 0 auto;padding:0;border:0;background:none;color:var(--muted);
+  font-size:20px;cursor:pointer}
+.marks-sheet-note{margin:var(--sp-4) 0;font-size:var(--fs-body);color:var(--muted)}
+.marks-sheet-add{width:100%;margin-top:var(--sp-4);font-variant-numeric:tabular-nums}
 /* FS5 point 4: times Archivo (was mono/data) -- no 13px token exists, so
    this takes --fs-body (14px), the closest step, with tabular-nums so the
    two sides of the row don't jitter as digits change. */

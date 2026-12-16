@@ -1,7 +1,8 @@
 /* ================= bookmarks in the full player =================
    BM2 (docs/46_BOOKMARKS.md): the two ⋯ menu rows ("Mark this spot" with
    the position, "Marks" with the count) and the strip of numbered tags
-   above #scrub. Pure drawing on top of player/marks.js -- nothing here
+   above #scrub, and (BM3) the dots on the record through marks-dots.js.
+   Pure drawing on top of player/marks.js -- nothing here
    saves (the wiring calls queueSave()) or seeks on its own (jumpToMark()
    is handed seek(), so this module never imports the transport).
 
@@ -15,6 +16,7 @@ import { fmt } from '../util/text.js';
 import { hapticTick } from '../ui/haptic.js';
 import { isLongTrack, marksFor, marksAtLimit, addMark } from './marks.js';
 import { holdCaption } from './caption-hold.js';
+import { renderMarkDots } from './marks-dots.js';
 
 let shownTrack = null;
 let flagsSig = null;
@@ -23,6 +25,7 @@ export function renderMarks(t){
   shownTrack = t && isLongTrack(t) ? t : null;
   renderMarkRows();
   renderMarkFlags();
+  renderMarkDots(shownTrack);   // BM3
 }
 
 // Called again just before the ⋯ menu opens, so the position beside
@@ -106,3 +109,6 @@ export function jumpToMark(t, n, seekFn){
 
 // tests only
 export function _resetMarksUi(){ shownTrack = null; flagsSig = null; }
+
+// BM3: the track the rows, tags and dots are showing, or null.
+export function marksTrack(){ return shownTrack; }
