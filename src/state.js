@@ -489,7 +489,9 @@ S.playInFullPlayer = true;
 // recentPicks (PK1, docs/45_PICK_A_RECORD.md decision 12): the album ids
 // of the last few "Pull one for me" picks, newest last, so a pull doesn't
 // come straight back to one it just gave. Runtime only, never saved.
-S.crate = {pos:null, model:null, modelGroup:null, modelDirty:true, coldStartDone:false, pendingJumpKey:null, pendingJumpVariant:null, pendingJumpAlbum:null, sectionPos:{}, recentPicks:[]};
+// pulledAlbum (PK3): the album that wears the "Pulled for you" tag, or
+// null; set and cleared only through crate/pick.js, also runtime only.
+S.crate = {pos:null, model:null, modelGroup:null, modelDirty:true, coldStartDone:false, pendingJumpKey:null, pendingJumpVariant:null, pendingJumpAlbum:null, sectionPos:{}, recentPicks:[], pulledAlbum:null};
 // true while the #scrub time slider is being dragged, so drawTime() doesn't
 // fight the user's own input value
 S.scrubbing = false;
