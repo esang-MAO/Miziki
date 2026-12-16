@@ -59,7 +59,7 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 - `marksFor(t)`: the track's marks, sorted, as `[{n, at}]` (decision 7).
 - `addMark(t, sec)`: adds a mark unless one is within 2 seconds or the track already has 20 (decision 9); returns `{added, mark}` so the caller can confirm either way. Whole seconds only.
 - `removeMark(t, n)`: removes mark `n`; removing the last one leaves a `null` entry with `updatedAt`, ready for BM4's tombstone (decision 16).
-- Both call `queueSave()` and `touchBackupKey('trackMarks', key)`.
+- The module only changes `S`; whoever changes marks calls `queueSave()`. (Changed in BM1: importing `storage/meta.js` here pulled the module into the app's large import cycle. `touchBackupKey()` moves to BM4, so no unknown key reaches the uploaded doc early.)
 - Deleting a track drops its entry; "Forget library" leaves `S.trackMarks` alone (decision 15).
 - CLAUDE.md: a row in the backup table, marked device-only until BM4.
 
@@ -115,6 +115,7 @@ Nothing calls these from the player yet, so nothing on screen changes.
 **Read first:** `src/sync/backup.js` around 202 and 760–790; `src/sync/backup-doc.js` 360–375 and 660–670; `src/sync/merge.js` `mergeKeyedLastWriteWins()` and 483; `src/profile/privacy.js` (Download my data); CLAUDE.md's backup and server-side tables.
 
 **Changes:**
+- `S.backupUpdatedAt` gains `trackMarks:{}`, and every change to a track's marks calls `touchBackupKey('trackMarks', key)`.
 - `trackMarks` joins the backup the way `albumKeptFor` does: in the uploaded doc, in `itemWriteFields`, merged by `mergeKeyedLastWriteWins()` per identity key, with a `null` entry as the tombstone (decision 16), and written back to `S.trackMarks` and `meta` after a merge.
 - "Download my data" includes `trackMarks`.
 - CLAUDE.md: the BM1 row moves to "backed up, last write wins per key", and the server-side table's `library_backup.doc` line names marks.

@@ -32,6 +32,7 @@ import { deleteCrateArtTiers } from '../crate/tiers.js';
 import { invalidateCrateModel } from '../crate/model.js';
 import { renderTracks } from './view.js';
 import { pruneThumbs, persistAlbumLookPref } from './thumbs.js';
+import { dropMarksForDeleted } from '../player/marks.js';
 export { formatBytes } from '../util/text.js';
 
 export function countForAlbum(album){ return S.tracks.filter(t => t.tags.album === album).length; }
@@ -85,7 +86,11 @@ export async function deleteTracks(idsToDelete){
   S.tracks.forEach(t => { if(idSet.has(t.id) && t.art) try{ URL.revokeObjectURL(t.art); }catch(_e){} }); // already revoked -- expected, not logged
   const removedAlbumIds = new Set();
   S.tracks.forEach(t => { if(idSet.has(t.id)) removedAlbumIds.add(albumKey(t)); });
+  const removedTracks = S.tracks.filter(t => idSet.has(t.id));
   S.tracks = S.tracks.filter(t => !idSet.has(t.id));
+  // BM1 (docs/46_BOOKMARKS.md decision 15): a deleted song's marks go with
+  // it, unless another file still has the same identity
+  if(dropMarksForDeleted(removedTracks, S.tracks)) queueSave();
   // an album that just lost its last track has no tracks left to cut crate
   // art from — drop its tiers rather than leaving them stranded (spec §B3).
   // Same posture for every other per-album override below (look pref,

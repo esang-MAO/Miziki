@@ -257,6 +257,10 @@ export const S = {
   // Home's once-a-day sunrise refresh and the Listening screen's own kept
   // list (GS9).
   albumKeptFor:{},
+  // BM1 (docs/46_BOOKMARKS.md): marks on tracks 10 minutes or longer,
+  // {identityKey: {at: [seconds], updatedAt}} -- see player/marks.js.
+  // Saved under `trackMarks` in meta; device-only until BM4.
+  trackMarks:{},
   // navigation / player shell (see spec)
   route:'library', playerOpen:false, shellAlbumId:null,
   outgoingArt:null, outgoingHasArt:false, outgoingArtist:null, outgoingAlbumTitle:null, outgoingJacket:null, pendingShellInfo:null,
