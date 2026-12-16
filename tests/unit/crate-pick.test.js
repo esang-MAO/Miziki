@@ -115,3 +115,30 @@ test('pickTarget falls back to the first section that holds the record', () => {
   assert.deepEqual(pickTarget(m, 'a', 0), {idx:2, sectionIdx:1});
   assert.equal(pickTarget(m, 'missing', 0), null);
 });
+
+// PK2: the flip-through's timing.
+const { riffleDurationMs, rifflePosAt, riffleSpeed, RIFFLE_MIN_MS, RIFFLE_MAX_MS } = await import('../../src/crate/pick.js');
+
+test('riffleDurationMs stays within 0.6 to 1.6 seconds and grows with distance', () => {
+  assert.equal(riffleDurationMs(0), RIFFLE_MIN_MS);
+  assert.equal(RIFFLE_MIN_MS, 600);
+  assert.equal(RIFFLE_MAX_MS, 1600);
+  assert.ok(riffleDurationMs(10) > riffleDurationMs(2));
+  assert.equal(riffleDurationMs(-10), riffleDurationMs(10));
+  assert.equal(riffleDurationMs(500), RIFFLE_MAX_MS);
+});
+
+test('rifflePosAt eases out from start to the target', () => {
+  assert.equal(rifflePosAt(4, 20, 0), 4);
+  assert.equal(rifflePosAt(4, 20, 1), 20);
+  assert.equal(rifflePosAt(4, 20, 2), 20);
+  const half = rifflePosAt(0, 10, 0.5);
+  assert.ok(half > 5 && half < 10, 'more than half way at half time');
+  assert.ok(rifflePosAt(20, 4, 0.5) < 12, 'works backwards too');
+});
+
+test('riffleSpeed is fastest at the start and zero on landing', () => {
+  const d = riffleDurationMs(16);
+  assert.ok(riffleSpeed(0, 16, 0, d) > riffleSpeed(0, 16, 0.5, d));
+  assert.equal(riffleSpeed(0, 16, 1, d), 0);
+});
