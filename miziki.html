@@ -1147,6 +1147,13 @@
          (.overflow-menu, src/styles/01-header.css) is unchanged: open/
          flip math lives in shell/player-overlay.js. -->
     <div class="overflow-menu p-list-menu" id="playerOverflowMenu" role="menu">
+      <!-- BM2 (docs/46_BOOKMARKS.md decision 1): bookmarks, in their own
+           group above Queue, for a track of 10 minutes or more only.
+           Shown, hidden and labelled by player/marks-ui.js's
+           renderMarkRows(); wired in wiring/marks.js. -->
+      <button class="p-list-menu-item mark-row" id="markSpotBtn" style="display:none" role="menuitem"><span>Mark this spot</span><span class="mark-row-fig" id="markSpotPos"></span></button>
+      <button class="p-list-menu-item mark-row" id="marksBtn" style="display:none" role="menuitem"><span>Marks</span><span class="mark-row-fig" id="marksCount"></span></button>
+      <div class="p-list-menu-divider" id="markRowsDivider" style="display:none"></div>
       <button class="p-list-menu-item" id="queueBtn" style="display:none" role="menuitem">Queue</button>
       <!-- FS5 point 1: Credits and notes, Favorite and Share, moved here
            from the title row -- same hidden-until-a-track-loads rule they
@@ -1180,6 +1187,11 @@
       </div>
     </div>
 
+    <!-- BM2 (docs/46_BOOKMARKS.md decisions 2, 12, 13): one numbered tag
+         per mark, floating above #scrub at its place along the bar. No
+         height of its own, so the layout never moves. Built by
+         player/marks-ui.js's renderMarkFlags(). -->
+    <div class="mark-flags" id="markFlags" role="group" aria-label="Marks" hidden></div>
     <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
     <!-- UN11 (docs/36_UNIFORMITY.md decision 21): one progress bar only
          (#scrub above) -- elapsed/remaining times either side of a centre

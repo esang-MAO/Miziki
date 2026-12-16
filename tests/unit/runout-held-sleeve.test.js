@@ -96,6 +96,11 @@ mock.module(new URL('../../src/shell/start-sequence.js', import.meta.url).href, 
 // setQpos() (the only two places allowed to write S.queue/S.qpos) —
 // imported first here so the mocks below can write the real S object
 // directly, the same way the real ones do.
+// BM2: the bookmark rows and tags in the full player draw on the real
+// DOM -- stopped at the door here, the same as the modules above.
+mock.module(new URL('../../src/player/marks-ui.js', import.meta.url).href, {
+  namedExports: { renderMarks(){}, renderMarkRows(){} },
+});
 const { S: QueueS } = await import('../../src/state.js');
 const paintRestingCardMock = mock.fn();
 mock.module(new URL('../../src/player/queue.js', import.meta.url).href, {

@@ -109,6 +109,11 @@ mock.module(new URL('../../src/player/resume.js', import.meta.url).href, {
 // transport.js reaches the social client as a global, not an import.
 globalThis.MizikiSocial = { nowSpinning(){}, nowSpinningPaused(){}, stopSpinning(){} };
 
+// BM2: the bookmark rows and tags in the full player draw on the real
+// DOM -- stopped at the door here, the same as the modules above.
+mock.module(new URL('../../src/player/marks-ui.js', import.meta.url).href, {
+  namedExports: { renderMarks(){}, renderMarkRows(){} },
+});
 const { load } = await import('../../src/player/transport.js');
 const { S } = await import('../../src/state.js');
 

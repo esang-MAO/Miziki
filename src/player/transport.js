@@ -37,6 +37,8 @@ import {
 } from '../audio/surface-noise.js';
 import { performPendingFlip, sideFlipTurnAt } from '../shell/runout.js';
 import { saveResumeNow } from './resume.js';
+import { renderMarks } from './marks-ui.js';
+import { clearHeldCaption } from './caption-hold.js';
 import { playerSpecLine1, specRateSuffix, specState, specStateLabel } from './track-spec.js';
 
 // AU2 (docs/16_AUDIO.md §2.2): every ordinary edge -- pause, stop, seek --
@@ -487,6 +489,10 @@ export function load(i){
   $('#queueBtn').style.display = '';
   $('#playerQueueBtn').style.display = '';   // FS5 point 6: the bottom row's own queue icon, same rule
   $('#sleepTimerBtn').style.display = '';
+  // BM2 (docs/46_BOOKMARKS.md): the bookmark rows and tags for the new
+  // track, and no leftover "Marked at" from the last one.
+  clearHeldCaption();
+  renderMarks(t);
   $('#focusPill').style.display = '';   // FS10: hidden until a track is loaded, same as the row above
   updateFocusUI();   // FS10: re-applies the Queue row's own hide-while-on state, and the status line, for the new track
   updateCreditsButtonForCurrent();

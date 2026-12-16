@@ -616,6 +616,7 @@
   .player-overlay.at-rest .platter-box,
   .player-overlay.at-rest .sleeve,
   .player-overlay.at-rest .now,
+  .player-overlay.at-rest #markFlags,
   .player-overlay.at-rest #scrub,
   .player-overlay.at-rest .times,
   .player-overlay.at-rest .transport,
@@ -667,6 +668,7 @@
   }
   .player-overlay.glance #trackSpec,
   .player-overlay.glance #trackSpecPhase,
+  .player-overlay.glance #markFlags,
   .player-overlay.glance #scrub,
   .player-overlay.glance .times,
   .player-overlay.glance .transport,
