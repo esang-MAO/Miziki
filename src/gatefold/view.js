@@ -52,7 +52,10 @@ import { openConfirmDelete, renderTracks, moverCtl, syncQueueOrder } from '../li
 import { countForAlbum, deleteAlbum, deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
 import { anchoredMenuTop } from '../util/menu-position.js';
-import { closeDragCommits, scrolledToTop, canPullClose, startsPull, backButtonText, backButtonName } from './exits.js';
+import { closeDragCommits, scrolledToTop, canPullClose, startsPull, backButtonText, backButtonName,
+  snapshotOriginList, recordNeighbours, canStepRecord, stepButtonState, swipeStep } from './exits.js';
+import { isAlbumSealed } from '../library/sealed.js';
+import { isPulledAlbum, clearPulledAlbum } from '../crate/pick.js';
 
 // GATEFOLD spec §A3 — total ~950ms open, ~600ms close, independent of
 // SLEEVE_ANIM (opening the gatefold never touches playback or the sleeve)
@@ -1300,6 +1303,9 @@ function refreshGatefoldTracklist(){
     $('#gfFlatBody').innerHTML = '';
     $('#gfFlatBody').appendChild(buildGatefoldTracklist(GF.item, GF.trackIdx, undefined, opts));
   }
+  // GX3 decision 16: entering or leaving track order/select mode hides or
+  // brings back next and previous.
+  updateGatefoldStepButtons();
 }
 
 function gatefoldInfoAndSleeveHTML(item){
@@ -1785,11 +1791,34 @@ function gatefoldWireGestures(){
 
   // The info strip's drag (GF2 point 1), with pointer capture so a fast
   // drag that leaves #gfInfo's own bounds still delivers its move/up here.
-  const onInfoDown = e => { beginCloseDrag(e.clientY); info.setPointerCapture?.(e.pointerId); };
-  const onInfoMove = e => moveCloseDrag(e.clientY);
+  // GX3: the same strip, the area below the cover, also takes a sideways
+  // swipe to the next or previous record. A direction lock after ~8px
+  // decides which; nothing follows the finger before it, so a sideways
+  // swipe never nudges the record down. The cover's own sideways pan
+  // between panels (#gfStage, above) is untouched.
+  let infoGesture = null;
+  const onInfoDown = e => {
+    infoGesture = { x: e.clientX, y: e.clientY, locked: null };
+    beginCloseDrag(e.clientY); info.setPointerCapture?.(e.pointerId);
+  };
+  const onInfoMove = e => {
+    if(!infoGesture) return;
+    const dx = e.clientX - infoGesture.x, dy = e.clientY - infoGesture.y;
+    if(!infoGesture.locked && (Math.abs(dx) > 8 || Math.abs(dy) > 8)){
+      infoGesture.locked = Math.abs(dx) > Math.abs(dy) && canStepRecord(GF) ? 'h' : 'v';
+      if(infoGesture.locked === 'h') endCloseDrag(true);
+    }
+    if(infoGesture.locked === 'v') moveCloseDrag(e.clientY);
+  };
   const onInfoUp = e => {
-    if(!closeDrag) return;
+    if(!infoGesture) return;
+    const gest = infoGesture; infoGesture = null;
     info.releasePointerCapture?.(e.pointerId);
+    if(gest.locked === 'h'){
+      const dir = swipeStep(e.clientX - gest.x);
+      if(dir && e.type !== 'pointercancel') gatefoldStepRecord(dir);
+      return;
+    }
     endCloseDrag(false);
   };
   info.addEventListener('pointerdown', onInfoDown);
@@ -1907,6 +1936,143 @@ async function runGatefoldOpen(mode){
   $('#gfTracklist').focus({ preventScroll: true });
 }
 
+// GX3 (docs/47_GATEFOLD_EXITS.md decision 14): everything that fills the
+// open overlay with one record -- geometry, tint, sleeve pockets,
+// tracklist, inside-left panel, info strip, covers -- split out of
+// openGatefold() so a step to the next or previous record rebuilds it in
+// place, with no new layer and no history entry. GF must already hold
+// this record's item/trackIdx/geom/discGroups/night/seq.
+function gatefoldBuildRecord(item, trackIdx, format){
+  pushGatefoldGeometryVars(GF.geom);
+  const overlay = $('#gatefold');
+  overlay.setAttribute('aria-label', item.album + ' by ' + item.artist);
+  overlay.classList.toggle('gf-night', GF.night);
+  // UN6 point 2: set once this open's own tint resolves (sync from cache
+  // on a repeat visit, otherwise a beat after the sampling finishes) --
+  // GF.seq guards against a fast close/reopen landing a stale album's
+  // colour on the gatefold that's actually open by the time it resolves.
+  applyGatefoldTint(overlay, item.albumId, GF.seq);
+
+  gatefoldBuildSleevePockets(GF.discGroups);
+  const sizeAttr = platterSizeAttr(format);
+  gatefoldSleevePocketEls().forEach(wrap => wrap.setAttribute('data-size', sizeAttr));
+  gatefoldApplyPocketDeadWax(item);
+
+  $('#gfTracklist').innerHTML = ''; $('#gfTracklist').appendChild(buildGatefoldTracklist(item, trackIdx));
+  $('#gfTracklist').scrollTop = 0;
+  $('#gfLeft').innerHTML = ''; $('#gfLeft').appendChild(buildGatefoldLeftPanel(item));
+  gatefoldInfoAndSleeveHTML(item);
+  gatefoldSetCoverArt(item).catch(() => {});
+  gatefoldSetBackCover(item, trackIdx, format).catch(() => {});
+  gatefoldSetTurnedOver(false);
+  updateGatefoldSleeveState();
+}
+
+// GX3 decision 13: what opens here rather than in another view -- not a
+// loose-tracks card, a sealed record (its sealed front) or a single (the
+// picture sleeve), the same order openCrateAlbum() routes by.
+function opensInGatefold(it){
+  return !!it && it.kind !== 'loose' && !isAlbumSealed(it.albumId) && gatefoldTrackIndices(it).length > 1;
+}
+
+export function gatefoldNeighbours(){
+  if(!GF) return { prev: null, next: null };
+  return recordNeighbours(GF.originList, GF.item.albumId, opensInGatefold);
+}
+
+// GX3 decisions 13, 15, 16: each button names its neighbour (as text),
+// keeps its space but hides at an end, and is gone in short mode and in
+// track order/select mode.
+export function updateGatefoldStepButtons(){
+  const n = gatefoldNeighbours();
+  for(const dir of ['prev', 'next']){
+    const btn = $(dir === 'prev' ? '#gfPrevRecord' : '#gfNextRecord');
+    if(!btn) continue;
+    const st = stepButtonState(GF, dir, n[dir]);
+    btn.hidden = !st.shown;
+    btn.classList.toggle('gf-step-none', !st.present);
+    btn.setAttribute('aria-label', st.name);
+    const title = btn.querySelector('.gf-step-title');
+    if(title) title.textContent = st.title;
+  }
+}
+
+const GF_STEP_SLIDE_MS = 100; // each half of the ~200ms swap (decision 14)
+const GF_STEP_SLIDE_PX = 24;
+function gatefoldStepParts(){
+  return ['#gfStage', '#gfInfo', '#gfSleeve'].map(sel => $(sel)).filter(Boolean);
+}
+function gatefoldSlide(parts, fromX, toX, fromO, toO){
+  return parts.map(p => typeof p.animate === 'function'
+    ? p.animate([{ transform: 'translateX(' + fromX + 'px)', opacity: fromO }, { transform: 'translateX(' + toX + 'px)', opacity: toO }],
+      { duration: GF_STEP_SLIDE_MS, easing: 'ease', fill: 'forwards' })
+    : null);
+}
+
+let gfStepping = false;
+// The next/previous buttons and the swipe below the cover (GX3).
+export async function gatefoldStepRecord(dir){
+  if(!GF || gfStepping || !canStepRecord(GF)) return;
+  if(!$('#gatefold').classList.contains('gf-chrome-in')) return;
+  const item = gatefoldNeighbours()[dir === 'prev' ? 'prev' : 'next'];
+  if(!item) return;
+  gfStepping = true;
+  try { await gatefoldStepTo(item, dir); }
+  finally { gfStepping = false; }
+}
+
+// GX3 decision 14: swap the open record for `item` in place. The nav stack
+// and history are untouched, so back still closes to where the first
+// record was opened from (GF.origin, and its list snapshot, stay); what's
+// playing carries on. The new record opens on its tracklist side with
+// its front cover showing: a short sideways slide, or with Reduce Motion
+// an instant change.
+export async function gatefoldStepTo(item, dir){
+  const g = GF;
+  const trackIdx = gatefoldTrackIndices(item);
+  if(!g || !trackIdx.length) return;
+  const seq = ++gfSeqCounter;
+  g.seq = seq;
+  const s = dir === 'prev' ? 1 : -1;
+  const parts = gatefoldStepParts();
+  let out = [];
+  if(!REDUCED){
+    out = gatefoldSlide(parts, 0, s * GF_STEP_SLIDE_PX, 1, 0);
+    await sleep(GF_STEP_SLIDE_MS);
+    if(GF !== g || g.seq !== seq){ out.forEach(a => a && a.cancel()); return; }
+  }
+  // PK3 decision 15, as openCrateAlbum() does: opening another record
+  // takes the "Pulled for you" tag off the pulled one.
+  if(!isPulledAlbum(item.albumId)) clearPulledAlbum();
+  const format = gatefoldItemFormat(item);
+  Object.assign(g, { item, trackIdx, panel: 'right', turnedOver: false,
+    geom: gatefoldGeometry(format, window.innerWidth),
+    discGroups: discGroupsFor(trackIdx, S.tracks),
+    night: isAfterSunset(currentDayPosition().phase) });
+  g.selection.clear();
+  const overlay = $('#gatefold');
+  overlay.classList.add('gf-panel-right');
+  overlay.classList.remove('gf-panel-left', 'gf-panel-dragging');
+  gatefoldBuildRecord(item, trackIdx, format);
+  // The opened, tracklist-side resting pose runGatefoldOpen() ends on:
+  // full scale, panned to the tracklist, cover swung open.
+  const camera = $('#gfCamera'), cover = $('#gfCover');
+  camera.style.transition = 'none';
+  camera.style.setProperty('--gf-s', '1');
+  camera.style.setProperty('--gf-cx', g.geom.panDistance + 'px');
+  cover.style.transition = 'none';
+  cover.style.transform = 'rotateY(-180deg)';
+  $('#gfShadow').style.opacity = '0';
+  updateGatefoldStepButtons();
+  gatefoldRelayoutSleeveRows();
+  if(!REDUCED){
+    const back = gatefoldSlide(parts, -s * GF_STEP_SLIDE_PX, 0, 0, 1);
+    out.forEach(a => a && a.cancel());
+    await sleep(GF_STEP_SLIDE_MS);
+    back.forEach(a => a && a.cancel());
+  }
+}
+
 let gfSeqCounter = 0;
 
 export function openGatefold(item, opts){
@@ -1940,37 +2106,19 @@ export function openGatefold(item, opts){
   // Sundown preview slider, never Pure/Vinyl or the playback rate --
   // point 2's own "this is about time of day, not playback speed").
   const night = isAfterSunset(currentDayPosition().phase);
+  const origin = (opts && opts.origin) || null;
   GF = {item, trackIdx, panel:'right', seq: ++gfSeqCounter, mode, returnFocus: document.activeElement, geom, discGroups, turnedOver: false, night, reordering: false, selecting: false, selection: new Set(),
-    origin: (opts && opts.origin) || null};
+    origin, originList: snapshotOriginList(origin)};
   gatefoldSetBackLabel(GF.origin);
-  pushGatefoldGeometryVars(geom);
 
   const overlay = $('#gatefold');
-  overlay.setAttribute('aria-label', item.album + ' by ' + item.artist);
   overlay.classList.toggle('gf-wide', mode === 'wide');
-  overlay.classList.toggle('gf-night', night);
-  // UN6 point 2: set once this open's own tint resolves (sync from cache
-  // on a repeat visit, otherwise a beat after the sampling finishes) --
-  // GF.seq guards against a fast close/reopen landing a stale album's
-  // colour on the gatefold that's actually open by the time it resolves.
-  applyGatefoldTint(overlay, item.albumId, GF.seq);
   overlay.classList.remove('gf-chrome-in');
   overlay.classList.add('gf-panel-right');
   overlay.classList.remove('gf-panel-left', 'gf-panel-dragging');
   overlay.style.opacity = '';
 
-  gatefoldBuildSleevePockets(discGroups);
-  const sizeAttr = platterSizeAttr(format);
-  gatefoldSleevePocketEls().forEach(wrap => wrap.setAttribute('data-size', sizeAttr));
-  gatefoldApplyPocketDeadWax(item);
-
-  $('#gfTracklist').innerHTML = ''; $('#gfTracklist').appendChild(buildGatefoldTracklist(item, trackIdx));
-  $('#gfLeft').innerHTML = ''; $('#gfLeft').appendChild(buildGatefoldLeftPanel(item));
-  gatefoldInfoAndSleeveHTML(item);
-  gatefoldSetCoverArt(item).catch(() => {});
-  gatefoldSetBackCover(item, trackIdx, format).catch(() => {});
-  gatefoldSetTurnedOver(false);
-  updateGatefoldSleeveState();
+  gatefoldBuildRecord(item, trackIdx, format);
   // docs/13_CRATE.md's pull gesture: "the record slides out of the sleeve
   // ... then the gatefold opens with the disc already out" — a committed
   // crate pull (src/crate/view.js's commitPull()) passes {discAlreadyOut:true}
@@ -1987,6 +2135,7 @@ export function openGatefold(item, opts){
   } else {
     $('#gfFlatTracks').classList.remove('show');
   }
+  updateGatefoldStepButtons();
   // GF1 point 2: the inside-left cue always shows now (no liner-notes/
   // credits gate) -- it opens Your copy (rating, sleeve note, pin, share),
   // which every record has, not just one with notes in its files.

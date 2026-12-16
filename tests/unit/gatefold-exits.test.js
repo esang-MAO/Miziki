@@ -104,5 +104,6 @@ test('the gatefold writes the back label as text, never markup', () => {
   assert.match(fn, /b\.textContent = backButtonText\(origin\)/);
   assert.match(fn, /setAttribute\('aria-label', backButtonName\(origin\)\)/);
   assert.doesNotMatch(fn, /innerHTML/);
-  assert.match(view, /origin: \(opts && opts\.origin\) \|\| null\};\s*gatefoldSetBackLabel\(GF\.origin\);/);
+  assert.match(view, /const origin = \(opts && opts\.origin\) \|\| null;/);
+  assert.match(view, /originList: snapshotOriginList\(origin\)\};\s*gatefoldSetBackLabel\(GF\.origin\);/);
 });

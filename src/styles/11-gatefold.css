@@ -237,6 +237,32 @@
    overlap with the old #gfLeftActions Share/Pin row, GF14 retired.) */
 .gatefold.gf-chrome-in:not(.gf-wide):not(.gf-panel-dragging).gf-panel-left .gf-turn-over,
 .gatefold.gf-chrome-in:not(.gf-wide):not(.gf-panel-dragging).gf-panel-left .gf-flip-dots{opacity:0;pointer-events:none}
+/* GX3 (docs/47_GATEFOLD_EXITS.md decisions 13 to 16): next and previous
+   record sit in the empty band either side of the flip button, centred on
+   it, each a chevron and the neighbour's title cut with an ellipsis. At an
+   end the button keeps its space (visibility) so the flip button never
+   moves; on the inside-left panel they hide with the flip button. */
+.gf-step{position:absolute;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 15px);
+  display:flex;align-items:center;gap:6px;min-height:44px;max-width:min(calc(50% - 44px), 220px);
+  padding:0 8px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-caption);
+  opacity:0;pointer-events:none;transition:opacity .15s}
+.gf-step[hidden]{display:none}
+.gf-step-prev{right:calc(50% + 24px)}
+.gf-step-next{left:calc(50% + 24px)}
+.gf-step-chev{flex:none;font-size:1.25em;line-height:1}
+.gf-step-title{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.gatefold.gf-chrome-in .gf-step{opacity:1;pointer-events:auto}
+.gf-step.gf-step-none{visibility:hidden}
+.gatefold.gf-chrome-in:not(.gf-wide):not(.gf-panel-dragging).gf-panel-left .gf-step{opacity:0;pointer-events:none}
+/* GX3 in the wide spread: under the seam is where the info lines sit on a
+   computer, so the two buttons stand beside the spread instead, at the
+   panels' mid-height -- prev left of the inside panel, next right of the
+   tracklist. In wide mode the tracklist starts at 440px into the overlay
+   (the camera's net +20px plus .gf-right's 420px); 23-desktop.css centres
+   the spread and moves them with it. */
+.gatefold.gf-wide .gf-step{top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) / 2 - 22px);max-width:160px}
+.gatefold.gf-wide .gf-step-prev{right:calc(100% - 440px + var(--gf-panel-size,350px) + 12px)}
+.gatefold.gf-wide .gf-step-next{left:calc(440px + var(--gf-panel-size,350px) + 12px)}
 /* GF5 point 2: one ink on plain stock, filled from the record's own data
    -- a printed jacket back, not a themed panel, so it keeps its own fixed
    colors (same reasoning as the dark sleeve-interior tokens just above,

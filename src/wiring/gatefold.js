@@ -12,7 +12,7 @@ import {
   openGatefoldMoreMenu, isGatefoldMoreMenuOpen,
   gatefoldMoreMenuPin, gatefoldMoreMenuTrackOrder, gatefoldMoreMenuRemoveAlbum,
   gatefoldMoreMenuKeepFor, gatefoldKeepForPick, gatefoldMoreMenuSelect, gatefoldMoreMenuLook,
-  gatefoldPlayRecord,
+  gatefoldPlayRecord, gatefoldStepRecord,
 } from '../gatefold/view.js';
 import { cropSquareImage, CUSTOM_COVER_PX } from '../library/edit.js';
 import { setAlbumBackCoverImage, clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
@@ -38,6 +38,9 @@ export function wireGatefold(){
   $('#gfRightCue').addEventListener('click', () => gatefoldSwitchPanel('right'));
   $('#gfTurnOver').addEventListener('click', gatefoldToggleTurnedOver);
   $('#gfPlayRecordBtn').addEventListener('click', gatefoldPlayRecord);
+  // GX3 (docs/47_GATEFOLD_EXITS.md): next and previous record.
+  $('#gfPrevRecord').addEventListener('click', () => gatefoldStepRecord('prev'));
+  $('#gfNextRecord').addEventListener('click', () => gatefoldStepRecord('next'));
   // UN17 point 4: the desktop spread's own text "Turn it over" -- same
   // toggle #gfTurnOver already calls, never a second implementation.
   $('#gfTurnOverText').addEventListener('click', gatefoldToggleTurnedOver);

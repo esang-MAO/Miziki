@@ -1838,6 +1838,14 @@
   <button type="button" class="gf-turn-over" id="gfTurnOver" aria-pressed="false" aria-label="Flip cover">
     <svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true"><path d="M3.2 6.2A6 6 0 0 1 14.3 5" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M14.6 2v3.2h-3.2" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.8 10.8A6 6 0 0 1 2.7 12" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M2.4 15v-3.2h3.2" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
   </button>
+  <!-- GX3 (docs/47_GATEFOLD_EXITS.md decisions 13 to 16): next and previous
+       record, either side of the flip button, each naming its neighbour.
+       Titles and names are set by src/gatefold/view.js's
+       updateGatefoldStepButtons(); at an end the button keeps its space
+       but hides (.gf-step-none), and it's gone ([hidden]) in short mode
+       and in track order/select mode. -->
+  <button type="button" class="gf-step gf-step-prev" id="gfPrevRecord" aria-label="Previous album" hidden><span class="gf-step-chev" aria-hidden="true">‹</span><span class="gf-step-title"></span></button>
+  <button type="button" class="gf-step gf-step-next" id="gfNextRecord" aria-label="Next album" hidden><span class="gf-step-title"></span><span class="gf-step-chev" aria-hidden="true">›</span></button>
 
   <!-- UN10 (docs/36_UNIFORMITY.md point 2): the back cover's own "⋯" menu
        is gone -- #gfMoreBtn (below) is already a fixed, always-visible
