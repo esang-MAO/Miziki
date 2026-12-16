@@ -37,6 +37,7 @@ import { storage, tracks } from './storage/repo.js';
 import { restoreMeta, queueSave } from './storage/meta.js';
 import { applyDeluxeUrlSwitch } from './deluxe.js';
 import { restoreResume } from './player/resume.js';
+import { renderMarks } from './player/marks-ui.js';
 import { updateChromeInset } from './shell/mini-player.js';
 import { putAwayInstant } from './shell/put-away.js';
 import { isProfileRouteVisible, showRoute } from './shell/routes.js';
@@ -293,6 +294,9 @@ async function restoreLibrary(){
     renderTracks();
     const t = current();
     if(t) applyDiscVariant(t, true);
+    // BM4 (docs/46_BOOKMARKS.md): marks from another device. The tags and
+    // dots rebuild only if this track's marks changed.
+    if(t) renderMarks(t);
     // step 07, B4: a downloaded cover/avatar also needs the profile tab
     // redrawn if it's the one currently on screen — renderTracks() alone
     // doesn't touch it. Cheap and rare enough (only fires after an

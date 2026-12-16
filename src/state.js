@@ -259,7 +259,8 @@ export const S = {
   albumKeptFor:{},
   // BM1 (docs/46_BOOKMARKS.md): marks on tracks 10 minutes or longer,
   // {identityKey: {at: [seconds], updatedAt}} -- see player/marks.js.
-  // Saved under `trackMarks` in meta; device-only until BM4.
+  // Saved under `trackMarks` in meta, and backed up per identity key
+  // (BM4) through S.backupUpdatedAt.trackMarks below.
   trackMarks:{},
   // navigation / player shell (see spec)
   route:'library', playerOpen:false, shellAlbumId:null,
@@ -618,6 +619,7 @@ S.backupUpdatedAt = {
   albumOrder:{}, albumSort:{}, albumDisplay:{}, trackDisplay:{},
   albumEdge:{}, albumLookPref:{}, albumFormat:{}, albumBackCover:{}, albumLinerNote:{}, albumKeptFor:{}, prefs:{},
   playlistDefs:{}, playlistOrder:{},
+  trackMarks:{},   // BM4 (docs/46_BOOKMARKS.md): one stamp per identity key
   profileName:0,
   picture:0,   // step 07, B4 — the profile picture / public avatar
 };

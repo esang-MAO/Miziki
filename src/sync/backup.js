@@ -200,6 +200,9 @@ function buildLocalState(){
     // GS10 (docs/30_GROOVES_AND_SHELF.md): the "Keep for…" claim — same
     // per-key last-write-wins shape as albumFormat just above.
     albumKeptFor: S.albumKeptFor,
+    // BM4 (docs/46_BOOKMARKS.md): marks in long tracks, keyed by track
+    // identity -- same per-key last-write-wins shape as albumKeptFor.
+    trackMarks: S.trackMarks,
     // D2 (docs/DESKTOP_LAYOUT.md): theme is device-only by that doc's own
     // default -- stripped here, not in serializePrefs itself, since it's
     // still a perfectly normal local pref (saveMeta()'s own
@@ -779,6 +782,11 @@ async function applyMerged(merged, ownLocal, client, uid){
   // to fetch — a wholesale assign is the whole job, same as albumLinerNote.
   S.albumKeptFor = merged.itemWrites.albumKeptFor;
   meta.put('albumKeptFor', S.albumKeptFor).catch(() => {});
+  // BM4 (docs/46_BOOKMARKS.md): a wholesale assign, same as albumKeptFor;
+  // main.js's 'applied' listener redraws the current track's marks, which
+  // rebuild only if that track's marks actually changed.
+  S.trackMarks = cleanTrackMarks(merged.itemWrites.trackMarks);
+  meta.put('trackMarks', S.trackMarks).catch(() => {});
   applyPrefsPatch(merged.itemWrites.prefs);
   applyLastWriteField('profileName', merged.lastWrite.profileName, v => { if(typeof v === 'string') S.profile.name = v; });
   // step 07, B4 — the picture itself is fetched lazily by
@@ -806,6 +814,23 @@ async function applyMerged(merged, ownLocal, client, uid){
   // disc variant the same way any other track-list redraw already does)
   // instead — see initBackupSync() below and main.js's own wiring.
   emit('applied');
+}
+
+// BM4: another device's doc is only ever trusted as far as its shape -- a
+// value that isn't {at: [whole seconds] | null, updatedAt} is dropped
+// rather than handed to player/marks.js. Seconds come back sorted, so the
+// numbering (decision 7) matches on every device.
+function cleanTrackMarks(map){
+  const out = {};
+  Object.keys(map || {}).forEach(k => {
+    const v = map[k];
+    if(!v || typeof v !== 'object') return;
+    const at = Array.isArray(v.at)
+      ? v.at.filter(s => Number.isInteger(s) && s >= 0).sort((a, b) => a - b)
+      : null;
+    out[k] = { at: at && at.length ? at : null, updatedAt: Number.isFinite(v.updatedAt) ? v.updatedAt : 0 };
+  });
+  return out;
 }
 
 function applyLastWriteField(name, value, setter){
@@ -1257,6 +1282,7 @@ export function collectLocalDownloadData(){
       albumSort: local.albumSort,
       albumLookPref: local.albumLookPref,
       albumFormat: local.albumFormat,   // AU9 (docs/16_AUDIO.md §5)
+      trackMarks: local.trackMarks,     // BM4 (docs/46_BOOKMARKS.md)
       prefs: local.prefs,
       profileName: local.profileName,
       trackPlayCounts: local.trackPlayCounts,

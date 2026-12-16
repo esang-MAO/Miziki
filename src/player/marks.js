@@ -10,7 +10,9 @@
    so a re-added file finds its marks again (decision 15). Removing a track's
    last mark leaves {at: null, updatedAt} rather than deleting the key: BM4's
    backup merge reads that as the tombstone (decision 16). Saved under
-   `trackMarks` in the meta store by saveMeta(); device-only until BM4.
+   `trackMarks` in the meta store by saveMeta(). BM4: every change stamps
+   S.backupUpdatedAt.trackMarks[key] through touchBackupKey(), so the
+   account backup merges marks per track, last write wins.
 
    Pure apart from S: nothing here saves. A caller that changes marks calls
    queueSave() itself (storage/meta.js), which keeps this module out of the
@@ -18,7 +20,7 @@
 
    A mark is a position in the track ("23:41" is 23 minutes 41 seconds in),
    never a time of day (decision 8). */
-import { S } from '../state.js';
+import { S, touchBackupKey } from '../state.js';
 import { trackIdentityKey } from '../record-art/tiers.js';
 
 export const LONG_TRACK_SEC = 600;     // decision 6: 10 minutes or longer
@@ -47,6 +49,7 @@ export function marksAtLimit(t){ return storedSeconds(keyFor(t)).length >= MAX_M
 function writeSeconds(key, seconds){
   if(!S.trackMarks) S.trackMarks = {};
   S.trackMarks[key] = { at: seconds.length ? seconds : null, updatedAt: Date.now() };
+  touchBackupKey('trackMarks', key);
 }
 
 // Returns {added, mark}; save when added is true. a mark within MARK_NEAR_SEC of an existing one is
@@ -84,7 +87,11 @@ export function dropMarksForDeleted(removedTracks, survivingTracks){
   let changed = false;
   (removedTracks || []).forEach(t => {
     const key = keyFor(t);
-    if(key && !keep.has(key) && S.trackMarks[key]){ delete S.trackMarks[key]; changed = true; }
+    if(key && !keep.has(key) && S.trackMarks[key]){
+      delete S.trackMarks[key];
+      touchBackupKey('trackMarks', key);   // BM4: the stamp with no value is the tombstone
+      changed = true;
+    }
   });
   return changed;
 }

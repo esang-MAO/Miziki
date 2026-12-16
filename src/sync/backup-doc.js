@@ -145,6 +145,20 @@ function itemWriteEntries(valueMap, stampMap, deviceId){
   return out;
 }
 
+// BM4 (docs/46_BOOKMARKS.md): marks saved before BM4 have no backup stamp
+// yet. Rather than upload them at {seq:0, at:0} (where two devices' marks
+// on the same track would be settled by device id alone), each unstamped
+// key borrows its own entry's updatedAt as the stamp's time. Stamped keys
+// are left exactly as they are.
+function trackMarkStamps(marks, stamps){
+  const out = Object.assign({}, stamps || {});
+  Object.keys(marks || {}).forEach(k => {
+    const entry = marks[k];
+    if(!out[k] && entry && Number.isInteger(entry.updatedAt) && entry.updatedAt >= 0) out[k] = { seq: 0, at: entry.updatedAt };
+  });
+  return out;
+}
+
 // RF17: the playlist def (name/system) and order (ids -> identity keys)
 // are each their own per-playlist-name itemWrites field — a rename or a
 // reorder on one playlist never competes with another playlist's own
@@ -368,6 +382,10 @@ export function toDoc(localState){
       // per-key last-write-wins shape as albumFormat above, never part of
       // the social payload.
       albumKeptFor: itemWriteEntries(s.albumKeptFor, updatedAt.albumKeptFor, s.deviceId),
+      // BM4 (docs/46_BOOKMARKS.md): a track's marks, keyed by
+      // trackIdentityKey() -- same per-key last-write-wins shape as
+      // albumKeptFor above, never part of the social payload.
+      trackMarks: itemWriteEntries(s.trackMarks, trackMarkStamps(s.trackMarks, updatedAt.trackMarks), s.deviceId),
       prefs: itemWriteEntries(s.prefs, updatedAt.prefs, s.deviceId),
       playlistDefs: playlistParts.playlistDefs,
       playlistOrder: playlistParts.playlistOrder,
@@ -663,7 +681,7 @@ export function validateDoc(doc){
   if(!isStringArray(sealed.broken || [])) return false;
 
   const itemWrites = doc.itemWrites || {};
-  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'prefs', 'playlistDefs', 'playlistOrder'];
+  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'trackMarks', 'prefs', 'playlistDefs', 'playlistOrder'];
   if(!itemWriteFields.every(f => isItemWritesArray(itemWrites[f] || []))) return false;
 
   const playlistMembership = doc.playlistMembership || [];

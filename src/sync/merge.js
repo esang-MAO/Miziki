@@ -481,6 +481,11 @@ export function mergeRows(rows){
       // (value: null, "Not kept") drops the key from the merged map
       // entirely, same as every other keyed field here.
       albumKeptFor: mergeKeyedLastWriteWins(rows, 'albumKeptFor'),
+      // BM4 (docs/46_BOOKMARKS.md): a track's marks, keyed by its identity
+      // key -- {at: [seconds] | null, updatedAt}. A deleted song's key
+      // (stamp, no value) drops out; a track whose last mark was removed
+      // keeps {at: null}, which reads as no marks either way.
+      trackMarks: mergeKeyedLastWriteWins(rows, 'trackMarks'),
       prefs: mergeKeyedLastWriteWins(rows, 'prefs'),
       playlistDefs: mergeKeyedLastWriteWins(rows, 'playlistDefs'),
       playlistOrder: mergeKeyedLastWriteWins(rows, 'playlistOrder'),
