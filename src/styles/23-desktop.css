@@ -601,6 +601,10 @@
      align to the spread's bounding box, only to the page. */
   .gatefold.gf-wide .gf-info{left:calc(50% - 190px);text-align:center}
   .gatefold.gf-wide .gf-play-record-btn{left:calc(50% - 190px)}
+  /* GX3: next and previous beside the centred spread (the tracklist
+     starts at 50%, the inside panel ends there). */
+  .gatefold.gf-wide .gf-step-prev{right:calc(50% + var(--gf-panel-size,350px) + 12px)}
+  .gatefold.gf-wide .gf-step-next{left:calc(50% + var(--gf-panel-size,350px) + 12px)}
   .gatefold.gf-wide .gf-turn-over-btn{
     display:block;position:absolute;left:calc(50% - 190px);
     top:calc(620px + 44px + var(--sp-2));width:380px;min-height:44px;

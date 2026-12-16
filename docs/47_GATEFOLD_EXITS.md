@@ -107,6 +107,8 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 **Removes:** nothing; the buttons use the empty band beside the flip button (decision 18).
 
+**As built:** in the wide spread the band under the seam is where the info lines sit on a computer, so there the two buttons stand beside the spread, at the panels' mid-height, rather than beside the flip button.
+
 **Not in this step:** side Play.
 
 ---
