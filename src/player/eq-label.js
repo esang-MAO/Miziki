@@ -27,3 +27,21 @@ export function currentStateLabel(eq){
 // shows this same "CUSTOM · ON" text without needing its own copy of the
 // matching logic, and without pulling in the full eq-sheet.js module.
 export function eqStateLabel(){ return currentStateLabel(ensureEq()); }
+
+// EQ fix (Ken, 2026-12-16: "does the EQ really work as intended or is it
+// a bit just for show?"): the sheet let presets, sliders and the curve
+// change while the switch was off, and none of it reached the sound. An
+// edit to the sound now turns the EQ on. Returns true only when this call
+// is what switched it on, so a live slider drag knows to sync the sheet
+// in place once rather than on every input event.
+export function wakeEq(eq){
+  if(!eq || eq.enabled) return false;
+  eq.enabled = true;
+  return true;
+}
+
+// The head row's caption: what the EQ applies to while on, and how to turn
+// it on while off.
+export function eqHeadCaption(eq){
+  return eq && eq.enabled ? 'Pure and Vinyl' : 'Off. Pick a preset or move a band to turn it on.';
+}

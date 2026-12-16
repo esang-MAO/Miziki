@@ -19,7 +19,7 @@ import { canvasDpr } from '../util/viewport.js';
 import { makeSwitch } from '../ui/switch.js';
 import { queueSave } from '../storage/meta.js';
 import { openLayer } from '../shell/nav-stack.js';
-import { ensureEq, currentStateLabel } from './eq-label.js';
+import { ensureEq, currentStateLabel, wakeEq, eqHeadCaption } from './eq-label.js';
 import {
   applyEQ, computeEqCurveDb, auditionEqFlat, releaseEqAudition,
 } from '../audio/engine.js';
@@ -38,6 +38,28 @@ const PARAMETRIC_TYPE_LABELS = {
 };
 const CURVE_FREQS = sampleFrequenciesLog(160);
 let holdingFlat = false;
+
+// The EQ fix (eq-label.js's wakeEq()): reflects the switch's on/off state
+// onto the already-built sheet -- the dimmed controls, the head caption,
+// the switch itself and Hold to hear flat -- without a structural
+// re-render, which would drop whichever slider is mid-drag.
+function syncOnState(eq){
+  const body = $('#eqSheetBody');
+  if(!body) return;
+  body.classList.toggle('eq-off', !eq.enabled);
+  const sub = body.querySelector('.eq-head-sub');
+  if(sub) sub.textContent = eqHeadCaption(eq);
+  const sw = body.querySelector('.eq-head-row .switch');
+  if(sw) sw.setAttribute('aria-checked', String(!!eq.enabled));
+  const hold = body.querySelector('.eq-hold-flat');
+  if(hold) hold.disabled = !eq.enabled;
+}
+
+// Every slider's own onInput calls this first: a drag while the EQ is off
+// turns it on, synced in place.
+function wakeLive(eq){
+  if(wakeEq(eq)) syncOnState(eq);
+}
 
 function hz(f){ return f >= 1000 ? (f % 1000 === 0 ? (f/1000)+'k' : (f/1000).toFixed(1)+'k') : String(f); }
 function fmtDb(db){ const v = Math.round(db * 10) / 10; return (v > 0 ? '+' : '') + v.toFixed(1); }
@@ -109,6 +131,7 @@ function renderGraphicBands(host, eq){
     label: 'Tilt', valueText: fmtDb(eq.tilt) + ' dB',
     min: -TILT_MAX_DB, max: TILT_MAX_DB, step: 0.5, value: eq.tilt,
     onInput(v, valEl){
+      wakeLive(eq);
       eq.tilt = clampTiltDb(v); valEl.textContent = fmtDb(eq.tilt) + ' dB';
       queueSave(); applyEQ(); updateCurveOnly();
     },
@@ -121,6 +144,7 @@ function renderGraphicBands(host, eq){
       label: hz(f) + 'Hz', valueText: fmtDb(eq.graphicBands[i] || 0) + ' dB',
       min: -GRAPHIC_BAND_MAX_DB, max: GRAPHIC_BAND_MAX_DB, step: 0.5, value: eq.graphicBands[i] || 0,
       onInput(v, valEl){
+        wakeLive(eq);
         eq.graphicBands[i] = clampGraphicBandDb(v, f); valEl.textContent = fmtDb(eq.graphicBands[i]) + ' dB';
         queueSave(); applyEQ(); updateCurveOnly();
       },
@@ -147,6 +171,7 @@ function parametricBandRow(eq, index){
   select.addEventListener('change', () => {
     band.type = select.value;
     if(!PARAMETRIC_GAIN_TYPES.includes(band.type)) band.gainDb = 0;
+    wakeEq(eq);
     queueSave(); applyEQ(); renderEqSheet();
   });
   head.appendChild(select);
@@ -169,6 +194,7 @@ function parametricBandRow(eq, index){
     label: 'Frequency', valueText: hz(Math.round(band.freq)) + 'Hz',
     min: 20, max: 20000, step: 1, value: band.freq,
     onInput(v, valEl){
+      wakeLive(eq);
       band.freq = clampFreqHz(v); valEl.textContent = hz(Math.round(band.freq)) + 'Hz';
       if(gainRow && PARAMETRIC_GAIN_TYPES.includes(band.type)){
         const cappedGain = clampParametricGainDb(band.gainDb, band.type, band.freq);
@@ -186,6 +212,7 @@ function parametricBandRow(eq, index){
       label: 'Gain', valueText: fmtDb(band.gainDb) + ' dB',
       min: -PARAMETRIC_BAND_MAX_DB, max: PARAMETRIC_BAND_MAX_DB, step: 0.5, value: band.gainDb,
       onInput(v, valEl){
+        wakeLive(eq);
         band.gainDb = clampParametricGainDb(v, band.type, band.freq);
         valEl.textContent = fmtDb(band.gainDb) + ' dB';
         if(qRow){
@@ -205,6 +232,7 @@ function parametricBandRow(eq, index){
     label: 'Q', valueText: band.q.toFixed(2),
     min: 0.1, max: 18, step: 0.1, value: band.q,
     onInput(v, valEl){
+      wakeLive(eq);
       band.q = clampQForBand(v, band.gainDb, band.type); valEl.textContent = band.q.toFixed(2);
       queueSave(); applyEQ(); updateCurveOnly();
     },
@@ -225,6 +253,7 @@ function renderParametricBands(host, eq){
   addBtn.addEventListener('click', () => {
     if(eq.parametricBands.length >= MAX_PARAMETRIC_BANDS) return;
     eq.parametricBands.push({ type: 'peak', freq: 1000, q: 0.7, gainDb: 0 });
+    wakeEq(eq);
     queueSave(); applyEQ(); renderEqSheet();
   });
   host.appendChild(addBtn);
@@ -246,6 +275,7 @@ function renderPresets(host, eq){
       eq.mode = 'graphic';
       eq.tilt = preset.tilt;
       eq.graphicBands = preset.graphicBands.slice();
+      wakeEq(eq);
       queueSave(); applyEQ(); renderEqSheet();
     });
     seg.appendChild(btn);
@@ -263,6 +293,7 @@ function renderPresets(host, eq){
         eq.tilt = saved.tilt || 0;
         eq.graphicBands = (saved.graphicBands || eq.graphicBands).slice();
         eq.parametricBands = (saved.parametricBands || []).map(b => Object.assign({}, b));
+        wakeEq(eq);
         queueSave(); applyEQ(); renderEqSheet();
       });
       row.appendChild(chip);
@@ -278,7 +309,7 @@ export function renderEqSheet(){
   const eq = ensureEq();
 
   const head = el('div','eq-head-row');
-  head.appendChild(el('div','eq-head-sub', 'Pure and Vinyl'));
+  head.appendChild(el('div','eq-head-sub', eqHeadCaption(eq)));
   const switchBtn = makeSwitch({checked: eq.enabled, label: 'EQ', onChange: on => {
     eq.enabled = on;
     queueSave(); applyEQ(); renderEqSheet();
@@ -317,6 +348,7 @@ export function renderEqSheet(){
     eq.autoPreamp !== false ? 'AUTO ✓' : 'AUTO');
   autoBtn.addEventListener('click', () => {
     eq.autoPreamp = !eq.autoPreamp;
+    wakeEq(eq);
     queueSave(); applyEQ(); renderEqSheet();
   });
   preampRow.appendChild(autoBtn);
@@ -328,6 +360,7 @@ export function renderEqSheet(){
       onInput(v, valEl){
         // PL8 item 1: manual preamp is capped at 0 dB -- it can only ever
         // push the combined curve into the limiter above that.
+        wakeLive(eq);
         eq.preampDb = clampPreampDb(v); valEl.textContent = fmtDb(eq.preampDb) + ' dB';
         queueSave(); applyEQ(); updateCurveOnly();
       },
@@ -337,6 +370,8 @@ export function renderEqSheet(){
   const bottomRow = el('div','eq-bottom-row');
   const holdBtn = el('button','cta ghost eq-hold-flat', 'Hold to hear flat');
   holdBtn.setAttribute('aria-pressed', 'false');
+  // Nothing to compare against flat while the EQ is off.
+  holdBtn.disabled = !eq.enabled;
   const releaseHold = () => {
     if(!holdingFlat) return;
     holdingFlat = false;
@@ -344,6 +379,7 @@ export function renderEqSheet(){
     releaseEqAudition();
   };
   holdBtn.addEventListener('pointerdown', () => {
+    if(holdBtn.disabled) return;
     holdingFlat = true;
     holdBtn.setAttribute('aria-pressed','true');
     auditionEqFlat();
@@ -373,6 +409,7 @@ export function renderEqSheet(){
   chip.textContent = currentStateLabel(eq);
   head.insertBefore(chip, switchBtn);
 
+  body.classList.toggle('eq-off', !eq.enabled);
   drawCurve(canvas);
 }
 
