@@ -124,3 +124,22 @@ export function riffleSpeed(start, target, p, durMs){
   const t = Math.min(1, Math.max(0, p));
   return Math.abs(target - start) * 3 * Math.pow(1 - t, 2) / (durMs || RIFFLE_MIN_MS);
 }
+
+// PK3 (decisions 3, 15, 16): the "Pulled for you" tag. Runtime only, like
+// recentPicks: the album id the last pull landed on, or null. The crate
+// registers one redraw so the front card's tag changes in place without
+// rebuilding the stack; the other clearers (the Sort list, opening a
+// record, leaving the library) only need this module, not crate/view.js.
+export const PULLED_TAG_TEXT = 'Pulled for you';
+let pulledRedraw = null;
+export function onPulledChange(fn){ pulledRedraw = fn || null; }
+export function isPulledAlbum(albumId){
+  return !!albumId && S.crate.pulledAlbum === albumId;
+}
+export function setPulledAlbum(albumId){
+  const next = albumId || null;
+  if((S.crate.pulledAlbum || null) === next) return;
+  S.crate.pulledAlbum = next;
+  if(pulledRedraw) pulledRedraw();
+}
+export function clearPulledAlbum(){ setPulledAlbum(null); }

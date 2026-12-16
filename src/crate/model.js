@@ -9,6 +9,7 @@ import { albumKey, trackTier, selectVariant } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
 import { queueSave } from '../storage/meta.js';
 import { CRATE_ALPHABET } from './constants.js';
+import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { RPM_45, formatRecordName, formatChipText } from '../record-art/format.js';
 
@@ -667,6 +668,10 @@ function albumHiResMeta(idx){
 // friendsCount.
 export function stickerFor(record, sealed){
   if(!record || record.type !== 'rec') return null;
+  // PK3 (docs/45_PICK_A_RECORD.md decision 3): the pulled record's tag
+  // takes the sticker slot ahead of every other kind, sealed included,
+  // so the card still carries one sticker.
+  if(isPulledAlbum(record.albumId)) return {kind:'pulled'};
   if(sealed) return {kind:'sealed', addedAt: record.addedAt};
   if(Date.now() - record.addedAt < NEW_ARRIVAL_WINDOW_MS) return {kind:'new'};
   if(record.friendsCount) return {kind:'friends', count: record.friendsCount};
@@ -686,6 +691,7 @@ export function stickerFor(record, sealed){
 // colour, not text drawn from this same {kind} shape).
 export function stickerAriaLabel(sticker){
   if(!sticker) return null;
+  if(sticker.kind === 'pulled') return PULLED_TAG_TEXT;
   if(sticker.kind === 'new') return 'New arrival';
   if(sticker.kind === 'friends'){
     const n = sticker.count || 1;

@@ -7,6 +7,7 @@ import { GF } from '../gatefold/view.js';
 import { forceCloseLayer, recordRoute } from './nav-stack.js';
 import { saveScrollPosition, restoreScrollPosition } from './scroll-memory.js';
 import { updateLibBodyInset } from '../library/view.js';
+import { clearPulledAlbum } from '../crate/pick.js';
 // RF26 (docs/12_REFINE.md): a real circular pair with sundown-sheet.js now
 // — that module imports selectSundownView/lastSundownView back from here,
 // the same peer-import shape as audio/engine.js and player/transport.js
@@ -92,6 +93,9 @@ export function showRoute(name){
   // overflow:hidden on a body that's mid-scroll is a known engine quirk, and
   // a reactive selector gives no single place to guarantee the lock lifts.
   if(isNewRoute) document.body.classList.remove('lib-scroll-lock');
+  // PK3 (docs/45_PICK_A_RECORD.md decision 15): leaving the library takes
+  // the crate's "Pulled for you" tag off.
+  if(isNewRoute && currentRouteName === 'library') clearPulledAlbum();
   // the gatefold is a library-only view (opened from the crate); it must
   // never persist over another tab's content since it's a fixed full-screen
   // overlay that would otherwise hide whatever route is switched to — an

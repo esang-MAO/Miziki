@@ -377,11 +377,20 @@
    shares the same range for "sealed/shrink-wrap"). .crate-sticker-hires
    stays mono (sample-rate/bit-depth is the mono whitelist's own item),
    so only these two override the base rule's font/size/transform/caps. */
-.crate-sticker-new,.crate-sticker-friends{
+.crate-sticker-new,.crate-sticker-friends,.crate-sticker-pulled{
   font-family:var(--hand);font-weight:700;font-size:16px;letter-spacing:0;
   text-transform:none;padding:0 8px 3px}
 .crate-sticker-new{background:#F0D650;transform:rotate(-3deg)}
 .crate-sticker-friends{background:var(--stock-manila);border-radius:10px;transform:rotate(2deg)}
+/* PK3 (docs/45_PICK_A_RECORD.md decisions 3, 16): the "Pulled for you"
+   tag -- the friends sticker's manila stock and Caveat, tilted the other
+   way. On a sealed card it sits on the film (z-index 60 clears .seal-wrap)
+   and the film's own SEALED date tag steps back while it shows. In the
+   Reduce Motion list it rides in the title line instead of a corner. */
+.crate-sticker-pulled{background:var(--stock-manila);border-radius:10px;transform:rotate(-2deg)}
+.crate-card-pulled .seal-date-tag{visibility:hidden}
+.crate-sticker.crate-flat-pulled{position:static;display:inline-block;margin-left:6px;font-size:14px;
+  vertical-align:middle;transform:rotate(-1deg)}
 /* CC3 (docs/34_CARE_AND_CONTROL.md): for a row with no cover-art box to
    anchor against (Fresh for you) -- same wording/background, laid out
    in flow instead of pinned to a corner. */

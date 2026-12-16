@@ -124,7 +124,7 @@ test('PK2: the flip-through uses the pick timing and ends settled', () => {
 
 test('PK2: a record in another section moves there first, then flips', () => {
   const view = read('src/crate/view.js');
-  assert.match(view, /switchToSectionIndex\(target\.sectionIdx, !REDUCED, \(\) => riffleWithin\(target\.idx\)\)/);
+  assert.match(view, /switchToSectionIndex\(target\.sectionIdx, !REDUCED, \(\) => riffleWithin\(target\.idx, target\.albumId\)\)/);
   assert.match(view, /function switchToSectionIndex\(toIdx, animate, then\)/);
   assert.match(view, /onSettled\(\);\n      if\(then\) then\(\);/);
 });

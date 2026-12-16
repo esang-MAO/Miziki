@@ -20,6 +20,7 @@ import { renderTracks } from '../library/view.js';
 import { invalidateCrateModel, crateGroupOptions, libraryHasGenres, CRATE_GROUP_LABELS } from './model.js';
 import { updateTicker } from './ticker.js';
 import { crateCanPull, pullRecordFromCrate } from './view.js';
+import { clearPulledAlbum } from './pick.js';
 
 const LAYER = 'crate-sort-menu';
 export const PULL_LABEL = 'Pull one for me';
@@ -73,6 +74,8 @@ function pullOne(){
 function pickCrateGroup(key){
   closeLayer(LAYER);
   if(key === S.crateGroup) return;
+  // PK3 decision 15: a new order takes the "Pulled for you" tag off.
+  clearPulledAlbum();
   S.crateGroup = key;
   invalidateCrateModel();
   queueSave();

@@ -42,7 +42,8 @@ import { updateTicker } from './ticker.js';
 import { trackIdentityKey, selectVariant, getVariantDef } from '../record-art/tiers.js';
 import { fmt } from '../util/text.js';
 import { realDayPosition } from '../sundown/solar.js';
-import { pickCandidates, pickRecord, rememberPick, pickTarget, riffleDurationMs, rifflePosAt, riffleSpeed } from './pick.js';
+import { pickCandidates, pickRecord, rememberPick, pickTarget, riffleDurationMs, rifflePosAt, riffleSpeed,
+  PULLED_TAG_TEXT, isPulledAlbum, setPulledAlbum, clearPulledAlbum, onPulledChange } from './pick.js';
 import {
   playHookPreview, stopHookPreview, hookPreviewInfo, hookPreviewElapsedSec, hookPreviewAnalyser,
 } from '../audio/hook-preview.js';
@@ -103,7 +104,8 @@ function buildStickerEl(sticker){
   }
   const tag = document.createElement('div');
   tag.className = 'crate-sticker crate-sticker-' + sticker.kind;
-  tag.textContent = sticker.kind === 'new' ? 'New'
+  tag.textContent = sticker.kind === 'pulled' ? PULLED_TAG_TEXT
+    : sticker.kind === 'new' ? 'New'
     : sticker.kind === 'friends' ? (sticker.count || 1) + (sticker.count === 1 ? ' friend' : ' friends')
     : sticker.kind === 'hires' ? (sticker.bits || '') + '/' + Math.round((sticker.rate || 0) / 1000)
     : '';
@@ -118,12 +120,29 @@ function buildStickerEl(sticker){
   return tag;
 }
 
+// PK3 (docs/45_PICK_A_RECORD.md decisions 3, 16): (re)draws a card's one
+// sticker from stickerFor(), so the "Pulled for you" tag can land and
+// clear on the cards already in the stack. A sealed card keeps its film
+// and only gets a sticker when it's the pulled one; .crate-card-pulled
+// hides the film's own SEALED date tag while the pulled tag covers it.
+function syncCardSticker(card, item){
+  if(!item || item.type !== 'rec') return;
+  const old = card.querySelector(':scope > .crate-sticker');
+  if(old) old.remove();
+  const sticker = stickerFor(item, isAlbumSealed(item.albumId));
+  card.classList.toggle('crate-card-pulled', !!sticker && sticker.kind === 'pulled');
+  if(sticker && sticker.kind !== 'sealed') card.appendChild(buildStickerEl(sticker));
+}
+
 // GF12 (docs/29_GATEFOLD.md): exported now that library/view.js's own
 // Albums-tab and artist-album drill-downs open through it too, the same
 // sealed -> single -> gatefold order the crate has always used — one
 // implementation of that branch, not three.
 export function openCrateAlbum(item, opts){
   const v = S.view;
+  // PK3 decision 15: opening another record takes the tag off the pulled
+  // one; opening the pulled record itself keeps it for the way back.
+  if(!isPulledAlbum(item.albumId)) clearPulledAlbum();
   if(item.kind === 'loose'){
     v.mode = 'crateLoose'; v.crateLooseArtist = item.artist; v.crateLooseIdx = item.idx.slice();
     v.group = null; v.playlist = null; v.person = null; v.artistAlbum = null;
@@ -322,7 +341,8 @@ export function pullRecordFromCrate(){
   const target = pickTarget(model, albumId, sectionIdx());
   if(!target) return null;
   rememberPick(albumId);
-  moveTo(target);
+  clearPulledAlbum();
+  moveTo({idx: target.idx, sectionIdx: target.sectionIdx, albumId});
   return albumId;
 }
 
@@ -339,6 +359,7 @@ function renderCrateFlat(host, model){
   function renderList(){
     headerSlot.innerHTML = '';
     const jumpTo = toIdx => {
+      clearPulledAlbum();
       activeIdx = clamp(toIdx, 0, model.sections.length - 1);
       S.crate.pos = model.sections[activeIdx].start;
       renderList();
@@ -372,12 +393,31 @@ function renderCrateFlat(host, model){
     setTimeout(() => {
       activeIdx = target.sectionIdx;
       S.crate.pos = target.idx;
+      setPulledAlbum(target.albumId);
       renderList();
       const row = listSlot.querySelector('[data-crate-idx="' + target.idx + '"]');
       if(row){ row.tabIndex = -1; row.scrollIntoView({block:'center'}); row.focus({preventScroll:true}); }
       if(body) body.style.opacity = '1';
     }, 150);
   }};
+  // PK3: the flat list's rows carry the tag in their title line; it lands
+  // and clears in place so the focused row keeps focus.
+  onPulledChange(() => syncFlatPulledTags(listSlot, model));
+}
+
+function flatPulledTag(){
+  return el('span','crate-sticker crate-sticker-pulled crate-flat-pulled', PULLED_TAG_TEXT);
+}
+function syncFlatPulledTags(host, model){
+  host.querySelectorAll('[data-crate-idx]').forEach(row => {
+    const item = model.items[Number(row.dataset.crateIdx)];
+    const title = row.querySelector('.t-name b');
+    if(!item || !title) return;
+    const tag = title.querySelector('.crate-flat-pulled');
+    const want = isPulledAlbum(item.albumId);
+    if(want && !tag) title.appendChild(flatPulledTag());
+    else if(!want && tag) tag.remove();
+  });
 }
 
 function renderFlatList(host, model, section){
@@ -412,6 +452,7 @@ function renderFlatList(host, model, section){
     const text = el('span','t-name');
     const titleEl = el('b', null, item.album);
     if(sealed) titleEl.appendChild(el('span','new-tag','NEW'));
+    if(isPulledAlbum(item.albumId)) titleEl.appendChild(flatPulledTag());
     text.appendChild(titleEl);
     text.appendChild(el('em', null, item.artist + ' · ' + item.trackCount + (item.trackCount===1?' track':' tracks')));
     row.appendChild(text);
@@ -531,6 +572,7 @@ export function applyCrateMiniInset(){
 export function renderCrate(host){
   const model = ensureCrateModel();
   crateHandle = null;
+  onPulledChange(null);
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
   // yet, not a bare caption — the same lip the populated bin shows, under
   // a cream "Fill the crate" card wired straight to the header's own
@@ -876,13 +918,9 @@ export function renderCrate(host){
           const stage = wearStage(S.sessionCounts[item.albumId], S.albumFirstPlayed[item.albumId], Date.now());
           if(stage !== 'new') card.classList.add('wear-' + stage);
         }
-        // CR3 point 1: "most sleeves are quiet; the few stickers mean
-        // something" — stickerFor() already returns null for most records.
-        const sticker = stickerFor(item, false);
-        if(sticker) card.appendChild(buildStickerEl(sticker));
         // AU10 (docs/16_AUDIO.md §5): "stickers on sleeves in the crate
         // (7″ · 45, 12″ · 45)" — independent of the achievement sticker
-        // just above, since a record can carry both (a 45 that's also new).
+        // below, since a record can carry both (a 45 that's also new).
         const fmtChip = crate45ChipFor(item);
         if(fmtChip){
           const chip = document.createElement('div');
@@ -891,6 +929,10 @@ export function renderCrate(host){
           card.appendChild(chip);
         }
       }
+      // CR3 point 1: "most sleeves are quiet; the few stickers mean
+      // something" -- stickerFor() already returns null for most records.
+      // PK3: the pulled tag goes through here too, sealed card or not.
+      syncCardSticker(card, item);
     }
     return card;
   }
@@ -1120,6 +1162,8 @@ export function renderCrate(host){
 
   function onSettled(){
     const item = itemAt(Math.round(S.crate.pos));
+    // PK3 decision 3: flipping away from the pulled record takes its tag off.
+    if(!item || !isPulledAlbum(item.albumId)) clearPulledAlbum();
     if(item && item.type === 'rec') persistCrateAnchor(item);
     announceCurrent();
     scheduleLargeSwap();
@@ -1176,16 +1220,17 @@ export function renderCrate(host){
   function riffleTo(target){
     cancelAnim();
     if(target.sectionIdx !== activeSectionIdx){
-      switchToSectionIndex(target.sectionIdx, !REDUCED, () => riffleWithin(target.idx));
+      switchToSectionIndex(target.sectionIdx, !REDUCED, () => riffleWithin(target.idx, target.albumId));
       return;
     }
-    riffleWithin(target.idx);
+    riffleWithin(target.idx, target.albumId);
   }
-  function riffleWithin(idx){
+  function riffleWithin(idx, albumId){
     cancelAnim();
     const token = ++animToken;
     const start = S.crate.pos, dur = riffleDurationMs(idx - start), t0 = performance.now();
-    const land = () => { S.crate.pos = idx; draw(0); onSettled(); };
+    // PK3: the tag goes on as the flip lands, before onSettled() looks.
+    const land = () => { S.crate.pos = idx; setPulledAlbum(albumId); draw(0); onSettled(); };
     if(REDUCED || start === idx){ land(); return; }
     function step(now){
       if(token !== animToken) return;
@@ -1199,6 +1244,7 @@ export function renderCrate(host){
     rafHandle = requestAnimationFrame(step);
   }
   crateHandle = {model, sectionIdx: () => activeSectionIdx, moveTo: riffleTo};
+  onPulledChange(() => pool.forEach((card, i) => syncCardSticker(card, itemAt(i))));
 
   // ---- CR14 (docs/14_CRATE_SECTIONS.md PR 2): horizontal section swipe ----
   // A pointerdown's axis isn't known until the first few pixels of
