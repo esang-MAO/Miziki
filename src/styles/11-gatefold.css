@@ -125,7 +125,18 @@
 .gf-side-head{display:flex;align-items:baseline;justify-content:space-between;
   font-family:var(--display);margin:10px 0 2px}
 .gf-side-head b{color:var(--on-dark);font-size:var(--fs-row);letter-spacing:var(--track-caps)}
-.gf-side-head span{font-family:var(--body);color:var(--muted);font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
+.gf-side-head>span{margin-left:auto;font-family:var(--body);color:var(--muted);font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
+/* GX4 (docs/47_GATEFOLD_EXITS.md decision 17): a side's quiet "▶ Play"
+   pill after its count -- a 44px tap target drawn as a smaller cream
+   outline on the dark panel, no amber. The negative margins keep the
+   heading's own row height as it was. */
+.gf-side-play{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
+  margin:-12px -6px -12px 6px;padding:0 6px;border:0;background:transparent;color:var(--on-dark);
+  font:inherit;cursor:pointer;align-self:center}
+.gf-side-play-pill{font-family:var(--body);font-size:var(--fs-caption);line-height:1;
+  padding:5px 10px;border:1px solid var(--on-dark);border-radius:999px;opacity:.85}
+.gf-side-play:focus-visible{outline:none}
+.gf-side-play:focus-visible .gf-side-play-pill{outline:2px solid var(--on-dark);outline-offset:2px}
 /* GF4 point 2: "DISC N" eyebrow, same caps/track-caps voice as .gf-tl-head
    above it, repeated once per disc rather than once for the whole album. */
 .gf-disc-eyebrow{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
