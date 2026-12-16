@@ -17,6 +17,7 @@ import { deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
 import { openLibraryToolsPanel, isLibraryToolsPanelOpen } from '../shell/header.js';
 import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
+import { isGatefoldOpen } from '../gatefold/view.js';
 
 export function wireLibraryView(){
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', ()=>{
@@ -57,6 +58,9 @@ export function wireLibraryView(){
   if(sidebarBins) sidebarBins.addEventListener('click', e => {
     const b = e.target.closest('[data-bin]');
     if(!b) return;
+    // GX1 (docs/47_GATEFOLD_EXITS.md): the sidebar stays live over an open
+    // record, so jumping the crate from it closes the record first.
+    if(isGatefoldOpen()) forceCloseLayer('gatefold');
     S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
     S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
     S.crate.pendingJumpKey = b.dataset.bin;

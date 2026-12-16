@@ -131,7 +131,7 @@ mock.module(new URL('../../src/gatefold/back-cover.js', import.meta.url).href, {
     backCoverMenuRowsVisible(turnedOver){ return !!turnedOver; },
   },
 });
-const { gatefoldSideSplits, gatefoldSideWearShares, isGatefoldOpen, gatefoldFormatLines } = await import('../../src/gatefold/view.js');
+const { gatefoldSideSplits, gatefoldSideWearShares, isGatefoldOpen, gatefoldFormatLines, GATEFOLD_LIVE_CHROME_IDS } = await import('../../src/gatefold/view.js');
 const { isSingleRecord, isPictureSleeveOpen } = await import('../../src/gatefold/picture-sleeve.js');
 const { S } = await import('../../src/state.js');
 
@@ -289,4 +289,15 @@ test('gatefoldFormatLines: an overflowing label is dropped before the lossy word
   const [, file] = gatefoldFormatLines(item);
   assert.ok(!file.includes(longLabel));
   assert.equal(file, '2022 · MP3 · 44.1 kHz · lossy');
+});
+
+// GX1 (docs/47_GATEFOLD_EXITS.md decision 1): the chrome that stays live
+// over an open record. Both must exist in the markup under these ids (each
+// a direct child of body#app beside #gatefold), or openGatefold() hands
+// nav-stack a missing container and they go inert again.
+test('GATEFOLD_LIVE_CHROME_IDS: the mini-player and sidebar, both in the markup', async () => {
+  assert.deepEqual(GATEFOLD_LIVE_CHROME_IDS, ['miniPlayer', 'sidebar']);
+  const { readFileSync } = await import('node:fs');
+  const html = readFileSync(new URL('../../miziki.html', import.meta.url), 'utf8');
+  for(const id of ['gatefold', ...GATEFOLD_LIVE_CHROME_IDS]) assert.ok(html.includes('id="' + id + '"'), id + ' is in the markup');
 });

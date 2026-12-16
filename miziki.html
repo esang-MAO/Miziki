@@ -1785,7 +1785,10 @@
 </div>
 
 <!-- GATEFOLD: opens from the crate's centre record (GATEFOLD spec) -->
-<div class="gatefold" id="gatefold" role="dialog" aria-modal="true" aria-label="" aria-hidden="true">
+<!-- GX1 (docs/47_GATEFOLD_EXITS.md): aria-modal is false because the tab
+     bar and mini-player stay live over an open record; nav-stack still
+     makes the rest of the app inert. -->
+<div class="gatefold" id="gatefold" role="dialog" aria-modal="false" aria-label="" aria-hidden="true">
   <button class="gf-back" id="gfBack" aria-label="Back to crate">‹ Crate</button>
   <!-- GF14: "record options" moved here from inline-in-the-info-block (its
        old anchor sat ~500px down the screen, so the menu that dropped off

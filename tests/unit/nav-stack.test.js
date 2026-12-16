@@ -404,3 +404,40 @@ test('applyInert: an array container (the Sundown sheet + its own separate scrim
   assert.equal(isInert(wrap), false);
   assert.equal(isInert(miniPlayer), false);
 });
+
+// GX1 (docs/47_GATEFOLD_EXITS.md decision 1): the gatefold passes the
+// mini-player and the sidebar (which holds the tab bar) as its own
+// containers, so they stay live over an open record while the rest of the
+// app goes inert. The player opened from the mini-player stacks on top and
+// makes them inert again; closing it gives them back.
+test('applyInert: the gatefold keeps the mini-player and sidebar live, and the player over it takes them away until it closes', () => {
+  const gatefold = makeTreeEl('gatefold');
+  const playerOverlay = makeTreeEl('playerOverlay');
+  const wrap = makeTreeEl('wrap');
+  const miniPlayer = makeTreeEl('miniPlayer');
+  const sidebar = makeTreeEl('sidebar');
+  const body = makeTreeEl('body', [sidebar, wrap, miniPlayer, playerOverlay, gatefold]);
+
+  initNavStack(body);
+  openLayer('gatefold', () => {}, { container: [gatefold, miniPlayer, sidebar] });
+  assert.equal(isInert(gatefold), false);
+  assert.equal(isInert(miniPlayer), false, 'the mini-player works over an open record');
+  assert.equal(isInert(sidebar), false, 'the tab bar works over an open record');
+  assert.equal(isInert(wrap), true, 'the library behind the record stays inert');
+  assert.equal(isInert(playerOverlay), true);
+
+  openLayer('player', () => {}, { container: playerOverlay });
+  assert.equal(isInert(playerOverlay), false);
+  assert.equal(isInert(gatefold), true);
+  assert.equal(isInert(miniPlayer), true);
+  assert.equal(isInert(sidebar), true);
+
+  closeLayer('player');
+  assert.equal(isInert(gatefold), false, 'closing the player goes back to the record');
+  assert.equal(isInert(miniPlayer), false);
+  assert.equal(isInert(sidebar), false);
+  assert.equal(isInert(wrap), true);
+
+  closeLayer('gatefold');
+  assert.equal(isInert(wrap), false);
+});
