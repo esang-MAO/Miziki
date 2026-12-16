@@ -977,6 +977,10 @@
              every tick by player/clock.js's drawTime(); also a sibling of
              .disc so it never spins with the platter. -->
         <div class="needle-ring" id="needleRing" aria-hidden="true"></div>
+        <!-- BM3 (docs/46_BOOKMARKS.md decision 11): a dot per bookmark on
+             the needle dot's line, drawn by player/marks-dots.js; a
+             sibling of .disc, like the ring above, so it never spins. -->
+        <div class="mark-dots" id="markDots" aria-hidden="true"></div>
         <!-- GS4 (docs/30_GROOVES_AND_SHELF.md point 2): the hand-lettered
              tag that follows the needle while dropping it -- shown only
              for the gesture's own duration (player/scrub.js toggles .on
@@ -1514,6 +1518,18 @@
   <div class="edit-sheet" id="sleepSheetBox" style="max-width:420px">
     <div id="sleepHead"></div>
     <div id="sleepOptions"></div>
+  </div>
+</div>
+
+<!-- BM3 (docs/46_BOOKMARKS.md decision 5): the Marks list, opened from
+     the player's ⋯ menu. Same .edit-overlay/.edit-sheet shape as
+     #sleepOverlay above; filled by src/player/marks-sheet.js. -->
+<div class="edit-overlay" id="marksOverlay" role="dialog" aria-modal="true" aria-label="Marks" aria-hidden="true">
+  <div class="edit-sheet marks-sheet" id="marksSheetBox" style="max-width:420px">
+    <div id="marksHead"></div>
+    <p class="marks-sheet-track" id="marksSheetTrack"></p>
+    <div id="marksList"></div>
+    <div id="marksFoot"></div>
   </div>
 </div>
 
