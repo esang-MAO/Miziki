@@ -3,7 +3,7 @@ import { $ } from '../util/dom.js';
 import { sleep } from '../util/async.js';
 import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
-import { albumKey, trackTier } from '../record-art/tiers.js';
+import { trackTier } from '../record-art/tiers.js';
 import { applyDiscVariant } from '../record-art/looks.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
 import { recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
@@ -94,7 +94,7 @@ export function clearToRest(){
   setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
   S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null;
   S.outgoingArt = null; S.outgoingHasArt = false;
-  S.outgoingArtist = null; S.outgoingAlbumTitle = null;
+  S.outgoingArtist = null; S.outgoingAlbumTitle = null; S.outgoingJacket = null;
   if(typeof MizikiSocial !== 'undefined') MizikiSocial.stopSpinning();
   // RF21 (docs/12_REFINE.md, "a quieter broadcast"): "Don't share this
   // session" is session-only and turns itself off once the queue genuinely
@@ -144,7 +144,7 @@ function holdSleeve(t, reason, pendingIndex){
   stage.classList.remove('runout','flipping','putaway-slide','putaway-out','sleeve-arriving','sleeve-exiting','disc-emerging','returning','changing');
   clearSpinDown();
   sleeveArtFor(t);
-  applySleeveWear($('#sleeve'), albumKey(t));
+  applySleeveWear($('#sleeve'), recordKey(t, S.index));
   $('#sleeve').style.display = 'flex';
   stage.classList.add('putaway-in');
   $('#platterBox').classList.remove('disc-hidden');

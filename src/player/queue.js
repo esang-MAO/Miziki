@@ -2,7 +2,7 @@
 import { S, current, touchBackupKey } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { trackTier, trackIdentityKey } from '../record-art/tiers.js';
-import { sameRecord, recordKey } from '../pressing/test-pressing.js';
+import { sameRecord, recordKey, recordSides, isTestPressing, nextSideLine } from '../pressing/test-pressing.js';
 import { idOf } from '../library/model.js';
 import { sleepStopPlayback } from './sleep-timer.js';
 import { load, play, pause, seek, sideLetterFor, cancelPendingGapless } from './transport.js';
@@ -263,6 +263,35 @@ function otherSideQueuePos(curT){
   return null;
 }
 
+// TP4 (docs/44_TEST_PRESSINGS.md): where a test pressing resting between
+// its sides turns over to -- the side after the one that just ended
+// (recordSides(), the split it plays), its letters, its songs, and the
+// queue position of its first song, looked for after the current one
+// first. null for an album, on a test pressing's last side, or when that
+// side's first song is no longer queued.
+const sideLetterAt = k => String.fromCharCode(65 + k);
+function nextPressingSide(curT){
+  if(!curT) return null;
+  const curIdx = S.queue[S.qpos];
+  if(!isTestPressing(curIdx)) return null;
+  const sides = recordSides(curT, curIdx, S.albumSides);
+  const k = sides ? sides.findIndex(s => s.idx.includes(curIdx)) : -1;
+  const next = k >= 0 ? sides[k + 1] : null;
+  if(!next) return null;
+  const first = next.idx[0];
+  let pos = S.queue.indexOf(first, S.qpos + 1);
+  if(pos < 0) pos = S.queue.indexOf(first);
+  if(pos < 0) return null;
+  return { from: sideLetterAt(k), to: sideLetterAt(k + 1), pos, idx: next.idx };
+}
+
+// What the resting card's Flip turns over to: a test pressing's next side,
+// or an album's other side (otherSideQueuePos()). null when there's none.
+function flipQueuePos(curT){
+  const next = nextPressingSide(curT);
+  return next ? next.pos : otherSideQueuePos(curT);
+}
+
 // RW4: "Side A · ended 6:31 PM" -- a plain 12-hour clock, same shape the
 // rest of the player already uses for a readout this small (no seconds).
 function fmtEndedAt(ms){
@@ -276,10 +305,25 @@ function fmtEndedAt(ms){
 // your queue" wording for the real action continueFromResting() already
 // takes (go to whatever's queued next) felt stale against the new card's
 // look, so the plan's own "Back to the crate" label replaces it.
-function paintRestingSecondaryButton(){
+function paintRestingSecondaryButton(next){
   const btn = $('#restingBackBtn'); if(!btn) return;
-  const canFlip = otherSideQueuePos(current()) !== null;
-  btn.textContent = canFlip ? 'Flip to Side B' : 'Back to the crate';
+  const canFlip = flipQueuePos(current()) !== null;
+  btn.textContent = canFlip ? 'Flip to Side ' + (next ? next.to : 'B') : 'Back to the crate';
+}
+
+// TP4: a test pressing resting between its sides reads "Side A is over",
+// "Turn it over for side B" and what side B holds, with no side in the
+// meta (the kicker already names it). Its last side reads as an album's.
+function paintRestingText(r, next){
+  const kicker = $('#restingKicker');
+  if(kicker) kicker.textContent = next ? 'Side ' + next.from + ' is over'
+    : (r.reason === 'queueEnd' ? 'Played through' : 'Paused after this record');
+  const title = $('#restingTitle');
+  if(title) title.textContent = next ? 'Turn it over for side ' + next.to : '';
+  const body = $('#restingBody');
+  if(body) body.textContent = next ? nextSideLine(next.idx) : (RESTING_COPY[r.reason] || RESTING_COPY.focus);
+  const meta = $('#restingMeta');
+  if(meta) meta.textContent = (r.side && !next ? 'Side ' + r.side + ' · ' : '') + 'Ended ' + fmtEndedAt(r.endedAt);
 }
 
 // Exported: src/shell/runout.js calls this once it lands on the held
@@ -291,19 +335,16 @@ export function paintRestingCard(){
   const r = S.resting;
   card.style.display = r ? '' : 'none';
   if(!r) return;
-  const kicker = $('#restingKicker');
-  if(kicker) kicker.textContent = r.reason === 'queueEnd' ? 'Played through' : 'Paused after this record';
-  const body = $('#restingBody'); if(body) body.textContent = RESTING_COPY[r.reason] || RESTING_COPY.focus;
-  const meta = $('#restingMeta');
-  if(meta) meta.textContent = (r.side ? 'Side ' + r.side + ' · ' : '') + 'Ended ' + fmtEndedAt(r.endedAt);
-  paintRestingSecondaryButton();
+  const next = nextPressingSide(current());
+  paintRestingText(r, next);
+  paintRestingSecondaryButton(next);
 }
 
 // UN11 point 3: the one secondary button's click -- whichever action its
 // current label actually describes, decided fresh at click time rather
 // than trusting a stale listener bound to one or the other.
 export function restingSecondaryAction(){
-  if(otherSideQueuePos(current()) !== null) flipFromResting();
+  if(flipQueuePos(current()) !== null) flipFromResting();
   else continueFromResting();
 }
 
@@ -354,7 +395,7 @@ export function playAgainFromResting(){
 
 export function flipFromResting(){
   if(!S.resting) return;
-  const pos = otherSideQueuePos(current());
+  const pos = flipQueuePos(current());
   S.resting = null;
   paintRestingCard();
   if(pos === null) return;

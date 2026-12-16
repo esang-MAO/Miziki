@@ -219,7 +219,7 @@ export async function forgetLibrary(){
   setQueueList([]); S.baseQueue = []; setQpos(0); S.lru = []; S.testPressing = null;
   S.curPlayed = []; S.curTrackDone = false;
   S.shellAlbumId = null; S.outgoingArt = null; S.outgoingHasArt = false;
-  S.outgoingArtist = null; S.outgoingAlbumTitle = null; S.pendingShellInfo = null;
+  S.outgoingArtist = null; S.outgoingAlbumTitle = null; S.outgoingJacket = null; S.pendingShellInfo = null;
   // playlists, albumOrder/albumSort, S.sealed, every listening-stats field
   // on S, settings and the profile are deliberately left exactly as they
   // were — see this function's own header comment

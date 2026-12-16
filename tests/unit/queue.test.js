@@ -1155,3 +1155,61 @@ test('TP2: the sleep timer\'s end-of-record stop waits for the end of the test p
   assert.equal(sleepStopPlaybackMock.mock.callCount(), 1);
   S.testPressing = null;
 });
+
+// TP4 (docs/44_TEST_PRESSINGS.md): the end-of-side card for a test
+// pressing. Four ten-minute songs from three albums press to two sides of
+// two (pressing/test-pressing.js's recordSides()), with a Play next song
+// (index 4, not on the pressing) queued between them.
+function pressingSetup(qpos, reason){
+  const song = (album, title, artist) => ({ ...fakeAlbumTrack(album, ''), tags: { title, artist, album }, duration: 600 });
+  resetState({
+    tracks: [song('X', 'One', 'Ana'), song('Y', 'Two', 'Lee'), song('Z', 'Three', 'Ola'), song('X', 'Four', 'Ana'), song('W', 'Extra', 'Sam')],
+    queue: [0, 1, 4, 2, 3], qpos, index: [0, 1, 4, 2, 3][qpos], albumSides: true,
+    testPressing: { name: 'Sunday Kitchen', idx: [0, 1, 2, 3] },
+    resting: { reason, pendingIndex: qpos + 1, side: qpos < 2 ? 'A' : 'B', endedAt: Date.now() },
+  });
+}
+
+test('TP4: a test pressing resting after side A says so, and names side B\'s songs, length and first song', () => {
+  pressingSetup(1, 'sideEnd');
+  paintRestingCard();
+  assert.equal(elCache.get('#restingKicker').textContent, 'Side A is over');
+  assert.equal(elCache.get('#restingTitle').textContent, 'Turn it over for side B');
+  assert.equal(elCache.get('#restingBody').textContent, 'Two more songs, 20 minutes, starting with Three by Ola.');
+  assert.ok(!elCache.get('#restingMeta').textContent.includes('Side'));
+  assert.equal(elCache.get('#restingBackBtn').textContent, 'Flip to Side B');
+  S.testPressing = null;
+});
+
+test('TP4: Flip to Side B lands on side B\'s first song, past a Play next song from another album', () => {
+  pressingSetup(1, 'sideEnd');
+  restingSecondaryAction();
+  assert.equal(S.resting, null);
+  assert.equal(S.qpos, 3);
+  assert.equal(loadMock.mock.calls.length, 1);
+  assert.equal(loadMock.mock.calls[0].arguments[0], 2);
+  S.testPressing = null;
+});
+
+test('TP4: a test pressing\'s last side rests as an album does, with no turn-over line', () => {
+  pressingSetup(4, 'sideEnd');
+  S.resting.pendingIndex = null;
+  paintRestingCard();
+  assert.equal(elCache.get('#restingKicker').textContent, 'Paused after this record');
+  assert.equal(elCache.get('#restingTitle').textContent, '');
+  assert.equal(elCache.get('#restingBody').textContent, 'The record finished.');
+  S.testPressing = null;
+});
+
+test('TP4: an album rests as before, with no turn-over line', () => {
+  resetState({
+    tracks: [fakeAlbumTrack('X','A'), fakeAlbumTrack('Y','A'), fakeAlbumTrack('X','B')],
+    queue: [0,1,2], qpos: 0, index: 0, albumSides: true,
+    resting: { reason: 'sideEnd', pendingIndex: 1, side: 'A', endedAt: Date.now() },
+  });
+  paintRestingCard();
+  assert.equal(elCache.get('#restingTitle').textContent, '');
+  assert.equal(elCache.get('#restingBody').textContent, 'The record finished.');
+  assert.ok(elCache.get('#restingMeta').textContent.startsWith('Side A · '));
+  assert.equal(elCache.get('#restingBackBtn').textContent, 'Flip to Side B');
+});

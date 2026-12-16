@@ -4,7 +4,7 @@ import { sleep } from '../util/async.js';
 import { REDUCED } from '../util/motion.js';
 import { SLEEVE_ANIM, renderMiniPlayer } from './mini-player.js';
 import { waitAnimEnd, sleeveArtFor, applySleeveWear } from './start-sequence.js';
-import { albumKey } from '../record-art/tiers.js';
+import { recordKey } from '../pressing/test-pressing.js';
 
 /* ================= put-away: the record goes back in its sleeve =================
    Mirror image of the pull, run from advance()'s end-of-queue branch: the
@@ -51,7 +51,7 @@ export async function runPutAwaySequence(t, opts = {}){
   if(!opts.skipSpin) startSpinDown(SLEEVE_ANIM.putSpinMs);
 
   sleeveArtFor(t);
-  applySleeveWear($('#sleeve'), albumKey(t));
+  applySleeveWear($('#sleeve'), recordKey(t, S.index));
   $('#sleeve').style.display = 'flex';
   void stage.offsetWidth;              // force a reflow so this restarts cleanly if triggered back-to-back
   stage.classList.add('putaway-in');

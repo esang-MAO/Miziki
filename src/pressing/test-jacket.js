@@ -16,11 +16,11 @@ import { el } from '../util/dom.js';
 import { fmt } from '../util/text.js';
 import { REDUCED } from '../util/motion.js';
 import { buildHouseSleeve } from '../ui/house-sleeve.js';
-import { pressingSides } from './test-pressing.js';
+import { pressingSides, sidesWord, pressingLength as lengthOf, jacketFront } from './test-pressing.js';
+
+export { sidesWord };
 
 const TURN_HALF_MS = 140;
-
-export function sidesWord(n){ return n === 1 ? 'one side' : n + ' sides'; }
 
 export function minutesText(sec){ return Math.max(1, Math.round((sec || 0) / 60)) + ' min'; }
 
@@ -29,8 +29,6 @@ export function minutesText(sec){ return Math.max(1, Math.round((sec || 0) / 60)
 export function jacketSides(present){
   return pressingSides(present, S.albumSides) || [{ label: 'SIDE A', idx: present.slice() }];
 }
-
-function lengthOf(idx){ return idx.reduce((sum, i) => sum + ((S.tracks[i] && S.tracks[i].duration) || 0), 0); }
 
 // "14 songs · 52 min · plays as one record, 2 sides"
 export function jacketCaption(present, sides){
@@ -118,14 +116,15 @@ export function turnJacket(root, animate){
 // page order (library/view.js's own present list).
 export function buildTestJacket(pl, present){
   const sides = jacketSides(present);
+  const front = jacketFront(pl.name, present);
   const root = el('div', 'tp-jacket');
   const turn = el('button', 'tp-jacket-turn');
   turn.type = 'button';
   root.appendChild(turn);
-  const front = el('div', 'tp-jacket-front');
-  front.setAttribute('aria-hidden', 'true');
-  front.appendChild(buildHouseSleeve('test', { title: pl.name, sub: sidesWord(sides.length) + ' · 33⅓' }));
-  root.appendChild(front);
+  const face = el('div', 'tp-jacket-front');
+  face.setAttribute('aria-hidden', 'true');
+  face.appendChild(buildHouseSleeve('test', front));
+  root.appendChild(face);
   root.appendChild(buildBack(jacketBackData(pl.name, present, sides)));
   showFace(root, false);
   turn.addEventListener('click', () => turnJacket(root, !REDUCED));

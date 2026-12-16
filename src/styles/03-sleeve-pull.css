@@ -233,6 +233,11 @@
 .resting-meta{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);flex:0 0 auto;white-space:nowrap}
 .resting-meta:empty{display:none}
 .resting-body{font-family:var(--body);font-size:var(--fs-body);color:var(--paper);margin:var(--sp-1) 0 var(--sp-2)}
+/* TP4 (docs/44_TEST_PRESSINGS.md): between a test pressing's sides, the
+   card's one large line, "Turn it over for side B", above the body's
+   line about what that side holds. */
+.resting-title{font-family:var(--display);font-weight:600;font-size:var(--fs-hero);line-height:var(--lh-hero);color:var(--paper);margin:var(--sp-1) 0 0}
+.resting-title:empty{display:none}
 /* UN11 point 3: one secondary slot, not two stacked buttons -- "Play it
    again" (primary) above "Flip to Side B"/"Back to the crate" (one
    button, its label/action switching -- queue.js's
