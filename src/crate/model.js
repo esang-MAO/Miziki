@@ -12,6 +12,7 @@ import { CRATE_ALPHABET } from './constants.js';
 import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { RPM_45, formatRecordName, formatChipText } from '../record-art/format.js';
+import { albumPlayOrder, trackSort } from '../library/model.js';
 
 // AU10 (docs/16_AUDIO.md §5): the one place a crate record's own format is
 // resolved -- the personal override (S.albumFormat) first, same as every
@@ -263,6 +264,11 @@ function buildCrateRecords(){
 
   const records = [];
   byAlbum.forEach((idx, albumId) => {
+    // S.tracks is in import order, which needn't be track order (files
+    // land in whatever order the folder or the picker hands them over),
+    // so a record's own list is sorted by disc and track number here --
+    // what its cover, its Play and a divider's Play all start from.
+    idx.sort(trackSort);
     const tracks = idx.map(i => S.tracks[i]);
     const artist = albumArtistFor(idx);
     records.push({type:'rec', kind:'album', albumId, idx, artist, album: tracks[0].tags.album,
@@ -728,6 +734,16 @@ export function ensureCrateModel(){
   return S.crate.model;
 }
 export function invalidateCrateModel(){ S.crate.modelDirty = true; }
+
+// What a crate Play button queues for a record: an album in the order
+// its gatefold lists it (library/model.js's albumPlayOrder()), from its
+// first track; a loose-tracks pseudo-record as it stands.
+export function recordPlayIdx(item){
+  if(!item || !item.idx || !item.idx.length) return [];
+  if(item.kind !== 'album') return item.idx.slice();
+  const t = S.tracks[item.idx[0]];
+  return t ? albumPlayOrder(t.tags.album, item.idx) : item.idx.slice();
+}
 
 export function isNowPlayingAlbum(item){ return item.type === 'rec' && S.index >= 0 && item.idx.includes(S.index); }
 

@@ -29,7 +29,7 @@ import {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
-  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor,
+  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
 } from './model.js';
 import { resolveLastPlayedAlbum } from '../launch/intro.js';
 import { renderTracks } from '../library/view.js';
@@ -223,7 +223,8 @@ function buildCrateCatalogCard(item, sealed){
   // the sealed sheet — no sheet/overlay opens from here either (§5)
   playBtn.addEventListener('click', e => {
     e.stopPropagation();
-    if(sealed){ sealedQuietPlay(item.idx, item.idx[0]); } else setQueue(item.idx, 0, true);
+    const order = recordPlayIdx(item);
+    if(sealed){ sealedQuietPlay(order, order[0]); } else setQueue(order, 0, true);
   });
   body.appendChild(playBtn);
   card.appendChild(body);
@@ -471,7 +472,8 @@ function renderFlatList(host, model, section){
     playBtn.setAttribute('aria-label','Play ' + item.album);
     playBtn.addEventListener('click', e => {
       e.stopPropagation();
-      if(sealed){ sealedQuietPlay(item.idx, item.idx[0]); } else setQueue(item.idx, 0, true);
+      const order = recordPlayIdx(item);
+      if(sealed){ sealedQuietPlay(order, order[0]); } else setQueue(order, 0, true);
     });
     row.appendChild(playBtn);
     row.addEventListener('click', () => {
@@ -1633,8 +1635,8 @@ export function renderCrate(host){
       b.addEventListener('click', () => { closeLayer('crate-hold'); fn(); });
       card.appendChild(b);
     }
-    action('Play next', () => { item.idx.slice().reverse().forEach(i => playNext(i)); });
-    action('Add to queue', () => { item.idx.forEach(i => addToQueue(i)); });
+    action('Play next', () => { recordPlayIdx(item).reverse().forEach(i => playNext(i)); });
+    action('Add to queue', () => { recordPlayIdx(item).forEach(i => addToQueue(i)); });
     // local-first, same as the gatefold's own pin button (gatefold/view.js's
     // gatefoldSocialControlsHTML) — works with no server configured at all.
     const pinned = MizikiSocial.getAlbumSocial(item.albumId).pinRank != null;
@@ -1780,7 +1782,7 @@ export function renderCrate(host){
     else if(e.key === 'Home'){ snapTo(section.start); e.preventDefault(); }
     else if(e.key === 'End'){ snapTo(section.end - 1); e.preventDefault(); }
     else if(e.key === 'Enter'){ const item = itemAt(cur); if(item && item.type === 'rec') openCrateAlbum(item); e.preventDefault(); }
-    else if(e.key === ' '){ const item = itemAt(cur); if(item && item.type === 'rec') setQueue(item.idx, 0, true); e.preventDefault(); }
+    else if(e.key === ' '){ const item = itemAt(cur); if(item && item.type === 'rec') setQueue(recordPlayIdx(item), 0, true); e.preventDefault(); }
     else if(e.key === 'ArrowLeft'){ switchToSection(-1); e.preventDefault(); }
     else if(e.key === 'ArrowRight'){ switchToSection(1); e.preventDefault(); }
     else if(section.key === 'az' && /^[a-zA-Z]$/.test(e.key)){
