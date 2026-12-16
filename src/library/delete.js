@@ -33,6 +33,7 @@ import { invalidateCrateModel } from '../crate/model.js';
 import { renderTracks } from './view.js';
 import { pruneThumbs, persistAlbumLookPref } from './thumbs.js';
 import { dropMarksForDeleted } from '../player/marks.js';
+import { renderMarks } from '../player/marks-ui.js';
 export { formatBytes } from '../util/text.js';
 
 export function countForAlbum(album){ return S.tracks.filter(t => t.tags.album === album).length; }
@@ -169,6 +170,7 @@ export async function deleteTracks(idsToDelete){
       $('#playerQueueBtn').style.display = 'none';
       $('#sleepTimerBtn').style.display = 'none';
       $('#trackInfoBtn').style.display = 'none';
+      renderMarks(null);
       $('#playerFavBtn').style.display = 'none';
       stopSleepState();
     }
@@ -247,6 +249,7 @@ export async function forgetLibrary(){
   $('#playerQueueBtn').style.display = 'none';
   $('#sleepTimerBtn').style.display = 'none';
   $('#trackInfoBtn').style.display = 'none';
+  renderMarks(null);
   $('#playerFavBtn').style.display = 'none';
   stopSleepState();
   renderTracks(); drawTime(); renderMiniPlayer();

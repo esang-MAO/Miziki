@@ -49,6 +49,7 @@ import { initBackupSync, onBackup } from './sync/backup.js';
 import { applyTheme, applyLargerText } from './ui/theme.js';
 
 import { wireTransport } from './wiring/transport.js';
+import { wireMarks } from './wiring/marks.js';
 import { wireLibraryView } from './wiring/library-view.js';
 import { wireSearch } from './wiring/search.js';
 import { wireImport } from './wiring/import.js';
@@ -79,6 +80,7 @@ import { wireBackdropClose } from './wiring/backdrop-close.js';
 renderSearchFilters();
 
 wireTransport();
+wireMarks();
 wireLibraryView();
 wireSearch();
 wireImport();

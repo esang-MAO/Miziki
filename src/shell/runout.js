@@ -10,6 +10,7 @@ import { recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js
 import { renderTracks } from '../library/view.js';
 import { load, play, pause } from '../player/transport.js';
 import { drawTime } from '../player/clock.js';
+import { renderMarks } from '../player/marks-ui.js';
 import { stopSleepState } from '../player/sleep-timer.js';
 import { startRunout } from '../audio/runout.js';
 import { releaseSeed, noiseFloorScale, surfaceNoiseActive, startRunoutNoise, playNeedleLift } from '../audio/surface-noise.js';
@@ -115,6 +116,7 @@ export function clearToRest(){
   S.platterEmpty = true;
   ['#playerShareIconBtn', '#queueBtn', '#playerQueueBtn', '#sleepTimerBtn', '#trackInfoBtn', '#playerFavBtn']
     .forEach(sel => { const b = $(sel); if(b) b.style.display = 'none'; });
+  renderMarks(null);   // BM2: the bookmark rows and tags hide with the rows above
   stopSleepState();
   renderMiniPlayer();
   renderPlayerSidePanel();

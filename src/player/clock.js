@@ -22,6 +22,7 @@ import { RPM_33 } from '../record-art/format.js';
 import { zoetropeRingAngleDeg } from '../record-art/zoetrope-motion.js';
 import { queueSave } from '../storage/meta.js';
 import { syncLyrics } from '../lyrics/view.js';
+import { heldCaption } from './caption-hold.js';
 
 // AU10 (docs/16_AUDIO.md §5, "the speed change"): the platter's own base
 // RPM, eased over S.rpmEase.ms when one's in flight (player/transport.js's
@@ -246,7 +247,9 @@ function renderSideMap(t, pos){
         caption = sideProgressCaption('', 0, 0, albumPos + 1, albumIdx.length);
       }
     }
-    captionEl.textContent = caption;
+    // BM2 (docs/46_BOOKMARKS.md): a held message ("Marked at 23:41")
+    // takes the caption's place for three seconds.
+    captionEl.textContent = (t && heldCaption()) || caption;
   }
 
   // point 2: "a thin cream ring plus a small dot marks the needle's

@@ -159,12 +159,14 @@ mock.module(new URL('../../src/ui/theme.js', import.meta.url).href, {
 // dataset needs a real (if fake) object for that write to land on.
 function fakeEl(){
   return {
-    style: {}, textContent: '', toLocaleTimeString(){ return ''; }, dataset: {},
+    style: { setProperty(){} }, textContent: '', toLocaleTimeString(){ return ''; }, dataset: {},
     classList: { toggle(){}, add(){}, remove(){} }, setAttribute(){},
   };
 }
+// BM2: the caption under the bar is kept, so its text can be read back.
+const timeCaptionEl = fakeEl();
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
-  namedExports: { $(){ return fakeEl(); }, el(){ return fakeEl(); } },
+  namedExports: { $(sel){ return sel === '#timeCaption' ? timeCaptionEl : fakeEl(); }, el(){ return fakeEl(); } },
 });
 const fakeRootStyle = {};
 globalThis.document = {
@@ -176,7 +178,7 @@ globalThis.document = {
   },
 };
 
-const { tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, phaseText, crateLightColor, focusEndsAtMs, shouldShowSundownExplainer } = await import('../../src/player/clock.js');
+const { drawTime, tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, phaseText, crateLightColor, focusEndsAtMs, shouldShowSundownExplainer } = await import('../../src/player/clock.js');
 const { S } = await import('../../src/state.js');
 
 function drawSunAt(theme, sunOk){
@@ -744,3 +746,20 @@ test('shouldShowSundownExplainer: never once the account has already seen it', (
   assert.equal(shouldShowSundownExplainer('vinyl', 0.8, true), false);
 });
 
+
+// BM2 (docs/46_BOOKMARKS.md decisions 3 and 4): a held message takes the
+// side caption's place for three seconds, then the caption comes back.
+test('drawTime: a held caption shows in place of the side caption, then goes', async () => {
+  const { holdCaption, clearHeldCaption, CAPTION_HOLD_MS } = await import('../../src/player/caption-hold.js');
+  const t = { id: 'mix', duration: 1800, tags: { title: 'Harbour Night', artist: 'Ama Sefa', album: 'Low Tide Sessions' } };
+  S.tracks = [t]; S.index = 0; S.pos = 100; S.sideTrackIdx = null;
+  drawTime();
+  const plain = timeCaptionEl.textContent;
+  holdCaption('Marked at 1:40');
+  drawTime();
+  assert.equal(timeCaptionEl.textContent, 'Marked at 1:40');
+  holdCaption('Marked at 1:40', Date.now() - CAPTION_HOLD_MS - 1);
+  drawTime();
+  assert.equal(timeCaptionEl.textContent, plain);
+  clearHeldCaption();
+});

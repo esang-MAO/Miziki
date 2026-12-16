@@ -15,6 +15,7 @@ import { setMode } from '../audio/mode.js';
 import { queueSave } from '../storage/meta.js';
 import { wireSpinToScrub } from '../player/scrub.js';
 import { openSleepSheet } from '../player/sleep-timer.js';
+import { renderMarkRows } from '../player/marks-ui.js';
 import { toggleFavorite } from '../library/favorites.js';
 import { touchActiveSession } from '../history/sessions.js';
 import { updateShellAlbum } from '../shell/mini-player.js';
@@ -192,7 +193,12 @@ export function wireTransport(){
   // own documented skipHistory rule). Favorite/EQ/Share/"Don't share this
   // session" don't have that hazard (no layer, or one opened on a later
   // task via dynamic import) and use a plain close at their own site.
-  $('#playerOverflowBtn').addEventListener('click', ()=> isPlayerOverflowMenuOpen() ? closeLayer('player-overflow-menu') : openPlayerOverflowMenu());
+  // BM2: the bookmark rows are refreshed before the menu measures itself,
+  // so "Mark this spot" shows the position playing now.
+  $('#playerOverflowBtn').addEventListener('click', ()=>{
+    if(isPlayerOverflowMenuOpen()) closeLayer('player-overflow-menu');
+    else { renderMarkRows(); openPlayerOverflowMenu(); }
+  });
   $('#playerOverflowScrim').addEventListener('click', () => closeLayer('player-overflow-menu'));
 
   // backgrounding is the last reliable moment before the OS can kill the tab —

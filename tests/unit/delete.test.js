@@ -158,6 +158,11 @@ mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
   namedExports: { setPathNote(){} },
 });
 
+// BM2: the bookmark rows and tags in the full player draw on the real
+// DOM -- stopped at the door here, the same as the modules above.
+mock.module(new URL('../../src/player/marks-ui.js', import.meta.url).href, {
+  namedExports: { renderMarks(){}, renderMarkRows(){} },
+});
 const { countForAlbum, countForArtist, formatBytes, totalLibraryBytes, deleteTracks, sweepOrphanedAlbumOverrides } =
   await import('../../src/library/delete.js');
 const { S } = await import('../../src/state.js');

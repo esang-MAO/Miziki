@@ -71,6 +71,7 @@
 .player-overlay.lyrics-on .lyrics-meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px var(--sp-3);
   flex:0 0 auto;margin:var(--sp-2) 0 var(--sp-1);font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
 .lyrics-meta-song{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-overlay.lyrics-on #markFlags,
 .player-overlay.lyrics-on #scrub,
 .player-overlay.lyrics-on .times,
 .player-overlay.lyrics-on .transport{flex:0 0 auto}
@@ -78,6 +79,7 @@
    .css) still takes these over when it runs -- decision 11: it may dim
    the strip, never the words, and #lyricsView isn't in its lists at all */
 .player-overlay.lyrics-on:not(.eve-glance) .lyrics-meta,
+.player-overlay.lyrics-on:not(.eve-glance) #markFlags,
 .player-overlay.lyrics-on:not(.eve-glance) #scrub,
 .player-overlay.lyrics-on:not(.eve-glance) .times,
 .player-overlay.lyrics-on:not(.eve-glance) .transport{opacity:.75}

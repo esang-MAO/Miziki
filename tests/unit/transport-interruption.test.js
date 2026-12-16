@@ -112,6 +112,11 @@ mock.module(new URL('../../src/player/resume.js', import.meta.url).href, {
 // comment) rather than importing it.
 globalThis.MizikiSocial = { nowSpinning(){}, nowSpinningPaused(){}, stopSpinning(){} };
 
+// BM2: the bookmark rows and tags in the full player draw on the real
+// DOM -- stopped at the door here, the same as the modules above.
+mock.module(new URL('../../src/player/marks-ui.js', import.meta.url).href, {
+  namedExports: { renderMarks(){}, renderMarkRows(){} },
+});
 const { play, handleContextInterruption } = await import('../../src/player/transport.js');
 const { S } = await import('../../src/state.js');
 

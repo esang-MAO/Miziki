@@ -108,6 +108,10 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    #sleepTimerBtn is this same row style; its own digits ("Sleep: 15 min")
    just need tabular figures, not a separate rule. */
 #sleepTimerBtn{font-variant-numeric:tabular-nums}
+/* BM2 (docs/46_BOOKMARKS.md decision 1): "Mark this spot" with the
+   position, "Marks" with the count, each figure on the right. */
+.mark-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+.mark-row-fig{color:var(--muted);font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
 .overflow-menu-row:active{background:var(--sel)}
 /* RF21 (docs/12_REFINE.md): the one menuitemcheckbox row in this menu
    (player "···" -> "Don't share this session") -- a plain circle that
