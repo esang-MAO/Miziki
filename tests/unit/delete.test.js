@@ -177,6 +177,7 @@ function resetState(overrides){
     rareUnlocked: {}, sessionActive: null, curPlayed: [], curTrackDone: false, lru: [],
     playerOpen: false,
     albumLookPref: {}, albumFormat: {}, albumKeptFor: {}, albumLinerNote: {},
+    testPressing: null,
   }, overrides);
   persistSealedAlbumsMock.mock.resetCalls();
   clearAlbumBackCoverImageMock.mock.resetCalls();
@@ -399,6 +400,27 @@ test('deleteTracks: playlist/queue entries referencing a deleted track are dropp
   assert.equal(S.tracks.length, 1);
   assert.equal(S.tracks[0].id, 't2');
   assert.deepEqual(S.playlists[0].items, ['t2']);
+  DB.db.close();
+});
+
+// TP1 (docs/44_TEST_PRESSINGS.md): a playing test pressing holds track
+// indices, which shift when an earlier track is deleted -- carried across by
+// id like the queue, and ended once fewer than two of its songs are left.
+test('deleteTracks: a playing test pressing follows its songs to their new indices', async () => {
+  await openFresh();
+  const tr = n => fakeTrack({ id:'t' + n, tags:{ title:'S' + n, artist:'A', album:'Al', albumArtist:'A', track:n } });
+  resetState({
+    tracks: [tr(1), tr(2), tr(3), tr(4)],
+    queue: [3,0,2], baseQueue: [3,0,2], qpos: 0, index: 3,
+    testPressing: { name:'Mix', idx:[3,0,2] },
+  });
+
+  await deleteTracks(['t1']);
+  assert.deepEqual(S.testPressing, { name:'Mix', idx:[2,1] });
+  assert.equal(S.tracks[S.index].id, 't4');
+
+  await deleteTracks(['t3']);
+  assert.equal(S.testPressing, null);
   DB.db.close();
 });
 

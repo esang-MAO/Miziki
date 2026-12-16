@@ -48,8 +48,12 @@ export function buildOrder(first){
   setQueueList((first === undefined || first === null) ? rest : [first].concat(rest));
 }
 
-export function setQueue(indices, startPos, autoplay){
+// TP1 (docs/44_TEST_PRESSINGS.md): opts.testPressing is the playlist page's
+// test pressing (pressing/test-pressing.js's testPressingFor()); every other
+// start passes none, which is what ends a playing test pressing (decision 9).
+export function setQueue(indices, startPos, autoplay, opts){
   invalidateActiveSessionIfAny();
+  S.testPressing = (opts && opts.testPressing) || null;
   S.baseQueue = indices.slice();
   const first = indices[startPos];
   if(S.shuffle) buildOrder(first); else setQueueList(S.baseQueue.slice());

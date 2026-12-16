@@ -610,3 +610,17 @@ test('renderTracks: anchor-preserving rebuild restores focus to the same row\'s 
   const newEditBtn = newRowA.querySelector('.t-edit');
   assert.ok(focusCalls.includes(newEditBtn), 'the new row\'s own equivalent control should have received focus');
 });
+
+// TP1 (docs/44_TEST_PRESSINGS.md): reordering the playlist that's playing
+// as a test pressing presses it again in the new order; a reorder of some
+// other list leaves the pressing alone.
+test('syncQueueOrder: a reorder of the playing test pressing\'s list re-presses it in the new order', () => {
+  resetState({ tracks: [{}, {}, {}, {}], index: 0, shuffle: false, baseQueue: [2, 0, 1], queue: [2, 0, 1] });
+  S.testPressing = { name: 'Mix', idx: [2, 0, 1] };
+  view.syncQueueOrder([0, 1, 2]);
+  assert.deepEqual(S.testPressing, { name: 'Mix', idx: [0, 1, 2] });
+  // a different list (not the one playing) changes nothing
+  view.syncQueueOrder([3, 0]);
+  assert.deepEqual(S.testPressing.idx, [0, 1, 2]);
+  S.testPressing = null;
+});

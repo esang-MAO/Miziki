@@ -265,6 +265,7 @@ export const S = {
   // not persisted; on reload the app restores the last track as it does today
   platterEmpty:false, spinDown:null,
   runout:null,   // CEREMONY §2/§3: the run-out groove or side flip in flight (shell/runout.js) — runtime only, never saved
+  testPressing:null,   // TP1 (docs/44_TEST_PRESSINGS.md): {name, idx} while a playlist plays as one record (pressing/test-pressing.js) — runtime only, never saved
   // metadata editing (see spec)
   editTarget:null, editArtBlob:null, editOriginal:null, lastUndo:null, undoTimer:null,
   // AU8 (docs/16_AUDIO.md §6): a single snapshot of {baseQueue, queue,

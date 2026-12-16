@@ -15,6 +15,7 @@ import { idOf, idxOf, allIdx } from './model.js';
 import { tracks, overlays, artwork, meta, lyrics } from '../storage/repo.js';
 import { stop } from '../player/transport.js';
 import { setQueue, setQueueList, setQpos } from '../player/queue.js';
+import { testPressingFor } from '../pressing/test-pressing.js';
 import { stopSleepState } from '../player/sleep-timer.js';
 import { drawTime } from '../player/clock.js';
 import { invalidateActiveSessionIfAny, persistAlbumFormat, persistAlbumKeptFor } from '../history/sessions.js';
@@ -65,6 +66,9 @@ export async function deleteTracks(idsToDelete){
   // just dropping its id from them below, no snapshot/rebuild needed
   const queueIds = S.queue.map(idOf).filter(Boolean);
   const baseQueueIds = S.baseQueue.map(idOf).filter(Boolean);
+  // TP1 (docs/44_TEST_PRESSINGS.md): a playing test pressing holds track
+  // indices too, so it's carried across the shift by id like the queue.
+  const pressingIds = S.testPressing ? S.testPressing.idx.map(idOf).filter(Boolean) : null;
 
   if(removingCurrent){
     invalidateActiveSessionIfAny();
@@ -141,7 +145,7 @@ export async function deleteTracks(idsToDelete){
       $('#platterBox').classList.add('disc-hidden');
       setQueue(allIdx(), 0, false);   // silent priming un-hides it again once the next track lands
     } else {
-      setQueueList([]); S.baseQueue = []; setQpos(0);
+      setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
       MizikiSocial.stopSpinning();
       $('#trackName').textContent = 'Nothing on the platter';
       $('#trackBy').textContent = ''; $('#trackSpec').textContent = 'Load a file to see its signal path';
@@ -168,6 +172,7 @@ export async function deleteTracks(idsToDelete){
     S.baseQueue = baseQueueIds.map(idxOf).filter(i => i >= 0);
     S.index = idxOf(currentId);
     setQpos(Math.max(0, S.queue.indexOf(S.index)));
+    if(pressingIds) S.testPressing = testPressingFor(S.testPressing, pressingIds.map(idxOf).filter(i => i >= 0));
   }
 
   rebuildPeopleIndex();
@@ -211,7 +216,7 @@ export async function forgetLibrary(){
   invalidateActiveSessionIfAny();   // end any in-flight session cleanly first, so a half-played album is never counted
   stop();
   S.tracks = []; S.index = -1;
-  setQueueList([]); S.baseQueue = []; setQpos(0); S.lru = [];
+  setQueueList([]); S.baseQueue = []; setQpos(0); S.lru = []; S.testPressing = null;
   S.curPlayed = []; S.curTrackDone = false;
   S.shellAlbumId = null; S.outgoingArt = null; S.outgoingHasArt = false;
   S.outgoingArtist = null; S.outgoingAlbumTitle = null; S.pendingShellInfo = null;

@@ -239,7 +239,7 @@ const {
   queueRemoveAt, queueReorderTo, isAlbumBoundary, isSideBoundary, continueFromResting,
   flipFromResting, playAgainFromResting, updateFocusUI, toggleFocus, exitFocus, paintRestingCard,
   restingSecondaryAction,
-  setQueueList, setQpos,
+  setQueueList, setQpos, setQueue,
 } = await import('../../src/player/queue.js');
 const { ensureBuffer, touchLRU } = await import('../../src/player/buffers.js');
 const { S } = await import('../../src/state.js');
@@ -1113,4 +1113,19 @@ test('setQpos replaces S.qpos with the exact value given', () => {
   resetState({ qpos: 7 });
   setQpos(2);
   assert.equal(S.qpos, 2);
+});
+
+// TP1 (docs/44_TEST_PRESSINGS.md): only the playlist page's starts pass a
+// test pressing; every other setQueue() call ends whatever was playing as
+// one (decision 9), including the silent priming calls (decision 10).
+test('setQueue with a test pressing keeps it; any other setQueue clears it', () => {
+  resetState({ tracks: [{}, {}, {}], testPressing: null });
+  const tp = { name: 'Mix', idx: [2, 0] };
+  setQueue([2, 0], 0, false, { testPressing: tp });
+  assert.equal(S.testPressing, tp);
+  setQueue([0, 1, 2], 1, false);
+  assert.equal(S.testPressing, null);
+  S.testPressing = tp;
+  setQueue([1], 0, false, { testPressing: null });
+  assert.equal(S.testPressing, null);
 });
