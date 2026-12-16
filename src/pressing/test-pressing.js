@@ -80,3 +80,42 @@ export function recordKey(t, i){
   if(isTestPressing(i)) return 'test:' + S.testPressing.name;
   return t ? albumKey(t) : '';
 }
+
+// TP3/TP4: the words the white jacket uses. "one side", "2 sides".
+export function sidesWord(n){ return n === 1 ? 'one side' : n + ' sides'; }
+
+// The total length in seconds of the songs at these track indices.
+export function pressingLength(idx){ return idx.reduce((sum, i) => sum + ((S.tracks[i] && S.tracks[i].duration) || 0), 0); }
+
+// The words on the jacket's front: the playlist's name and how many sides
+// it plays to, as the playlist page shows it (TP3) and the player's sleeve
+// shows it while it plays (TP4).
+export function jacketFront(name, idx){
+  const sides = pressingSides(idx, S.albumSides);
+  return { title: String(name || ''), sub: sidesWord(sides ? sides.length : 1) + ' · 33⅓' };
+}
+
+// TP4: the jacket the record on the platter came out of and goes back
+// into, when it's a test pressing -- t being the song at S.index, which
+// every sleeve caller passes. null for a song on its own album's record.
+export function playingJacket(t){
+  if(!t || S.tracks[S.index] !== t || !isTestPressing(S.index)) return null;
+  return jacketFront(S.testPressing.name, S.testPressing.idx);
+}
+
+const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+
+// TP4: the end-of-side card's line about the side to come, from its songs
+// in pressed order: "Seven more songs, 25 minutes, starting with Copper
+// Light by Ana Silvo."
+export function nextSideLine(idx){
+  const n = idx.length;
+  const count = (COUNT_WORDS[n] || String(n)) + (n === 1 ? ' more song' : ' more songs');
+  const mins = Math.max(1, Math.round(pressingLength(idx) / 60));
+  const t = S.tracks[idx[0]] || {};
+  const tags = t.tags || {};
+  const title = tags.title || t.name || '';
+  const by = tags.artist ? ' by ' + tags.artist : '';
+  return count + ', ' + mins + (mins === 1 ? ' minute' : ' minutes') + ', starting with ' + title + by + '.';
+}
+

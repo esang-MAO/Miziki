@@ -2,7 +2,7 @@ import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { clamp } from '../util/math.js';
 import { albumKey } from '../record-art/tiers.js';
-import { isTestPressing, recordKey } from '../pressing/test-pressing.js';
+import { isTestPressing, recordKey, playingJacket } from '../pressing/test-pressing.js';
 import { fmt } from '../util/text.js';
 import { REDUCED } from '../util/motion.js';
 import { bgSync } from '../player/background.js';
@@ -165,6 +165,10 @@ export function updateShellAlbum(t){
   // the time a swap info object is read there, S.index already points at
   // the *new* track, so there's no other way back to this one.
   const prevArtist = S.outgoingArtist, prevAlbumTitle = S.outgoingAlbumTitle;
+  // TP4: a test pressing leaves in its white jacket -- the jacket's words
+  // are kept here, since by the next swap S.testPressing may already be
+  // cleared by whatever was started instead.
+  const prevJacket = S.outgoingJacket;
   // distinct from type:'none' below — that also covers shuffle/untagged
   // suppression, where the album may genuinely have changed. This is
   // specifically "still the same album", which is what the metal-tier
@@ -174,6 +178,7 @@ export function updateShellAlbum(t){
   S.shellAlbumId = newId;
   S.outgoingArt = t.art; S.outgoingHasArt = !!t.art;
   S.outgoingArtist = t.tags && t.tags.artist; S.outgoingAlbumTitle = t.tags && t.tags.album;
+  S.outgoingJacket = playingJacket(t);
   // the sleeve is physically sitting over an empty platter — always pull,
   // regardless of album identity/shuffle/reduced-motion, or the disc stays
   // stuck hidden behind it with nothing left to bring it back out
@@ -185,5 +190,5 @@ export function updateShellAlbum(t){
   if(S.shuffle || REDUCED || prevId === newId) return {type:'none', sameAlbum};
   if(prevId === null) return {type:'pull', sameAlbum};
   return {type:'swap', outgoingArt:prevArt, outgoingHasArt:prevHasArt,
-    outgoingArtist:prevArtist, outgoingAlbumTitle:prevAlbumTitle, sameAlbum};
+    outgoingArtist:prevArtist, outgoingAlbumTitle:prevAlbumTitle, outgoingJacket:prevJacket, sameAlbum};
 }

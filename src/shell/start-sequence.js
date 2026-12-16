@@ -16,6 +16,7 @@ import { wearStage } from '../record-art/wear.js';
 import { wordmarkEl } from '../ui/wordmark.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import { selectVariant, getVariantDef } from '../record-art/tiers.js';
+import { recordKey, playingJacket } from '../pressing/test-pressing.js';
 
 const WEAR_STAGES = ['light', 'worn', 'loved'];
 // RW7 (docs/23_RHYTHM_AND_WEAR.md): purely cosmetic, a plain class toggle
@@ -57,16 +58,21 @@ function houseSleeveFor(artist, album, t){
 }
 
 // the outgoing sleeve of an overlapped change (CEREMONY §4) — its own
-// element, so it can still be leaving while the new #sleeve arrives
+// element, so it can still be leaving while the new #sleeve arrives. TP4
+// (docs/44_TEST_PRESSINGS.md): a test pressing leaves in its white jacket
+// (info.outgoingJacket, captured by updateShellAlbum()), never in its last
+// song's album sleeve.
 function showOutgoingSleeve(info){
   const out = $('#sleeveOut'), img = $('#sleeveOutArt'), face = $('#sleeveOutNoArtFace');
   if(!out) return;
-  const hasArt = !!(info && info.outgoingHasArt);
+  const jacket = info && info.outgoingJacket;
+  const hasArt = !jacket && !!(info && info.outgoingHasArt);
   if(hasArt){ img.src = info.outgoingArt; out.classList.add('has-art'); }
   else { img.removeAttribute('src'); out.classList.remove('has-art'); }
   if(face){
     face.replaceChildren();
-    if(!hasArt && info && info.outgoingArtist != null) face.appendChild(houseSleeveFor(info.outgoingArtist, info.outgoingAlbumTitle, null));
+    if(jacket) face.appendChild(buildHouseSleeve('test', jacket));
+    else if(!hasArt && info && info.outgoingArtist != null) face.appendChild(houseSleeveFor(info.outgoingArtist, info.outgoingAlbumTitle, null));
   }
   out.style.display = 'flex';
 }
@@ -94,14 +100,19 @@ export function waitAnimEnd(el, ms){
   });
 }
 
+// TP4 (docs/44_TEST_PRESSINGS.md): a test pressing is pulled from, rests
+// in and is put away in the white jacket (ui/house-sleeve.js's 'test'
+// kind), never in the playing song's own album sleeve.
 export function sleeveArtFor(t){
   const sleeve = $('#sleeve'), sleeveArt = $('#sleeveArt'), face = $('#sleeveNoArtFace');
-  const hasArt = !!(t && t.art);
+  const jacket = playingJacket(t);
+  const hasArt = !jacket && !!(t && t.art);
   if(hasArt){ sleeveArt.src = t.art; sleeve.classList.add('has-art'); }
   else { sleeveArt.removeAttribute('src'); sleeve.classList.remove('has-art'); }
   if(face){
     face.replaceChildren();
-    if(!hasArt && t && t.tags) face.appendChild(houseSleeveFor(t.tags.artist, t.tags.album, t));
+    if(jacket) face.appendChild(buildHouseSleeve('test', jacket));
+    else if(!hasArt && t && t.tags) face.appendChild(houseSleeveFor(t.tags.artist, t.tags.album, t));
   }
 }
 
@@ -321,7 +332,7 @@ export async function runStartSequence(t, info, startAudio){
     // skips the sleeve ceremony's sleep()/animation waits entirely and
     // starts the next album directly, the same way side flips and skips
     // already bail on document.hidden (runout.js's endOfQueue/sideFlipTurnAt).
-    if(t && isAlbumSealed(albumKey(t))) playCrinkleBurst(releaseSeed(albumKey(t)), 0.4);
+    if(t && !playingJacket(t) && isAlbumSealed(albumKey(t))) playCrinkleBurst(releaseSeed(albumKey(t)), 0.4);
     $('#platterBox').classList.remove('disc-hidden');   // nothing will emerge it, so it's just there
     startAudio();
     return;
@@ -329,7 +340,9 @@ export async function runStartSequence(t, info, startAudio){
 
   // captured once, at the start — not re-checked mid-ceremony, so the peel
   // either runs once in full or not at all (SEALED spec §6, "once per album")
-  const sealedForPeel = isAlbumSealed(albumKey(t));
+  // TP4: the white jacket has no shrink-wrap of its own, so a test
+  // pressing never peels one -- play() still breaks the album's seal
+  const sealedForPeel = !playingJacket(t) && isAlbumSealed(albumKey(t));
 
   // decode ahead of time so playback can start the instant the disc lands,
   // never after — runs in parallel with the sleeve/disc motion below
@@ -357,7 +370,10 @@ export async function runStartSequence(t, info, startAudio){
   if(cancelled()) return;
 
   sleeveArtFor(t);
-  applySleeveWear($('#sleeve'), albumKey(t));
+  // TP4: recordKey() is the album's key, or 'test:<name>' for a test
+  // pressing, which no session is ever counted against (decision 6), so
+  // its white jacket shows no wear
+  applySleeveWear($('#sleeve'), recordKey(t, S.index));
   stage.classList.remove('sleeve-arriving','sleeve-exiting','disc-emerging');
   $('#sleeve').style.display = 'flex';
   if(sealedForPeel) attachSleeveWrap(t);
