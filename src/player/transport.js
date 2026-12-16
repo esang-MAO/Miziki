@@ -2,8 +2,8 @@ import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { clamp } from '../util/math.js';
 import { albumKey } from '../record-art/tiers.js';
-import { albumTracks } from '../library/model.js';
-import { splitSides, albumFormatFor } from '../shell/ceremony-timing.js';
+import { albumFormatFor } from '../shell/ceremony-timing.js';
+import { isTestPressing, recordTracks, recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
 import { routeSource, applyLoudnessNorm, applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { rotationHz, RPM_33, RPM_45, sideFullness, formatChipText, platterSizeAttr, platterSpeedAttr } from '../record-art/format.js';
 import { grooveBandsForSide, labelInnerPctForSize } from '../record-art/grooves.js';
@@ -62,7 +62,9 @@ function renderTrackSpecLine(t){
   if(!el || !t) return;
   const m = t.meta;
   const engineRate = S.ctx ? S.ctx.sampleRate : null;
-  const base = playerSpecLine1(formatChipText(S.recordFormat), m) + specRateSuffix(m.rate, engineRate);
+  // TP2 (docs/44_TEST_PRESSINGS.md): "12″ · 33⅓ · test pressing · FLAC ..."
+  const chip = formatChipText(S.recordFormat) + (isTestPressing(S.index) ? ' · test pressing' : '');
+  const base = playerSpecLine1(chip, m) + specRateSuffix(m.rate, engineRate);
   if(!specExpanded){ el.textContent = base; return; }
   const eq = S.eq || {};
   const state = specState({
@@ -90,11 +92,12 @@ export function toggleTrackSpecState(){
 // tracks to split); a track with no album tag at all (a bare file) counts
 // as its own side every time, the same "nothing to compare against" call
 // splitSides()/sideTurn() already make elsewhere.
+// TP2 (docs/44_TEST_PRESSINGS.md): "its album" is the record it's on --
+// a test pressing's own playlist order when it's on one (recordTracks()).
 function isSideStart(t, i){
-  if(!t || !t.tags || !t.tags.album) return true;
-  const idx = albumTracks(t.tags.album);
-  if(!idx.length) return true;
-  const splits = splitSides(idx, S.tracks, S.albumSides);
+  const idx = t ? recordTracks(t, i) : null;
+  if(!idx || !idx.length) return true;
+  const splits = recordSides(t, i, S.albumSides);
   if(!splits) return idx[0] === i;
   const side = splits.find(s => s.idx.includes(i));
   return !!side && side.idx[0] === i;
@@ -106,8 +109,8 @@ function isSideStart(t, i){
 // since docs/15_SURFACE_NOISE.md §3's needle-lift skip (src/player/queue.js)
 // seeds its own drop hiss the same way, for the same release+side.
 export function sideLetterFor(t, i){
-  if(!S.albumSides || !t || !t.tags || !t.tags.album) return '';
-  const splits = splitSides(albumTracks(t.tags.album), S.tracks, S.albumSides);
+  if(!S.albumSides || !t) return '';
+  const splits = recordSides(t, i, S.albumSides);
   const found = splits && splits.find(s => s.idx.includes(i));
   return found ? found.label.replace('SIDE ', '') : '';
 }
@@ -118,9 +121,9 @@ export function sideLetterFor(t, i){
 // not Sides itself is on" way — see albumFormatFor()'s own header above).
 // Forces splitSides()'s own enabled flag to true so a single-track album
 // still resolves to its one side rather than null.
-function sideLengthOf(albumTrackIdx, i){
-  const splits = splitSides(albumTrackIdx, S.tracks, true);
-  const group = splits ? splits.find(s => s.idx.includes(i)) : {idx: albumTrackIdx};
+function sideLengthOf(t, i){
+  const splits = recordSides(t, i, true);
+  const group = splits ? splits.find(s => s.idx.includes(i)) : {idx: recordTracks(t, i) || []};
   if(!group) return 0;
   return group.idx.reduce((sum, idx) => sum + ((S.tracks[idx] && S.tracks[idx].duration) || 0), 0);
 }
@@ -246,7 +249,7 @@ export function maybeScheduleGaplessNext(){
   if(n !== null && sideFlipTurnAt(n)) return;   // the flip ceremony is about to run -- it owns this transition
   const next = S.tracks[nextIdx];
   if(!next || !next.buffer) return;   // not decoded yet -- the plain onended fallback below handles it
-  if(albumKey(next) !== albumKey(t)) return;   // a record change between albums keeps its own ceremony
+  if(!sameRecord(t, S.index, next, nextIdx)) return;   // a record change keeps its own ceremony (TP2: a test pressing is one record)
   if(!S.anchor) return;
   // PL3 (docs/19_PLAYER.md, item 1): the exact context time the current
   // source ends, derived from S.anchor rather than re-estimated from
@@ -307,6 +310,26 @@ function stopSourceCleanly(){
   S.source = null;
 }
 
+// TP2 (docs/44_TEST_PRESSINGS.md): the top row's kicker. An album keeps
+// FS5's plain "Side A"; a test pressing names itself and counts the songs
+// on the side it's playing (or on the whole record with Sides off):
+// "Test pressing · Side A · 2 of 7".
+export function sideKickerText(pressing, sideLabel, pos, count){
+  const side = sideLabel ? 'Side ' + sideLabel.replace(' · ', '').replace('SIDE ', '') : '';
+  if(!pressing) return side;
+  const parts = ['Test pressing'];
+  if(side) parts.push(side);
+  if(pos >= 0 && count > 0) parts.push((pos + 1) + ' of ' + count);
+  return parts.join(' · ');
+}
+
+// TP2: the white label's handwritten side, under the spindle -- empty (and
+// hidden by CSS) on every other label. textContent only.
+function paintTestLabelSide(pressing, sideLabel){
+  const el = $('#labelSide');
+  if(el) el.textContent = pressing && sideLabel ? 'Side ' + sideLabel.replace(' · ', '').replace('SIDE ', '') : '';
+}
+
 export function load(i){
   if(!S.tracks[i]) return;
   // captured before S.index moves, so the row that's losing the now-playing
@@ -341,9 +364,13 @@ export function load(i){
   // chip/dead-wax code that follows) so the art picked for the platter
   // always matches the record that's actually loading, not the previous
   // one.
-  let albumTrackIdx = t.tags && t.tags.album ? albumTracks(t.tags.album) : null;
+  // TP2 (docs/44_TEST_PRESSINGS.md): the record this song is on -- its
+  // album, or the playlist it's playing in as a test pressing, which is
+  // always a 12-inch at 33 1/3 (decision 4) whatever its songs' albums are.
+  const pressing = isTestPressing(i);
+  const albumTrackIdx = recordTracks(t, i);
   const prevFormat = S.recordFormat;
-  S.recordFormat = albumTrackIdx
+  S.recordFormat = (albumTrackIdx && !pressing)
     ? albumFormatFor(albumTrackIdx, S.tracks, (S.albumFormat && S.albumFormat[albumKey(t)]) || 'auto')
     : { size:'12"', speed: RPM_33 };
   S.pendingShellInfo = updateShellAlbum(t);
@@ -358,7 +385,8 @@ export function load(i){
     $('#nowPlayingLive').textContent = t.tags ? t.tags.title + ' by ' + t.tags.artist : (t.name || '');
   }
   const lab = $('#label'), img = $('#labelArt');
-  if(t.art){ img.src = t.art; lab.classList.add('has-art'); }
+  // TP2: a test pressing's white label never shows a cover (decision 5)
+  if(t.art && !pressing){ img.src = t.art; lab.classList.add('has-art'); }
   else { img.removeAttribute('src'); lab.classList.remove('has-art'); }
   const m = t.meta;
   // RF15 (docs/12_REFINE.md): the art-less label's album title + mono arc
@@ -366,16 +394,15 @@ export function load(i){
   // side half reuses splitSides()'s own "which side is this track on"
   // math (src/shell/ceremony-timing.js, also runout.js's side-flip), so
   // there's one source of truth for side letters, not a second one here.
-  $('#labelTitle').textContent = t.tags ? (t.tags.album || t.tags.title) : t.name;
+  $('#labelTitle').textContent = pressing ? S.testPressing.name : (t.tags ? (t.tags.album || t.tags.title) : t.name);
   let sideLabel = '';
   let sideFound = null;
-  if(t.tags && t.tags.album){
-    if(S.albumSides){
-      const splits = splitSides(albumTrackIdx, S.tracks, S.albumSides);
-      sideFound = splits && splits.find(s => s.idx.includes(i));
-      if(sideFound) sideLabel = sideFound.label + ' · ';
-    }
+  if(albumTrackIdx && S.albumSides){
+    const splits = recordSides(t, i, S.albumSides);
+    sideFound = splits && splits.find(s => s.idx.includes(i));
+    if(sideFound) sideLabel = sideFound.label + ' · ';
   }
+  paintTestLabelSide(pressing, sideLabel);
   // GS3 (docs/30_GROOVES_AND_SHELF.md): the side this track is actually on
   // right now -- sideFound.idx when Sides is on and this album really
   // splits into sides, the whole album's own track order when it doesn't
@@ -400,7 +427,7 @@ export function load(i){
   // resolves; just titled differently ("Side A" vs the label arc's
   // "SIDE A ·").
   const kicker = $('#nowSideKicker');
-  if(kicker) kicker.textContent = sideLabel ? 'Side ' + sideLabel.replace(' · ', '').replace('SIDE ', '') : '';
+  if(kicker) kicker.textContent = sideKickerText(pressing, sideLabel, S.sideTrackIdx.indexOf(i), S.sideTrackIdx.length);
   // AU10 (docs/16_AUDIO.md §5, "the speed change"): when the player is open
   // and the new record's own speed differs from the last one, the platter
   // eases to it over 600ms with a tick + one haptic, rather than snapping —
@@ -436,8 +463,8 @@ export function load(i){
   // SURFACE_NOISE §5: the dead-wax etching, same as every other
   // written-at-load platter readout just above it. AU10: the band's own
   // radius now follows this side's fullness (record-art/format.js).
-  const sideLen = albumTrackIdx ? sideLengthOf(albumTrackIdx, i) : 0;
-  applyDeadWaxEtching(t, sideLetterFor(t, i), sideFullness(sideLen, S.recordFormat));
+  const sideLen = albumTrackIdx ? sideLengthOf(t, i) : 0;
+  applyDeadWaxEtching(t, sideLetterFor(t, i), sideFullness(sideLen, S.recordFormat), recordKey(t, i));
   // PL8 item 10: a new track's spec line always starts collapsed (plain
   // format + resample arrow, no state word) -- renderTrackSpecLine()
   // reads specExpanded, so it has to be reset before that first render.
@@ -607,7 +634,7 @@ export async function play(){
     const scale = noiseFloorScale(S.surfaceNoise, trackTier(t), undefined, rpm45);
     if(scale > 0){
       playNeedleDrop();
-      pendingOpening = startLeadIn(leadInDurSec, releaseSeed(albumKey(t), sideLetterFor(t, S.index)), scale, rotHz);
+      pendingOpening = startLeadIn(leadInDurSec, releaseSeed(recordKey(t, S.index), sideLetterFor(t, S.index)), scale, rotHz);
       leadInSec = leadInDurSec;
     }
   }
@@ -629,7 +656,7 @@ export async function play(){
   stopUnderMusicBed(0);
   if(S.surfaceNoiseUnderMusic && surfaceNoiseActive()){
     const scale = noiseFloorScale(S.surfaceNoise, trackTier(t), undefined, rpm45);
-    if(scale > 0) underMusicBed = startUnderMusicBed(releaseSeed(albumKey(t), sideLetterFor(t, S.index)), scale, rotHz);
+    if(scale > 0) underMusicBed = startUnderMusicBed(releaseSeed(recordKey(t, S.index), sideLetterFor(t, S.index)), scale, rotHz);
   }
   $('#play').textContent = '❚❚'; $('#play').setAttribute('aria-label','Pause');
   renderMiniPlayer();

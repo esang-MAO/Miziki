@@ -65,3 +65,13 @@ export function sameRecord(a, i, b, j){
   if(ai || bj) return ai && bj;
   return albumKey(a) === albumKey(b);
 }
+
+// TP2: the name the record goes by wherever a seed or an identity is keyed
+// off the release -- the lead-in and run-out noise, the dead-wax etching,
+// the shell's "still the same record" check (decision 14). An album keeps
+// albumKey(); a test pressing is keyed by its playlist's name, so every
+// song on it shares one.
+export function recordKey(t, i){
+  if(isTestPressing(i)) return 'test:' + S.testPressing.name;
+  return t ? albumKey(t) : '';
+}

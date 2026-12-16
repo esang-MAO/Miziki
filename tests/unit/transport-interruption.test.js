@@ -27,7 +27,8 @@ mock.module(new URL('../../src/library/model.js', import.meta.url).href, {
   namedExports: { albumTracks(){ return []; } },
 });
 mock.module(new URL('../../src/shell/ceremony-timing.js', import.meta.url).href, {
-  namedExports: { splitSides(){ return null; }, albumFormatFor(){ return { size:'12"', speed: 33.333 }; } },
+  // TP2: reached through pressing/test-pressing.js as well
+  namedExports: { splitSides(){ return null; }, splitSingleDiscGroups(idx){ return [idx]; }, albumFormatFor(){ return { size:'12"', speed: 33.333 }; } },
 });
 mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
   namedExports: { routeSource(){}, applyLoudnessNorm(){}, applyWobbleRate(){}, applyCharacter(){} },

@@ -30,7 +30,9 @@ mock.module(new URL('../../src/library/model.js', import.meta.url).href, {
 // mutable so each test can pick which format cell load() lands on
 let nextFormat = { size: '12"', speed: 33.333 };
 mock.module(new URL('../../src/shell/ceremony-timing.js', import.meta.url).href, {
-  namedExports: { splitSides(){ return null; }, albumFormatFor(){ return nextFormat; } },
+  // TP2: transport.js now reaches ceremony-timing.js through
+  // pressing/test-pressing.js too, which imports splitSingleDiscGroups
+  namedExports: { splitSides(){ return null; }, splitSingleDiscGroups(idx){ return [idx]; }, albumFormatFor(){ return nextFormat; } },
 });
 mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
   namedExports: { routeSource(){}, applyLoudnessNorm(){}, applyWobbleRate(){}, applyCharacter(){} },

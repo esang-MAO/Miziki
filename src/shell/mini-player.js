@@ -2,6 +2,7 @@ import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { clamp } from '../util/math.js';
 import { albumKey } from '../record-art/tiers.js';
+import { isTestPressing, recordKey } from '../pressing/test-pressing.js';
 import { fmt } from '../util/text.js';
 import { REDUCED } from '../util/motion.js';
 import { bgSync } from '../player/background.js';
@@ -138,8 +139,14 @@ export function updateChromeInset(){
 // bucket) purely so state stays coherent once a real, tagged album shows up
 // next — untagged tracks are excluded from the pull/return ceremony entirely,
 // see updateShellAlbum()
+// TP2 (docs/44_TEST_PRESSINGS.md): every song of a playing test pressing
+// is on one record, so it shares one identity -- no sleeve swap, new disc
+// or crossfade between its songs, whichever albums they come from. The
+// current song is always S.index (load() sets it before calling in, and
+// the other callers pass current()).
 function shellAlbumIdentity(t){
   if(!t) return null;
+  if(isTestPressing(S.index)) return recordKey(t, S.index);
   if(t.tags.album === 'Unknown Album') return 'single:' + t.id;
   return albumKey(t);
 }
@@ -174,7 +181,7 @@ export function updateShellAlbum(t){
   // untagged tracks don't get the ceremony — an untagged file hasn't
   // established a release identity yet, so it silently occupies the
   // platter without a pull until a genuinely tagged one arrives
-  if(t.tags.album === 'Unknown Album') return {type:'none', sameAlbum};
+  if(t.tags.album === 'Unknown Album' && !isTestPressing(S.index)) return {type:'none', sameAlbum};
   if(S.shuffle || REDUCED || prevId === newId) return {type:'none', sameAlbum};
   if(prevId === null) return {type:'pull', sameAlbum};
   return {type:'swap', outgoingArt:prevArt, outgoingHasArt:prevHasArt,

@@ -13,9 +13,8 @@ import { autosaveResumeTick } from './resume.js';
 import { bgPosition } from './background.js';
 import { applyWobbleRate } from '../audio/engine.js';
 import { maybeScheduleGaplessNext, cancelPendingGapless, sideLetterFor } from './transport.js';
-import { albumTracks } from '../library/model.js';
+import { recordTracks, sameRecord, isTestPressing } from '../pressing/test-pressing.js';
 import { sideProgressCaption } from './track-spec.js';
-import { albumKey } from '../record-art/tiers.js';
 import { easeOutCubic, REDUCED } from '../util/motion.js';
 import { effectiveTheme, syncNychthemeronTheme } from '../ui/theme.js';
 import { renderDialView } from '../sundown/dial-view.js';
@@ -242,7 +241,7 @@ function renderSideMap(t, pos){
       if(side && sideIdx && activeIdx >= 0){
         caption = sideProgressCaption(side, activeIdx + 1, sideIdx.length, 0, 0);
       } else {
-        const albumIdx = t.tags && t.tags.album ? albumTracks(t.tags.album) : [];
+        const albumIdx = recordTracks(t, S.index) || [];   // TP2: a test pressing counts over its playlist
         const albumPos = albumIdx.indexOf(S.index);
         caption = sideProgressCaption('', 0, 0, albumPos + 1, albumIdx.length);
       }
@@ -359,7 +358,7 @@ export function updateFocusStatusLine(){
   let remaining = Math.max(0, (t.duration || 0) - S.pos);
   for(let i = S.qpos + 1; i < S.queue.length; i++){
     const nt = S.tracks[S.queue[i]];
-    if(!nt || albumKey(nt) !== albumKey(t)) break;
+    if(!nt || !sameRecord(t, idx, nt, S.queue[i])) break;
     remaining += nt.duration || 0;
   }
   lineEl.textContent = label + 'the record ends around ' + fmtEndsAround(focusEndsAtMs(Date.now(), remaining, S.rate));
@@ -579,7 +578,7 @@ export function drawSun(){
     // SPEED" is gone outright -- the phase button below already says it.
     const t = current();
     const rateLine = (t && S.mode !== 'pure' && S.rate < 0.999) ? semitoneLowerHigherText(S.rate) : '';
-    const lookName = t ? discLookDisplayName(discLook(t)) : null;
+    const lookName = (t && !isTestPressing(S.index)) ? discLookDisplayName(discLook(t)) : null;   // TP2: a test pressing wears no look
     specPhase.textContent = t ? playerSpecLine2(name, rateLine, lookName) : '';
   }
 

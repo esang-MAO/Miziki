@@ -233,6 +233,22 @@
 .label.paper-label{background:radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE)}
 .label.paper-label{box-shadow:inset 0 0 0 1px #3E3D22}
 .label.paper-label.has-art{box-shadow:inset 0 0 0 3px #3E3D22,inset 0 0 0 5px rgba(0,0,0,.45)}
+/* TP2 (docs/44_TEST_PRESSINGS.md): a playlist playing as one record wears a
+   test pressing's white label -- the playlist's name and the side written
+   by hand, and a red TEST PRESSING stamp, never a cover (decisions 2, 5).
+   The stamp's red is a literal ink colour, not --accent/--amber (the FS2
+   amber rule); #9E3B2C on the white paper clears 4.5:1. The stamp and the
+   handwritten side exist on every label but show only on this one. */
+.label-stamp,.label-side{display:none}
+.label.test-label{background:radial-gradient(circle at 38% 32%,#F7F4EC,#E4DDCD);box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+.label.test-label .label-stamp{display:block;font-family:var(--data);font-size:7px;font-weight:500;letter-spacing:.14em;
+  line-height:1.2;color:#9E3B2C;border:1px solid #9E3B2C;padding:1px 4px;transform:rotate(-5deg)}
+.label.test-label .label-title{font-family:var(--hand);font-size:var(--fs-row);font-weight:700;letter-spacing:0;
+  text-transform:none;line-height:1;color:#1E1B18}
+.label.test-label .label-side{display:block;font-family:var(--hand);font-size:var(--fs-body);font-weight:700;line-height:1;color:#1E1B18}
+.label.test-label .label-side:empty{display:none}
+.label.test-label .label-spindle{background:#07080C;opacity:.85}
+.label.test-label .label-arc text{fill:#4A443D}
 /* CR7 point 5: gold/platinum invert the label (aubergine disc, amber
    mark); the ring colour itself is each metal's own shadow stop, set
    inline per metal via --metal-ring (src/record-art/looks.js), since one

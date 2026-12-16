@@ -157,7 +157,10 @@ function writeEtchingGlyphs(textPathEl, str, seed){
 // see sideFullness() in record-art/format.js — and sets the arc's own
 // radius; omitted (undefined) reads as fully used, the fixed radius this
 // path always had before AU10.
-export function applyDeadWaxEtching(t, side, fullness){
+// TP2 (docs/44_TEST_PRESSINGS.md): releaseId is the record's own key
+// (pressing/test-pressing.js's recordKey()) -- the album's, as before, unless
+// a test pressing is playing, whose dead wax is seeded from its playlist.
+export function applyDeadWaxEtching(t, side, fullness, releaseKey){
   const matrixEl = $('#deadWaxMatrixText');
   const messageEl = $('#deadWaxMessageText');
   const thirdEl = $('#deadWaxThirdText');
@@ -176,7 +179,7 @@ export function applyDeadWaxEtching(t, side, fullness){
     if(thirdEl) writeEtchingGlyphs(thirdEl, '', 1);
     return;
   }
-  const releaseId = albumKey(t);
+  const releaseId = releaseKey || albumKey(t);
   const { matrix, message } = etchingFor(releaseId, side);
   const seed = releaseSeed(releaseId, side);
   writeEtchingGlyphs(matrixEl, matrix, seed);

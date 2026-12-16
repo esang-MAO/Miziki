@@ -106,7 +106,7 @@ mock.module(new URL('../../src/player/queue.js', import.meta.url).href, {
   },
 });
 
-const { endOfQueue, stopAtRecordEndCeremony, clearToRest } = await import('../../src/shell/runout.js');
+const { endOfQueue, stopAtRecordEndCeremony, clearToRest, sideFlipTurnAt } = await import('../../src/shell/runout.js');
 const { S } = await import('../../src/state.js');
 
 function fakeTrack(album, side){
@@ -186,4 +186,45 @@ test('clearToRest: still reaches the plain empty-slipmat final state', () => {
   assert.equal(S.index, -1);
   assert.equal(S.queue.length, 0);
   assert.equal(S.platterEmpty, true);
+});
+
+// TP2 (docs/44_TEST_PRESSINGS.md): a test pressing turns over at its own
+// side break (decision 8), split by time over the order it was started
+// in, never at the change from one song's album to the next.
+function pressingState(){
+  const tracks = ['X','Y','X','Y'].map(a => Object.assign(fakeTrack(a), { duration: 300 }));
+  // pressed order [3,1,0,2]: Side A is 3 then 1, Side B is 0 then 2
+  resetState({ tracks, queue: [3,1,0,2], qpos: 0, index: 3, albumSides: true, shuffle: false,
+    testPressing: { name: 'Mix', idx: [3,1,0,2] } });
+}
+
+test('TP2: sideFlipTurnAt flips at the test pressing\'s side break, not at an album change', () => {
+  pressingState();
+  assert.equal(sideFlipTurnAt(1), null);            // 3 (album Y) -> 1 (album Y): same side
+  S.index = 1;
+  assert.deepEqual(sideFlipTurnAt(2), { from: 'A', to: 'B' });   // 1 -> 0: the side break
+  S.index = 0;
+  assert.equal(sideFlipTurnAt(3), null);            // 0 (album X) -> 2 (album Y): same side B
+  S.testPressing = null;
+});
+
+test('TP2: with no test pressing, the same songs flip by their own albums as before', () => {
+  pressingState();
+  S.testPressing = null;
+  S.index = 1;
+  // 1 (album Y) -> 0 (album X) is a different record: no flip
+  assert.equal(sideFlipTurnAt(2), null);
+});
+
+// lastSideEndsAt() (private) asks isLastSideEnd() of the same recordSides()
+// answer -- on a test pressing, the record ends after the last song of its
+// own last side, not after the last song of either album on it.
+test('TP2: a test pressing\'s last side ends the record at its own last song', async () => {
+  const { recordSides } = await import('../../src/pressing/test-pressing.js');
+  const { isLastSideEnd } = await import('../../src/shell/ceremony-timing.js');
+  pressingState();
+  const splits = recordSides(S.tracks[0], 0, true);
+  assert.equal(isLastSideEnd(splits, 2), true);    // the pressing's last song
+  assert.equal(isLastSideEnd(splits, 3), false);   // album Y's last song, but first on the pressing
+  S.testPressing = null;
 });

@@ -58,6 +58,7 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
 
 const {
   hasLookChoice, discLook, discLookDisplayName, openLookPicker, resolveLook,
+  applyDiscVariant, testPressingLook,
 } = await import('../../src/record-art/looks.js');
 const { S } = await import('../../src/state.js');
 const { albumKey, selectVariant } = await import('../../src/record-art/tiers.js');
@@ -272,4 +273,30 @@ test('CO3: a tier-1 (lossy) record keeps Jet\'s original note and the lossy hint
   assert.ok(notes.some(n => n.includes('a lossy file presses the same every time')), 'tier-1 Jet keeps its original note');
   const hints = elCache.get('#lookOptions').children.filter(c => c.className === 'note look-lossy-hint');
   assert.equal(hints.length, 1, 'tier-1 still shows the separate "a lossless copy would press in colour" hint');
+});
+
+// TP2 (docs/44_TEST_PRESSINGS.md): a test pressing is plain black vinyl
+// (Jet) with a white label and no look to pick (decisions 2, 12), whatever
+// the album the song comes from has earned.
+test('applyDiscVariant: a song on a test pressing gets Jet, the white label and no Look button', () => {
+  const t = hiResTrack('a1', 'Gold Album');
+  t.art = 'data:image/png;base64,x';   // a rare needs art (see hasLookChoice above)
+  resetState({ tracks: [t, hiResTrack('a2', 'Other')], index: 0,
+    rareUnlocked: { [albumKey(t)]: true }, testPressing: { name: 'Mix', idx: [0, 1] } });
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#label').classList.contains('test-label'), true);
+  assert.equal(elCache.get('#disc').dataset.variant, 'jet');
+  assert.equal(elCache.get('#disc').classList.contains('rare'), false);
+  assert.equal(elCache.get('#lookBtn').style.display, 'none');
+  assert.equal(testPressingLook().variant, 'jet');
+  S.testPressing = null;
+});
+
+test('applyDiscVariant: the same song played from its album keeps its own look and no test label', () => {
+  const t = hiResTrack('a1', 'Gold Album');
+  t.art = 'data:image/png;base64,x';
+  resetState({ tracks: [t], index: 0, rareUnlocked: { [albumKey(t)]: true }, testPressing: null });
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#label').classList.contains('test-label'), false);
+  assert.equal(elCache.get('#lookBtn').style.display, '');
 });

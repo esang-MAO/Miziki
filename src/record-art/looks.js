@@ -14,6 +14,7 @@ import { albumMetalFor, trackMetalFor, metalPlatterBackground, metalLightOverlay
 import { persistAlbumLookPref } from '../library/thumbs.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { RPM_45 } from './format.js';
+import { isTestPressing } from '../pressing/test-pressing.js';
 
 /* ================= look switching =================
    Once an album has more than one available "look" — the rare variant, an
@@ -350,6 +351,14 @@ export function paintDiscLook(disc, label, d){
 // tier-derived surface is scoped to this renderer only (see spec §1).
 // `crossfade` should be true only for a same-album change with no sleeve
 // animation to cover it — see updateShellAlbum()'s sameAlbum flag.
+// TP2: the test pressing's own disc -- Jet, the plain black pressing, with
+// no rare, metal, zoetrope or paper-label variation. Same result shape as
+// discLook() so paintDiscLook() takes it unchanged.
+export function testPressingLook(){
+  return { look: 'test', rare: false, rareId: null, tier: 1, variant: 'jet', metal: null,
+    bg: variantBackground(getVariantDef('jet')), lightOverlay: null, labelKind: 'amber', paperLabel: false };
+}
+
 export function applyDiscVariant(t, crossfade){
   const disc = $('#disc'), label = $('#label');
   // PRESSINGS_110 PR4 (docs/PRESSINGS_110.md §6): the screen-fixed light
@@ -368,7 +377,7 @@ export function applyDiscVariant(t, crossfade){
   const ring = $('#discZoetropeRing');
   if(!t){
     disc.classList.remove('rare');
-    label.classList.remove('rare', 'paper-label', 'metal-invert', 'metal-silver');
+    label.classList.remove('rare', 'paper-label', 'metal-invert', 'metal-silver', 'test-label');
     setDiscBackground(disc, '', false);
     if(light){ light.style.background = ''; light.classList.remove('on'); }
     if(ring){ ring.style.background = ''; ring.classList.remove('on'); }
@@ -376,9 +385,14 @@ export function applyDiscVariant(t, crossfade){
     $('#lookBtn').style.display = 'none';
     return;
   }
-  $('#lookBtn').style.display = availableLooks(t).length > 1 ? '' : 'none';
-  const d = discLook(t);
+  // TP2 (docs/44_TEST_PRESSINGS.md): a test pressing is plain black vinyl
+  // with a white label, whatever its songs' albums wear (decision 2), and
+  // has no look to pick (decision 12).
+  const pressing = isTestPressing(S.index);
+  $('#lookBtn').style.display = (!pressing && availableLooks(t).length > 1) ? '' : 'none';
+  const d = pressing ? testPressingLook() : discLook(t);
   paintDiscLook(disc, label, d);
+  label.classList.toggle('test-label', pressing);
   const bg = d.bg;
   setDiscBackground(disc, bg, crossfade);
   if(light){
