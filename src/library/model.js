@@ -113,6 +113,24 @@ export function mostPlayedTrackIdxFor(idx, tracks, sessionCounts, albumKeyFn){
   return best;
 }
 
+// The order a record plays in when it's started from outside the
+// gatefold (the crate's Play buttons): the same order the gatefold lists
+// it in -- by title, the saved Track order, or disc and track number --
+// kept to this record's own tracks. Unlike albumTracks() below it never
+// writes S.albumOrder, since `base` may be only part of the album.
+export function albumPlayOrder(album, base){
+  const sorted = base.slice().sort(trackSort);
+  const mode = (S.albumSort && S.albumSort[album]) || 'auto';
+  if(mode === 'title') return base.slice().sort((a,b) => byName(S.tracks[a].tags.title, S.tracks[b].tags.title));
+  const ord = mode === 'manual' && S.albumOrder && S.albumOrder[album];
+  if(ord){
+    const pos = new Map(ord.map((id, k) => [id, k]));
+    const saved = sorted.filter(i => pos.has(idOf(i))).sort((a,b) => pos.get(idOf(a)) - pos.get(idOf(b)));
+    return saved.concat(sorted.filter(i => !pos.has(idOf(i))));
+  }
+  return sorted;
+}
+
 export function albumTracks(album){
   const base = S.tracks.map((t,i)=>i).filter(i => S.tracks[i].tags.album === album);
   const mode = S.albumSort[album] || 'auto';

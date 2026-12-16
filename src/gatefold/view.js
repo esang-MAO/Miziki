@@ -1991,6 +1991,16 @@ function gatefoldBuildRecord(item, trackIdx, format){
   updateGatefoldSleeveState();
 }
 
+// The tracklist (and the short-mode list and inside-left panel) open at
+// the top, on track 1. gatefoldBuildRecord() already sets scrollTop = 0,
+// but on an open the overlay is still display:none at that point, where
+// the write does nothing, and Safari then puts back the scroll position
+// the list had when the last record closed. So it's set again here, once
+// the overlay is shown.
+function gatefoldScrollListsToTop(){
+  ['#gfTracklist', '#gfFlatBody', '#gfLeft'].forEach(sel => { const n = $(sel); if(n) n.scrollTop = 0; });
+}
+
 // GX3 decision 13: what opens here rather than in another view -- not a
 // loose-tracks card, a sealed record (its sealed front) or a single (the
 // picture sleeve), the same order openCrateAlbum() routes by.
@@ -2166,6 +2176,7 @@ export function openGatefold(item, opts){
   updateGatefoldScale();
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden','false');
+  gatefoldScrollListsToTop();
   gatefoldRelayoutSleeveRows();
   gatefoldWireGestures();
   runGatefoldOpen(mode);
