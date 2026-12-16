@@ -177,7 +177,7 @@ function resetState(overrides){
     rareUnlocked: {}, sessionActive: null, curPlayed: [], curTrackDone: false, lru: [],
     playerOpen: false,
     albumLookPref: {}, albumFormat: {}, albumKeptFor: {}, albumLinerNote: {},
-    testPressing: null,
+    testPressing: null, trackMarks: {},
   }, overrides);
   persistSealedAlbumsMock.mock.resetCalls();
   clearAlbumBackCoverImageMock.mock.resetCalls();
@@ -256,6 +256,36 @@ test('deleteTracks: drops the deleted track\'s saved .lrc lyrics and leaves the 
 
   assert.equal(await DB.get('lyrics', 't1'), undefined);
   assert.equal((await DB.get('lyrics', 't2')).text, '[00:01.00]two');
+  DB.db.close();
+});
+
+// BM1 (docs/46_BOOKMARKS.md decision 15): a deleted song's marks go with it,
+// unless another file in the library has the same identity.
+test('deleteTracks: drops the deleted track\'s marks and keeps the others', async () => {
+  await openFresh();
+  const b = { title:'B', artist:'A', album:'Al', albumArtist:'A', track:2 };
+  resetState({
+    tracks: [fakeTrack({ id:'t1' }), fakeTrack({ id:'t2', tags:b })],
+    trackMarks: { 'a|al|t': { at:[700], updatedAt:1 }, 'a|al|b': { at:[800], updatedAt:1 } },
+  });
+
+  await deleteTracks(['t1']);
+
+  assert.equal(S.trackMarks['a|al|t'], undefined);
+  assert.deepEqual(S.trackMarks['a|al|b'].at, [800]);
+  DB.db.close();
+});
+
+test('deleteTracks: keeps marks while another file has the same song', async () => {
+  await openFresh();
+  resetState({
+    tracks: [fakeTrack({ id:'t1' }), fakeTrack({ id:'t1-copy' })],
+    trackMarks: { 'a|al|t': { at:[700], updatedAt:1 } },
+  });
+
+  await deleteTracks(['t1']);
+
+  assert.deepEqual(S.trackMarks['a|al|t'].at, [700]);
   DB.db.close();
 });
 

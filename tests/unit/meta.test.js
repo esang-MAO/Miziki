@@ -138,6 +138,22 @@ test('round trip: saveMeta()/restoreMeta() preserve playlists, album order, albu
   DB.db.close();
 });
 
+// BM1 (docs/46_BOOKMARKS.md decision 15): marks in long tracks are saved
+// under `trackMarks` and come back on restore, tombstones included.
+test('round trip: saveMeta()/restoreMeta() preserve track marks', async () => {
+  await openFresh();
+  resetState({ trackMarks: { 'a|al|mix': { at: [725, 1421], updatedAt: 5 }, 'a|al|gone': { at: null, updatedAt: 6 } } });
+  queueSave();
+  await new Promise(r => setTimeout(r, 650));
+
+  resetState({ trackMarks: {} });
+  await restoreMeta();
+
+  assert.deepEqual(S.trackMarks['a|al|mix'], { at: [725, 1421], updatedAt: 5 });
+  assert.deepEqual(S.trackMarks['a|al|gone'], { at: null, updatedAt: 6 });
+  DB.db.close();
+});
+
 // Step 02 (F3 spec): playlist/albumOrder entries are ids now, not
 // positions — restoreMeta() no longer drops one whose track is missing
 // (that was the write-back bug step 5d flagged and step 02 fixed); it

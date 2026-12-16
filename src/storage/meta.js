@@ -58,6 +58,8 @@ async function saveMeta(){
   await meta.put('playlists', S.playlists.map(p => ({name:p.name, items:p.items.slice(), system:p.system})));
   await meta.put('albumOrder', S.albumOrder);
   await meta.put('albumSort', S.albumSort);
+  // BM1 (docs/46_BOOKMARKS.md): marks in long tracks, keyed by track identity
+  await meta.put('trackMarks', S.trackMarks);
   const nextPrefs = serializePrefs(S);
   await meta.put('prefs', nextPrefs);
   touchChangedPrefKeys(nextPrefs);
@@ -82,6 +84,10 @@ export async function restoreMeta(){
   if(ord) S.albumOrder = ord;
   const srt = await meta.get('albumSort');
   if(srt) S.albumSort = srt;
+  // BM1 (docs/46_BOOKMARKS.md): read here rather than through player/marks.js,
+  // which imports queueSave() from this module
+  const marks = await meta.get('trackMarks');
+  if(marks && typeof marks === 'object' && !Array.isArray(marks)) S.trackMarks = marks;
   const bua = await meta.get('backupUpdatedAt');
   if(bua) Object.assign(S.backupUpdatedAt, bua);
   const bseq = await meta.get('backupSeq');
