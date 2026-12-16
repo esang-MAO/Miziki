@@ -64,6 +64,17 @@ export function lastSundownView(){
   catch(_e){ return 'day'; }
 }
 
+// GX1 (docs/47_GATEFOLD_EXITS.md decision 7): a tab tap. With a record
+// open over Library, the tab bar is live now, so a Library tap means "take
+// me back to Library", which closes the record. showRoute() itself leaves
+// the gatefold alone for 'library', since a Back that restores the Library
+// route (onRouteRestore) or an internal showRoute('library') must not.
+// The other tabs already close it inside showRoute().
+export function routeFromTab(name){
+  if(name === 'library' && GF) forceCloseLayer('gatefold');
+  showRoute(name);
+}
+
 // NV3: which route is on screen right now, so its own scroll position can be
 // saved just before showRoute() switches to a different one.
 let currentRouteName = null;

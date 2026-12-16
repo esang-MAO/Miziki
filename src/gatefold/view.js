@@ -96,6 +96,10 @@ pushGatefoldGeometryVars(gatefoldGeometry());
 export let GF = null;   // ephemeral render state for the open gatefold; null when closed
 
 export function isGatefoldOpen(){ return !!GF; }
+// GX1 (docs/47_GATEFOLD_EXITS.md): the app's own chrome that stays live
+// over an open record -- both direct children of body#app, alongside
+// #gatefold itself, so nav-stack's applyInert() leaves them reachable.
+export const GATEFOLD_LIVE_CHROME_IDS = ['miniPlayer', 'sidebar'];
 
 // UN6 point 2: the cover's tint, worked out once per album and cached in
 // memory only (never persisted — it's cheap to redo, and the underlying
@@ -1912,7 +1916,13 @@ export function openGatefold(item, opts){
   gatefoldRelayoutSleeveRows();
   gatefoldWireGestures();
   runGatefoldOpen(mode);
-  openLayer('gatefold', closeGatefold, { instantClose: closeGatefoldInstant, container: overlay });
+  // GX1 (docs/47_GATEFOLD_EXITS.md decision 1): the mini-player and the
+  // tab bar/desktop sidebar are drawn over the open record (z-index 40 over
+  // 30), so they stay reachable too rather than going inert with the rest
+  // of the app. A tab tap closes the record (shell/routes.js's
+  // routeFromTab()); the mini-player opens the player as the next layer up.
+  openLayer('gatefold', closeGatefold, { instantClose: closeGatefoldInstant,
+    container: [overlay, ...GATEFOLD_LIVE_CHROME_IDS.map(id => document.getElementById(id))] });
 }
 
 export async function closeGatefold(){
