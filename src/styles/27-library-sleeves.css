@@ -295,6 +295,42 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
   color:var(--paper);word-break:break-word}
 .pl-detail-caption{margin:0;font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 .pl-detail-actions{display:flex;gap:var(--sp-2);padding:0 0 var(--sp-3)}
+
+/* TP3 (docs/44_TEST_PRESSINGS.md): a playlist that plays as a test
+   pressing wears its white jacket (src/pressing/test-jacket.js) above the
+   title instead of the 96px mosaic beside it, the size the mockup drew it.
+   The turn button lies over the whole jacket; the back is real text below
+   it in the page, shown only while the jacket is turned over. The back is
+   taller than the square front, so it takes the column's width (up to a
+   readable measure) and swaps in at the edge-on moment of the turn. Paper,
+   ink and stamp red are the same literals the jacket's front and the white
+   label use (32-house-sleeve.css, 02-stage-platter.css). */
+.pl-detail-head--jacket{flex-direction:column;align-items:stretch;gap:var(--sp-4)}
+.tp-jacket{position:relative;align-self:center;width:min(236px,64vw);transition:transform .14s ease-in}
+.tp-jacket.is-back{width:min(100%,420px)}
+.tp-jacket-turn{position:absolute;inset:0;z-index:1;margin:0;padding:0;border:0;background:none;border-radius:2px;cursor:pointer}
+.tp-jacket-turn:focus-visible{outline:2px solid var(--paper);outline-offset:3px}
+.tp-jacket-front{position:relative;aspect-ratio:1;border-radius:2px;overflow:hidden;
+  box-shadow:0 2px 4px rgba(0,0,0,.4),0 14px 30px rgba(0,0,0,.45)}
+.tp-jacket-back{display:none;position:relative;padding:22px 20px 20px;border-radius:2px;background:#F4F1E9;color:#1E1B18;
+  box-shadow:0 2px 4px rgba(0,0,0,.4),0 14px 30px rgba(0,0,0,.45)}
+.tp-jacket.is-back .tp-jacket-front{display:none}
+.tp-jacket.is-back .tp-jacket-back{display:block}
+.tp-jacket.tp-turn-out{transform:perspective(900px) rotateY(90deg)}
+.tp-jacket.tp-turn-in{animation:tp-turn-in .14s ease-out}
+@keyframes tp-turn-in{from{transform:perspective(900px) rotateY(-90deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){ .tp-jacket{transition:none} .tp-jacket.tp-turn-in{animation:none} }
+.tp-back-stamp{position:absolute;top:16px;right:16px;font-family:var(--data);font-size:9px;font-weight:500;letter-spacing:.14em;
+  color:#9E3B2C;border:1.5px solid #9E3B2C;padding:2px 6px;transform:rotate(-6deg)}
+.tp-back-name{margin:0 96px 0 0;font-family:var(--hand);font-weight:700;font-size:30px;line-height:1;overflow-wrap:anywhere}
+.tp-back-side{margin:14px 0 4px;font-family:var(--hand);font-weight:700;font-size:20px;line-height:1.2;border-bottom:1px solid rgba(30,27,24,.25)}
+.tp-back-list{margin:0;padding:0;list-style:none}
+.tp-back-row{display:flex;gap:8px;align-items:baseline;font-family:var(--hand);font-size:18px;line-height:1.15;padding:1px 0}
+.tp-back-num{flex:0 0 26px;color:#4A443D}
+.tp-back-song{flex:1;min-width:0;overflow-wrap:anywhere}
+.tp-back-artist{color:#6B635A}
+.tp-back-time{color:#4A443D}
+.tp-back-foot{margin:12px 0 0;font-family:var(--data);font-size:10px;letter-spacing:.06em;color:#4A443D}
 .pl-detail-actions .p-btn{flex:1}
 
 /* ---- Playlist detail page rows: handle · number · art · title/artist ·
