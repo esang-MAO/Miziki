@@ -125,6 +125,29 @@ function buildDiecutCover(){
   return svg;
 }
 
+// TP3 (docs/44_TEST_PRESSINGS.md): the test pressing's white jacket --
+// never picked by houseSleeveKind(), only asked for by name (the playlist
+// page now, the player's sleeve in TP4). White paper, the red TEST
+// PRESSING stamp, the playlist's name and "2 sides · 33⅓" handwritten.
+// textContent only: the name is the user's own text.
+function buildTestFace(title, sub){
+  const art = document.createElement('div');
+  art.className = 'house-sleeve-art';
+  const ring = document.createElement('span');
+  ring.className = 'house-sleeve-test-ring';
+  const stamp = document.createElement('span');
+  stamp.className = 'house-sleeve-test-stamp';
+  stamp.textContent = 'TEST PRESSING';
+  const name = document.createElement('span');
+  name.className = 'house-sleeve-test-title';
+  name.textContent = title || '';
+  const line = document.createElement('span');
+  line.className = 'house-sleeve-test-sub';
+  line.textContent = sub || '';
+  [ring, stamp, name, line].forEach(n => art.appendChild(n));
+  return art;
+}
+
 function buildSticker(title, artist){
   if(!title && !artist) return null;
   const sticker = document.createElement('div');
@@ -141,9 +164,15 @@ function buildSticker(title, artist){
 // empty crate pass `plain:true` since neither stands for any one record.
 // `pressingDef`/`format` only matter for `kind:'diecut'` (the record's own
 // pressing shows through the cut-out) -- harmless to omit for every other kind.
-export function buildHouseSleeve(kind, { title, artist, pressingDef, format, plain } = {}){
+// `kind:'test'` (TP3) takes `title` and `sub` and never gets the sticker,
+// since the name is written on the jacket itself.
+export function buildHouseSleeve(kind, { title, artist, sub, pressingDef, format, plain } = {}){
   const sleeve = document.createElement('div');
   sleeve.className = 'house-sleeve house-sleeve-' + kind;
+  if(kind === 'test'){
+    sleeve.appendChild(buildTestFace(title, sub));
+    return sleeve;
+  }
   sleeve.appendChild(buildArt(kind, pressingDef, format));
   if(!plain){
     const sticker = buildSticker(title, artist);

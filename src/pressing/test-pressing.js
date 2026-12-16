@@ -47,13 +47,18 @@ export function recordTracks(t, i){
 // which belong to other records (decision 3). null, as with splitSides(),
 // when Sides is off or there's nothing to split (decision 8).
 export function recordSides(t, i, enabled){
-  if(isTestPressing(i)){
-    const idx = S.testPressing.idx;
-    if(!enabled || idx.length < 2) return null;
-    const durOf = k => (S.tracks[k] && S.tracks[k].duration) || 0;
-    return splitSingleDiscGroups(idx, durOf).map((g, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx: g}));
-  }
+  if(isTestPressing(i)) return pressingSides(S.testPressing.idx, enabled);
   return splitSides(recordTracks(t, i), S.tracks, enabled);
+}
+
+// TP3: the sides a playlist would press to, in the order given -- what
+// recordSides() answers while it plays, and what the playlist page's white
+// jacket writes on its back before it's ever played. null with Sides off or
+// fewer than two songs, as recordSides() is.
+export function pressingSides(idx, enabled){
+  if(!enabled || !Array.isArray(idx) || idx.length < 2) return null;
+  const durOf = k => (S.tracks[k] && S.tracks[k].duration) || 0;
+  return splitSingleDiscGroups(idx, durOf).map((g, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx: g}));
 }
 
 // isAlbumBoundary()'s question for either kind of record: are the songs

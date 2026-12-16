@@ -21,7 +21,8 @@ import { openAddToPlaylistSheet } from './add-to-playlist.js';
 import { dragTargetIndex, reorderPresentIds } from './drag-reorder.js';
 import { fmt } from '../util/text.js';
 import { setQueue, setQueueList, setQpos, playNext, addToQueue } from '../player/queue.js';
-import { testPressingFor } from '../pressing/test-pressing.js';
+import { testPressingFor, MIN_TEST_PRESSING_TRACKS } from '../pressing/test-pressing.js';
+import { buildTestJacket, jacketSides, jacketCaption } from '../pressing/test-jacket.js';
 import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet } from './credits.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
@@ -1074,6 +1075,32 @@ function wirePlaylistDrag(ul, pl){
   });
 }
 
+// TP3 (docs/44_TEST_PRESSINGS.md): a playlist that plays as a test
+// pressing (two songs or more, decision 15) wears its white jacket above
+// the title, with "plays as one record, 2 sides" in the caption. Shorter
+// ones keep the cover mosaic beside the title and the plain caption, since
+// they play on their own album's record as before.
+function playlistDetailHead(pl, present){
+  const pressed = present.length >= MIN_TEST_PRESSING_TRACKS;
+  const info = el('div', pressed ? 'pl-detail-head pl-detail-head--jacket' : 'pl-detail-head');
+  if(pressed){
+    info.appendChild(buildTestJacket(pl, present));
+  } else {
+    const mosaicBox = el('div','pl-detail-mosaic');
+    mosaicBox.appendChild(playlistMosaicArt(pl, present));
+    info.appendChild(mosaicBox);
+  }
+  const text = el('div','pl-detail-text');
+  text.appendChild(el('h2','pl-detail-title', pl.name));
+  const songCount = present.length;
+  const lengthSec = present.reduce((sum, i) => sum + (S.tracks[i].duration || 0), 0);
+  text.appendChild(el('p','pl-detail-caption', pressed
+    ? jacketCaption(present, jacketSides(present))
+    : songCount + (songCount === 1 ? ' song · ' : ' songs · ') + fmt(lengthSec)));
+  info.appendChild(text);
+  return info;
+}
+
 // ---- the detail page itself ----
 function renderPlaylistDetail(host, pl){
   const present = pl.items.map(idxOf).filter(i => i >= 0);
@@ -1087,18 +1114,7 @@ function renderPlaylistDetail(host, pl){
   moreBtn.addEventListener('click', ()=> openPlaylistMoreMenu(moreBtn, pl));
   host.appendChild(header);
 
-  const info = el('div','pl-detail-head');
-  const mosaicBox = el('div','pl-detail-mosaic');
-  mosaicBox.appendChild(playlistMosaicArt(pl, present));
-  info.appendChild(mosaicBox);
-  const text = el('div','pl-detail-text');
-  text.appendChild(el('h2','pl-detail-title', pl.name));
-  const songCount = present.length;
-  const lengthSec = present.reduce((sum, i) => sum + (S.tracks[i].duration || 0), 0);
-  text.appendChild(el('p','pl-detail-caption',
-    songCount + (songCount === 1 ? ' song · ' : ' songs · ') + fmt(lengthSec)));
-  info.appendChild(text);
-  host.appendChild(info);
+  host.appendChild(playlistDetailHead(pl, present));
 
   const actions = el('div','pl-detail-actions');
   const playBtn = el('button','p-btn p-btn--primary','Play');

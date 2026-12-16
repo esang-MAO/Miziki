@@ -131,7 +131,10 @@ globalThis.getComputedStyle = () => ({ getPropertyValue(){ return ''; } });
 // NV3: captureScrollAnchor()/restoreScrollAnchor() (library/view.js) read
 // window.scrollBy -- a mock.fn so a test can assert on it.
 const scrollByMock = mock.fn();
-globalThis.window = { scrollBy: scrollByMock, scrollTo(){}, innerHeight: 800 };
+// TP3: view.js now reaches util/motion.js (through pressing/test-jacket.js,
+// the playlist page's white jacket), which reads matchMedia at load.
+globalThis.window = { scrollBy: scrollByMock, scrollTo(){}, innerHeight: 800,
+  matchMedia(){ return { matches: false, addEventListener(){} }; } };
 
 const setQueueMock = mock.fn();
 const playNextMock = mock.fn();
