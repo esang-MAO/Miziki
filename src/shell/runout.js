@@ -90,7 +90,7 @@ export function cancelRunout(){
 // forgetLibrary()'s empty-library branch already uses (library/delete.js).
 // Desktop keeps the player open on the empty slipmat; a phone slides it shut.
 export function clearToRest(){
-  setQueueList([]); S.baseQueue = []; setQpos(0);
+  setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
   S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null;
   S.outgoingArt = null; S.outgoingHasArt = false;
   S.outgoingArtist = null; S.outgoingAlbumTitle = null;

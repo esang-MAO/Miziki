@@ -29,7 +29,7 @@ import { bestSideCut, bestSideCuts, sideLengthsFromDurations, albumRecordFormat,
 // over 22 min where avoidable," and a handful of very long tracks isn't
 // avoidable this way. Returns an array of 1, 2, 4, 6 or 8 index groups,
 // never empty for a non-empty discIdx.
-function splitSingleDiscGroups(discIdx, durOf){
+export function splitSingleDiscGroups(discIdx, durOf){
   if(discIdx.length < 2) return [discIdx];
   const durations = discIdx.map(durOf);
   const sideSum = g => g.reduce((s, i) => s + durOf(i), 0);

@@ -21,6 +21,7 @@ import { openAddToPlaylistSheet } from './add-to-playlist.js';
 import { dragTargetIndex, reorderPresentIds } from './drag-reorder.js';
 import { fmt } from '../util/text.js';
 import { setQueue, setQueueList, setQpos, playNext, addToQueue } from '../player/queue.js';
+import { testPressingFor } from '../pressing/test-pressing.js';
 import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet } from './credits.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
@@ -811,6 +812,11 @@ export function syncQueueOrder(order){
   if(!S.baseQueue.every(i => order.indexOf(i) >= 0)) return;
   S.baseQueue = order.slice();
   if(!S.shuffle){ setQueueList(order.slice()); setQpos(Math.max(0, S.queue.indexOf(S.index))); }
+  // TP1 (docs/44_TEST_PRESSINGS.md): reordering the playlist that's playing
+  // as a test pressing presses it again in the new order, so its sides follow.
+  if(S.testPressing && S.testPressing.idx.length === order.length && order.every(i => S.testPressing.idx.includes(i))){
+    S.testPressing = testPressingFor(S.testPressing, order);
+  }
 }
 
 // GF12 (docs/29_GATEFOLD.md): exported so the gatefold's own "Track order"
@@ -959,7 +965,7 @@ function playlistSongRow(pl, i, pos, present){
   editBtn.addEventListener('click', e => { e.stopPropagation(); openPlaylistRowMenu(pl, t); });
   li.appendChild(editBtn);
 
-  li.addEventListener('click', ()=> setQueue(present, present.indexOf(i), true));
+  li.addEventListener('click', ()=> setQueue(present, present.indexOf(i), true, { testPressing: testPressingFor(pl, present) }));
   return li;
 }
 
@@ -1098,7 +1104,7 @@ function renderPlaylistDetail(host, pl){
   const playBtn = el('button','p-btn p-btn--primary','Play');
   playBtn.type = 'button';
   playBtn.disabled = !present.length;
-  playBtn.addEventListener('click', ()=> setQueue(present, 0, true));
+  playBtn.addEventListener('click', ()=> setQueue(present, 0, true, { testPressing: testPressingFor(pl, present) }));
   const shuffleBtn = el('button','p-btn','Shuffle');
   shuffleBtn.type = 'button';
   shuffleBtn.disabled = !present.length;
@@ -1108,7 +1114,7 @@ function renderPlaylistDetail(host, pl){
       const j = Math.floor(Math.random() * (k + 1));
       [shuffled[k], shuffled[j]] = [shuffled[j], shuffled[k]];
     }
-    setQueue(shuffled, 0, true);
+    setQueue(shuffled, 0, true, { testPressing: testPressingFor(pl, shuffled) });
   });
   const addBtn = el('button','p-btn','Add songs');
   addBtn.type = 'button';

@@ -1,0 +1,67 @@
+/* ================= TP1 (docs/44_TEST_PRESSINGS.md): the record behind the song
+   A playlist started from its own page plays as one test pressing: one
+   record, split into sides by time in the order it was started (decision
+   3), instead of a new record for every song's album. S.testPressing is
+   runtime only, never saved (decision 10): {name, idx}, idx being the
+   track indices in pressed order. setQueue() sets it from its own fourth
+   argument, so any other start clears it (decision 9).
+
+   recordTracks()/recordSides()/sameRecord() are the album-or-test-pressing
+   answers the player asks (TP2); a song that isn't on the playing test
+   pressing (a Play next song, say) is on its own album's record as
+   before. Pure apart from reading S. */
+import { S } from '../state.js';
+import { albumTracks } from '../library/model.js';
+import { albumKey } from '../record-art/tiers.js';
+import { splitSides, splitSingleDiscGroups } from '../shell/ceremony-timing.js';
+
+// Decision 15: fewer than two present songs plays as today (no record of
+// its own), so there's nothing to press.
+export const MIN_TEST_PRESSING_TRACKS = 2;
+
+// The value the playlist page hands setQueue(): the playlist's name and
+// the order it's being started in (decision 11: Shuffle presses the
+// shuffled order), or null when the playlist is too short to press.
+export function testPressingFor(pl, order){
+  if(!pl || !Array.isArray(order) || order.length < MIN_TEST_PRESSING_TRACKS) return null;
+  return { name: String(pl.name || ''), idx: order.slice() };
+}
+
+// True when the song at track index i is on the test pressing playing now.
+export function isTestPressing(i){
+  const tp = S.testPressing;
+  return !!(tp && tp.idx.includes(i));
+}
+
+// The record the song at index i is on: the test pressing's own order when
+// it's on one, otherwise its album's tracks (albumTracks()), or null for a
+// song with no album.
+export function recordTracks(t, i){
+  if(isTestPressing(i)) return S.testPressing.idx;
+  return t && t.tags && t.tags.album ? albumTracks(t.tags.album) : null;
+}
+
+// splitSides()'s answer for whichever record that is. A test pressing
+// splits by time over its pressed order with the same time-balanced split
+// a single-disc album gets, ignoring the songs' own disc-number tags,
+// which belong to other records (decision 3). null, as with splitSides(),
+// when Sides is off or there's nothing to split (decision 8).
+export function recordSides(t, i, enabled){
+  if(isTestPressing(i)){
+    const idx = S.testPressing.idx;
+    if(!enabled || idx.length < 2) return null;
+    const durOf = k => (S.tracks[k] && S.tracks[k].duration) || 0;
+    return splitSingleDiscGroups(idx, durOf).map((g, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx: g}));
+  }
+  return splitSides(recordTracks(t, i), S.tracks, enabled);
+}
+
+// isAlbumBoundary()'s question for either kind of record: are the songs
+// at i and j on the same one? A missing next song is never the same
+// record.
+export function sameRecord(a, i, b, j){
+  if(!a || !b) return false;
+  const ai = isTestPressing(i), bj = isTestPressing(j);
+  if(ai || bj) return ai && bj;
+  return albumKey(a) === albumKey(b);
+}
