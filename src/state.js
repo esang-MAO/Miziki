@@ -486,7 +486,10 @@ S.playInFullPlayer = true;
 // the library crate at that spot" — an albumKey() rather than a
 // VARIANT_DEFS id, resolved by crateAlbumJumpTarget() (crate/model.js).
 // Set by the profile's shelves cube grid (src/profile/storefront.js).
-S.crate = {pos:null, model:null, modelGroup:null, modelDirty:true, coldStartDone:false, pendingJumpKey:null, pendingJumpVariant:null, pendingJumpAlbum:null, sectionPos:{}};
+// recentPicks (PK1, docs/45_PICK_A_RECORD.md decision 12): the album ids
+// of the last few "Pull one for me" picks, newest last, so a pull doesn't
+// come straight back to one it just gave. Runtime only, never saved.
+S.crate = {pos:null, model:null, modelGroup:null, modelDirty:true, coldStartDone:false, pendingJumpKey:null, pendingJumpVariant:null, pendingJumpAlbum:null, sectionPos:{}, recentPicks:[]};
 // true while the #scrub time slider is being dragged, so drawTime() doesn't
 // fight the user's own input value
 S.scrubbing = false;
