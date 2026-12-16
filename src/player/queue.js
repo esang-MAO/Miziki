@@ -1,7 +1,8 @@
 /* ================= queue, shuffle, repeat ================= */
 import { S, current, touchBackupKey } from '../state.js';
 import { $, el } from '../util/dom.js';
-import { albumKey, trackTier, trackIdentityKey } from '../record-art/tiers.js';
+import { trackTier, trackIdentityKey } from '../record-art/tiers.js';
+import { sameRecord, recordKey } from '../pressing/test-pressing.js';
 import { idOf } from '../library/model.js';
 import { sleepStopPlayback } from './sleep-timer.js';
 import { load, play, pause, seek, sideLetterFor, cancelPendingGapless } from './transport.js';
@@ -119,8 +120,12 @@ export function preloadNextTrack(){
 // by the sleep timer's own end-of-album stop (below) and This record
 // only / Stop between records at sunset and midnight (also below), per
 // the plan's own "reuse... by extracting it into one helper both use."
-export function isAlbumBoundary(curT, nextT){
-  return !nextT || albumKey(nextT) !== albumKey(curT);
+// TP2 (docs/44_TEST_PRESSINGS.md): "a different album" is a different
+// record -- consecutive songs of one test pressing share a record however
+// many albums they come from. curIdx/nextIdx are the songs' track indices
+// (left out, it's the plain album check).
+export function isAlbumBoundary(curT, nextT, curIdx, nextIdx){
+  return !nextT || !sameRecord(curT, curIdx, nextT, nextIdx);
 }
 
 // LI3 (docs/35_LEAD_IN.md): true when curIdx is the last track of its own
@@ -134,7 +139,7 @@ export function isAlbumBoundary(curT, nextT){
 // curIdx and nextIdx.
 export function isSideBoundary(curT, curIdx, nextT, nextIdx){
   if(!curT) return false;
-  if(isAlbumBoundary(curT, nextT)) return true;
+  if(isAlbumBoundary(curT, nextT, curIdx, nextIdx)) return true;
   return sideLetterFor(curT, curIdx) !== sideLetterFor(nextT, nextIdx);
 }
 
@@ -146,8 +151,9 @@ export function advance(dir, auto){
     const curT = S.tracks[S.queue[S.qpos]];
     const n2 = S.qpos + dir;
     const atEnd = n2 >= S.queue.length && S.repeat !== 'all';
-    const nextT = (!atEnd && n2 >= 0 && n2 < S.queue.length) ? S.tracks[S.queue[n2]] : null;
-    if(curT && isAlbumBoundary(curT, nextT)){ sleepStopPlayback(); return; }
+    const nextIdx = (!atEnd && n2 >= 0 && n2 < S.queue.length) ? S.queue[n2] : null;
+    const nextT = nextIdx !== null ? S.tracks[nextIdx] : null;
+    if(curT && isAlbumBoundary(curT, nextT, S.queue[S.qpos], nextIdx)){ sleepStopPlayback(); return; }
   }
   if(auto && S.sleep.mode === 'side'){
     const curIdx = S.queue[S.qpos];
@@ -168,8 +174,9 @@ export function advance(dir, auto){
     const curT = S.tracks[S.queue[S.qpos]];
     const n2 = S.qpos + dir;
     const atEnd = n2 >= S.queue.length && S.repeat !== 'all';
-    const nextT = (!atEnd && n2 >= 0 && n2 < S.queue.length) ? S.tracks[S.queue[n2]] : null;
-    if(curT && isAlbumBoundary(curT, nextT)){
+    const nextIdx = (!atEnd && n2 >= 0 && n2 < S.queue.length) ? S.queue[n2] : null;
+    const nextT = nextIdx !== null ? S.tracks[nextIdx] : null;
+    if(curT && isAlbumBoundary(curT, nextT, S.queue[S.qpos], nextIdx)){
       let reason = null;
       if(S.focus) reason = 'focus';
       else {
@@ -244,12 +251,13 @@ const RESTING_COPY = {
 // null when the album has no other side, or none of it is in the queue.
 function otherSideQueuePos(curT){
   if(!curT) return null;
-  const curSide = sideLetterFor(curT, S.queue[S.qpos]);
+  const curIdx = S.queue[S.qpos];
+  const curSide = sideLetterFor(curT, curIdx);
   if(!curSide) return null;
   for(let i = 0; i < S.queue.length; i++){
     const idx = S.queue[i];
     const t = S.tracks[idx]; if(!t) continue;
-    if(albumKey(t) !== albumKey(curT)) continue;
+    if(!sameRecord(curT, curIdx, t, idx)) continue;
     if(sideLetterFor(t, idx) !== curSide) return i;
   }
   return null;
@@ -308,7 +316,7 @@ function restartAlbumFromSideA(){
   if(curT){
     while(startPos > 0){
       const prevT = S.tracks[S.queue[startPos - 1]];
-      if(!prevT || albumKey(prevT) !== albumKey(curT)) break;
+      if(!prevT || !sameRecord(curT, S.queue[S.qpos], prevT, S.queue[startPos - 1])) break;
       startPos--;
     }
   }
@@ -517,7 +525,7 @@ export function skipWithLift(dir){
   const rpm45 = !!(S.recordFormat && S.recordFormat.speed === RPM_45);
   const scale = t ? noiseFloorScale(S.surfaceNoise, trackTier(t), undefined, rpm45) : 0;
   const active = surfaceNoiseActive() && scale > 0;
-  const seed = t ? releaseSeed(albumKey(t), sideLetterFor(t, S.index)) : 0;
+  const seed = t ? releaseSeed(recordKey(t, S.index), sideLetterFor(t, S.index)) : 0;
   const rateHz = rotationHz((S.recordFormat && S.recordFormat.speed) || RPM_33, S.rate);
   // With the Scratch toggle on, playSkipDrop() below plays the scratch
   // itself -- skip the needle-lift scuff so the drop isn't preceded by a

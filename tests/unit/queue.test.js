@@ -1129,3 +1129,29 @@ test('setQueue with a test pressing keeps it; any other setQueue clears it', () 
   setQueue([1], 0, false, { testPressing: null });
   assert.equal(S.testPressing, null);
 });
+
+// TP2 (docs/44_TEST_PRESSINGS.md): a playlist playing as a test pressing is
+// one record, so the songs on it from different albums never meet at an
+// album boundary -- only leaving the pressing (a Play next song, the end of
+// the queue) does.
+test('TP2: consecutive test-pressing songs from different albums are not an album boundary', () => {
+  resetState({ tracks: [fakeAlbumTrack('X','A'), fakeAlbumTrack('Y','A'), fakeAlbumTrack('Z','A')],
+    testPressing: { name: 'Mix', idx: [0, 1] } });
+  assert.equal(isAlbumBoundary(S.tracks[0], S.tracks[1], 0, 1), false);
+  // a song that isn't on the pressing (Play next) plays as its own album
+  assert.equal(isAlbumBoundary(S.tracks[1], S.tracks[2], 1, 2), true);
+  assert.equal(isAlbumBoundary(S.tracks[2], S.tracks[0], 2, 0), true);
+  S.testPressing = null;
+});
+
+test('TP2: the sleep timer\'s end-of-record stop waits for the end of the test pressing', () => {
+  resetState({ tracks: [fakeAlbumTrack('X','A'), fakeAlbumTrack('Y','A'), fakeAlbumTrack('Z','A')],
+    testPressing: { name: 'Mix', idx: [0, 1] }, sleep: { mode: 'album' } });
+  setQueueList([0, 1, 2]); setQpos(0); S.index = 0;
+  advance(1, true);
+  assert.equal(sleepStopPlaybackMock.mock.callCount(), 0);
+  setQpos(1); S.index = 1;
+  advance(1, true);
+  assert.equal(sleepStopPlaybackMock.mock.callCount(), 1);
+  S.testPressing = null;
+});

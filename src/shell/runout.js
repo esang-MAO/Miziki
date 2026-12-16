@@ -6,7 +6,7 @@ import { isDesktopShell } from '../util/viewport.js';
 import { albumKey, trackTier } from '../record-art/tiers.js';
 import { applyDiscVariant } from '../record-art/looks.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
-import { albumTracks } from '../library/model.js';
+import { recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
 import { renderTracks } from '../library/view.js';
 import { load, play, pause } from '../player/transport.js';
 import { drawTime } from '../player/clock.js';
@@ -15,7 +15,7 @@ import { startRunout } from '../audio/runout.js';
 import { releaseSeed, noiseFloorScale, surfaceNoiseActive, startRunoutNoise, playNeedleLift } from '../audio/surface-noise.js';
 import { rotationHz, RPM_33, RPM_45 } from '../record-art/format.js';
 import { updateGatefoldNowPlaying } from '../gatefold/view.js';
-import { GROOVE, FLIP, splitSides, sideTurn, isLastSideEnd } from './ceremony-timing.js';
+import { GROOVE, FLIP, sideTurn, isLastSideEnd } from './ceremony-timing.js';
 import { renderMiniPlayer } from './mini-player.js';
 import { renderPlayerSidePanel } from './player-side-panel.js';
 import { forceCloseLayer } from './nav-stack.js';
@@ -51,10 +51,11 @@ function stopNoiseLayer(fadeMs){ if(noiseLayer){ noiseLayer.stop(fadeMs); noiseL
 
 // The side letter the current track is on, for seeding the run-out noise
 // the same way player/transport.js seeds the lead-in — '' when sides are
-// off (one seed per album rather than per side).
+// off (one seed per album rather than per side). TP2 (docs/44_TEST_PRESSINGS.md):
+// the sides of the record it's on -- a test pressing's own, when it's on one.
 function currentSideLetter(t){
-  if(!S.albumSides || !t || !t.tags || !t.tags.album) return '';
-  const splits = splitSides(albumTracks(t.tags.album), S.tracks, S.albumSides);
+  if(!S.albumSides || !t) return '';
+  const splits = recordSides(t, S.index, S.albumSides);
   const found = splits && splits.find(s => s.idx.includes(S.index));
   return found ? found.label.replace('SIDE ', '') : '';
 }
@@ -64,7 +65,7 @@ function startNoiseLayer(t, durSec){
   const rpm45 = !!(S.recordFormat && S.recordFormat.speed === RPM_45);
   const scale = noiseFloorScale(S.surfaceNoise, trackTier(t), undefined, rpm45);
   if(scale <= 0) return;
-  noiseLayer = startRunoutNoise(durSec, releaseSeed(albumKey(t), currentSideLetter(t)), scale,
+  noiseLayer = startRunoutNoise(durSec, releaseSeed(recordKey(t, S.index), currentSideLetter(t)), scale,
     rotationHz((S.recordFormat && S.recordFormat.speed) || RPM_33, S.rate));
 }
 
@@ -241,8 +242,10 @@ export function sideFlipTurnAt(n){
   if(S.mode === 'pure' || !S.albumSides || !S.playerOpen || document.hidden || REDUCED) return null;
   if(!S.sleevePullEnabled || S.shuffle) return null;
   const cur = current(), next = S.tracks[S.queue[n]];
-  if(!cur || !next || albumKey(cur) !== albumKey(next)) return null;
-  return sideTurn(splitSides(albumTracks(cur.tags.album), S.tracks, S.albumSides), S.index, S.queue[n]);
+  // TP2: the same record -- one album, or one test pressing, whose own
+  // side break is where it turns over (decision 8)
+  if(!cur || !next || !sameRecord(cur, S.index, next, S.queue[n])) return null;
+  return sideTurn(recordSides(cur, S.index, S.albumSides), S.index, S.queue[n]);
 }
 
 // GS5 (docs/30_GROOVES_AND_SHELF.md): with auto-flip off, true when
@@ -256,8 +259,8 @@ function lastSideEndsAt(){
   if(S.mode === 'pure' || S.autoFlip || !S.albumSides || !S.playerOpen || document.hidden || REDUCED) return false;
   if(!S.sleevePullEnabled || S.shuffle) return false;
   const cur = current();
-  if(!cur || !cur.tags || !cur.tags.album) return false;
-  const splits = splitSides(albumTracks(cur.tags.album), S.tracks, S.albumSides);
+  if(!cur) return false;
+  const splits = recordSides(cur, S.index, S.albumSides);
   return isLastSideEnd(splits, S.index);
 }
 
