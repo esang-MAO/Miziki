@@ -82,6 +82,8 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 **Preview focus (Ken runs):** on iPhone, find a splatter record in the crate (Soot or Coral on Teal), play it, and compare the platter with your photo. Check that the crate scrolls as smoothly as before, and make a share card for it.
 
+- Built: soft dabs use the canvas shadow (the shape drawn off to one side, only its blurred shadow landing on the disc), since a canvas `filter` is newer on Safari. The image is a JPEG data URL: every splatter is opaque and the disc is round. Large is 768 px and small 192 px. `discLook(t, forceLook, size)` takes the size; the artist page's and the storefront's small discs pass `'small'`, everything else is large.
+
 **Removes:** the 16-dot splatter, except as the no-canvas fallback.
 
 **Not in this step:** marble.

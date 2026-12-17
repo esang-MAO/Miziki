@@ -179,7 +179,7 @@ export function appendPressings(host, entries){
     const t = S.tracks[aidx[0]];
     if(!t) return;
     let look = null;
-    try{ look = discLook(t); } catch(_e){ return; }
+    try{ look = discLook(t, undefined, 'small'); } catch(_e){ return; }
     items.push({ album, bg: look.bg, label: pressingLabel(look), paperLabel: look.paperLabel });
   });
   if(!items.length) return;

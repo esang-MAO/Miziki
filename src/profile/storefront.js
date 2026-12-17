@@ -706,7 +706,7 @@ function shelfUnitTurntableInfo(){
 // miss falls back to no background (renderTurntable()'s plain generic
 // disc) rather than breaking the whole shelf unit's render.
 function pressingBgFor(t){
-  try{ return discLook(t).bg; }catch(_e){ return null; }
+  try{ return discLook(t, undefined, 'small').bg; }catch(_e){ return null; }
 }
 
 // ST2 point 2-4: the one rendered shelf unit, replacing both

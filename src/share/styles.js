@@ -23,6 +23,7 @@
 // record-art/looks.js's own resolveLook()) still need the rest of
 // tiers.js/metals.js's own machinery.
 import { getVariantDef } from '../record-art/tiers.js';
+import { paintedCanvas } from '../record-art/pressing-paint.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { wordmarkMarkup } from '../ui/wordmark.js';
 // UN6 (docs/36_UNIFORMITY.md): moved to src/ui/art-color.js, unchanged,
@@ -103,7 +104,14 @@ export function fillVariantSwatch(ctx, def, x, y, size, _radius){
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.closePath(); ctx.clip();
   const [a, b, c] = def.colors;
-  if(def.pattern === 'split'){
+  // PX2 (docs/48_PRESSINGS_REDESIGN.md): a splatter chip is the same
+  // painted streaks as the platter, seeded from the pressing's own name
+  // like the profile's chips. Twice the chip's size for a crisp share
+  // image; the dots below stay only as the no-canvas fallback.
+  const painted = def.pattern === 'splatter' ? paintedCanvas(def, null, Math.ceil(size * 2)) : null;
+  if(painted){
+    ctx.drawImage(painted, x, y, size, size);
+  } else if(def.pattern === 'split'){
     const [i1, i2] = def.inks || [a, c];
     ctx.fillStyle = i1; ctx.fillRect(x, y, size, size/2);
     ctx.fillStyle = i2; ctx.fillRect(x, y + size/2, size, size/2);
@@ -240,8 +248,10 @@ export function paperLabelTextLayout(ctx, lr, label){
 // Layout() above); otherwise two plain ink bars stand in for it. Rare
 // pressings always draw their own art inside the label instead (no
 // text), same as before WS3.
+// PX2: `info.seed` (optional) is the album's pressingKey(), so a splatter
+// on the card is the same one the platter shows.
 export async function fillShareDisc(ctx, info, cx, cy, r, half){
-  const { art, look, variant, metal, label } = info;
+  const { art, look, variant, metal, label, seed } = info;
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.closePath(); ctx.clip();
   ctx.fillStyle = '#1C1A1F'; ctx.fillRect(cx - r, cy - r, r*2, r*2);
@@ -261,6 +271,7 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
   } else {
     const def = getVariantDef(variant);
     const [a, b, c] = def.colors;
+    let painted = null;
     if(def.pattern === 'split' && half){
       // a left/right split would read as one flat color once the right
       // half is occluded by the art panel — a top/bottom split instead
@@ -274,6 +285,9 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
       const g = ctx.createConicGradient(0, cx, cy);
       [a, b, c, a, b, c, a].forEach((col, i) => g.addColorStop(i/6, col));
       ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r*2, r*2);
+    } else if(def.pattern === 'splatter' && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
+      // PX2: streaks fan out all round, so either half shows them
+      ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
     } else if(def.pattern === 'splatter'){
       // random enough that either half works, so no orientation care needed
       ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r, r*2, r*2);

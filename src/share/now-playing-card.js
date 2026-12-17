@@ -1,4 +1,4 @@
-import { albumKey, trackIdentityKey, selectVariant, albumPressingTrack } from '../record-art/tiers.js';
+import { albumKey, trackIdentityKey, selectVariant, albumPressingTrack, pressingKey } from '../record-art/tiers.js';
 import { albumMetalFor, trackMetalFor } from '../record-art/metals.js';
 import {
   SHARE_FORMATS, shareFitText, shareFitLines, loadImageEl, drawCover,
@@ -22,6 +22,9 @@ function discInfoFor(t, look){
     // see albumPressingTrack()'s comment (record-art/tiers.js) — so the
     // shared card's disc always matches what the platter itself shows.
     variant: selectVariant(albumPressingTrack(albumId) || t).variant,
+    // PX2 (docs/48_PRESSINGS_REDESIGN.md): the seed the platter's own
+    // painted splatter uses, so the card shows the same one.
+    seed: pressingKey(albumPressingTrack(albumId) || t),
     metal: trackMetalFor(trackIdentityKey(t)) || albumMetalFor(albumId),
     // WS3 (docs/33_WALL_AND_LABELS.md): printed only once the disc is
     // large enough to read (fillShareDisc()'s own 90px floor) -- today
