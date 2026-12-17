@@ -16,8 +16,9 @@
    colours, painted per pixel from seeded noise (paintMarble() below).
    Plan 49 (docs/49_PRESSINGS_REPAINT.md) paints more pressings the same
    way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()),
-   RP2 the bursts (paintBurst()), RP3 the seams (paintZones()) and RP4
-   the see-through solids (clearSolidMarble()).
+   RP2 the bursts (paintBurst()), RP3 the seams (paintZones()), RP4
+   the see-through solids (clearSolidMarble()) and RP5 Glow, Liquid
+   filled and Black ice.
 
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
@@ -420,13 +421,13 @@ const wrapAngle = a => { a %= Math.PI * 2; if(a > Math.PI) a -= Math.PI * 2; if(
 // centre, gives [r, g, b, a] for a point on the disc. The last few
 // percent ease toward the rim colour, as paintMarble() does, and outside
 // the disc is the rim colour (the image is a JPEG and the disc is round).
-function paintPixels(ctx, S, rimColor, fn){
+function paintPixels(ctx, S, rimColor, fn, clearOutside){
   const img = ctx.createImageData(S, S), D = img.data, c = S / 2, rimC = parseColor(rimColor);
   for(let y = 0; y < S; y++){
     for(let x = 0; x < S; x++){
       const o = (y * S + x) * 4, dx = (x - c + 0.5) / c, dy = (y - c + 0.5) / c, rad = Math.hypot(dx, dy);
       let p;
-      if(rad > 1) p = [rimC[0], rimC[1], rimC[2], 1];
+      if(rad > 1) p = [rimC[0], rimC[1], rimC[2], clearOutside ? 0 : 1];
       else {
         p = fn(dx, dy, rad, Math.atan2(dy, dx));
         if(rad > 0.94) p = lerp4(p, [rimC[0], rimC[1], rimC[2], Math.max(p[3], rimC[3])], (rad - 0.94) / 0.06 * 0.35);
@@ -511,6 +512,75 @@ export function paintZones(ctx, def, size, seed, opts){
 export const TARGET_BANDS = [[0.42, 0.5], [0.6, 0.68], [0.79, 0.87]];
 const ZONES = new Set(['split', 'tri-split', 'pinwheel', 'ring', 'core', 'target']);
 
+/* ================= plan 49 RP5: Glow, Liquid filled and Black ice =================
+   The last three rares, drawn as in the Dec 17 mockup. All three keep
+   clear pixels, so they are PNGs, and outside the disc stays clear. */
+
+// Glow: the marble painter with a partly clear pale-green body, its light
+// green as a soft cloud, a faint white bloom and faint darker veins
+export function glowMarble(def){
+  const [a, b, c] = def.colors;
+  return { pattern: 'marble', name: def.name, finish: 'translucent',
+    body: rgbaOf(b, 0.88), rim: c, colors: def.colors, swirlInks: [
+      { color: a, mode: 'cloud', at: 0.45, soft: 0.3, alpha: 0.85, scale: 0.8 },
+      { color: '#FFFFFF', mode: 'cloud', at: 0.62, soft: 0.15, alpha: 0.4, scale: 1.6 },
+      { color: c, mode: 'vein', sharp: 6, alpha: 0.22, scale: 1.2 }] };
+}
+const paintGlow = (ctx, def, size, seed) => paintMarble(ctx, glowMarble(def), size, seed);
+
+// Liquid filled: a clear body with a sealed band from half the radius to
+// near the rim. Inside the band a seeded waterline wavers across the disc,
+// with a bright line along it, the drift greens deepening below it and
+// about 26 small bubbles.
+export const LIQUID_BAND = [0.5, 0.95];
+export function paintLiquid(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed), r = mulberry32(seed);
+  const rot = r() * Math.PI * 2, ca = Math.cos(rot), sa = Math.sin(rot);
+  const drift = def.drift || [def.colors[1], def.colors[1]];
+  const clear = [244, 241, 234, 0.22], deep = parseColor(drift[0]), top = parseColor(drift[1]);
+  const seal = [255, 255, 255, 0.55], line = [235, 250, 246, 0.85];
+  const level = 0.05 + r() * 0.2;
+  const [inner, outer] = LIQUID_BAND;
+  paintPixels(ctx, S, def.colors[2], (x, y, rad) => {
+    const v = -x * sa + y * ca, u = x * ca + y * sa;
+    if(Math.abs(rad - inner) < 0.012 || Math.abs(rad - outer) < 0.012) return seal;
+    if(rad < inner || rad > outer) return clear;
+    const surface = level + Math.sin(u * 5 + rot) * 0.025 + (fbm(n, u * 3, 0.5, 0.5, 3) - 0.5) * 0.08;
+    const below = v - surface;
+    if(below < -0.012) return clear;
+    if(below < 0.012) return line;
+    const depth = Math.min(1, below / 0.6), sway = (fbm(n, u * 4, v * 4, 2, 3) - 0.5) * 0.4;
+    return lerp4(top, deep, Math.min(1, Math.max(0, depth + sway)));
+  }, true);
+  if(!ctx.arc) return;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+  for(let i = 0; i < 26; i++){
+    const rad = 0.55 + r() * 0.36, th = r() * Math.PI * 2, b = (0.6 + r() * 1.8) * S / 240;
+    ctx.lineWidth = Math.max(0.6, b * 0.35);
+    ctx.beginPath();
+    ctx.arc(S / 2 + Math.cos(th) * rad * S / 2, S / 2 + Math.sin(th) * rad * S / 2, b, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Black ice: the jet core out to about 0.79 of the radius, its edge
+// wandering and breaking into smoke over the clear band
+export const BLACK_ICE_EDGE = 0.79;
+export function paintBlackIce(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed);
+  const J = parseColor(def.jet || '#1C1A1E'), jet = [J[0], J[1], J[2], 0.97], clear = [236, 240, 244, 0.1];
+  paintPixels(ctx, S, 'rgba(255,255,255,.35)', (x, y, rad, ang) => {
+    const edge = BLACK_ICE_EDGE + (fbm(n, Math.cos(ang) * 1.5, Math.sin(ang) * 1.5, 1.1, 3) - 0.5) * 0.08;
+    const smoke = fbm(n, x * 3.2, y * 3.2, rad * 2, 4);
+    const past = rad - edge;
+    const a = past < 0 ? 1 : Math.max(0, 1 - past / (0.05 + smoke * 0.18)) * (0.4 + smoke * 0.9);
+    return lerp4(clear, jet, Math.min(1, a));
+  }, true);
+}
+const RARES = new Set(['glow', 'liquid', 'black-ice']);
+
 /* ================= plan 49 RP4: see-through solids =================
    A see-through solid, and Nychthemeron, is the marble painter with a
    partly clear body in the solid's own body colour, one soft cloud of
@@ -543,13 +613,14 @@ export const PRESSING_CACHE_LIMIT = 80;
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
   split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
-  solid: paintClearSolid, nychthemeron: paintClearSolid };
+  solid: paintClearSolid, nychthemeron: paintClearSolid,
+  glow: paintGlow, liquid: paintLiquid, 'black-ice': paintBlackIce };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
 const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern)
-  || CLEAR_SOLIDS.has(def.pattern);
+  || CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)
 const isClear = def => def.pattern === 'marble' ? marbleIsClear(def)
-  : CLEAR_SOLIDS.has(def.pattern)
+  : CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern)
   || EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
 
 let makeCanvas = () => (typeof document !== 'undefined' && document.createElement)

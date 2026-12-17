@@ -145,7 +145,7 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** Glow, Liquid filled and Black ice.
 
-- Built: `clearSolidMarble(def, night)` in `pressing-paint.js` turns a see-through solid, or Nychthemeron, into a marble def with a body at 80% of its own body colour, one soft cloud of its ring colour and one of its rim colour, as in the mockup, and the `PAINTERS` entries for `solid` and `nychthemeron` paint it with `paintMarble()`. `paints()` is true for a solid only when it is translucent, so the 28 opaque solids and Jet keep their flat fill. Both kinds use the marble sizes and a PNG. `pressingImage()` takes an `opts` argument and passes it to the painter; for Nychthemeron, `variantBackground()` passes `{ night }` from the same day-arc phase as before, and the cache key ends in `day` or `night`. The share card paints a see-through solid too; Nychthemeron's share card stays in its day colours, as it was.
+- Built: `clearSolidMarble(def, night)` in `pressing-paint.js` turns a see-through solid, or Nychthemeron, into a marble def with a body at 80% of its own body colour, one soft cloud of its ring colour and one of its rim colour, as in the mockup, and the `PAINTERS` entries for `solid` and `nychthemeron` paint it with `paintMarble()`. `paints()` is true for a solid only when it is translucent, so the 28 opaque solids and Jet keep their flat fill. Both kinds use the marble sizes and a PNG. `pressingImage()` takes an `opts` argument and passes it to the painter; for Nychthemeron, `variantBackground()` passes `{ night }` from the same day-arc phase as before, and the cache key ends in `day` or `night`. The share card paints a see-through solid too; Nychthemeron is a rare, so its share card shows the cover art, as before.
 
 ---
 
@@ -167,8 +167,19 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** anything else.
 
+- Built: `glowMarble(def)` in `pressing-paint.js` gives Glow the marble painter with a body at 88% of its middle green, a soft cloud of its light green, a faint white bloom and faint veins of its rim green. `paintLiquid()` and `paintBlackIce()` are the mockup's, line for line: the sealed band is `LIQUID_BAND` (0.5 to 0.95 of the radius) and the jet edge is `BLACK_ICE_EDGE` (0.79). `paintPixels()` takes a `clearOutside` flag so both stay clear past the disc. All three use the marble sizes and a PNG, and their cases in `variantBackground()` ask `pressingImage()` first. `looks.js` already passes the album key for a rare, so they are seeded as Moonstone is. Rares show the cover art on the share card, so it needed no change.
+
 ---
 
 ## After
 
-Filled in once RP1–RP5 are merged: what changed from this plan, and what reached the iPhone broken.
+All five steps were built on Dec 17: RP1 in #568, RP2 in #569, RP3 in #570, RP4 in #571 and RP5 in the PR that adds this section. The 60 pressings are painted, each in its own colours and seeded by album, and the other 56 are unchanged.
+
+What changed from the plan:
+- **RP3, the seams:** the mockup chose a pixel's zone by the first seam at or after it, which left a thin stray line where a seam crossed the zero angle. A pixel now takes the zone whose seam it last passed going round the disc.
+- **Share card for rares:** Aurora, Glow, Liquid filled, Black ice and Nychthemeron are rares, so their share card shows the cover art, as before. Decision 10 applies to the other 55 painted pressings.
+- **RP5, Liquid filled's bubbles:** they are drawn with canvas strokes after the pixels, so a canvas without `arc()` (only the unit tests' fake) gets the liquid with no bubbles.
+
+What reached the iPhone broken: nothing reported as of Dec 17.
+
+Not caused by this plan, but seen while it ran: the e2e smoke test timed out on every PR from #567 on, while it waited for the import note, after the CI runner image changed. "Workers Builds: miziki" fails on PR branches and passes on main.
