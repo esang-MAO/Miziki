@@ -103,6 +103,8 @@ async function main(){
   // single run, PRs #482/#483/#485/#486) with no page-side error ever
   // surfacing -- keeping the audio service in-process removes one more
   // place a renderer-spin-up failure under a CI sandbox can go silent.
+  // (The same silent timeout on PRs #567-#572 turned out to be the
+  // test's own wait racing the import -- see the #pathNote wait below.)
   const browser = await chromium.launch({
     ...(executablePath ? { executablePath } : {}),
     args: ['--no-sandbox', '--disable-dev-shm-usage', '--mute-audio', '--disable-features=AudioServiceOutOfProcess'],
@@ -124,19 +126,39 @@ async function main(){
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(url, { waitUntil: 'networkidle' });
 
+    // "Importing N of M" is only on screen while addFiles()'s loop works on
+    // that file -- the note is cleared the moment the batch ends. Two
+    // 3-second WAVs import in well under a second on a fast runner, so
+    // polling for the live text raced the import itself: whenever the
+    // whole batch finished before the first poll, the text had already
+    // come and gone and the wait sat out its full 90s for nothing (the
+    // silent "Importing 2 of 2" timeout on PRs #567-#572, which passed and
+    // failed on the same runner image). Record every note
+    // the page shows instead, from before the files go in, then wait for
+    // the batch to have reached file 2 and finished.
+    await page.evaluate(() => {
+      const el = document.querySelector('#pathNote');
+      window.__pathNotes = [];
+      new MutationObserver(records => {
+        for(const r of records){
+          for(const n of r.addedNodes) window.__pathNotes.push(n.textContent || '');
+          if(r.type === 'characterData') window.__pathNotes.push(r.target.textContent || '');
+        }
+      }).observe(el, { childList: true, characterData: true, subtree: true });
+    });
+
     const files = [buildWavFile('Smoke Track One.wav', 220), buildWavFile('Smoke Track Two.wav', 330)];
     await page.setInputFiles('#file', files, { timeout: 30000 });
-    // A generous timeout -- a shared CI runner's CPU is slower than a dev
-    // machine's for the real decode/analyze work addFiles() does per file.
-    // 60000 wasn't generous enough: CI runs (PRs #482, #483, #485) have
-    // repeatedly cleared ~61.3-61.4s on this exact wait, so 60000 left no
-    // real margin -- 90000 does.
+    // Still generous -- a shared CI runner's CPU is slower than a dev
+    // machine's for the real decode/store work addFiles() does per file.
     await page.waitForFunction(
-      () => (document.querySelector('#pathNote')?.textContent || '').includes('Importing 2 of 2'),
+      () => (window.__pathNotes || []).some(s => s.includes('Importing 2 of 2')) &&
+        !(document.querySelector('#pathNote')?.textContent || '').startsWith('Importing'),
       null,
       { timeout: 90000 },
     );
-    await page.waitForTimeout(1000); // the last file's decode/analyze/store work
+    const note = ((await page.textContent('#pathNote')) || '').trim();
+    assert.ok(!/^Imported \d+ of \d+/.test(note), `expected both files to import cleanly, got: ${note}`);
 
     await waitForSongRows(page, 2);
     let rows = await page.locator('li[data-id]').count();
