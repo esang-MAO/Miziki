@@ -11,6 +11,7 @@ import { queueSave } from '../storage/meta.js';
 import { hasDeluxe } from '../deluxe.js';
 import { TURNTABLE_LINEUP, turntableInfo, turntablesHad, displayTurntable, renderTurntable } from './turntable.js';
 import { renderShelfUnit } from './shelf-unit.js';
+import { displayShelfFinish } from './shelf-finish.js';
 import { shelfUnitRenderProps, pushShelfChoice } from './storefront.js';
 
 function turntableTile(model, current){
@@ -42,8 +43,11 @@ function renderTurntableSheet(){
   body.innerHTML = '';
 
   const shown = displayTurntable(S.turntable, S.turntablesFound, hasDeluxe());
+  // PS1 (docs/50_PROFILE_SIDES.md): the preview and every tile are drawn
+  // in your own room colour, so a deck looks here as it will on the shelf.
+  const finish = displayShelfFinish(S.shelfFinish, hasDeluxe());
   const previewWrap = el('div', 'shelf-finish-preview');
-  previewWrap.appendChild(renderShelfUnit(Object.assign({model: shown, onTapAlbum: () => {}}, shelfUnitRenderProps())));
+  previewWrap.appendChild(renderShelfUnit(Object.assign({model: shown, finish, onTapAlbum: () => {}}, shelfUnitRenderProps())));
   body.appendChild(previewWrap);
 
   // UN15 point 5: "the selected deck's name and note sit directly under
@@ -56,6 +60,7 @@ function renderTurntableSheet(){
 
   const had = turntablesHad(S.turntablesFound, hasDeluxe());
   const group = el('div', 'turntable-pick-grid');
+  group.setAttribute('data-finish', finish);
   group.setAttribute('role', 'radiogroup');
   group.setAttribute('aria-label', 'Turntable');
   TURNTABLE_LINEUP.filter(m => had.has(m.id)).forEach(m => group.appendChild(turntableTile(m, shown)));

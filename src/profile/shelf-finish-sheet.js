@@ -1,4 +1,5 @@
-// docs/32_SHELF_AND_TURNTABLES.md, ST3: Edit crate -> Shelf finish sheet.
+// docs/32_SHELF_AND_TURNTABLES.md, ST3: Edit crate -> Shelf finish sheet,
+// the Room colour sheet since PS1 (docs/50_PROFILE_SIDES.md).
 // Reuses the app's generic edit-overlay sheet pattern (src/library/
 // credits.js's openCreditsSheet() is the template this follows).
 import { $, el } from '../util/dom.js';
@@ -22,9 +23,10 @@ function finishSwatch(f, current){
   const selected = f.id === current;
   btn.setAttribute('aria-checked', String(selected));
   if(selected) btn.classList.add('selected');
+  // PS1: a small flat room in this colour, drawn by 18-storefront.css
+  // from the same [data-finish] tokens the shelf unit reads.
   const chip = el('span', 'shelf-finish-chip');
-  chip.style.background = 'repeating-linear-gradient(178deg,' + f.line + ' 0px,' + f.line + ' 1px,transparent 1px,transparent 5px),'
-    + 'linear-gradient(160deg,' + f.hi + ' 0%,' + f.base + ' 100%)';
+  chip.setAttribute('data-finish', f.id);
   btn.appendChild(chip);
   btn.appendChild(el('span', 'shelf-finish-sw-label', f.label));
   if(f.deluxe) btn.appendChild(el('span', 'shelf-finish-sw-tag', 'DELUXE'));
@@ -32,7 +34,8 @@ function finishSwatch(f, current){
   return btn;
 }
 
-// ST3 point 3: "without Deluxe, tapping Teak/Ash/Black ash previews it on
+// ST3 point 3 (Ember, Sea glass and Ink since PS1): "without Deluxe,
+// tapping Teak/Ash/Black ash previews it on
 // the unit but doesn't save; leaving the sheet returns to the saved
 // finish. No upsell copy beyond the tag and caption." A finish Deluxe
 // does allow saves immediately, the same instant-apply shape every other
@@ -62,7 +65,7 @@ function renderShelfFinishSheet(){
 
   const group = el('div', 'shelf-finish-swatches');
   group.setAttribute('role', 'radiogroup');
-  group.setAttribute('aria-label', 'Shelf finish');
+  group.setAttribute('aria-label', 'Room colour');
   SHELF_FINISHES.forEach(f => group.appendChild(finishSwatch(f, shown)));
   body.appendChild(group);
 
@@ -73,7 +76,7 @@ function renderShelfFinishSheet(){
   body.appendChild(currentInfo);
 
   body.appendChild(el('p', 'note shelf-finish-caption',
-    'Friends who visit your crate see this finish.'));
+    'Friends who visit your crate see this colour.'));
 }
 
 export function openShelfFinishSheet(){

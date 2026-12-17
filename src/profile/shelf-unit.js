@@ -7,9 +7,9 @@
 // aspect-ratio on .shelf-unit keeps the proportions the design was drawn
 // at (342:640) at any width, including a wider desktop column.
 //
-// Only Walnut exists until ST3 adds the other four finishes via CSS
-// custom properties on .shelf-unit (src/styles/18-storefront.css's
-// --wood-* tokens) and only the Standard turntable exists until ST4
+// PS1 (docs/50_PROFILE_SIDES.md) draws the unit flat, in the room colour
+// of its data-finish (src/styles/18-storefront.css's --room-* tokens);
+// before that it was wood. Only the Standard turntable existed until ST4
 // (src/profile/turntable.js). The unit always shows exactly six cubes —
 // unlike storeShelvesSection()'s own unbounded grid (friend-store.js's
 // "browse all" list), this is the fixed showpiece the design draws, so a
@@ -342,8 +342,8 @@ export function makeTurntableTap(node, label, onTap){
 // nothing's ever been loaded — ST2 point 3's "nothing on: the turntable
 // stands empty, no stand"). `finish` (ST3, docs/32_SHELF_AND_TURNTABLES.
 // md): one of SHELF_FINISHES' ids (src/profile/shelf-finish.js), default
-// 'walnut' -- sets the one `data-finish` attribute 18-storefront.css keys
-// its --wood-* custom properties off. `onTapTurntable` (optional, the
+// 'walnut' (Sundown) -- sets the one `data-finish` attribute 18-storefront.
+// css keys its --room-* custom properties off (PS1). `onTapTurntable` (optional, the
 // profile home only): makes the turntable and the sleeve stand one tap
 // target each -- storefront.js opens the full player on the record
 // that's on, or the album that was last spun. Left out, the deck is
@@ -351,7 +351,7 @@ export function makeTurntableTap(node, label, onTap){
 // `cubes` and `plaque` (optional, the whole-library shelf's later bays):
 // `cubes` is that bay's own run of shelfBays(), drawn in place of the
 // first SHELF_UNIT_CUBES of `items`, and `plaque` is its letter range,
-// shown on a brass plate where the first bay has its turntable.
+// shown on a name plate where the first bay has its turntable.
 export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntableInfo, sleeveArt, sleeveName, finish, stickers, onTapTurntable, cubes, plaque}){
   const unit = el('div', 'shelf-unit');
   unit.setAttribute('data-finish', finish || 'walnut');

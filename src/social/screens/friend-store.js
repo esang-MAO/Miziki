@@ -12,6 +12,7 @@ import {
 // still switches to it for anything past the unit's fixed six cubes, same
 // shape loadFriendCrate() already had before this PR.
 import { renderShelfUnit, shelfUnitCubes, SHELF_UNIT_CUBES } from '../../profile/shelf-unit.js';
+import { friendRoomColour } from '../../profile/shelf-finish.js';
 // CR11 point 1-2 / CC6: the pressing is derived locally from the shared
 // artist+album key (selectVariantForAlbum), never a new server column —
 // see that function's own comment in tiers.js.
@@ -378,7 +379,7 @@ function friendTurntableInfo(full){
 // layout". ST6 (docs/32_SHELF_AND_TURNTABLES.md point 2): the default
 // view is now the same rendered ST2 shelf unit the local profile home
 // draws, in this friend's own published finish/turntable -- null reads
-// as Walnut/Standard, same fallback renderShelfUnit()'s own callers
+// as Sundown/Standard, same fallback renderShelfUnit()'s own callers
 // already rely on locally. A cube tap opens the record sheet instead of
 // storeShelvesSection's own default "jump the local library crate" tap,
 // since a friend's records aren't in this device's own crate.
@@ -408,7 +409,7 @@ function loadFriendShelfUnit(full, holder){
         if(item) openRecordSheet(full, item, full.profile.handle.toUpperCase() + ' · THE SHELVES');
       },
       model: full.profile.turntable || 'standard',
-      finish: full.profile.shelf_finish || 'walnut',
+      finish: friendRoomColour(full.profile.shelf_finish),
       ...friendTurntableInfo(full),
     }));
     if(truncated){
