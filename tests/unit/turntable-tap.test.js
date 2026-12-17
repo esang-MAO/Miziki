@@ -95,3 +95,12 @@ test('renderShelfUnit(): an empty deck (nothing ever spun) is not a tap target',
   const unit = render({ onTapTurntable(){}, turntableInfo: { hasRecord: false }, sleeveName: null });
   assert.equal(findByClass(unit, 'shelf-unit-tap').length, 0);
 });
+
+test('renderShelfUnit(): a later bay draws its brass plate and no turntable', () => {
+  const unit = render({ plaque: 'E – J', cubes: [], onTapTurntable(){} });
+  const plate = findByClass(unit, 'shelf-unit-plaque')[0];
+  assert.ok(plate, 'expected a plaque');
+  assert.equal(plate.textContent, 'E – J');
+  assert.equal(findByClass(unit, 'shelf-unit-tt-holder').length, 0);
+  assert.equal(findByClass(unit, 'shelf-unit-tap').length, 0);
+});

@@ -159,6 +159,36 @@ export function shelfUnitCubes(items, faceOutIds){
   return cubes;
 }
 
+// A shelf for the whole library: the crate's cubes in runs of
+// SHELF_UNIT_CUBES, one shelf unit ("bay") each, side by side. The first
+// bay is the one with the turntable on top; storefront.js swipes through
+// the rest.
+export function shelfBays(cubes){
+  const bays = [];
+  for(let i = 0; i < cubes.length; i += SHELF_UNIT_CUBES) bays.push(cubes.slice(i, i + SHELF_UNIT_CUBES));
+  return bays;
+}
+
+// What a bay's letter plaque and its jump button read: the first and last
+// `bayKey` on its spines (an artist's letter, a decade or a genre,
+// whichever the crate is sorted by), "A – D", or just "A" when the whole
+// bay shares one. Face-out covers float to the front of the first bay out
+// of order, so they only count when a bay holds nothing else.
+export function shelfBayLabel(bayCubes){
+  const entries = [].concat(...bayCubes);
+  const spines = entries.filter(e => !e.isFace);
+  const keys = (spines.length ? spines : entries).map(e => e.item.bayKey).filter(Boolean);
+  if(!keys.length) return '';
+  const first = keys[0], last = keys[keys.length - 1];
+  return first === last ? first : first + ' – ' + last;
+}
+
+// A bay's own proportions before it's drawn, so a not-yet-drawn bay holds
+// the same space it will once its records are on it.
+export function shelfBayAspect(cubeCount){
+  return '342 / ' + shelfUnitTotalPx(shelfUnitRows(cubeCount));
+}
+
 // CO5 point 4: the spine's printed label needs ink that stays legible
 // against whatever colour --spine-color actually resolves to -- a light
 // ink on a dark spine, a dark ink on a light spine. Plain WCAG relative
@@ -275,6 +305,21 @@ function emptyCell(note){
   return cell;
 }
 
+// One tap target (a role=button, not a real <button>, so neither absolute-
+// positioned piece of furniture changes its box): click, Enter or Space.
+export function makeTurntableTap(node, label, onTap){
+  node.classList.add('shelf-unit-tap');
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', label);
+  node.addEventListener('click', () => onTap());
+  node.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    onTap();
+  });
+}
+
 // `turntableInfo`: {hasRecord, art, spinning, turnSeconds} for the record
 // on the platter -- `art` is the album's own resolved pressing background
 // (record-art/looks.js's discLook(t).bg, as storefront.js's
@@ -293,27 +338,15 @@ function emptyCell(note){
 // target each -- storefront.js opens the full player on the record
 // that's on, or the album that was last spun. Left out, the deck is
 // scenery (a friend's shelf, the finish and turntable sheet previews).
-// One tap target (a role=button, not a real <button>, so neither absolute-
-// positioned piece of furniture changes its box): click, Enter or Space.
-export function makeTurntableTap(node, label, onTap){
-  node.classList.add('shelf-unit-tap');
-  node.setAttribute('role', 'button');
-  node.setAttribute('tabindex', '0');
-  node.setAttribute('aria-label', label);
-  node.addEventListener('click', () => onTap());
-  node.addEventListener('keydown', e => {
-    if(e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    onTap();
-  });
-}
-
-export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntableInfo, sleeveArt, sleeveName, finish, stickers, onTapTurntable}){
+// `cubes` and `plaque` (optional, the whole-library shelf's later bays):
+// `cubes` is that bay's own run of shelfBays(), drawn in place of the
+// first SHELF_UNIT_CUBES of `items`, and `plaque` is its letter range,
+// shown on a brass plate where the first bay has its turntable.
+export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntableInfo, sleeveArt, sleeveName, finish, stickers, onTapTurntable, cubes, plaque}){
   const unit = el('div', 'shelf-unit');
   unit.setAttribute('data-finish', finish || 'walnut');
 
-  const cubes = shelfUnitCubes(items, faceOutIds);
-  const shown = cubes.slice(0, SHELF_UNIT_CUBES);
+  const shown = cubes ? cubes.slice(0, SHELF_UNIT_CUBES) : shelfUnitCubes(items, faceOutIds).slice(0, SHELF_UNIT_CUBES);
   // UN15 point 3: only as many rows as the crate actually needs (1-3),
   // not always a fixed 3 -- every vertically-positioned child below is
   // repositioned inline against this render's own totalPx, since the
@@ -328,29 +361,36 @@ export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntable
   unit.appendChild(floorShadow);
 
   const top = el('div', 'shelf-unit-top');
-  const ttShadow = el('div', 'shelf-unit-tt-shadow');
-  ttShadow.style.top = pct(112);
-  ttShadow.style.height = pct(8);
-  top.appendChild(ttShadow);
-  const ttHolder = el('div', 'shelf-unit-tt-holder');
-  ttHolder.style.top = pct(6);
-  ttHolder.style.height = pct(112);
-  ttHolder.appendChild(renderTurntable(model || 'standard', !!turntableInfo.hasRecord, turntableInfo.art, !!turntableInfo.spinning, turntableInfo.turnSeconds, turntableInfo.arm));
-  top.appendChild(ttHolder);
-  const tappable = !!(onTapTurntable && turntableInfo.hasRecord);
-  if(tappable) makeTurntableTap(ttHolder, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
-  if(sleeveArt || sleeveName){
-    const sleeveShadow = el('div', 'shelf-unit-sleeve-shadow');
-    sleeveShadow.style.top = pct(108);
-    sleeveShadow.style.height = pct(8);
-    top.appendChild(sleeveShadow);
-    const sleeve = el('div', 'shelf-unit-sleeve');
-    sleeve.style.top = pct(12);
-    sleeve.style.height = pct(96);
-    if(sleeveArt){ const im = document.createElement('img'); im.src = sleeveArt; im.alt = ''; sleeve.appendChild(im); }
-    sleeve.setAttribute('aria-label', sleeveName ? sleeveName + ', the cover of what’s on the turntable' : '');
-    if(tappable) makeTurntableTap(sleeve, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
-    top.appendChild(sleeve);
+  if(plaque !== undefined && plaque !== null){
+    const plate = el('div', 'shelf-unit-plaque', plaque);
+    plate.style.top = pct(86);
+    plate.style.height = pct(26);
+    top.appendChild(plate);
+  } else {
+    const ttShadow = el('div', 'shelf-unit-tt-shadow');
+    ttShadow.style.top = pct(112);
+    ttShadow.style.height = pct(8);
+    top.appendChild(ttShadow);
+    const ttHolder = el('div', 'shelf-unit-tt-holder');
+    ttHolder.style.top = pct(6);
+    ttHolder.style.height = pct(112);
+    ttHolder.appendChild(renderTurntable(model || 'standard', !!turntableInfo.hasRecord, turntableInfo.art, !!turntableInfo.spinning, turntableInfo.turnSeconds, turntableInfo.arm));
+    top.appendChild(ttHolder);
+    const tappable = !!(onTapTurntable && turntableInfo.hasRecord);
+    if(tappable) makeTurntableTap(ttHolder, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
+    if(sleeveArt || sleeveName){
+      const sleeveShadow = el('div', 'shelf-unit-sleeve-shadow');
+      sleeveShadow.style.top = pct(108);
+      sleeveShadow.style.height = pct(8);
+      top.appendChild(sleeveShadow);
+      const sleeve = el('div', 'shelf-unit-sleeve');
+      sleeve.style.top = pct(12);
+      sleeve.style.height = pct(96);
+      if(sleeveArt){ const im = document.createElement('img'); im.src = sleeveArt; im.alt = ''; sleeve.appendChild(im); }
+      sleeve.setAttribute('aria-label', sleeveName ? sleeveName + ', the cover of what’s on the turntable' : '');
+      if(tappable) makeTurntableTap(sleeve, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
+      top.appendChild(sleeve);
+    }
   }
   unit.appendChild(top);
 
