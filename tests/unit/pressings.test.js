@@ -357,11 +357,12 @@ test('WS1 point 1: storeWallSection heading has no "of 5", and real picks stand 
   const section = storeWallSection([pick]);
   const head = section.kids.find(k => k.className === 'store-section-head');
   assert.equal(head.kids[0].textContent, 'On the wall');
-  const caption = section.kids.find(k => k.className === 'store-wall-caption');
-  assert.equal(caption.textContent, 'in rotation');
+  assert.equal(section.kids.find(k => k.className === 'store-wall-caption'), undefined, 'PS2: no "in rotation" caption');
   const ledge = section.kids.find(k => k.className === 'store-wall-ledge');
   const pins = ledge.kids.find(k => k.className === 'store-ledge-pins');
   assert.equal(pins.kids.length, 1, 'no empty pin alongside the one real pick');
+  assert.deepEqual(ledge.kids.map(k => k.className), ['store-ledge-pins', 'store-wall-rail', 'store-ledge-names'],
+    'PS2: one flat rail under the pins, no wooden top or lip');
 });
 
 // The wall lamp (profile room, idea 4): a sconce at the end of the
@@ -390,6 +391,14 @@ test('wall lamp: an empty wall still has its lamp and light', () => {
   assert.equal(section.kids[section.kids.length - 1].className, 'store-wall-light');
 });
 
+test('PS2: three picks stand flat on the wall over one rail, with a name each', () => {
+  const picks = [1, 2, 3].map(n => ({ title: 'Pick ' + n, artist: 'A', release_id: 'a' + n }));
+  const ledge = storeWallSection(picks).kids.find(k => k.className === 'store-wall-ledge');
+  assert.equal(ledge.kids.find(k => k.className === 'store-ledge-pins').kids.length, 3);
+  assert.equal(ledge.kids.filter(k => k.className === 'store-wall-rail').length, 1);
+  assert.equal(ledge.kids.find(k => k.className === 'store-ledge-names').kids.length, 3);
+});
+
 test('WS1 point 1: only the first pin keeps the "must hear" sticker', () => {
   const picks = [
     { title: 'First', artist: 'A', release_id: 'a1' },
@@ -402,18 +411,17 @@ test('WS1 point 1: only the first pin keeps the "must hear" sticker', () => {
   assert.ok(!pins[1].kids.some(k => k.className === 'store-ledge-sticker'));
 });
 
-// WS2 (docs/33_WALL_AND_LABELS.md): each wall frame's disc carries the
+// WS2 (docs/33_WALL_AND_LABELS.md): each found disc on the wall carries the
 // shared paper label, except a zoetrope, which keeps its own artwork
 // (variantBackground()'s only `url(...)` case, record-art/tiers.js).
 test('WS2: an ordinary found pressing\'s disc carries the paper label; a zoetrope does not', () => {
   S.collection.solid = {albumId: 'solid', variant: 'oxblood', pattern: 'solid', name: 'Solid One', discoveredAt: 200};
   S.collection.zoe = {albumId: 'zoe', variant: 'lotus', pattern: 'zoetrope', name: 'Zoetrope One', discoveredAt: 100};
   const section = storeWallSection([]);
-  const frames = section.kids.find(k => k.className === 'store-wall-frames-wrap')
-    .kids.find(k => k.className === 'store-wall-frames');
-  const framesList = frames.kids.filter(k => k.className === 'store-pressing-frame');
-  const discOf = frame => frame.kids.find(k => k.className === 'store-pressing-frame-mat')
-    .kids.find(k => k.className === 'store-pressing-disc');
+  const frames = section.kids.find(k => k.className === 'store-wall-found-wrap')
+    .kids.find(k => k.className === 'store-wall-found');
+  const framesList = frames.kids.filter(k => k.className === 'store-wall-found-item');
+  const discOf = item => item.kids.find(k => k.className === 'store-pressing-disc');
   const solidDisc = discOf(framesList.find(f => discOf(f).attrs['aria-label'] === 'Solid One'));
   const zoeDisc = discOf(framesList.find(f => discOf(f).attrs['aria-label'] === 'Zoetrope One'));
   assert.ok(solidDisc.kids.some(k => k.className === 'paper-label-sm'));
@@ -468,21 +476,21 @@ test('UN14 point 3: wallFoundCaption for a metal is unaffected (always has a pha
 
 test('UN14 point 5: storeWallSection with no found pressings/metals shows the muted empty line, no cubby', () => {
   const section = storeWallSection([]);
-  assert.equal(section.kids.find(k => k.className === 'store-wall-frames-wrap'), undefined);
+  assert.equal(section.kids.find(k => k.className === 'store-wall-found-wrap'), undefined);
   const lines = section.kids.filter(k => k.className === 'store-loading');
   assert.ok(lines.some(l => l.textContent === 'Play an album start to finish…'));
 });
 
-test('UN14 point 5: storeWallSection renders exactly 3 frames when more than 3 are found', () => {
+test('UN14 point 5: storeWallSection renders exactly 3 discs when more than 3 are found', () => {
   S.collection.a = {albumId:'a', variant:'oxblood', pattern:'solid', name:'A', discoveredAt: 500};
   S.collection.b = {albumId:'b', variant:'oxblood', pattern:'solid', name:'B', discoveredAt: 400};
   S.collection.c = {albumId:'c', variant:'oxblood', pattern:'solid', name:'C', discoveredAt: 300};
   S.collection.d = {albumId:'d', variant:'oxblood', pattern:'solid', name:'D', discoveredAt: 200};
   S.collection.e = {albumId:'e', variant:'oxblood', pattern:'solid', name:'E', discoveredAt: 100};
   const section = storeWallSection([]);
-  const frames = section.kids.find(k => k.className === 'store-wall-frames-wrap')
-    .kids.find(k => k.className === 'store-wall-frames');
-  assert.equal(frames.kids.filter(k => k.className === 'store-pressing-frame').length, 3);
+  const frames = section.kids.find(k => k.className === 'store-wall-found-wrap')
+    .kids.find(k => k.className === 'store-wall-found');
+  assert.equal(frames.kids.filter(k => k.className === 'store-wall-found-item').length, 3);
   for(const id of ['a','b','c','d','e']) delete S.collection[id];
 });
 

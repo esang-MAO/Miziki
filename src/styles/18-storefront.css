@@ -289,25 +289,14 @@ button.pressing-chip{cursor:pointer}
 .records-group-head h3{margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em}
 
 /* WS1 (docs/33_WALL_AND_LABELS.md), superseding GS8's framed covers and
-   loose discs (docs/30_GROOVES_AND_SHELF.md): "On the wall" is now a
-   floating picture ledge for "in rotation" and a wall cubby for the last
-   three pressings/metals found, both in a wood finish keyed off
-   `.store-wall[data-finish]`. The shelf unit left wood for the flat room
-   colours in PS1 (docs/50_PROFILE_SIDES.md); the wall follows in PS2.
-   docs/design/wall/WallCombo.dc.html. */
-.store-wall{--wood-base:#5A3A24;--wood-hi:#6E4A30;--wood-lo:#46301E;
-  --wood-line:rgba(28,14,6,.45);--wood-line2:rgba(140,96,60,.28);--wood-back:#2E1D11;--wood-top:#7C5838}
-.store-wall[data-finish="oak"]{--wood-base:#B8894F;--wood-hi:#CC9F63;--wood-lo:#9F7340;
-  --wood-line:rgba(96,60,24,.34);--wood-line2:rgba(240,200,140,.30);--wood-back:#6E4C24;--wood-top:#D7AE73}
-.store-wall[data-finish="teak"]{--wood-base:#8F5A2E;--wood-hi:#A66B38;--wood-lo:#784A24;
-  --wood-line:rgba(56,28,8,.40);--wood-line2:rgba(210,140,80,.24);--wood-back:#4E3016;--wood-top:#B57A45}
-.store-wall[data-finish="ash"]{--wood-base:#D8C6A4;--wood-hi:#E7D8BA;--wood-lo:#C6B28C;
-  --wood-line:rgba(130,104,70,.32);--wood-line2:rgba(255,248,230,.40);--wood-back:#8C7A58;--wood-top:#EEE2C8}
-.store-wall[data-finish="black"]{--wood-base:#2B2623;--wood-hi:#37312D;--wood-lo:#211D1B;
-  --wood-line:rgba(0,0,0,.50);--wood-line2:rgba(120,104,92,.26);--wood-back:#151210;--wood-top:#3F3833}
+   loose discs (docs/30_GROOVES_AND_SHELF.md): "On the wall". Since PS2
+   (docs/50_PROFILE_SIDES.md) it's drawn flat in the room colour, from the
+   --room-* tokens the section's own data-finish carries (the same tokens
+   as the shelf unit, PS1). */
 
 /* The wall lamp (profile room, idea 4; docs/design mock "Evening lamp").
-   A brass sconce at the end of the "On the wall" heading, and four light
+   A sconce, flat in the room's shape colour since PS2, at the end of the
+   "On the wall" heading, and four light
    layers laid over the whole wall section, never in the way of a tap.
    Which layer shows comes from the Sundown phase that player/clock.js's
    drawSun() writes onto <html> as data-day-phase: cool daylight in the
@@ -322,10 +311,10 @@ button.pressing-chip{cursor:pointer}
 .store-wall-lamp{position:relative;flex:none;width:60px;height:40px;margin:-4px 0 -6px;transform:scaleX(-1)}
 .store-wall-lamp > span{position:absolute;display:block}
 .store-wall-lamp-plate{left:0;top:6px;width:10px;height:22px;border-radius:3px;
-  background:linear-gradient(90deg,#8C6A2E,#D9B56A,#8C6A2E);box-shadow:0 2px 4px rgba(0,0,0,.4)}
-.store-wall-lamp-arm{left:8px;top:14px;width:22px;height:3px;background:linear-gradient(180deg,#D9B56A,#8C6A2E)}
+  background:var(--room-shape);box-shadow:inset 1px 0 0 var(--room-edge)}
+.store-wall-lamp-arm{left:8px;top:14px;width:22px;height:3px;background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
 .store-wall-lamp-shade{left:16px;top:6px;width:44px;height:30px;transform:rotate(-8deg);
-  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);background:linear-gradient(180deg,#C9A55C,#8C6A2E)}
+  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);background:var(--room-shape);box-shadow:inset 0 2px 0 var(--room-edge)}
 .store-wall-lamp-bulb{left:30px;top:35px;width:16px;height:8px;border-radius:0 0 8px 8px;background:#5A4F3E;
   transition:background-color .8s,box-shadow .8s}
 .store-wall-light{position:absolute;inset:0;z-index:3;pointer-events:none}
@@ -357,60 +346,32 @@ button.pressing-chip{cursor:pointer}
 @media (prefers-color-scheme: light){:root:not([data-theme]) .store-wall-light-dim{display:none}}
 @media (prefers-reduced-motion: reduce){.store-wall-light > span,.store-wall-lamp-bulb{transition:none}}
 
-.store-wall-caption{margin:2px 0 0;font-family:var(--hand);font-weight:600;font-size:22px;color:var(--muted)}
-
-/* The picture ledge: a grained top surface, pins tilted back standing
-   standing above a front lip, in plain normal flow -- no overlap, no
-   z-index layering between the covers/lip/names (Ken, 2026-11-08: "the
-   records/shelf/and the text are overlapping ... an odd layering effect
-   going on"), each a separate box with real space around it. */
+/* PS2: the pins sit flat on the room, no tilt, each with a soft shadow,
+   above one flat rail in the room's shape colour with its lit edge. The
+   names sit below the rail. */
 .store-wall-ledge{position:relative;margin-top:var(--sp-3)}
-.store-ledge-top{height:8px;
-  background-image:repeating-linear-gradient(179.5deg,var(--wood-line) 0px,var(--wood-line) 1px,transparent 1px,transparent 3px),
-    repeating-linear-gradient(180.8deg,var(--wood-line2) 0px,var(--wood-line2) 1px,transparent 1px,transparent 7px),
-    linear-gradient(180deg,var(--wood-lo) 0%,var(--wood-top) 100%)}
 .store-ledge-pins{display:flex;gap:var(--sp-4);align-items:flex-end;justify-content:center;
-  padding:14px var(--sp-2) 0}
+  padding:0 var(--sp-2)}
 .store-ledge-pin{position:relative;flex:0 0 calc((100% - var(--sp-4)*2 - var(--sp-2)*2)/3);min-width:0;aspect-ratio:1;
-  transform:perspective(500px) rotateX(7deg);transform-origin:50% 100%;
-  filter:drop-shadow(0 10px 8px rgba(0,0,0,.4));
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+  box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.18)}
 .store-ledge-cover{position:relative;width:100%;height:100%;background:var(--panel);overflow:hidden}
 .store-ledge-cover img{width:100%;height:100%;object-fit:cover;display:block}
-.store-ledge-sticker{position:absolute;left:-6px;top:8px;z-index:2;transform:rotate(-5deg);
-  background:#EFE6D2;color:#26202C;padding:2px 8px 3px;font-family:var(--hand);font-weight:700;
-  font-size:16px;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap}
-.store-ledge-lip{position:relative;height:22px;margin-top:var(--sp-3);
-  box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(0,0,0,.3),0 6px 10px rgba(0,0,0,.4);
-  background-image:repeating-linear-gradient(179deg,var(--wood-line) 0px,var(--wood-line) 1px,transparent 1px,transparent 5px),
-    repeating-linear-gradient(181.5deg,var(--wood-line2) 0px,var(--wood-line2) 1px,transparent 1px,transparent 11px),
-    linear-gradient(180deg,var(--wood-hi) 0%,var(--wood-base) 50%,var(--wood-lo) 100%)}
+.store-ledge-sticker{position:absolute;left:-6px;top:8px;z-index:2;
+  background:var(--stock-card);color:#26202C;padding:3px 8px;font-family:var(--body);font-weight:700;
+  font-size:var(--fs-caption);line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.45);white-space:nowrap}
+.store-wall-rail{height:6px;margin-top:var(--sp-3);background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
 .store-ledge-names{display:flex;gap:var(--sp-4);margin-top:var(--sp-3);padding:0 var(--sp-2);justify-content:center}
 .store-ledge-name{flex:0 0 calc((100% - var(--sp-4)*2 - var(--sp-2)*2)/3);min-width:0;font-size:var(--fs-caption);font-weight:600;color:var(--paper);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 
-/* Wall & Labels follow-up (Ken, 2026-11-08): replaces the old wall cubby
-   (one continuous wood shelf, the shelf unit's own posts/rails/stand
-   construction) with individual wood-framed squares, one per pressing or
-   metal found -- a closed frame on every side, never a shelf/rail
-   reading as sitting over the disc. Captions below never wrap. */
-.store-wall-frames-wrap{margin-top:var(--sp-5)}
-.store-wall-frames-head{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-3)}
-.store-wall-frames{display:flex;gap:var(--sp-3);margin-top:var(--sp-3)}
-.store-pressing-frame{position:relative;flex:1;min-width:0;aspect-ratio:1;box-sizing:border-box;
-  padding:7px;border-radius:5px;
-  background-image:repeating-linear-gradient(89deg,var(--wood-line) 0px,var(--wood-line) 1px,transparent 1px,transparent 5px),
-    repeating-linear-gradient(91.5deg,var(--wood-line2) 0px,var(--wood-line2) 1px,transparent 1px,transparent 11px),
-    linear-gradient(145deg,var(--wood-hi) 0%,var(--wood-base) 55%,var(--wood-lo) 100%);
-  box-shadow:0 3px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.16)}
-.store-pressing-frame-mat{position:relative;width:100%;height:100%;border-radius:2px;overflow:hidden;
-  display:flex;align-items:center;justify-content:center;
-  background-image:repeating-linear-gradient(90.6deg,rgba(0,0,0,.22) 0px,rgba(0,0,0,.22) 1px,transparent 1px,transparent 7px),
-    repeating-linear-gradient(89.2deg,rgba(255,255,255,.04) 0px,rgba(255,255,255,.04) 1px,transparent 1px,transparent 13px),
-    linear-gradient(var(--wood-back),var(--wood-back));
-  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 10px 14px -8px rgba(0,0,0,.6),inset 0 -10px 14px -8px rgba(0,0,0,.6)}
-.store-pressing-disc{position:relative;z-index:1;width:66%;aspect-ratio:1;max-width:72px;
-  border-radius:50%;box-shadow:0 4px 10px rgba(0,0,0,.45)}
+/* PS2: the last pressings or metals found, as plain discs on the room (no
+   wooden frames) until PS3 moves them to side B. Captions never wrap. */
+.store-wall-found-wrap{margin-top:var(--sp-5)}
+.store-wall-found-head{display:flex;justify-content:flex-end}
+.store-wall-found{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
+.store-wall-found-item{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.store-pressing-disc{position:relative;z-index:1;width:72%;aspect-ratio:1;max-width:84px;
+  border-radius:50%;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 /* WS2 (docs/33_WALL_AND_LABELS.md): the one shared label style for small
    discs -- matching 02-stage-platter.css's .label.paper-label/docs/
    design/wall/WallCombo.dc.html's own .wx-label, just written as a
@@ -426,7 +387,7 @@ button.pressing-chip{cursor:pointer}
     linear-gradient(rgba(38,32,44,.55),rgba(38,32,44,.55)) 50% 70% / 40% 6% no-repeat,
     radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE);
   box-shadow:inset 0 0 0 1px #3E3D22,inset 0 0 0 2.5px rgba(244,239,228,.9),inset 0 0 0 3.5px rgba(62,61,34,.5)}
-.store-wall-frames-captions{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
+.store-wall-found-captions{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
 .store-pressing-caption{flex:1;min-width:0;text-align:center}
 .store-pressing-caption b{display:block;font-size:var(--fs-caption);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the mono readout line reuses the same style the old "recently found"
@@ -456,7 +417,7 @@ button.pressing-chip{cursor:pointer}
   box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-3deg)}
 .shelf-face img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .cube-empty{align-items:center;justify-content:center}
-.cube-empty-label{font-family:var(--hand);font-weight:600;font-size:22px;color:rgba(239,233,223,.45)}
+.cube-empty-label{font-family:var(--body);font-weight:600;font-size:var(--fs-caption);color:rgba(239,233,223,.45)}
 /* GS11: the shelves' own "Browse all," shown once storeShelvesSection()
    truncates to its 6-cube preview -- same full-width ghost-button treatment
    the records screen's old "Show all N records" row used. */
@@ -662,7 +623,7 @@ button.pressing-chip{cursor:pointer}
 .shelf-cell--face .shelf-face{width:100%;height:100%}
 .shelf-cell-empty{display:flex;align-items:center;justify-content:center}
 .shelf-cell-note{position:absolute;right:10.53%;top:26.67%;transform:rotate(4deg);background:var(--stock-card);color:#26202C;
-  padding:4px 10px 5px;box-shadow:0 1px 3px rgba(0,0,0,.45);font-family:var(--hand);font-weight:500;font-size:18px;line-height:1}
+  padding:4px 10px 5px;box-shadow:0 1px 3px rgba(0,0,0,.45);font-family:var(--body);font-weight:600;font-size:var(--fs-caption);line-height:1}
 
 .shelf-unit-bottomrail{position:absolute;left:0;right:0;background:var(--room-shape);
   box-shadow:inset 0 1px 0 color-mix(in srgb,var(--room-edge) 45%,transparent)}
