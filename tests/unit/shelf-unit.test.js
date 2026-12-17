@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shelfUnitCubes, shelfUnitRows, dedupeCrateItems } from '../../src/profile/shelf-unit.js';
+import { shelfUnitCubes, shelfUnitRows, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect, SHELF_UNIT_CUBES } from '../../src/profile/shelf-unit.js';
 
 function item(id){ return {id, name: id, artist: 'A'}; }
 
@@ -98,4 +98,43 @@ test('dedupeCrateItems: distinct albums each keep their own item', () => {
     {albumId: 'beta', idx: [0], album: 'Beta', artist: 'B'},
   ];
   assert.deepEqual(dedupeCrateItems(crateItems).map(it => it.albumId), ['alpha', 'beta']);
+});
+
+// The whole library on the shelves: bays of SHELF_UNIT_CUBES cubes each.
+function keyed(id, bayKey){ return {id, name: id, artist: 'A', bayKey}; }
+
+test('shelfBays: splits every cube into bays of six, the last one short', () => {
+  const items = Array.from({length: 100}, (_, i) => item('t' + i));
+  const bays = shelfBays(shelfUnitCubes(items, []));
+  assert.deepEqual(bays.map(b => b.length), [SHELF_UNIT_CUBES, SHELF_UNIT_CUBES, 3]);
+});
+
+test('shelfBays: a small crate is one bay, an empty one none', () => {
+  assert.equal(shelfBays(shelfUnitCubes([item('a')], [])).length, 1);
+  assert.deepEqual(shelfBays([]), []);
+});
+
+test('shelfBayLabel: the first and last letter on the bay\'s spines', () => {
+  const bay = shelfUnitCubes([keyed('a', 'A'), keyed('b', 'B'), keyed('c', 'D')], []);
+  assert.equal(shelfBayLabel(bay), 'A – D');
+});
+
+test('shelfBayLabel: one letter when the whole bay shares it', () => {
+  assert.equal(shelfBayLabel(shelfUnitCubes([keyed('a', 'M'), keyed('b', 'M')], [])), 'M');
+});
+
+test('shelfBayLabel: a face-out cover floated to the front does not count', () => {
+  const bay = shelfUnitCubes([keyed('a', 'C'), keyed('pin', 'X'), keyed('b', 'F')], ['pin']);
+  assert.equal(shelfBayLabel(bay), 'C – F');
+});
+
+test('shelfBayLabel: works for decades and genres the same way', () => {
+  assert.equal(shelfBayLabel(shelfUnitCubes([keyed('a', '1970s'), keyed('b', '1990s')], [])), '1970s – 1990s');
+  assert.equal(shelfBayLabel(shelfUnitCubes([keyed('a', 'Jazz')], [])), 'Jazz');
+});
+
+test('shelfBayAspect: a full bay is the full 3-row unit, a short one shorter', () => {
+  assert.equal(shelfBayAspect(6), '342 / 640');
+  const one = Number(shelfBayAspect(1).split(' / ')[1]);
+  assert.ok(one < 640);
 });

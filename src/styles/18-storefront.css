@@ -485,6 +485,30 @@ button.pressing-chip{cursor:pointer}
 @keyframes shelf-tap-hint{0%,100%{opacity:0}40%,60%{opacity:1}}
 @media (prefers-reduced-motion: reduce){.shelf-unit-tap--hint::after{animation:none}}
 
+/* The whole library on the shelves (storefront.js's wholeLibraryShelf()):
+   bays side by side in a native snapping scroll row, jump buttons under
+   it in the crate's own section-chip look (10-crate.css). A bay not yet
+   drawn keeps its final size through --bay-aspect. */
+.store-shelf-count{display:block;font-size:var(--fs-caption);color:var(--muted);margin:0 0 var(--sp-3)}
+.shelf-bays{display:flex;align-items:flex-start;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;
+  overscroll-behavior-x:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){.shelf-bays{scroll-behavior:auto}}
+.shelf-bays::-webkit-scrollbar{display:none}
+.shelf-bay{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
+.shelf-bay--waiting::before{content:'';display:block;width:100%;max-width:342px;margin:0 auto;aspect-ratio:var(--bay-aspect)}
+.shelf-jumps{position:relative;display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-3);padding:2px;
+  justify-content:safe center;scroll-padding-inline:4px}
+.shelf-jumps::-webkit-scrollbar{display:none}
+.shelf-jump{flex:none;min-width:58px;min-height:44px;font-family:var(--body);font-size:var(--fs-caption);font-weight:600;
+  color:var(--muted);background:var(--field);border:none;border-radius:999px;padding:0 var(--sp-3);cursor:pointer;white-space:nowrap}
+.shelf-jump.on{background:var(--paper);color:var(--sky1)}
+/* a later bay's brass plate, where the first bay has its turntable */
+.shelf-unit-plaque{position:absolute;left:50%;transform:translateX(-50%);min-width:20.47%;white-space:nowrap;padding:0 8px;box-sizing:border-box;
+  border-radius:3px;background:linear-gradient(180deg,#D9B56A,#9C7834);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 2px 4px rgba(0,0,0,.45);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;color:#2A1B0C}
+
 .shelf-unit-topcap{position:absolute;left:0;right:0;box-shadow:inset 0 1px 0 rgba(0,0,0,.25);
   background-image:repeating-linear-gradient(179.5deg,var(--wood-line) 0px,var(--wood-line) 1px,transparent 1px,transparent 4px),
     repeating-linear-gradient(180.7deg,var(--wood-line2) 0px,var(--wood-line2) 1px,transparent 1px,transparent 9px),

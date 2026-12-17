@@ -5,7 +5,7 @@ import { normKey } from '../util/text.js';
 import { albumKey, trackTier, albumPressingTrack, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS, variantBackground, selectVariant, selectVariantForAlbum, getVariantDef } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
 import { discLook } from '../record-art/looks.js';
-import { mostRecentlySpunAlbum, crateFlatAlbumOrder } from '../crate/model.js';
+import { mostRecentlySpunAlbum, crateFlatAlbumOrder, crateLetterFor, decadeKeyFor } from '../crate/model.js';
 import { DB } from '../storage/idb.js';
 import { persistProfile, formatDisplayName, renderProfile } from './screens.js';
 import { beginSocialSignIn } from './settings.js';
@@ -26,7 +26,7 @@ import { showRoute } from '../shell/routes.js';
 import { openPlayer } from '../shell/player-overlay.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
-import { renderShelfUnit, shelfUnitCubes, SHELF_UNIT_CUBES, dedupeCrateItems } from './shelf-unit.js';
+import { renderShelfUnit, shelfUnitCubes, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
 import { displayTurntable, setTurntableArm } from './turntable.js';
 import { recordSides, recordTracks } from '../pressing/test-pressing.js';
@@ -773,8 +773,8 @@ function storeShelfUnitSection(items, pinIds, onTapAlbum){
   const head = el('div','store-shelf-head');
   head.appendChild(el('h2', 'p-label', 'The shelves'));
   const faceOutIds = (pinIds || []).slice(3, 5);
-  const truncated = shelfUnitCubes(items, faceOutIds).length > SHELF_UNIT_CUBES;
-  if(truncated){
+  const bays = shelfBays(shelfUnitCubes(items, faceOutIds));
+  if(bays.length > 1){
     const browseAll = el('button','store-chev-link','Browse all ›');
     browseAll.addEventListener('click', ()=> openRecords('all'));
     head.appendChild(browseAll);
@@ -786,16 +786,111 @@ function storeShelfUnitSection(items, pinIds, onTapAlbum){
     return section;
   }
   if(info.caption) section.appendChild(el('span','store-shelf-caption', info.caption));
-  section.appendChild(renderShelfUnit({
-    items, faceOutIds, onTapAlbum: id => shelfAlbumTap(id, onTapAlbum),
+  const finish = displayShelfFinish(S.shelfFinish, hasDeluxe());
+  const tapAlbum = id => shelfAlbumTap(id, onTapAlbum);
+  const first = renderShelfUnit({
+    items, faceOutIds, onTapAlbum: tapAlbum, cubes: bays[0] || [],
     model: displayTurntable(S.turntable, S.turntablesFound, hasDeluxe()),
     turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm, tapLabel: info.tapLabel},
     sleeveArt: info.sleeveArt, sleeveName: info.sleeveName,
-    finish: displayShelfFinish(S.shelfFinish, hasDeluxe()),
+    finish,
     onTapTurntable: () => shelfTurntableTap(onTapAlbum),
-  }));
+  });
+  if(bays.length > 1) section.appendChild(wholeLibraryShelf(bays, first, {onTapAlbum: tapAlbum, finish}, items.length));
+  else section.appendChild(first);
   hintTurntableTap(section);
   return section;
+}
+
+// The whole library on the shelves (profile room, idea 3): one shelf unit
+// ("bay") for every SHELF_UNIT_CUBES cubes, side by side in a row you
+// swipe through, the first with the turntable on top and every other one
+// with a brass plate naming its range ("E – J"). A row of jump buttons
+// under it goes straight to a bay. Swiping is the browser's own scroll
+// with snapping, so nothing here tracks a finger. Only the bays near the
+// one in view are drawn -- a big library would otherwise load every
+// cover on the profile at once -- and each keeps its own size until then.
+function wholeLibraryShelf(bays, firstUnit, unitOpts, albumCount){
+  const wrap = el('div', 'shelf-library');
+  wrap.appendChild(el('span', 'store-shelf-count', albumCount + ' albums · swipe for the rest'));
+  const row = el('div', 'shelf-bays');
+  const labels = bays.map(shelfBayLabel);
+  const bayEls = [];
+  const drawn = new Set([0]);
+  const draw = i => {
+    if(drawn.has(i)) return;
+    drawn.add(i);
+    const bay = bayEls[i];
+    bay.textContent = '';
+    bay.style.removeProperty('--bay-aspect');
+    bay.classList.remove('shelf-bay--waiting');
+    bay.appendChild(renderShelfUnit({cubes: bays[i], items: [], faceOutIds: [], onTapAlbum: unitOpts.onTapAlbum,
+      finish: unitOpts.finish, plaque: labels[i] || ''}));
+  };
+  bays.forEach((_cubes, i) => {
+    const bay = el('div', 'shelf-bay');
+    bay.setAttribute('role', 'group');
+    bay.setAttribute('aria-label', labels[i] ? 'Albums ' + labels[i] : 'Shelf ' + (i + 1));
+    if(i === 0) bay.appendChild(firstUnit);
+    else {
+      bay.classList.add('shelf-bay--waiting');
+      bay.style.setProperty('--bay-aspect', shelfBayAspect(bays[i].length));
+    }
+    bayEls.push(bay);
+    row.appendChild(bay);
+  });
+  wrap.appendChild(row);
+
+  const jumps = el('div', 'shelf-jumps');
+  const buttons = labels.map((label, i) => {
+    const b = el('button', 'shelf-jump', label || String(i + 1));
+    b.setAttribute('aria-label', 'Jump to ' + (label ? 'albums ' + label : 'shelf ' + (i + 1)));
+    b.addEventListener('click', () => {
+      draw(i);
+      row.scrollTo({left: i * row.clientWidth}); // smooth unless reduced motion (CSS)
+    });
+    jumps.appendChild(b);
+    return b;
+  });
+  wrap.appendChild(jumps);
+
+  let current = -1;
+  const mark = i => {
+    if(i === current) return;
+    current = i;
+    buttons.forEach((b, k) => {
+      b.classList.toggle('on', k === i);
+      b.setAttribute('aria-pressed', k === i ? 'true' : 'false');
+    });
+    // keep the pressed jump button in view when there are more than fit
+    // (sideways only -- never moves the page itself)
+    const b = buttons[i];
+    if(b && jumps.scrollWidth > jumps.clientWidth){
+      const left = b.offsetLeft, right = left + b.offsetWidth;
+      if(left < jumps.scrollLeft || right > jumps.scrollLeft + jumps.clientWidth){
+        jumps.scrollLeft = left - (jumps.clientWidth - b.offsetWidth) / 2;
+      }
+    }
+  };
+  mark(0);
+  row.addEventListener('scroll', () => {
+    const w = row.clientWidth || 1;
+    const i = Math.max(0, Math.min(bays.length - 1, Math.round(row.scrollLeft / w)));
+    mark(i);
+    draw(i);
+    if(i + 1 < bays.length) draw(i + 1);
+  }, {passive: true});
+
+  if(typeof IntersectionObserver === 'function'){
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if(e.isIntersecting){ const i = bayEls.indexOf(e.target); if(i >= 0){ draw(i); io.unobserve(e.target); } } });
+    }, {root: row, rootMargin: '0px 100% 0px 100%'});
+    bayEls.forEach((b, i) => { if(i > 0) io.observe(b); });
+  } else {
+    // no observer (an old browser, or node:test): just draw the next one
+    if(bays.length > 1) draw(1);
+  }
+  return wrap;
 }
 
 // Tapping the home shelf's turntable or its sleeve stand: the record
@@ -964,6 +1059,15 @@ function shelfFaceCover(item, onTapAlbum, stickers){
 // spine per album rather than one per section membership -- split out
 // there, pure, rather than inline here, so it's unit-testable without this
 // file's own DOM/state-heavy import web.
+// What a whole-library shelf bay's letter plaque goes by: the crate's own
+// current sort (S.crateGroup) -- an artist's letter for A-Z, the decade
+// for Decade, the genre for Genre.
+function shelfBayKey(it){
+  if(S.crateGroup === 'decade'){ const k = decadeKeyFor(it.year); return k === 'undated' ? 'Undated' : k; }
+  if(S.crateGroup === 'genre') return it.genreGroup || it.genre || 'Unsorted';
+  return crateLetterFor(it.artist);
+}
+
 function shelfItemsFromCrate(crateItems){
   return dedupeCrateItems(crateItems).map(it => {
     // UN15 point 2's spine-height-by-format reuses the same format
@@ -974,7 +1078,7 @@ function shelfItemsFromCrate(crateItems){
     const format = albumFormatFor(it.idx, S.tracks, override);
     return {id: it.albumId, name: it.album, artist: it.artist,
       art: thumbURL['album:' + it.albumId] || (S.tracks[it.idx[0]] || {}).art || null,
-      format: format ? format.size : null};
+      format: format ? format.size : null, bayKey: shelfBayKey(it)};
   });
 }
 

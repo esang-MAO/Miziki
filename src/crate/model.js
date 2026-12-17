@@ -191,7 +191,7 @@ function albumDurationFor(idx){ return idx.reduce((sum, i) => sum + (S.tracks[i]
 // 1950s row; undated records sit last under 'Undated'" — 0 (no year) is
 // the same "unknown" sentinel compareCrateYear()/albumYearFor() already
 // use, so 'undated' just needs its own key rather than a new convention.
-function decadeKeyFor(year){
+export function decadeKeyFor(year){
   if(!year) return 'undated';
   if(year < 1950) return '1950s';
   return (Math.floor(year / 10) * 10) + 's';
