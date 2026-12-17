@@ -190,4 +190,9 @@ What reached the iPhone broken, reported by Ken on Dec 17:
 ### PS8: the header over the sky
 - Ken found on Dec 17 that after PS6 the profile header (the plate, the Room/Record switch and the gear) had disappeared. The sky is a fixed layer inside `.profile-sides`, which is positioned with `z-index:0`, so it painted over the header, which wasn't positioned. `.top.on-profile` is now `position:relative; z-index:1`, with no background, so the sky still shows behind it.
 
+### PS9: real turntables and neutral shelving
+- Ken asked on Dec 17 that the turntables still look like their real counterparts, and that the shelves be a neutral shelving colour. PS1 had filled every turntable and the shelf flat in the room colour, which made the eleven decks read as one silhouette and the shelf as part of the room.
+- Each turntable is drawn in its own materials again, as before PS1: the wood console with its smoked lid, the silver linear slab, the black direct-drive deck with its strobe dots and target light, the acrylic clear deck, the grey broadcast deck, the white upright, the stone slate, the radiogram's walnut and lit dial, the green lathe and the brass horn. The outlines didn't change.
+- The shelf unit, its cubes and the wall's picture rail are one oak in every room (`--shelf-*` tokens), Ken's pick from three woods in the mockup, with each cube shaded inside again. The room colour lives only in the sky now, so the Room colour sheet's preview shows the shelf in front of that colour's sky.
+
 Not caused by this plan, but seen while it ran: "Workers Builds: miziki" fails on PR branches and passes on main. `tests/unit/day.test.js`'s "computeRate: the down-leg still honors S.pace" test failed once on a run and passed on the next, because it depends on the clock moving between two reads.
