@@ -60,6 +60,10 @@ function renderShelfFinishSheet(){
 
   const shown = previewId || displayShelfFinish(S.shelfFinish, hasDeluxe());
   const previewWrap = el('div', 'shelf-finish-preview');
+  // PS9 (docs/50_PROFILE_SIDES.md): the shelf is neutral shelving in every
+  // room, so the preview shows the colour as the room does, in the sky
+  // behind the shelf.
+  previewWrap.setAttribute('data-finish', shown);
   previewWrap.appendChild(renderShelfUnit(Object.assign({model: 'standard', finish: shown, onTapAlbum: () => {}}, shelfUnitRenderProps())));
   body.appendChild(previewWrap);
 

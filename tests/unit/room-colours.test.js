@@ -1,7 +1,8 @@
-// PS1 (docs/50_PROFILE_SIDES.md): the room colours and the flat shelf and
-// turntable; PS2: the flat wall. Checks the stylesheet against src/profile/shelf-finish.js,
-// that no wood is left in the shelf or turntable rules, and that every
-// turntable still renders every one of its parts with an outline to draw.
+// PS1 (docs/50_PROFILE_SIDES.md): the room colours; PS2: the flat wall;
+// PS9: neutral shelving and turntables in their own materials. Checks the
+// stylesheet against src/profile/shelf-finish.js, that no --wood- token is
+// left, and that every turntable still renders every one of its parts
+// with an outline to draw.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -115,15 +116,61 @@ test('no --wood- token is left in the shelf or turntable rules', () => {
   assert.deepEqual(bad, []);
 });
 
-test('the shelf and turntable rules draw no grain or shaded gradient', () => {
-  // the frame and deck parts only -- the spines, covers and record on them
-  // aren't the room and keep their own colour
-  const shelfOrDeck = /^(?:\.shelf-unit-(?:topcap|post|fullrail|rail-half|bottomrail|plinth)|\.shelf-cell(?:-strip)?|\.tt-(?:standard|console|deck|clear|broadcast|horn|linear|upright|slate|radiogram|lathe) \.tt-s\d+|\.tt-p|\.tt-chrome)$/;
-  const keepsRecord = /\.tt-upright \.tt-s3/; // the standing record keeps its grooves
-  const bad = rules()
-    .filter(([s, b]) => shelfOrDeck.test(s) && !keepsRecord.test(s) && /gradient\(/.test(b))
-    .map(([s]) => s);
+// PS9: the shelving is one neutral colour in every room, and each
+// turntable is drawn in its own real materials again.
+const SHELF_FRAME = /^(?:\.shelf-unit-(?:topcap|post|fullrail|rail-half|bottomrail|plinth)|\.shelf-cell(?:-strip)?|\.store-wall-rail)$/;
+const DECK = /(?:^|,)\s*(?:\.tt\b|\.tt-)/;
+
+test('PS9: the shelving is one neutral colour in every room', () => {
+  const all = rules();
+  const tokens = all.find(([s]) => s === '.shelf-unit,.store-wall');
+  assert.ok(tokens, 'the shelving tokens are set on the shelf unit and the wall');
+  ['--shelf-hi', '--shelf-base', '--shelf-lo', '--shelf-top', '--shelf-back', '--shelf-plinth']
+    .forEach(t => assert.match(prop(tokens[1], t) || '', /^#[0-9A-F]{6}$/i, t));
+  // no room colour sets or reaches the shelving
+  all.filter(([s]) => /\[data-finish/.test(s)).forEach(([s, b]) => assert.ok(!/--shelf-/.test(b), s));
+  const frame = all.filter(([s]) => SHELF_FRAME.test(s));
+  assert.equal(frame.length, 9);
+  frame.forEach(([s, b]) => {
+    assert.ok(!/--room-/.test(b), s + ' is not the room colour');
+    assert.ok(/var\(--shelf-/.test(b), s + ' is the shelving');
+  });
+  const depth = all.find(([s]) => s === '.shelf-cell-depth');
+  assert.equal(prop(depth[1], 'display'), null, 'each cube has its depth again');
+  assert.match(prop(depth[1], 'box-shadow'), /inset/);
+});
+
+test('PS9: no turntable rule is drawn in the room colour', () => {
+  const bad = rules().filter(([s, b]) => DECK.test(s) && /--room-|--tt-[abe]\b/.test(b)).map(([s]) => s);
   assert.deepEqual(bad, []);
+  const chrome = rules().find(([s]) => s === '.tt-chrome');
+  assert.match(prop(chrome[1], 'background'), /linear-gradient\(90deg/, 'the chrome trim shines');
+});
+
+test('PS9: each turntable carries the material of its real counterpart', () => {
+  const all = rules();
+  const bg = sel => { const r = all.find(([s]) => s === sel); assert.ok(r, sel); return prop(r[1], 'background') || ''; };
+  const looks = [
+    ['.tt-standard .tt-s2', /#3A3735/, 'black plinth'],
+    ['.tt-console .tt-s2', /#7C5838/, 'wood plinth'],
+    ['.tt-console .tt-s0', /rgba\(120,104,96,\.42\)/, 'smoked lid'],
+    ['.tt-deck .tt-s6', /repeating-linear-gradient\(90deg, #C9C4BD/, 'strobe dots'],
+    ['.tt-deck .tt-s5', /#EFE9DF/, 'target light'],
+    ['.tt-linear .tt-s1', /#E4E1DC/, 'silver slab'],
+    ['.tt-clear .tt-s2', /rgba\(255,255,255,\.26\)/, 'acrylic plinth'],
+    ['.tt-broadcast .tt-s1', /#8D949A/, 'grey hammertone'],
+    ['.tt-upright .tt-s2', /#F2EEE8/, 'white disc frame'],
+    ['.tt-slate .tt-s2', /#4E545A/, 'stone plinth'],
+    ['.tt-radiogram .tt-s5', /#F3E7C8/, 'lit tuning dial'],
+    ['.tt-lathe .tt-s0', /#7C8A7A/, 'machine green'],
+    ['.tt-horn .tt-s0', /#D9AE5C/, 'brass horn'],
+  ];
+  looks.forEach(([sel, re, what]) => assert.match(bg(sel), re, sel + ' ' + what));
+  // the eleven bodies don't share one fill, so no two decks look the same
+  const bodies = ['standard s2', 'console s2', 'deck s2', 'clear s2', 'broadcast s1', 'horn s2',
+    'linear s1', 'upright s2', 'slate s2', 'radiogram s3', 'lathe s0']
+    .map(x => { const [m, p] = x.split(' '); return bg('.tt-' + m + ' .tt-' + p); });
+  assert.equal(new Set(bodies).size, bodies.length - 1, 'only the console and radiogram share their walnut');
 });
 
 test('all eleven turntables render every part, each with an outline in the stylesheet', () => {
@@ -159,10 +206,10 @@ test('PS2: no --wood- token is left in any stylesheet', () => {
   allCss.forEach(([f, text]) => assert.ok(!text.includes('--wood-'), f));
 });
 
-test('PS2: the wall rail and the lamp are drawn in the room colour', () => {
+test('PS2: the lamp is drawn in the room colour (the rail is shelving since PS9)', () => {
   const all = rules();
   const rail = all.find(([s]) => s === '.store-wall-rail');
-  assert.equal(prop(rail[1], 'background'), 'var(--room-shape)');
+  assert.match(prop(rail[1], 'background'), /var\(--shelf-/);
   for(const sel of ['.store-wall-lamp-cord', '.store-wall-lamp-shade']){
     const found = all.find(([s]) => s === sel);
     assert.ok(found, sel);

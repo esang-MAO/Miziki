@@ -7,9 +7,10 @@
 // aspect-ratio on .shelf-unit keeps the proportions the design was drawn
 // at (342:640) at any width, including a wider desktop column.
 //
-// PS1 (docs/50_PROFILE_SIDES.md) draws the unit flat, in the room colour
-// of its data-finish (src/styles/18-storefront.css's --room-* tokens);
-// before that it was wood. Only the Standard turntable existed until ST4
+// PS1 (docs/50_PROFILE_SIDES.md) drew the unit flat in the room colour
+// of its data-finish; PS9 made it one neutral shelving colour in every
+// room (src/styles/18-storefront.css's --shelf-* tokens), with the room
+// colour in the sky behind it. Before PS1 it was wood. Only the Standard turntable existed until ST4
 // (src/profile/turntable.js). The unit always shows exactly six cubes —
 // unlike storeShelvesSection()'s own unbounded grid (friend-store.js's
 // "browse all" list), this is the fixed showpiece the design draws, so a
