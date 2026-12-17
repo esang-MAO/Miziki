@@ -531,16 +531,16 @@
      column itself caps at 420px (today it runs the full column width,
      which read oversized against the shelf next to it); the ledge's
      three covers (18-storefront.css's .store-ledge-pin, a 1/3-of-container
-     percentage split everywhere else) and the pressing/metal frames
-     (.store-pressing-frame, flex:1 so three of them always fill the
+     percentage split everywhere else) and the found pressing/metal discs
+     (.store-wall-found-item, flex:1 so three of them always fill the
      wall's whole width -- "the cubby is huge") both go fixed-size instead,
      matching .cube's own 156px (18-storefront.css) -- the shelf unit's
      own cube width at its 342px max-width (same file). */
   .store-wall{max-width:420px}
   .store-ledge-pin{flex:0 0 118px}
   .store-ledge-name{flex:0 0 118px}
-  .store-wall-frames{flex-wrap:wrap}
-  .store-pressing-frame{flex:0 0 156px}
+  .store-wall-found{flex-wrap:wrap}
+  .store-wall-found-item{flex:0 0 156px}
 
   /* the achievements grid and the dedicated Collection screen's own full
      grid (both .profile-grid, not .profile-grid.mini — that one stays a

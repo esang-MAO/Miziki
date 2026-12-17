@@ -514,16 +514,16 @@ async function cycleStoreVisibility(profile, host){
 // own home on the Privacy screen (src/profile/privacy.js), unchanged.
 
 // WS1 (docs/33_WALL_AND_LABELS.md), superseding GS8 (docs/30_GROOVES_AND_
-// SHELF.md point 2): "On the wall" -- a floating picture ledge for "in
-// rotation" (storeLedge() below, replacing the framed covers) and a wall
-// cubby for the last three pressings/metals found (storeWallCubby(),
-// replacing the loose discs), both built from the shelf unit's own wood
-// finish (--wood-* custom properties, src/profile/shelf-unit.js/
-// 18-storefront.css) via the one `data-finish` attribute set on the
-// section itself. `picks` is the caller's own pin-rank-ordered staffPicks
-// list (localStaffPicks() or full.staffPicks) -- only picks[0..2] stand
-// on the ledge; picks[3]/[4] are drawn face-out on the shelves instead
-// (storeShelvesSection() below).
+// SHELF.md point 2): "On the wall" -- your pins (storeLedge() below) and
+// the last three pressings/metals found (storeWallCubby()). Since PS2
+// (docs/50_PROFILE_SIDES.md) the wall is flat: the pins sit on the room
+// with a soft shadow above one flat rail, the found pressings are plain
+// discs, and the room colour comes from the one `data-finish` attribute
+// set on the section itself (--room-* custom properties, 18-storefront.
+// css). The hand-lettered captions are gone (decision 8). `picks` is
+// the caller's own pin-rank-ordered staffPicks list (localStaffPicks()
+// or full.staffPicks) -- only picks[0..2] stand on the wall; picks[3]/[4]
+// are drawn face-out on the shelves instead (storeShelvesSection() below).
 export function storeWallSection(picks){
   const section = el('div','store-section store-wall');
   section.setAttribute('data-finish', displayShelfFinish(S.shelfFinish, hasDeluxe()));
@@ -532,7 +532,6 @@ export function storeWallSection(picks){
   head.appendChild(wallLamp());
   section.appendChild(head);
   if(picks.length){
-    section.appendChild(el('p','store-wall-caption','in rotation'));
     section.appendChild(storeLedge(picks.slice(0, 3)));
   } else {
     section.appendChild(el('p','store-loading','Pin a record to put it on the wall.'));
@@ -545,10 +544,10 @@ export function storeWallSection(picks){
   return section;
 }
 
-// The wall lamp (profile room, idea 4): a brass sconce at the end of the
-// wall's heading. Nothing here knows the time of day -- player/clock.js's
-// drawSun() writes the Sundown phase onto <html> (data-day-phase), and
-// 18-storefront.css turns the bulb on at dusk and night from that.
+// The wall lamp (profile room, idea 4): a sconce at the end of the wall's
+// heading, drawn flat in the room's colour since PS2. Nothing here knows
+// the time of day -- player/clock.js's drawSun() writes the Sundown
+// phase onto <html> (data-day-phase), and 18-storefront.css turns the bulb on at dusk and night from that.
 export function wallLamp(){
   const lamp = el('span', 'store-wall-lamp');
   lamp.setAttribute('aria-hidden', 'true');
@@ -567,13 +566,13 @@ export function wallLight(){
   return light;
 }
 
-// The picture ledge: a full-width wood shelf with a front lip, pins
-// standing behind it tilted back slightly. Pin 1 keeps the "must hear"
+// The pins: up to three covers sitting flat on the room with a soft
+// shadow, above one flat rail in the room's shape colour (PS2, replacing
+// the tilted covers on a wooden ledge). Pin 1 keeps the "must hear"
 // sticker. Empty pins (fewer than 3 picks) just leave the ledge bare --
 // no placeholders, per docs/24_QUIET_COUNTS.md.
 function storeLedge(picks){
   const ledge = el('div','store-wall-ledge');
-  ledge.appendChild(el('div','store-ledge-top'));
   const pins = el('div','store-ledge-pins');
   picks.forEach((pick, i) => {
     const pin = el('div','store-ledge-pin');
@@ -595,21 +594,17 @@ function storeLedge(picks){
     pins.appendChild(pin);
   });
   ledge.appendChild(pins);
-  ledge.appendChild(el('div','store-ledge-lip'));
-  // names sit below the lip, outside its overlap band entirely --
-  // "cover text sits clear of the lip" (WS1 point 1).
+  ledge.appendChild(el('div','store-wall-rail'));
+  // names sit below the rail, clear of it (WS1 point 1).
   const names = el('div','store-ledge-names');
   picks.forEach(pick => names.appendChild(el('span','store-ledge-name', pick.title)));
   ledge.appendChild(names);
   return ledge;
 }
 
-// Wall & Labels follow-up (Ken, 2026-11-08): replaces the wall cubby (a
-// continuous wood shelf with posts/rails/stands, the shelf unit's own
-// construction) with individual wood-framed squares, one per pressing or
-// metal found -- each its own small picture frame rather than a shared
-// shelf, so there's no shelf/rail reading as "shelving sitting over" the
-// disc. For the last three pressings or metals found (S.collection +
+// The last pressings or metals found, as plain discs since PS2 (docs/50_
+// PROFILE_SIDES.md; before that, wood-framed squares) until PS3 moves
+// them to side B. For the last three pressings or metals found (S.collection +
 // history/achievements.js's achievementsList(), merged and sorted by
 // their own date, newest first). Fewer than three found just leaves the
 // remaining frames out, per docs/24_QUIET_COUNTS.md.
@@ -636,19 +631,17 @@ function storeWallCubby(){
   const found = wallFoundList(S.collection, achievementsList());
   if(!found.length) return null;
 
-  const wrap = el('div','store-wall-frames-wrap');
-  const headRow = el('div','store-wall-frames-head');
-  headRow.appendChild(el('span','store-wall-caption','pressings, found while listening'));
+  const wrap = el('div','store-wall-found-wrap');
+  const headRow = el('div','store-wall-found-head');
   const link = el('button','store-wall-all','All found ›');
   link.addEventListener('click', ()=>{ S.profileView.screen = 'records'; S.profileView.recordsFilter = 'all'; renderProfile(); });
   headRow.appendChild(link);
   wrap.appendChild(headRow);
 
-  const frames = el('div','store-wall-frames');
-  const captions = el('div','store-wall-frames-captions');
+  const frames = el('div','store-wall-found');
+  const captions = el('div','store-wall-found-captions');
   found.forEach(({rec, kind, date}) => {
-    const frame = el('div','store-pressing-frame');
-    const mat = el('div','store-pressing-frame-mat');
+    const frame = el('div','store-wall-found-item');
     const disc = el('div','store-pressing-disc');
     const discBg = kind === 'metal' ? metalDisc(rec) : pressingDisc(rec);
     disc.style.background = discBg;
@@ -656,8 +649,7 @@ function storeWallCubby(){
     // WS2: zoetropes keep their own artwork (variantBackground()'s only
     // `url(...)` case, record-art/tiers.js) -- no label on top of it.
     if(!discBg.includes('url(')) disc.appendChild(el('span','paper-label-sm'));
-    mat.appendChild(disc);
-    frame.appendChild(mat);
+    frame.appendChild(disc);
     frames.appendChild(frame);
 
     const cap = el('div','store-pressing-caption');

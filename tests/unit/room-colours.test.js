@@ -1,5 +1,5 @@
 // PS1 (docs/50_PROFILE_SIDES.md): the room colours and the flat shelf and
-// turntable. Checks the stylesheet against src/profile/shelf-finish.js,
+// turntable; PS2: the flat wall. Checks the stylesheet against src/profile/shelf-finish.js,
 // that no wood is left in the shelf or turntable rules, and that every
 // turntable still renders every one of its parts with an outline to draw.
 import { test } from 'node:test';
@@ -99,5 +99,41 @@ test('all eleven turntables render every part, each with an outline in the style
       ['left', 'top', 'width', 'height'].forEach(k => assert.ok(prop(rule[1], k), sel + ' ' + k));
     });
     assert.ok(parts.some(p => /\btt-rec\b/.test(p.className)), id + ' has its record');
+  });
+});
+
+// PS2: the wall leaves wood too, so no wood token is left anywhere.
+const stylesDir = path.join(here, '../../src/styles');
+const { readdirSync } = await import('node:fs');
+const allCss = readdirSync(stylesDir).filter(f => f.endsWith('.css'))
+  .map(f => [f, readFileSync(path.join(stylesDir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')]);
+
+test('PS2: no --wood- token is left in any stylesheet', () => {
+  allCss.forEach(([f, text]) => assert.ok(!text.includes('--wood-'), f));
+});
+
+test('PS2: the wall rail and the lamp are drawn in the room colour', () => {
+  const all = rules();
+  for(const sel of ['.store-wall-rail', '.store-wall-lamp-plate', '.store-wall-lamp-arm']){
+    const found = all.find(([s]) => s === sel);
+    assert.ok(found, sel);
+    assert.equal(prop(found[1], 'background'), 'var(--room-shape)', sel);
+  }
+  const shade = all.find(([s]) => s === '.store-wall-lamp-shade');
+  assert.match(shade[1], /background:var\(--room-shape\)/);
+  const pin = all.find(([s]) => s === '.store-ledge-pin');
+  assert.equal(prop(pin[1], 'transform'), null, 'the pins no longer tilt');
+});
+
+test('PS2: the wall light layers still follow data-day-phase', () => {
+  for(const layer of ['cool', 'gold', 'dim', 'glow']){
+    assert.match(css, new RegExp(':root\\[data-day-phase="[a-z]+"\\] \\.store-wall-light-' + layer + '\\b'), layer);
+  }
+});
+
+test('PS2: Caveat is gone from the room (wall, ledge, shelf, turntables)', () => {
+  const room = /\.(store-wall|store-ledge|shelf-|cube-|tt\b|tt-)/;
+  rules().filter(([s]) => room.test(s)).forEach(([s, body]) => {
+    assert.ok(!body.includes('var(--hand)'), s);
   });
 });
