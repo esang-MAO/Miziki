@@ -41,6 +41,13 @@ test('FT1: banners, the letter rail and the single\'s sheet sit above --chrome-h
   assert.match(css('23-desktop.css'), /--chrome-h:88px/);
 });
 
+test('The bottom messages and the short gatefold list stay clear of the tab bar', () => {
+  const toast = ruleFor(css('16-edit-sheet.css'), '.dup-skip-toast');
+  assert.match(toast, /bottom:calc\(var\(--chrome-h\)/);
+  assert.match(toast, /pointer-events:none/);
+  assert.match(ruleFor(css('11-gatefold.css'), '.gf-flat-body'), /margin-bottom:var\(--chrome-h\)/);
+});
+
 test('FT1: the sealed-record screen has no fixed tops left', () => {
   const text = css('12-sealed-records.css');
   for(const sel of ['.sealed-front-cover', '.sealed-front-wrap', '.sealed-front-hotspot', '.sealed-front-sticker', '.sealed-front-text']){
