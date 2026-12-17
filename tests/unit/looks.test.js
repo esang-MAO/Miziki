@@ -300,3 +300,63 @@ test('applyDiscVariant: the same song played from its album keeps its own look a
   assert.equal(elCache.get('#label').classList.contains('test-label'), false);
   assert.equal(elCache.get('#lookBtn').style.display, '');
 });
+
+// PX5 (docs/48_PRESSINGS_REDESIGN.md decision 14): the still grooves and
+// sheen over the zoetrope ring are on exactly when the ring is, at every
+// size, and nothing here ever moves them.
+const { recordFormat } = await import('../../src/record-art/format.js');
+const PX5_FORMATS = [
+  ['LP', recordFormat(30 * 60, '33')],
+  ['45', recordFormat(13 * 60, '45')],
+  ['7″', recordFormat(5 * 60, '45')],
+];
+for(const [name, format] of PX5_FORMATS){
+  test('applyDiscVariant PX5: a ' + name + ' zoetrope turns the finish layer on with the ring', () => {
+    const t = lossyTrack('z1', 'Strobe Album');
+    resetState({ tracks: [t], index: 0, zoetropeUnlocked: { [albumKey(t)]: true }, testPressing: null });
+    S.recordFormat = format;
+    applyDiscVariant(t, false);
+    const ring = elCache.get('#discZoetropeRing'), finish = elCache.get('#discZoetropeFinish');
+    assert.equal(ring.classList.contains('on'), true);
+    assert.equal(finish.classList.contains('on'), true);
+    assert.ok(S.zoetropeFrameCount > 0);
+    // still: nothing writes a transform or a background onto the finish
+    assert.equal(finish.style.transform, undefined);
+    assert.equal(finish.style.background, undefined);
+    S.recordFormat = null;
+  });
+}
+
+test('applyDiscVariant PX5: the finish layer is off for a pressing that is not a zoetrope', () => {
+  const t = lossyTrack('p1', 'Plain Album');
+  resetState({ tracks: [t], index: 0, testPressing: null });
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#discZoetropeRing').classList.contains('on'), false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), false);
+});
+
+test('applyDiscVariant PX5: the finish layer goes off with the ring when the zoetrope does', () => {
+  const t = lossyTrack('z2', 'Strobe Two');
+  resetState({ tracks: [t], index: 0, zoetropeUnlocked: { [albumKey(t)]: true }, testPressing: null });
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), true);
+  S.zoetropesEnabled = false;   // Settings switch off: no zoetrope look
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#discZoetropeRing').classList.contains('on'), false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), false);
+  S.zoetropesEnabled = true;
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), true);
+  applyDiscVariant(null, false);   // nothing loaded
+  assert.equal(elCache.get('#discZoetropeRing').classList.contains('on'), false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), false);
+});
+
+test('applyDiscVariant PX5: a test pressing of a zoetrope album shows no finish layer', () => {
+  const t = lossyTrack('z3', 'Strobe Three');
+  resetState({ tracks: [t, lossyTrack('o1', 'Other')], index: 0,
+    zoetropeUnlocked: { [albumKey(t)]: true }, testPressing: { name: 'Mix', idx: [0, 1] } });
+  applyDiscVariant(t, false);
+  assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), false);
+  S.testPressing = null;
+});

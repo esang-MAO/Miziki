@@ -149,6 +149,8 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 **Not in this step:** anything else.
 
+- Built: `#discZoetropeFinish` in `miziki.html`, right after the ring, and `.disc-zoetrope-finish` in `02-stage-platter.css` with the ring's three masks. The groove rings keep `.disc::before`'s 5px pitch, and each light line has a faint dark line beside it, because a light line alone vanished on the pale designs (Lotus, Kaleido). The sheen is two soft, still peaks. `setZoetropeRing()` in `looks.js` turns the ring and the finish on and off together. Nothing in the player loop writes to the finish, so it never moves; the tests check that, the masks per size, and on and off for LP, 45, 7″, a plain pressing, the Settings switch and a test pressing.
+
 ---
 
 ## After

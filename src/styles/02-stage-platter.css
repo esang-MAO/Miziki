@@ -187,6 +187,40 @@
 .platter-stage[data-size="7"] .disc-zoetrope-ring{
   mask-image:radial-gradient(closest-side,transparent 0,transparent 51%,white 52%,white 99%,transparent 100%);
   -webkit-mask-image:radial-gradient(closest-side,transparent 0,transparent 51%,white 52%,white 99%,transparent 100%)}
+/* PX5 (docs/48_PRESSINGS_REDESIGN.md decision 14): the zoetrope's
+   grooves and light. The ring above paints over #disc, and with it over
+   .disc::before's groove rings and sheen, so a zoetrope read as a flat
+   picture rather than vinyl. This layer puts them back, still: a sibling
+   that nothing ever rotates (player/clock.js writes a transform only onto
+   #disc and #discZoetropeRing), so the light stays put while the art
+   steps under it. The groove rings keep .disc::before's 5px pitch; each
+   gets a faint dark line beside its light one so the grooves still show
+   on the pale designs (Lotus, Kaleido), where a light line alone would
+   vanish. The sheen is two soft still peaks, no hard edges, for the same
+   reason .disc::before avoids them (the Fraser-spiral note above). It is
+   masked to exactly the ring's band, per size, and shown and hidden with
+   the ring through the same .on class and fade (record-art/looks.js's
+   applyDiscVariant()). */
+.disc-zoetrope-finish{position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:
+    conic-gradient(from 0deg,
+      transparent 0deg, transparent 18deg,
+      rgba(255,255,255,.07) 34deg, transparent 52deg,
+      transparent 196deg,
+      rgba(255,255,255,.05) 212deg, transparent 230deg,
+      transparent 360deg),
+    repeating-radial-gradient(circle at 50% 50%,
+      rgba(255,255,255,.16) 0 1px,rgba(0,0,0,.14) 1px 2px,rgba(0,0,0,0) 2px 5px);
+  mask-image:radial-gradient(closest-side,transparent 0,transparent 33%,white 34%,white 99%,transparent 100%);
+  -webkit-mask-image:radial-gradient(closest-side,transparent 0,transparent 33%,white 34%,white 99%,transparent 100%);
+  opacity:0;transition:opacity .5s}
+.disc-zoetrope-finish.on{opacity:1}
+.platter-stage[data-speed="45"] .disc-zoetrope-finish{
+  mask-image:radial-gradient(closest-side,transparent 0,transparent 40%,white 41%,white 99%,transparent 100%);
+  -webkit-mask-image:radial-gradient(closest-side,transparent 0,transparent 40%,white 41%,white 99%,transparent 100%)}
+.platter-stage[data-size="7"] .disc-zoetrope-finish{
+  mask-image:radial-gradient(closest-side,transparent 0,transparent 51%,white 52%,white 99%,transparent 100%);
+  -webkit-mask-image:radial-gradient(closest-side,transparent 0,transparent 51%,white 52%,white 99%,transparent 100%)}
 /* SZ1 (docs/26_SIZES_AND_ZOETROPES.md): label diameter as a share of the
    record, by real pressing-plant label sizes -- 12″ (default) is a 100mm
    label at 33% of the record (inset 33.5%); the 10″/7″ overrides sit with
