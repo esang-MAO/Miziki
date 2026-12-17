@@ -15,7 +15,8 @@
    PX3 adds marbles: a swirl of clouds and veins in the stone's own
    colours, painted per pixel from seeded noise (paintMarble() below).
    Plan 49 (docs/49_PRESSINGS_REPAINT.md) paints more pressings the same
-   way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()).
+   way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()),
+   RP2 the bursts (paintBurst()).
 
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
@@ -356,6 +357,54 @@ function paintGalaxy(ctx, def, size, seed){
   paintStars(ctx, def, size, seed);
 }
 
+/* ================= plan 49 RP2: bursts =================
+   A burst is streaks of ink pushed straight out from the label, longer
+   than a splatter's and with fewer gaps, each narrowing and fading as it
+   nears the rim, then a soft fade back into the base and the rim colour.
+   Three passes, as the splatter: wide soft rays, the main rays, and a few
+   fine ones. Like paintSplatter(), ctx must be a fresh canvas. */
+export function paintBurst(ctx, def, size, seed){
+  const S = size, c = S / 2, R = S / 2, labelR = R * LABEL_R, off = S * 4;
+  const base = def.base || def.colors[1], ink = def.ink || def.colors[0], rim = def.rim || def.colors[2];
+  const r = mulberry32(seed);
+  ctx.save();
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, S, S);
+  const shades = [ink, mixHex(ink, base, 0.3), darken(ink, 0.2)];
+  const ray = (blur, aLo, aHi, wLo, wHi, lLo, lHi, nLo, nHi) => {
+    const th = r() * Math.PI * 2, start = labelR * 1.01 + r() * R * 0.04;
+    const len = R * (lLo + r() * (lHi - lLo)), n = nLo + Math.floor(r() * (nHi - nLo + 1));
+    const fill = shades[Math.floor(r() * shades.length)];
+    ctx.fillStyle = fill;
+    const w0 = R * (wLo + r() * (wHi - wLo));
+    for(let k = 0; k < n; k++){
+      const t = k / (n - 1), rad = start + len * t;
+      if(rad > R * 0.99) break;
+      if(r() < 0.07) continue;   // an occasional gap
+      const ang = th + (r() - 0.5) * 0.02;
+      ctx.globalAlpha = (aLo + r() * (aHi - aLo)) * (1 - t * 0.55);
+      softDab(ctx, c + Math.cos(ang) * rad, c + Math.sin(ang) * rad, ang, len / n * 0.9, w0 * (1.15 - t * 0.85), fill, blur * S / 520, off);
+    }
+  };
+  for(let i = 0; i < 40; i++) ray(8, 0.25, 0.4, 0.05, 0.08, 0.3, 0.5, 5, 8);        // wide soft rays
+  for(let i = 0; i < 150; i++) ray(2, 0.6, 0.95, 0.012, 0.03, 0.35, 0.62, 10, 18);  // the main rays
+  for(let i = 0; i < 60; i++) ray(0.8, 0.7, 0.95, 0.004, 0.009, 0.2, 0.45, 6, 10);  // fine rays
+  ctx.globalAlpha = 1;
+  // the rays fade back into the base toward the rim
+  const f = ctx.createRadialGradient(c, c, R * 0.62, c, c, R);
+  f.addColorStop(0, rgbaOf(base, 0));
+  f.addColorStop(0.75, rgbaOf(base, 0.55));
+  f.addColorStop(1, rgbaOf(base, 0.8));
+  ctx.fillStyle = f;
+  ctx.fillRect(0, 0, S, S);
+  const g = ctx.createRadialGradient(c, c, R * 0.9, c, c, R);
+  g.addColorStop(0, 'rgba(0,0,0,0)');
+  g.addColorStop(1, rim);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  ctx.restore();
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -368,7 +417,7 @@ const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
-  swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect };
+  swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
 const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)

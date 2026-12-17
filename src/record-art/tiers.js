@@ -248,9 +248,9 @@ export const VARIANT_DEFS = {
   lapis:               {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#1E3A8A', veins:'#E9E4D6', flecks:'#C9A24A', rim:'#101F4A', colors:F('#1E3A8A','#E9E4D6','#101F4A'), name:'Lapis', sub:null, note:'Deep blue marbled with pale veins and small gold flecks.'},
   malachite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#2E8A74', veins:'#133F35', rim:'#0E2E27', colors:F('#2E8A74','#133F35','#0E2E27'), name:'Malachite', sub:null, note:'Banded green marble, like the stone it is named for.'},
   serpentine:          {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#4A5527','veins':'#9FB8A4', rim:'#2B3115', colors:F('#4A5527','#9FB8A4','#2B3115'), name:'Serpentine', sub:null, note:'Mottled olive-green marble.'},
-  'mauve-measles':     {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#DCCDB0', ink:'#9B6B9E', rim:'#B8A684', colors:F('#DCCDB0','#9B6B9E','#B8A684'), name:'Mauve Measles', sub:null, note:'Small purple spots scattered across a pale field.'},
-  soot:                {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#E6E2DA', ink:'#1A1716', rim:'#B9B5AC', colors:F('#E6E2DA','#1A1716','#B9B5AC'), name:'Soot', sub:null, note:'Black spots scattered across chalk.'},
-  'verdigris-jet':      {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#1A1716', ink:'#5BAA99', rim:'#0C0B0A', colors:F('#1A1716','#5BAA99','#0C0B0A'), name:'Verdigris on Jet', sub:null, note:'A friend’s copy says “lossy” without a word.'},
+  'mauve-measles':     {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#DCCDB0', ink:'#9B6B9E', rim:'#B8A684', colors:F('#DCCDB0','#9B6B9E','#B8A684'), name:'Mauve Measles', sub:null, note:'Purple streaks fanning out across a pale field.'},
+  soot:                {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#E6E2DA', ink:'#1A1716', rim:'#B9B5AC', colors:F('#E6E2DA','#1A1716','#B9B5AC'), name:'Soot', sub:null, note:'Black streaks fanning out across chalk.'},
+  'verdigris-jet':      {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#1A1716', ink:'#5BAA99', rim:'#0C0B0A', colors:F('#1A1716','#5BAA99','#0C0B0A'), name:'Verdigris on Jet', sub:null, note:'Sea-glass green streaks fanning out across jet.'},
   'paynes-smoke':      {family:'effects', finish:'translucent', band:'common', pattern:'smoke', tones:['#2E333D','#5A6372','#1E2229'], drift:'#8A93A0', rim:'#1E2229', colors:F('#2E333D','#5A6372','#1E2229'), name:"Payne's Smoke", sub:null, note:'A cool grey haze, always slowly drifting.'},
   'tobacco-smoke':     {family:'effects', finish:'translucent', band:'uncommon', pattern:'smoke', tones:['#4E3728','#8A6238','#2A1D14'], drift:'#B8862E', rim:'#2A1D14', colors:F('#4E3728','#8A6238','#2A1D14'), name:'Tobacco Smoke', sub:null, note:'A warm brown haze, like smoke in a lit room.'},
   'heliotrope-ring':   {family:'effects', finish:'opaque', band:'uncommon', pattern:'ring', inner:'#6C4A8A', outer:'#9A6E22', rim:'#5E4212', colors:F('#6C4A8A','#9A6E22','#5E4212'), name:'Heliotrope ring', sub:null, note:'A purple ring set inside earthy gold.'},
@@ -264,8 +264,8 @@ export const VARIANT_DEFS = {
   rhodonite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#D97A96', veins:'#3C4654', rim:'#7A2E48', colors:F('#D97A96','#3C4654','#7A2E48'), name:'Rhodonite', sub:null, note:'Pink marble veined with cool grey, named for the stone.'},
   jasper:              {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#8B4426', veins:'#B8862E', rim:'#4F2412', colors:F('#8B4426','#B8862E','#4F2412'), name:'Jasper', sub:null, note:'Brown marble veined with gold.'},
   sodalite:            {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#3B6192', veins:'#E6E2DA', rim:'#1A2E4A', colors:F('#3B6192','#E6E2DA','#1A2E4A'), name:'Sodalite', sub:null, note:'Blue marble veined with chalk, named for the stone.'},
-  'coral-teal':        {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#28868B', ink:'#E8806A', rim:'#123F42', colors:F('#28868B','#E8806A','#123F42'), name:'Coral on Teal', sub:null, note:'Warm coral spots scattered across blue-green.'},
-  ember:               {family:'effects', finish:'opaque', band:'scarce', pattern:'splatter', base:'#6B1F1C', ink:'#B8862E', rim:'#3E1210', colors:F('#6B1F1C','#B8862E','#3E1210'), name:'Ember', sub:null, note:'Gold spots scattered across deep red, like embers in coal.'},
+  'coral-teal':        {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#28868B', ink:'#E8806A', rim:'#123F42', colors:F('#28868B','#E8806A','#123F42'), name:'Coral on Teal', sub:null, note:'Warm coral streaks fanning out across blue-green.'},
+  ember:               {family:'effects', finish:'opaque', band:'scarce', pattern:'splatter', base:'#6B1F1C', ink:'#B8862E', rim:'#3E1210', colors:F('#6B1F1C','#B8862E','#3E1210'), name:'Ember', sub:null, note:'Gold streaks fanning out across deep red, like sparks from coal.'},
   'rose-smoke':        {family:'effects', finish:'translucent', band:'uncommon', pattern:'smoke', tones:['#8A4A60','#B8678A','#5A2E40'], drift:'#E3B8AE', rim:'#5A2E40', colors:F('#8A4A60','#B8678A','#5A2E40'), name:'Rose Smoke', sub:null, note:'A warm pink haze, drifting slowly.'},
   'sea-smoke':         {family:'effects', finish:'translucent', band:'scarce', pattern:'smoke', tones:['#1F5A62','#3A8A94','#123F42'], drift:'#A9E0DC', rim:'#123F42', colors:F('#1F5A62','#3A8A94','#123F42'), name:'Sea Smoke', sub:null, note:'A cool sea-green haze — one of the rarer effects.'},
   'teal-ring':         {family:'effects', finish:'opaque', band:'uncommon', pattern:'ring', inner:'#28868B', outer:'#D4674F', rim:'#8A3A2A', colors:F('#28868B','#D4674F','#8A3A2A'), name:'Teal ring', sub:null, note:'A blue-green ring set inside warm coral.'},
@@ -734,6 +734,9 @@ export function variantBackground(def, format, seed, size){
         + 'radial-gradient(circle at 50% 50%,transparent 0 88%,' + rim + ' 94% 100%)';
     }
     case 'burst': {
+      // plan 49 RP2: painted rays; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // starburst rays fanning from the label, fading out before the rim —
       // the fade is a radial layer on top with a transparent band, standing
       // in for the reference art's own CSS mask

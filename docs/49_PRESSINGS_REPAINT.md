@@ -96,6 +96,8 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** the seams.
 
+- Built: `paintBurst()` in `pressing-paint.js`, the mockup's rays on `softDab()`: 40 wide soft rays, 150 main and 60 fine, each starting just outside the label, narrowing and fading as it goes, with a gap in about one dab in fourteen, then a fade back into the base from 62% out and the rim colour at the edge. Bursts use the splatter sizes and a JPEG. The share card already asked the painter before its fallbacks for a burst, so it needed no change. The five splatter notes are decision 11's.
+
 ---
 
 ## RP3: splits, pinwheels, rings and the target
