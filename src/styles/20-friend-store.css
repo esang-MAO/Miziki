@@ -15,6 +15,8 @@
   display:flex;align-items:center;justify-content:center;background:none;border:0}
 .social-nav-title{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.14em;text-transform:uppercase;
   color:var(--muted);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.social-nav-sides{flex:none}
+.social-nav-sides:empty{display:none}
 .social-nav-body{flex:1;overflow-y:auto;overscroll-behavior:contain /* FT5, docs/41_FIT.md */;padding:var(--sp-1) 20px calc(var(--sp-5) + env(safe-area-inset-bottom));box-sizing:border-box}
 
 .store-follow-row{display:flex;align-items:center;gap:10px;margin-top:var(--sp-4)}
@@ -33,9 +35,6 @@
 .store-locked-slot{aspect-ratio:1;border-radius:7px;border:1.5px dashed var(--line);background:var(--panel)}
 .store-locked-note{text-align:center;font-size:var(--fs-caption);color:var(--muted);margin-top:14px}
 
-.store-picks-dots{display:flex;justify-content:center;gap:6px;margin-top:10px}
-.store-picks-dots span{width:6px;height:6px;border-radius:3px;background:var(--line);display:block;transition:width .15s,background .15s}
-.store-picks-dots span.on{background:var(--cream);width:16px}
 
 .store-fresh-row{display:flex;align-items:center;gap:var(--sp-3);padding:11px 0;border-bottom:1px solid var(--line)}
 /* UN16 (docs/36_UNIFORMITY.md point 3): "Fresh for you" had no cover at

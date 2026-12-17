@@ -232,38 +232,6 @@ export function noArtCover(title, artist, tier){
   return cover;
 }
 
-// CC3 (docs/34_CARE_AND_CONTROL.md): `owners`, when given, is this
-// record's own friends-sticker count (release_id -> owners, resolved by
-// the caller) -- `pick` is always a face-out "in rotation" pin here (a
-// friend's crate) or a Fresh-for-you row, both in the plan's "face-out
-// pins" wiring list; the local profile home's own staff-pick tiles never
-// pass one, since those are always already-owned records.
-export function storePickTile(pick, owners){
-  const tile = el('div','store-pick');
-  const cover = el('div','store-pick-cover');
-  const art = localAlbumArt(pick.title, pick.artist);
-  if(art){ const im = document.createElement('img'); im.src = art; im.alt = ''; cover.appendChild(im); }
-  else cover.appendChild(noArtCover(pick.title, pick.artist, pick.quality_tier));
-  cover.appendChild(el('span','store-pick-tier', STORE_TIER_LABEL[pick.quality_tier] || ''));
-  if(owners){
-    const badge = stickerBadge(pick.release_id, owners);
-    if(badge) cover.appendChild(badge);
-  }
-  tile.appendChild(cover);
-  const note = el('div','store-pick-note');
-  note.appendChild(el('div','store-pick-stars', pick.rating ? '★'.repeat(pick.rating) + '☆'.repeat(5 - pick.rating) : ''));
-  note.appendChild(el('div','store-pick-name', pick.title));
-  if(pick.sleeve_note) note.appendChild(el('div', 'store-pick-sleeve-note', pick.sleeve_note));
-  // GS12 (docs/30_GROOVES_AND_SHELF.md): a note pinned to a track shows
-  // this one extra mono line -- side.label already has "SIDE " baked in
-  // (gatefoldSideSplits(), src/gatefold/view.js), note_anchor.side is that
-  // same label with it stripped, so it's added back here to read "SIDE B · 4".
-  if(pick.sleeve_note && pick.note_anchor) note.appendChild(el('div','store-pick-anchor',
-    'SIDE ' + pick.note_anchor.side + ' · ' + pick.note_anchor.track));
-  tile.appendChild(note);
-  return tile;
-}
-
 export function timeAgoShort(ms){
   const s = Math.max(0, Math.round(ms / 1000));
   if(s < 60) return 'just now';
@@ -546,15 +514,20 @@ async function cycleStoreVisibility(profile, host){
 // the caller's own pin-rank-ordered staffPicks list (localStaffPicks()
 // or full.staffPicks) -- only picks[0..2] stand on the wall; picks[3]/[4]
 // are drawn face-out on the shelves instead (storeShelvesSection() below).
-export function storeWallSection(picks){
+//
+// PS4: a friend's crate draws the same wall from their picks. `opts.finish`
+// is their room colour (friendRoomColour()), `opts.fillCover` draws a
+// pick's cover (a friend's art never reaches this device, so noArtCover()
+// stands in), and `opts.onTapPick` opens the record sheet.
+export function storeWallSection(picks, opts = {}){
   const section = el('div','store-section store-wall');
-  section.setAttribute('data-finish', displayShelfFinish(S.shelfFinish, hasDeluxe()));
+  section.setAttribute('data-finish', opts.finish || displayShelfFinish(S.shelfFinish, hasDeluxe()));
   const head = el('div','store-section-head');
   head.appendChild(el('h2', 'p-label', 'On the wall'));
   head.appendChild(wallLamp());
   section.appendChild(head);
   if(picks.length){
-    section.appendChild(storeLedge(picks.slice(0, 3)));
+    section.appendChild(storeLedge(picks.slice(0, 3), opts));
   } else {
     section.appendChild(el('p','store-loading','Pin a record to put it on the wall.'));
   }
@@ -591,14 +564,24 @@ export function wallLight(){
 // the tilted covers on a wooden ledge). Pin 1 keeps the "must hear"
 // sticker. Empty pins (fewer than 3 picks) just leave the ledge bare --
 // no placeholders, per docs/24_QUIET_COUNTS.md.
-function storeLedge(picks){
+function storeLedge(picks, { fillCover, onTapPick } = {}){
   const ledge = el('div','store-wall-ledge');
   const pins = el('div','store-ledge-pins');
   picks.forEach((pick, i) => {
     const pin = el('div','store-ledge-pin');
     const cover = el('div','store-ledge-cover');
-    fillOwnCover(cover, pick.release_id, pick.title, pick.artist, localAlbumArt(pick.title, pick.artist));
+    if(fillCover) fillCover(cover, pick);
+    else fillOwnCover(cover, pick.release_id, pick.title, pick.artist, localAlbumArt(pick.title, pick.artist));
     pin.appendChild(cover);
+    if(onTapPick){
+      pin.setAttribute('role', 'button');
+      pin.setAttribute('tabindex', '0');
+      pin.setAttribute('aria-label', pick.title);
+      pin.addEventListener('click', ()=> onTapPick(pick, i));
+      pin.addEventListener('keydown', ev => {
+        if(ev.key === 'Enter' || ev.key === ' '){ ev.preventDefault(); onTapPick(pick, i); }
+      });
+    }
     if(i === 0) pin.appendChild(el('span','store-ledge-sticker','must hear'));
     pins.appendChild(pin);
   });
@@ -663,7 +646,7 @@ export function recordCoverAlbums(picks, played){
 }
 
 function recordCoverNode(item){
-  const cover = el('div','record-cover-sleeve');
+  const cover = el('div','record-front-sleeve');
   cover.setAttribute('aria-label', item.title);
   return fillOwnCover(cover, item.albumId, item.title, item.artist, item.art || localAlbumArt(item.title, item.artist));
 }

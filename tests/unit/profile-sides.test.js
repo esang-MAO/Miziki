@@ -27,6 +27,7 @@ function fakeEl(tag){
     insertBefore(child){ kids.unshift(child); return child; },
     click(){ (listeners.click || []).forEach(fn => fn()); },
     focus(){}, blur(){},
+    querySelector(){ return null; }, querySelectorAll(){ return []; },
     offsetWidth: 0,
   };
   return e;
@@ -39,8 +40,14 @@ function el(tag, cls, text){
 }
 globalThis.document = { createElement: tag => fakeEl(tag), documentElement: { scrollHeight: 0 }, addEventListener(){}, removeEventListener(){}, querySelector(){ return null; }, querySelectorAll(){ return []; } };
 
+// $() finds only the few fixed elements these tests read: the social
+// nav overlay a friend's crate draws into (PS4) and the record sheet a
+// pick opens. Everything else isn't on this fake page.
+const page = {};
+['#socialNavOverlay', '#socialNavBody', '#socialNavTitle', '#socialNavSides',
+  '#recordSheetOverlay', '#recordSheetKicker', '#recordSheetBody'].forEach(id => { page[id] = fakeEl('div'); });
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
-  namedExports: { $(){ return null; }, el },
+  namedExports: { $(sel){ return page[sel] || null; }, el },
 });
 mock.module(new URL('../../src/ui/house-sleeve.js', import.meta.url).href, {
   namedExports: { buildHouseSleeve(){ return el('div', 'house-sleeve'); }, houseSleeveKind(){ return 'wordmark'; }, plainSleeveKind(){ return 'wordmark'; } },
@@ -77,10 +84,19 @@ mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, 
   namedExports: { openPlayer(){}, openPlayerViaSheet(){}, closePlayer(){} },
 });
 
+mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
+  namedExports: { openLayer(){}, closeLayer(){} },
+});
+mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, {
+  namedExports: { renderSharedRhythmCard(host){ host.appendChild(el('div', 'rhythm-card')); } },
+});
+
 const sides = await import('../../src/profile/sides.js');
 const { renderRecordSide } = await import('../../src/profile/record-side.js');
 const { renderStorefrontSection, recordCoverAlbums } = await import('../../src/profile/storefront.js');
 const { S } = await import('../../src/state.js');
+const { openFriendStore, friendPressingItems } = await import('../../src/social/screens/friend-store.js');
+const { friendRoomColour } = await import('../../src/profile/shelf-finish.js');
 
 // depth-first search by class name
 function find(node, cls){
@@ -182,20 +198,20 @@ test('a new holder opens on whatever side is current, and resetProfileSide() mak
 
 test('renderRecordSide: four sleeves fill the 2 by 2 cover, with the name and counts across it', () => {
   const side = renderRecordSide({ name: 'ken', counts: '14 records', covers: [1, 2, 3, 4].map(() => el('div', 'sleeve')) });
-  const cover = find(side, 'record-cover');
-  assert.ok(!cover.className.includes('record-cover--plain'));
-  assert.equal(findAll(cover, 'record-cover-cell').length, 4);
-  assert.equal(findAll(cover, 'record-cover-cell--blank').length, 0);
-  assert.equal(find(cover, 'record-cover-name').textContent, 'ken');
-  assert.equal(find(cover, 'record-cover-counts').textContent, '14 records');
+  const cover = find(side, 'record-front');
+  assert.ok(!cover.className.includes('record-front--plain'));
+  assert.equal(findAll(cover, 'record-front-cell').length, 4);
+  assert.equal(findAll(cover, 'record-front-cell--blank').length, 0);
+  assert.equal(find(cover, 'record-front-name').textContent, 'ken');
+  assert.equal(find(cover, 'record-front-counts').textContent, '14 records');
 });
 
 test('renderRecordSide: no sleeves is a plain sleeve with just the name', () => {
   const side = renderRecordSide({ name: 'ken', covers: [] });
-  const cover = find(side, 'record-cover');
-  assert.ok(cover.className.includes('record-cover--plain'));
-  assert.equal(find(cover, 'record-cover-grid'), null);
-  assert.equal(find(cover, 'record-cover-name').textContent, 'ken');
+  const cover = find(side, 'record-front');
+  assert.ok(cover.className.includes('record-front--plain'));
+  assert.equal(find(cover, 'record-front-grid'), null);
+  assert.equal(find(cover, 'record-front-name').textContent, 'ken');
 });
 
 test('renderRecordSide: the list numbers its rows B1 to B4 with their counts, and All opens', () => {
@@ -246,7 +262,7 @@ test('signed out: the profile opens on side A with the sign-in card there, and s
   assert.ok(find(a, 'store-wall'));
   assert.equal(find(a, 'store-listening-row'), null, 'Listening moved off the room');
   assert.equal(find(a, 'store-records-pressings'), null, 'the pressings row moved off the room');
-  assert.ok(find(b, 'record-cover'));
+  assert.ok(find(b, 'record-front'));
   assert.ok(find(b, 'record-list'));
   assert.ok(find(b, 'record-sleeve'));
   assert.ok(find(b, 'store-records-pressings'), 'the pressings row sits under the inner sleeve');
@@ -263,7 +279,7 @@ test('no account at all draws the same two sides, with no sign-in card', () => {
   renderStorefrontSection(body);
   const holder = find(body, 'profile-sides');
   assert.equal(find(find(holder, 'profile-side--a'), 'store-open-card'), null);
-  assert.ok(find(find(holder, 'profile-side--b'), 'record-cover'));
+  assert.ok(find(find(holder, 'profile-side--b'), 'record-front'));
 });
 
 test('side B: a plain sleeve with your name when nothing is pinned or played, and four tracks once played', () => {
@@ -273,8 +289,8 @@ test('side B: a plain sleeve with your name when nothing is pinned or played, an
   let body = el('div');
   renderStorefrontSection(body);
   let b = find(body, 'profile-side--b');
-  assert.ok(find(b, 'record-cover').className.includes('record-cover--plain'));
-  assert.equal(find(b, 'record-cover-name').textContent, 'ken');
+  assert.ok(find(b, 'record-front').className.includes('record-front--plain'));
+  assert.equal(find(b, 'record-front-name').textContent, 'ken');
   assert.ok(texts(find(b, 'record-list')).includes('Nothing played yet.'));
 
   for(let i = 1; i <= 6; i++){
@@ -312,7 +328,7 @@ test('the inner sleeve holds the last three found, each disc labelled except a z
   assert.ok(byName('Zoetrope One').style.background.includes('url('), 'sanity: this variant really does resolve to an image background');
   assert.equal(find(byName('Zoetrope One'), 'paper-label-sm'), null, "no label covers a zoetrope's own artwork");
   assert.equal(findAll(find(body, 'profile-side--a'), 'store-pressing-disc').length, 0, 'none left on the wall');
-  assert.ok(find(find(body, 'profile-side--b'), 'record-cover-counts').textContent.includes('4 pressings'));
+  assert.ok(find(find(body, 'profile-side--b'), 'record-front-counts').textContent.includes('4 pressings'));
   S.collection = {};
 });
 
@@ -348,6 +364,181 @@ test('signed in: the visibility chip and requests stay on side A, digging goes t
   const kids = find(b, 'record-side').kids.map(k => k.className);
   assert.equal(kids[kids.length - 2], 'store-section store-section-digging');
   assert.equal(kids[kids.length - 1], 'store-listening-row');
-  assert.equal(find(b, 'record-cover-name').textContent, 'Ken');
+  assert.equal(find(b, 'record-front-name').textContent, 'Ken');
   assert.equal(find(body, 'profile-sides').getAttribute('data-side'), 'a');
+});
+
+/* ---- PS4: a friend's crate, both sides ---- */
+
+const tiers = [3, 3, 2, 2, 1, 1, 3, 2];
+function friendFull(overrides = {}){
+  return {
+    ok: true,
+    canView: true,
+    profile: { id: 'june-id', handle: 'june', display_name: 'June Okafor', bio: 'Jazz on Sundays.', shelf_finish: 'oak', turntable: 'standard' },
+    relationship: { following: 'accepted' },
+    summary: { records: 120, pins: 5, in_common: 2 },
+    labelColor: '#123',
+    nowSpinning: null,
+    listeningRhythm: null,
+    inCommon: [{ release_id: 'c1', title: 'Kind of Blue', artist: 'Miles Davis' }],
+    staffPicks: [
+      { release_id: 'p1', title: 'Blue Train', artist: 'John Coltrane', quality_tier: 3, rating: 5, sleeve_note: 'Side A on repeat.', note_anchor: { side: 'A', track: 1 }, pin_rank: 1 },
+      { release_id: 'p2', title: 'Head Hunters', artist: 'Herbie Hancock', quality_tier: 2, rating: 4, sleeve_note: null, pin_rank: 2 },
+      { release_id: 'p3', title: 'Moon Rock', artist: 'Com Truise', quality_tier: 2, rating: null, sleeve_note: null, pin_rank: 3 },
+      { release_id: 'p4', title: 'Maiden Voyage', artist: 'Herbie Hancock', quality_tier: 1, rating: 3, sleeve_note: null, pin_rank: 4 },
+      { release_id: 'p5', title: 'Mingus Ah Um', artist: 'Charles Mingus', quality_tier: 3, rating: 5, sleeve_note: null, pin_rank: 5 },
+    ],
+    fresh: [],
+    digging: [],
+    diggingShared: false,
+    ...overrides,
+  };
+}
+const crateItems = tiers.map((t, i) => ({ release_id: 'r' + i, title: 'Album ' + i, artist: 'Artist ' + i, quality_tier: t }));
+
+function stubFriendSocial(full){
+  globalThis.MizikiSocial = {
+    status(){ return { enabled: true, auth: 'ready' }; },
+    async loadProfile(){ return full; },
+    // the shelf unit asks for its first 60; the inner sleeve for the
+    // whole crate (up to 200). An empty shelf keeps the real shelf unit
+    // out of this fake page; the sleeve gets the records.
+    async crate(_id, { limit }){ return { ok: true, items: limit === 60 ? [] : crateItems }; },
+    async friendsStickerCounts(){ return { ok: true, counts: {} }; },
+    async homeFeed(){ return { ok: true, events: [] }; },
+    async follow(){ return { ok: true }; },
+    async unfollow(){ return { ok: true }; },
+    async addToDigging(){ return { ok: true }; },
+  };
+}
+async function openCrate(full){
+  stubFriendSocial(full);
+  openFriendStore('@june');
+  for(let i = 0; i < 6; i++) await tick();
+  return page['#socialNavBody'];
+}
+
+test("a friend's crate opens on side A in their room colour, with the room's parts in order", async () => {
+  const body = await openCrate(friendFull());
+  const holder = find(body, 'profile-sides');
+  assert.equal(holder.getAttribute('data-side'), 'a');
+  assert.equal(holder.getAttribute('data-finish'), friendRoomColour('oak'));
+  const a = find(holder, 'profile-side--a');
+  const order = a.kids.map(k => k.className);
+  assert.deepEqual(order, [
+    'hdr-profile-plate-card', 'store-header', 'store-bio', 'store-follow-row', 'store-stats',
+    'store-card', 'store-section store-wall', 'store-shelves-holder', 'store-section',
+  ]);
+  const wall = find(a, 'store-wall');
+  assert.equal(wall.getAttribute('data-finish'), friendRoomColour('oak'), "the wall is in their colour, not yours");
+  assert.equal(findAll(wall, 'store-ledge-pin').length, 3, 'three picks stand on the wall');
+  assert.equal(find(a, 'record-side'), null);
+});
+
+test("tapping a friend's wall pin opens the record sheet for that pick", async () => {
+  const body = await openCrate(friendFull());
+  const pins = findAll(find(body, 'store-wall'), 'store-ledge-pin');
+  assert.equal(pins[1].getAttribute('role'), 'button');
+  pins[1].click();
+  assert.equal(page['#recordSheetKicker'].textContent, 'JUNE · IN ROTATION 2 OF 5');
+});
+
+test("side B: their picks on the cover, their picks as liner notes, and a tap opens the sheet", async () => {
+  const body = await openCrate(friendFull());
+  const b = find(body, 'profile-side--b');
+  const front = find(b, 'record-front');
+  assert.equal(findAll(front, 'record-front-sleeve').length, 4, 'the first four picks');
+  assert.equal(find(front, 'record-front-name').textContent, 'June Okafor');
+  assert.equal(find(front, 'record-front-counts').textContent, '120 records');
+  const list = find(b, 'record-list');
+  assert.equal(list.kids[0].kids[0].textContent, 'Liner notes');
+  assert.equal(find(list, 'store-chev-link'), null, 'no All on liner notes');
+  const rows = findAll(list, 'record-track');
+  assert.equal(rows.length, 5);
+  assert.equal(find(rows[0], 'record-track-count').textContent, '★★★★★');
+  assert.equal(find(rows[0], 'record-track-note').textContent, 'Side A on repeat.');
+  assert.equal(find(rows[0], 'record-track-anchor').textContent, 'SIDE A · 1');
+  assert.equal(find(rows[2], 'record-track-count'), null, 'no rating, no stars');
+  find(rows[3], 'record-track-row').click();
+  assert.equal(page['#recordSheetKicker'].textContent, 'JUNE · IN ROTATION 4 OF 5');
+});
+
+test("side B's inner sleeve fills with their pressings, rarest first, then the pressings chart", async () => {
+  const body = await openCrate(friendFull());
+  const sleeve = find(find(body, 'profile-side--b'), 'record-sleeve');
+  const discs = findAll(sleeve, 'store-pressing-disc');
+  const found = friendPressingItems(crateItems);
+  assert.ok(found.length >= 3);
+  assert.equal(discs.length, 3);
+  assert.deepEqual(found.map(p => p.tier), [...found.map(p => p.tier)].sort((x, y) => y - x), 'rarest tier first');
+  const { getVariantDef } = await import('../../src/record-art/tiers.js');
+  assert.deepEqual(discs.map(d => d.attrs['aria-label']), found.slice(0, 3).map(p => getVariantDef(p.variant).name));
+  assert.ok(find(sleeve, 'pressing-card'), 'the pressings chart follows the discs');
+  assert.equal(findAll(find(body, 'profile-side--a'), 'store-pressing-disc').length, 0);
+});
+
+test('friendPressingItems: one disc per pressing, never jet, never twice', () => {
+  const twice = [...crateItems, ...crateItems];
+  const found = friendPressingItems(twice);
+  assert.equal(new Set(found.map(p => p.variant)).size, found.length);
+  assert.ok(found.every(p => p.variant !== 'jet'));
+  assert.deepEqual(friendPressingItems([{ title: 'x', artist: 'y', quality_tier: null }]), []);
+});
+
+test("side B closes with Fresh, digging, rhythm and activity, in that order, when they're there", async () => {
+  const full = friendFull({
+    fresh: [{ release_id: 'f1', title: 'Fresh One', artist: 'F', quality_tier: 2, in_digging: false }],
+    digging: [{ release_id: 'd1', title: 'Dig One', artist: 'D' }],
+    diggingShared: true,
+    listeningRhythm: { buckets: [] },
+  });
+  const body = await openCrate(full);
+  const kids = find(find(body, 'profile-side--b'), 'record-side').kids;
+  const tail = kids.slice(3).map(k => (k.kids[0] && k.kids[0].kids && k.kids[0].kids[0] && k.kids[0].kids[0].textContent) || (k.kids[0] && k.kids[0].className));
+  assert.deepEqual(tail, ['Fresh for you', 'Digging list', 'rhythm-card', 'Lately']);
+});
+
+test("with none of those, side B ends on their activity", async () => {
+  const body = await openCrate(friendFull());
+  const kids = find(find(body, 'profile-side--b'), 'record-side').kids;
+  assert.equal(kids.length, 4, 'cover, liner notes, inner sleeve, activity');
+  assert.equal(kids[3].kids[0].kids[0].textContent, 'Lately');
+});
+
+test("the crate's own switch sits in the social nav's header and flips only this crate", async () => {
+  sides.resetProfileSide();
+  const body = await openCrate(friendFull());
+  const control = page['#socialNavSides'].kids[0];
+  assert.ok(control.className.includes('hdr-sides-seg'));
+  const holder = find(body, 'profile-sides');
+  control.kids[1].click();
+  assert.equal(holder.getAttribute('data-side'), 'b');
+  assert.equal(sides.profileSide(), 'a', 'your own profile stays on the room');
+  control.kids[0].click();
+  assert.equal(holder.getAttribute('data-side'), 'a');
+});
+
+test("opening a crate again starts on side A", async () => {
+  let body = await openCrate(friendFull());
+  page['#socialNavSides'].kids[0].kids[1].click();
+  assert.equal(find(body, 'profile-sides').getAttribute('data-side'), 'b');
+  body = await openCrate(friendFull());
+  assert.equal(find(body, 'profile-sides').getAttribute('data-side'), 'a');
+});
+
+test("a friends-only crate you can't open shows the locked card, with no switch and no sides", async () => {
+  await openCrate(friendFull());
+  assert.equal(page['#socialNavSides'].kids.length, 1);
+  const body = await openCrate(friendFull({ canView: false, relationship: { following: 'none' } }));
+  assert.ok(find(body, 'store-locked-card'));
+  assert.equal(find(body, 'profile-sides'), null);
+  assert.equal(page['#socialNavSides'].kids.length, 0);
+});
+
+test('the side B cover never takes the record sheet\'s .record-cover rules', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../src/styles/18-storefront.css', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.ok(!/\.record-cover\b/.test(css), '.record-cover belongs to the record sheet (20-friend-store.css)');
 });
