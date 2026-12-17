@@ -128,7 +128,8 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target'].includes(def.pattern)) continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron'].includes(def.pattern)) continue;
+    if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
 });
@@ -547,5 +548,80 @@ test('RP3: variantBackground() uses the painted seams, and keeps today\'s CSS wi
   paint.setCanvasMaker(() => null);
   for(const [id, css] of Object.entries(today)){
     assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
+  }
+});
+
+/* ================= plan 49 RP4: see-through solids and Nychthemeron ================= */
+
+const SOLIDS = Object.entries(VARIANT_DEFS).filter(([, d]) => d.pattern === 'solid');
+const CLEAR = SOLIDS.filter(([, d]) => d.finish === 'translucent');
+function clearSolidPixels(def, size, seed, night){
+  const ctx = pixelCtx();
+  paint.paintMarble(ctx, paint.clearSolidMarble(def, night), size, seed);
+  return ctx.out.img;
+}
+
+test('RP4: the 12 see-through solids paint with clear pixels, as PNGs', () => {
+  assert.deepEqual(CLEAR.map(([id]) => id).sort(), ['aquamarine', 'bone', 'caramel', 'cobalt', 'emerald', 'prussian',
+    'rose', 'smoke', 'turquoise', 'umber', 'verdigris', 'viridian']);
+  for(const [id, def] of CLEAR){
+    assert.ok(paint.paints(def), id);
+    const img = clearSolidPixels(def, 48, paint.seedFrom(id));
+    assert.ok(img.data.every(n => Number.isFinite(n)), id);
+    assert.ok(ringAlphas(img).some(a => a < 255), id + ' should be partly see-through');
+    assert.ok(ringAlphas(img).every(a => a > 120), id + ' should still read as its colour');
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/png'), id);
+  }
+});
+
+test('RP4: the opaque solids and Jet are not painted, and keep today\'s flat fill', () => {
+  const opaque = SOLIDS.filter(([, d]) => d.finish !== 'translucent');
+  assert.equal(opaque.length, 29);
+  assert.ok(opaque.some(([id]) => id === 'jet'));
+  for(const [id, def] of opaque){
+    assert.equal(paint.paints(def), false, id);
+    assert.equal(paint.pressingImage(def, 'a|b', 'small'), null, id);
+    assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('radial-gradient(circle at 50% 50%,'), id);
+  }
+});
+
+test('RP4: a see-through solid is inked in its own colours', () => {
+  const def = getVariantDef('cobalt'), m = paint.clearSolidMarble(def);
+  assert.equal(m.finish, 'translucent');
+  assert.equal(m.rim, def.colors[2]);
+  assert.deepEqual(paint.parseColor(m.body).slice(0, 3), paint.parseColor(def.colors[1]).slice(0, 3));
+  assert.deepEqual(m.swirlInks.map(i => i.color), [def.colors[0], def.colors[2]]);
+});
+
+test('RP4: the same seed paints the same solid, two albums paint two', () => {
+  const def = getVariantDef('rose');
+  const a = clearSolidPixels(def, 40, paint.seedFrom('a|b')).data;
+  assert.deepEqual(a, clearSolidPixels(def, 40, paint.seedFrom('a|b')).data);
+  assert.notDeepEqual(a, clearSolidPixels(def, 40, paint.seedFrom('c|d')).data);
+});
+
+test('RP4: Nychthemeron paints its day and night colours, each cached apart', () => {
+  const def = getVariantDef('nychthemeron');
+  assert.ok(paint.paints(def));
+  assert.deepEqual(paint.clearSolidMarble(def, false).rim, def.colors[2]);
+  assert.deepEqual(paint.clearSolidMarble(def, true).rim, def.night[2]);
+  assert.notDeepEqual(clearSolidPixels(def, 40, 7, false).data, clearSolidPixels(def, 40, 7, true).data);
+  const day = paint.pressingImage(def, 'a|b', 'small', { night: false });
+  const night = paint.pressingImage(def, 'a|b', 'small', { night: true });
+  assert.ok(day.startsWith('data:image/png') && night.startsWith('data:image/png'));
+  assert.notEqual(day, night);
+  assert.equal(paint.pressingImage(def, 'a|b', 'small', { night: true }), night);
+  assert.equal(paint.pressingImage(def, 'a|b', 'small'), day);
+});
+
+test('RP4: variantBackground() uses the painted solid, and keeps today\'s CSS with no canvas', () => {
+  for(const id of ['rose', 'cobalt', 'nychthemeron']){
+    const bg = variantBackground(getVariantDef(id), null, 'a|b', 'small');
+    assert.ok(bg.startsWith('url("data:image/png'), id + ' ' + bg.slice(0, 30));
+  }
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const id of ['rose', 'cobalt', 'nychthemeron']){
+    assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith('radial-gradient(circle at 50% 50%,'), id);
   }
 });

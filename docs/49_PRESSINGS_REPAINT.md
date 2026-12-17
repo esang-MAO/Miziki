@@ -145,6 +145,8 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** Glow, Liquid filled and Black ice.
 
+- Built: `clearSolidMarble(def, night)` in `pressing-paint.js` turns a see-through solid, or Nychthemeron, into a marble def with a body at 80% of its own body colour, one soft cloud of its ring colour and one of its rim colour, as in the mockup, and the `PAINTERS` entries for `solid` and `nychthemeron` paint it with `paintMarble()`. `paints()` is true for a solid only when it is translucent, so the 28 opaque solids and Jet keep their flat fill. Both kinds use the marble sizes and a PNG. `pressingImage()` takes an `opts` argument and passes it to the painter; for Nychthemeron, `variantBackground()` passes `{ night }` from the same day-arc phase as before, and the cache key ends in `day` or `night`. The share card paints a see-through solid too; Nychthemeron's share card stays in its day colours, as it was.
+
 ---
 
 ## RP5: Glow, Liquid filled and Black ice
