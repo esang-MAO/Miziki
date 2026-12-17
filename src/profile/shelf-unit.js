@@ -234,6 +234,16 @@ function cubeSpine(item, onTapAlbum){
     const hex = pressingSpineColor(item);
     if(hex) setSpineColor(sp, hex);
   }
+  // Worn spines (profile room, idea 5): the records played most look it --
+  // faded, rubbed at the top edge, a crease, pulled a little proud of the
+  // rest. item.wear is RW7's wear stage (record-art/wear.js's wearStage(),
+  // worked out by the caller), so a spine wears exactly as its sleeve does
+  // in the crate. The scuffs sit under the printed label so it stays
+  // readable; a friend's shelf passes no wear and stays new.
+  if(item.wear && item.wear !== 'new'){
+    sp.classList.add('sp--wear-' + item.wear);
+    sp.appendChild(el('span', 'sp-wear'));
+  }
   // CO5 point 4: the printed label -- artist at 72% opacity, then the
   // album, vertical bottom-to-top. abbreviateSpineLabel() (spine-label.js)
   // ports the reference algorithm, measured against this spine's own

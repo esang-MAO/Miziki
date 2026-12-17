@@ -109,3 +109,30 @@ test('spineInkIsLight(): a near-white hex reads as not-light-ink (needs dark tex
 test('spineInkIsLight(): a near-black hex reads as light-ink (needs light text)', () => {
   assert.equal(spineInkIsLight('#1A1716'), true);
 });
+
+// Worn spines (profile room, idea 5): a spine carries its album's RW7
+// wear stage, with the scuffs layered under the printed label so the
+// label stays readable. New, or no stage at all (a friend's shelf), adds
+// nothing.
+test('cubeSpine(): a worn album\'s spine gets its stage class and scuffs under the label', () => {
+  const sp = renderOneSpine({ id: 'a', name: 'Night Terminal', artist: 'Maria Okafor', art: null, wear: 'worn' });
+  assert.ok(sp.classList.contains('sp--wear-worn'));
+  const kids = sp.children.map(c => c.className);
+  assert.equal(kids.filter(c => c === 'sp-wear').length, 1);
+  assert.ok(kids.indexOf('sp-wear') < kids.indexOf('sp-label'), 'scuffs come before the label, so the label sits on top');
+});
+
+test('cubeSpine(): each stage gets its own class', () => {
+  for(const stage of ['light', 'worn', 'loved']){
+    const sp = renderOneSpine({ id: 'a', name: 'Album', artist: 'Artist', art: null, wear: stage });
+    assert.ok(sp.classList.contains('sp--wear-' + stage), stage);
+  }
+});
+
+test('cubeSpine(): a new album, or one with no wear given, stays clean', () => {
+  for(const wear of ['new', undefined]){
+    const sp = renderOneSpine({ id: 'a', name: 'Album', artist: 'Artist', art: null, wear });
+    assert.equal(findByClass(sp, 'sp-wear').length, 0);
+    assert.ok(!['light', 'worn', 'loved'].some(s => sp.classList.contains('sp--wear-' + s)));
+  }
+});

@@ -32,6 +32,7 @@ import { displayTurntable, setTurntableArm } from './turntable.js';
 import { recordSides, recordTracks } from '../pressing/test-pressing.js';
 import { hasDeluxe } from '../deluxe.js';
 import { RPM_33 } from '../record-art/format.js';
+import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
 
 // Shared card-building primitives (frame 01/04 of the social spec) — each
@@ -1102,8 +1103,18 @@ function shelfItemsFromCrate(crateItems){
     const format = albumFormatFor(it.idx, S.tracks, override);
     return {id: it.albumId, name: it.album, artist: it.artist,
       art: thumbURL['album:' + it.albumId] || (S.tracks[it.idx[0]] || {}).art || null,
-      format: format ? format.size : null, bayKey: shelfBayKey(it)};
+      format: format ? format.size : null, bayKey: shelfBayKey(it), wear: shelfSpineWear(it.albumId)};
   });
+}
+
+// Worn spines (profile room, idea 5): an album's RW7 wear stage
+// (docs/23_RHYTHM_AND_WEAR.md) for its spine on the shelf -- the same
+// stage, from the same full plays and age, that its sleeve shows in the
+// crate, so the most-played records look it. Show wear off (Settings)
+// keeps every spine new, the same as everywhere else.
+export function shelfSpineWear(albumId){
+  if(S.showWear === false) return 'new';
+  return wearStage((S.sessionCounts || {})[albumId], (S.albumFirstPlayed || {})[albumId], Date.now());
 }
 
 function storeDiggingSection(full, host){
