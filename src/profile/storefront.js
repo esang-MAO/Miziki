@@ -616,28 +616,36 @@ export function wallFoundCaption(kind, phase, date){
 
 // PS3 (docs/50_PROFILE_SIDES.md decision 9): side B's cover. Your first
 // four wall picks, then your most played albums for any gap, never the
-// same record twice. No picks and nothing played leaves an empty list,
-// which renderRecordSide() draws as a plain sleeve with your name.
-export function recordCoverAlbums(picks, played){
+// same record twice. PS7: only records with artwork go on the cover (the
+// sketch's collage is real sleeves, and a house sleeve read as an orange
+// tile there), so a pick with no art stays on the wall and the next record
+// takes its place; fewer than four leaves the rest of the grid in the
+// room colour. Nothing with art leaves an empty list, which
+// renderRecordSide() draws as a plain sleeve with your name. `artOf(item)`
+// finds an item's art (localAlbumArt() on the device); pure otherwise.
+export function recordCoverAlbums(picks, played, artOf = item => item.art){
   const out = [];
   const seen = new Set();
-  (picks || []).forEach(p => {
-    if(out.length >= 4 || seen.has(p.release_id)) return;
-    seen.add(p.release_id);
-    out.push({albumId: p.release_id, title: p.title, artist: p.artist, art: null});
-  });
-  (played || []).forEach(a => {
-    if(out.length >= 4 || seen.has(a.albumId)) return;
-    seen.add(a.albumId);
-    out.push({albumId: a.albumId, title: a.display.name, artist: a.display.artist, art: a.display.art});
-  });
+  const offer = item => {
+    if(out.length >= 4 || seen.has(item.albumId)) return;
+    const art = artOf(item);
+    if(!art) return;
+    seen.add(item.albumId);
+    out.push({...item, art});
+  };
+  (picks || []).forEach(p => offer({albumId: p.release_id, title: p.title, artist: p.artist, art: null}));
+  (played || []).forEach(a => offer({albumId: a.albumId, title: a.display.name, artist: a.display.artist, art: a.display.art}));
   return out;
 }
 
 function recordCoverNode(item){
   const cover = el('div','record-front-sleeve');
   cover.setAttribute('aria-label', item.title);
-  return fillOwnCover(cover, item.albumId, item.title, item.artist, item.art || localAlbumArt(item.title, item.artist));
+  const im = document.createElement('img');
+  im.src = item.art;
+  im.alt = '';
+  cover.appendChild(im);
+  return cover;
 }
 
 // "14 records · 3 pressings" -- the pressings part only once one is found.
@@ -673,7 +681,7 @@ function fillRecordSide({name, picks, extras}){
   recordHost.appendChild(renderRecordSide({
     name,
     counts: recordCounts(),
-    covers: recordCoverAlbums(picks, topAlbums(8)).map(recordCoverNode),
+    covers: recordCoverAlbums(picks, topAlbums(8), item => item.art || localAlbumArt(item.title, item.artist)).map(recordCoverNode),
     list: {
       title: 'Side B',
       onAll: ()=>{ S.profileView.screen = 'topSongs'; renderProfile(); },

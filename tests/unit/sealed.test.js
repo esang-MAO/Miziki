@@ -75,7 +75,7 @@ mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
 const {
   isAlbumSealed, breakSeal, restoreSealedAlbums, buildSealOverlay, sealedQuietPlay,
 } = await import('../../src/library/sealed.js');
-const { topAlbums, topTracks, topAlbumsInWindow } = await import('../../src/history/achievements.js');
+const { topAlbums, topTracks, topAlbumsInWindow, trackNameFromKey } = await import('../../src/history/achievements.js');
 const { dayKeyFor } = await import('../../src/sundown/rhythm.js');
 // RF4 (docs/12_REFINE.md): record-art/metals.js is a leaf beyond S/$ (and
 // albumMetalFor() itself never calls $) -- safe to import directly here,
@@ -215,6 +215,25 @@ test('topTracks: orders by play count, ties broken by most recently played', () 
   });
   const top = topTracks(3);
   assert.deepEqual(top.map(t => t.trackKey), ['t2', 't1', 't3']);
+});
+
+// PS7 (docs/50_PROFILE_SIDES.md): a played track with no display snapshot
+// (counted on another device) reads its name from the library, else from
+// its own key -- never the raw "artist|album|title".
+test('topTracks: a track with no display snapshot takes its name from the library, else its key', () => {
+  resetState({
+    trackPlayCounts: { 'kit ryder|night|night bus': 5, 'marine girls club|tide|low tide': 3 },
+    trackDisplay: {},
+    tracks: [{ tags: { artist: 'Kit Ryder', album: 'Night', title: 'Night Bus' } }],
+  });
+  const top = topTracks(2);
+  assert.deepEqual(top.map(t => [t.title, t.artist]), [['Night Bus', 'Kit Ryder'], ['Low Tide', 'Marine Girls Club']]);
+  S.tracks = [];
+});
+
+test('trackNameFromKey: title and artist from an identity key, each word capitalised', () => {
+  assert.deepEqual(trackNameFromKey('kit ryder|night|night bus'), { title: 'Night Bus', artist: 'Kit Ryder', art: null });
+  assert.deepEqual(trackNameFromKey('odd'), { title: 'Odd', artist: '', art: null });
 });
 
 // RF4 (docs/12_REFINE.md): "one number for sessions" -- once a pull has

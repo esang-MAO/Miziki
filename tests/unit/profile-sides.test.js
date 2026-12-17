@@ -229,12 +229,29 @@ test('renderRecordSide: the list numbers its rows B1 to B4 with their counts, an
 /* ---- the cover's records ---- */
 
 test('recordCoverAlbums: wall picks first, most played albums fill the gaps, never twice', () => {
+  const artOf = item => 'art:' + item.albumId;
   const picks = [{ release_id: 'p1', title: 'Pick 1', artist: 'A' }, { release_id: 'p2', title: 'Pick 2', artist: 'B' }];
   const played = ['p1', 'm1', 'm2', 'm3'].map(id => ({ albumId: id, display: { name: 'Album ' + id, artist: 'X', art: null } }));
-  assert.deepEqual(recordCoverAlbums(picks, played).map(a => a.albumId), ['p1', 'p2', 'm1', 'm2']);
-  assert.deepEqual(recordCoverAlbums([], []), [], 'nothing pinned or played: the plain sleeve');
+  assert.deepEqual(recordCoverAlbums(picks, played, artOf).map(a => a.albumId), ['p1', 'p2', 'm1', 'm2']);
+  assert.equal(recordCoverAlbums(picks, played, artOf)[0].art, 'art:p1');
+  assert.deepEqual(recordCoverAlbums([], [], artOf), [], 'nothing pinned or played: the plain sleeve');
   const many = [1, 2, 3, 4, 5].map(n => ({ release_id: 'p' + n, title: 'P' + n, artist: 'A' }));
-  assert.equal(recordCoverAlbums(many, played).length, 4);
+  assert.equal(recordCoverAlbums(many, played, artOf).length, 4);
+});
+
+// PS7: a record with no art stays off the cover (a house sleeve read as an
+// orange tile there); the next record with art takes its place.
+test('recordCoverAlbums: only records with art go on the cover', () => {
+  const picks = [{ release_id: 'p1', title: 'Pick 1', artist: 'A' }, { release_id: 'p2', title: 'Pick 2', artist: 'B' }];
+  const played = [
+    { albumId: 'p2', display: { name: 'Pick 2', artist: 'B', art: 'blob:p2' } },
+    { albumId: 'm1', display: { name: 'M1', artist: 'X', art: null } },
+    { albumId: 'm2', display: { name: 'M2', artist: 'X', art: 'blob:m2' } },
+  ];
+  const got = recordCoverAlbums(picks, played, item => item.art);
+  assert.deepEqual(got.map(a => a.albumId), ['p2', 'm2'], 'a pick with no art lets its played copy with art through');
+  assert.deepEqual(got.map(a => a.art), ['blob:p2', 'blob:m2']);
+  assert.deepEqual(recordCoverAlbums(picks, [], () => null), [], 'no art anywhere: the plain sleeve');
 });
 
 /* ---- your own profile, both sides ---- */

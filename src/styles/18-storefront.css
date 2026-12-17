@@ -365,16 +365,20 @@ button.pressing-chip{cursor:pointer}
    room; the holder is its own stacking group (z-index:0) so the sky
    paints over the page's own background instead of under it. At dusk,
    dawn and night the sky dims (--room-dim, below). Light theme keeps the
-   page's pale sky, where this dark one would fight the dark text. Side B
-   keeps today's plain page until its own fix. The turn is a 3D turn of
+   page's pale sky, where this dark one would fight the dark text. PS7:
+   side B stands in the same sky falling to near black by the bottom, as
+   the sketch draws it, so the record keeps the room's colour at the top
+   and its lists sit on the dark. The turn is a 3D turn of
    about 400ms (decision 10), a crossfade with reduced motion; data-turn
    is set only by the control and the swipe. */
-.profile-sides{position:relative;z-index:0}
+.profile-sides{position:relative;z-index:0;
+  --room-back-a:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-sky);
+  --room-back-b:linear-gradient(175deg,rgba(16,26,32,0) 0%,rgba(16,26,32,.55) 40%,#101A20 100%),var(--room-sky)}
 .profile-sides[data-side="a"] > .profile-side--b,
 .profile-sides[data-side="b"] > .profile-side--a{display:none}
 .profile-sides::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-sky);transition:opacity .4s ease}
-.profile-sides[data-side="b"]::before{opacity:0}
+  background:var(--room-back-a)}
+.profile-sides[data-side="b"]::before{background:var(--room-back-b)}
 :root[data-day-phase="twilight"],:root[data-day-phase="dawn"]{--room-dim:rgba(10,8,18,.18)}
 :root[data-day-phase="night"]{--room-dim:rgba(10,8,18,.42)}
 :root[data-theme="light"] .profile-sides::before{display:none}
@@ -389,30 +393,30 @@ button.pressing-chip{cursor:pointer}
 .profile-sides[data-turn] > .profile-side{animation:profile-side-turn .4s cubic-bezier(.2,.7,.3,1);transform-origin:50% 240px}
 @media (prefers-reduced-motion: reduce){
   .profile-sides[data-turn] > .profile-side{animation:profile-side-fade .25s ease}
-  .profile-sides::before{transition:none}
 }
 
-/* Side B, the record (src/profile/record-side.js, decision 9), drawn
-   flat in the room colour like side A: the cover, the side B list and
-   the inner sleeve. */
+/* Side B, the record (src/profile/record-side.js, decision 9): the
+   cover, the side B list and the inner sleeve. PS7 matches the Dec 17
+   sketch: the cover is one sleeve with rounded corners and a drop
+   shadow, your name and counts across its bottom over a dark fade, and
+   the inner sleeve holds each disc in a paper sleeve. */
 .record-side{max-width:560px;margin:0 auto}
 /* record-front, not record-cover: the record sheet (20-friend-store.css)
    already owns .record-cover. */
-.record-front{position:relative;aspect-ratio:1;overflow:hidden;margin:var(--sp-2) 0 var(--sp-5);
-  background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge),0 12px 28px rgba(0,0,0,.35)}
+.record-front{position:relative;aspect-ratio:1;overflow:hidden;margin:var(--sp-2) 0 var(--sp-5);border-radius:4px;
+  background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge),0 14px 30px rgba(0,0,0,.5)}
 .record-front-grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
 .record-front-cell{position:relative;min-width:0;min-height:0;overflow:hidden}
 .record-front-cell--blank{background:var(--room-shape-2)}
 .record-front-sleeve{position:relative;width:100%;height:100%;background:var(--panel)}
 .record-front-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
-.record-front-band{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;
-  gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
-.record-front-name{min-width:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);line-height:var(--lh-title);
-  color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.record-front-counts{flex:none;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.record-front-band{position:absolute;left:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;
+  gap:var(--sp-1);padding:var(--sp-6) var(--sp-4) var(--sp-3);background:linear-gradient(180deg,rgba(7,8,12,0),rgba(7,8,12,.85))}
+.record-front-name{max-width:100%;font-family:var(--display);font-weight:700;font-size:var(--fs-giant);line-height:1;
+  text-transform:uppercase;color:#EFE9DF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-front-counts{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.14em;text-transform:uppercase;color:#D8D0C4}
 .record-front--plain{display:flex;align-items:center;justify-content:center}
-.record-front--plain .record-front-band{position:static;flex-direction:column;align-items:center;background:none;box-shadow:none;max-width:100%}
-.record-front--plain .record-front-name{font-size:var(--fs-hero);line-height:var(--lh-hero)}
+.record-front--plain .record-front-band{position:static;align-items:center;padding:var(--sp-4);background:none;max-width:100%}
 .record-tracks{list-style:none;margin:var(--sp-2) 0 0;padding:0}
 .record-track{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
 .record-track:last-child{border-bottom:0}
@@ -431,14 +435,16 @@ button.pressing-chip{cursor:pointer}
 /* GS12: "SIDE B · 4", caps-tracked like every other mono kicker */
 .record-track-anchor{margin-top:2px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:var(--track-caps);
   text-transform:uppercase;color:var(--muted)}
-/* the inner sleeve: each disc half out of a flat sleeve in the room's
-   shape colour */
+/* the inner sleeve (PS7, as the sketch draws it): each disc stands up
+   out of a paper sleeve, the sleeve's front lip over its lower half;
+   every other sleeve is a shade darker */
 .record-sleeve-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-3)}
 .record-sleeve-item{flex:1;min-width:0}
-.record-sleeve-pocket{position:relative;width:66%;aspect-ratio:1}
-.record-sleeve-pocket .store-pressing-disc{position:absolute;top:5%;left:45%;width:90%;max-width:none;z-index:1}
-.record-sleeve-paper{position:absolute;inset:0;z-index:2;border-radius:2px;background:var(--room-shape);
-  box-shadow:inset 0 1px 0 var(--room-edge),0 6px 14px rgba(0,0,0,.3)}
+.record-sleeve-pocket{position:relative;width:100%;aspect-ratio:104/84;border-radius:3px;overflow:hidden;background:#E4DCCD}
+.record-sleeve-item:nth-child(even) .record-sleeve-pocket{background:#D9CFBE}
+.record-sleeve-pocket .store-pressing-disc{position:absolute;top:7%;left:50%;width:67%;max-width:none;z-index:1;transform:translateX(-50%)}
+.record-sleeve-paper{position:absolute;left:0;right:0;bottom:0;height:40%;z-index:2;background:inherit;
+  box-shadow:0 -4px 8px rgba(0,0,0,.25)}
 .record-sleeve .store-records-pressings{margin-top:var(--sp-4)}
 
 /* GS8 point 4-5: "a cube-shelving view of your crate (2 columns), records
