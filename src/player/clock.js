@@ -72,7 +72,7 @@ let lastSky1 = null, lastSky2 = null;
 // RF14: the same "only write when changed" guard, for --muted/--muted-2.
 let lastMuted = null, lastMuted2 = null;
 // CR1/CR6: the same guard, for --phase-color/--crate-light.
-let lastPhaseColor = null, lastCrateLight = null;
+let lastPhaseColor = null, lastCrateLight = null, lastDayPhase = null;
 // The playback clock: position, played-range tracking (which feeds the 95% rule,
 // sessions and metals) and Sundown's rate. Split out of frame() so it can also run
 // while the page is hidden — the browser stops calling frame() then, but audio can
@@ -492,6 +492,15 @@ export function drawSun(){
   if(phaseColor !== lastPhaseColor){
     lastPhaseColor = phaseColor;
     document.documentElement.style.setProperty('--phase-color', phaseColor);
+  }
+  // The profile wall's lamp (idea 4, "a wall lamp that follows Sundown"):
+  // the phase name itself on <html>, written only when it changes, so the
+  // wall's light in 18-storefront.css (cool morning, a gold stripe at
+  // golden hour, the lamp coming on at dusk) follows this same sky with no
+  // code of its own, and a profile drawn later picks it up at once.
+  if(dayPos.phase !== lastDayPhase){
+    lastDayPhase = dayPos.phase;
+    document.documentElement.dataset.dayPhase = dayPos.phase;
   }
 
   // CR1 (docs/13_CRATE.md): the sleeve's own sky-lit top edge — warm white

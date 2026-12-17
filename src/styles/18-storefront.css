@@ -307,6 +307,57 @@ button.pressing-chip{cursor:pointer}
 .store-wall[data-finish="black"]{--wood-base:#2B2623;--wood-hi:#37312D;--wood-lo:#211D1B;
   --wood-line:rgba(0,0,0,.50);--wood-line2:rgba(120,104,92,.26);--wood-back:#151210;--wood-top:#3F3833}
 
+/* The wall lamp (profile room, idea 4; docs/design mock "Evening lamp").
+   A brass sconce at the end of the "On the wall" heading, and four light
+   layers laid over the whole wall section, never in the way of a tap.
+   Which layer shows comes from the Sundown phase that player/clock.js's
+   drawSun() writes onto <html> as data-day-phase: cool daylight in the
+   morning, plain light through the middle of the day, a warm stripe of
+   sun at golden hour, the lamp on low at dusk and dawn, and at night the
+   room dims around the lamp's warm pool. Before the first phase is
+   written nothing extra shows. Light theme keeps the lamp and its glow
+   but not the dimming, which would only grey a pale wall. The wall is its
+   own stacking group so the light sits over the sticker and the found
+   discs (z-index 2) without reaching past the section. */
+.store-wall{position:relative;isolation:isolate}
+.store-wall-lamp{position:relative;flex:none;width:60px;height:40px;margin:-4px 0 -6px;transform:scaleX(-1)}
+.store-wall-lamp > span{position:absolute;display:block}
+.store-wall-lamp-plate{left:0;top:6px;width:10px;height:22px;border-radius:3px;
+  background:linear-gradient(90deg,#8C6A2E,#D9B56A,#8C6A2E);box-shadow:0 2px 4px rgba(0,0,0,.4)}
+.store-wall-lamp-arm{left:8px;top:14px;width:22px;height:3px;background:linear-gradient(180deg,#D9B56A,#8C6A2E)}
+.store-wall-lamp-shade{left:16px;top:6px;width:44px;height:30px;transform:rotate(-8deg);
+  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);background:linear-gradient(180deg,#C9A55C,#8C6A2E)}
+.store-wall-lamp-bulb{left:30px;top:35px;width:16px;height:8px;border-radius:0 0 8px 8px;background:#5A4F3E;
+  transition:background-color .8s,box-shadow .8s}
+.store-wall-light{position:absolute;inset:0;z-index:3;pointer-events:none}
+.store-wall-light > span{position:absolute;inset:0;opacity:0;transition:opacity .8s}
+.store-wall-light-cool{background:linear-gradient(205deg,rgba(190,215,255,.16) 0%,rgba(190,215,255,0) 55%)}
+.store-wall-light-gold{mix-blend-mode:screen;
+  background:linear-gradient(118deg,rgba(255,160,70,0) 22%,rgba(255,160,70,.2) 34%,rgba(255,160,70,.2) 50%,rgba(255,160,70,0) 62%)}
+.store-wall-light-dim{
+  background:radial-gradient(ellipse 75% 85% at calc(100% - 34px) 22px,rgba(8,10,14,0) 0%,rgba(8,10,14,.18) 55%,rgba(8,10,14,.42) 100%);
+  -webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
+.store-wall-light-glow{mix-blend-mode:screen;
+  background:radial-gradient(ellipse 45% 70% at calc(100% - 34px) 22px,rgba(255,196,120,.42) 0%,rgba(255,170,90,.18) 45%,rgba(255,170,90,0) 75%)}
+:root[data-day-phase="morning"] .store-wall-light-cool{opacity:1}
+:root[data-day-phase="midday"] .store-wall-light-cool,
+:root[data-day-phase="afternoon"] .store-wall-light-cool{opacity:.4}
+:root[data-day-phase="golden"] .store-wall-light-gold{opacity:1}
+:root[data-day-phase="twilight"] .store-wall-light-gold,
+:root[data-day-phase="dawn"] .store-wall-light-gold{opacity:.25}
+:root[data-day-phase="twilight"] .store-wall-light-dim,
+:root[data-day-phase="dawn"] .store-wall-light-dim{opacity:.5}
+:root[data-day-phase="twilight"] .store-wall-light-glow,
+:root[data-day-phase="dawn"] .store-wall-light-glow{opacity:.6}
+:root[data-day-phase="night"] .store-wall-light-dim,
+:root[data-day-phase="night"] .store-wall-light-glow{opacity:1}
+:root[data-day-phase="twilight"] .store-wall-lamp-bulb,
+:root[data-day-phase="dawn"] .store-wall-lamp-bulb{background:rgba(255,214,150,.8);box-shadow:0 0 18px rgba(255,196,120,.6)}
+:root[data-day-phase="night"] .store-wall-lamp-bulb{background:#FFD696;box-shadow:0 0 24px #FFC478}
+:root[data-theme="light"] .store-wall-light-dim{display:none}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .store-wall-light-dim{display:none}}
+@media (prefers-reduced-motion: reduce){.store-wall-light > span,.store-wall-lamp-bulb{transition:none}}
+
 .store-wall-caption{margin:2px 0 0;font-family:var(--hand);font-weight:600;font-size:22px;color:var(--muted)}
 
 /* The picture ledge: a grained top surface, pins tilted back standing

@@ -528,6 +528,7 @@ export function storeWallSection(picks){
   section.setAttribute('data-finish', displayShelfFinish(S.shelfFinish, hasDeluxe()));
   const head = el('div','store-section-head');
   head.appendChild(el('h2', 'p-label', 'On the wall'));
+  head.appendChild(wallLamp());
   section.appendChild(head);
   if(picks.length){
     section.appendChild(el('p','store-wall-caption','in rotation'));
@@ -539,7 +540,30 @@ export function storeWallSection(picks){
   // UN14 point 2/5 (docs/36_UNIFORMITY.md): no found pressings or metals
   // yet means no empty cubby or placeholder frames, just this one line.
   section.appendChild(cubby || el('p','store-loading','Play an album start to finish…'));
+  section.appendChild(wallLight());
   return section;
+}
+
+// The wall lamp (profile room, idea 4): a brass sconce at the end of the
+// wall's heading. Nothing here knows the time of day -- player/clock.js's
+// drawSun() writes the Sundown phase onto <html> (data-day-phase), and
+// 18-storefront.css turns the bulb on at dusk and night from that.
+export function wallLamp(){
+  const lamp = el('span', 'store-wall-lamp');
+  lamp.setAttribute('aria-hidden', 'true');
+  ['plate', 'arm', 'shade', 'bulb'].forEach(part => lamp.appendChild(el('span', 'store-wall-lamp-' + part)));
+  return lamp;
+}
+
+// The light across the wall, on top of it and never in the way of a tap:
+// cool daylight in the morning, a stripe of sun at golden hour, and at
+// dusk and night the room dims around the lamp's warm pool. Which of the
+// four layers shows is CSS's call, from the same data-day-phase.
+export function wallLight(){
+  const light = el('div', 'store-wall-light');
+  light.setAttribute('aria-hidden', 'true');
+  ['cool', 'gold', 'dim', 'glow'].forEach(layer => light.appendChild(el('span', 'store-wall-light-' + layer)));
+  return light;
 }
 
 // The picture ledge: a full-width wood shelf with a front lip, pins

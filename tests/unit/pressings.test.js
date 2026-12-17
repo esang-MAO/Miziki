@@ -364,6 +364,32 @@ test('WS1 point 1: storeWallSection heading has no "of 5", and real picks stand 
   assert.equal(pins.kids.length, 1, 'no empty pin alongside the one real pick');
 });
 
+// The wall lamp (profile room, idea 4): a sconce at the end of the
+// heading and the light laid over the whole wall, both hidden from screen
+// readers; which parts show by time of day is CSS's call from <html>'s
+// data-day-phase, so the section itself carries no phase of its own.
+test('wall lamp: the heading ends with the sconce and the light covers the wall last', () => {
+  const section = storeWallSection([{ title: 'Album', artist: 'Artist', release_id: 'a1' }]);
+  const head = section.kids.find(k => k.className === 'store-section-head');
+  const lamp = head.kids[head.kids.length - 1];
+  assert.equal(lamp.className, 'store-wall-lamp');
+  assert.equal(lamp.attrs['aria-hidden'], 'true');
+  assert.deepEqual(lamp.kids.map(k => k.className),
+    ['store-wall-lamp-plate', 'store-wall-lamp-arm', 'store-wall-lamp-shade', 'store-wall-lamp-bulb']);
+  const light = section.kids[section.kids.length - 1];
+  assert.equal(light.className, 'store-wall-light');
+  assert.equal(light.attrs['aria-hidden'], 'true');
+  assert.deepEqual(light.kids.map(k => k.className),
+    ['store-wall-light-cool', 'store-wall-light-gold', 'store-wall-light-dim', 'store-wall-light-glow']);
+});
+
+test('wall lamp: an empty wall still has its lamp and light', () => {
+  const section = storeWallSection([]);
+  const head = section.kids.find(k => k.className === 'store-section-head');
+  assert.ok(head.kids.some(k => k.className === 'store-wall-lamp'));
+  assert.equal(section.kids[section.kids.length - 1].className, 'store-wall-light');
+});
+
 test('WS1 point 1: only the first pin keeps the "must hear" sticker', () => {
   const picks = [
     { title: 'First', artist: 'A', release_id: 'a1' },
