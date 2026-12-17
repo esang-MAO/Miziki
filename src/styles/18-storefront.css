@@ -573,14 +573,14 @@ button.pressing-chip{cursor:pointer}
   display:flex;align-items:center;justify-content:center;
   font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.06em;color:#2A1B0C}
 
-/* PS9 (docs/50_PROFILE_SIDES.md): the shelving is one neutral colour in
-   every room, a pale birch like a store-bought cube unit, so it reads as
-   furniture standing in the room rather than a shape cut out of it. The
-   room colour stays in the sky behind it (PS6). The picture ledge's rail
-   on the wall (.store-wall-rail) is the same shelving. */
-.shelf-unit,.store-wall{--shelf-hi:#DCCFB6;--shelf-base:#CDBFA3;--shelf-lo:#B9AA8D;--shelf-top:#E4D9C3;
-  --shelf-back:#8F8169;--shelf-plinth:#6E624F;
-  --shelf-grain:rgba(120,98,66,.14);--shelf-grain-2:rgba(255,250,238,.18)}
+/* PS9 (docs/50_PROFILE_SIDES.md): the shelving is one oak in every
+   room, Ken's pick from the Dec 17 mockup, so it reads as furniture
+   standing in the room rather than a shape cut out of it. The room colour
+   stays in the sky behind it (PS6). The picture ledge's rail on the wall
+   (.store-wall-rail) is the same shelving. */
+.shelf-unit,.store-wall{--shelf-hi:#C99A5E;--shelf-base:#B8894F;--shelf-lo:#9F7340;--shelf-top:#D7AE73;
+  --shelf-back:#6E4C24;--shelf-plinth:#5E401E;
+  --shelf-grain:rgba(96,60,24,.24);--shelf-grain-2:rgba(240,200,140,.22)}
 .shelf-unit-topcap{position:absolute;left:0;right:0;
   background:repeating-linear-gradient(179.5deg,var(--shelf-grain) 0px,var(--shelf-grain) 1px,transparent 1px,transparent 6px),
     linear-gradient(180deg,var(--shelf-lo) 0%,var(--shelf-top) 100%);

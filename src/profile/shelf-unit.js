@@ -8,7 +8,7 @@
 // at (342:640) at any width, including a wider desktop column.
 //
 // PS1 (docs/50_PROFILE_SIDES.md) drew the unit flat in the room colour
-// of its data-finish; PS9 made it one neutral shelving colour in every
+// of its data-finish; PS9 made it one oak in every
 // room (src/styles/18-storefront.css's --shelf-* tokens), with the room
 // colour in the sky behind it. Before PS1 it was wood. Only the Standard turntable existed until ST4
 // (src/profile/turntable.js). The unit always shows exactly six cubes —
