@@ -154,7 +154,7 @@ export async function deleteTracks(idsToDelete){
       setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
       MizikiSocial.stopSpinning();
       $('#trackName').textContent = 'Nothing on the platter';
-      $('#trackBy').textContent = ''; $('#trackSpec').textContent = 'Load a file to see its signal path';
+      $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
       $('#nowSideKicker').textContent = '';
       $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
       $('#labelTitle').textContent = '';
@@ -231,7 +231,7 @@ export async function forgetLibrary(){
   // on S, settings and the profile are deliberately left exactly as they
   // were — see this function's own header comment
   $('#trackName').textContent = 'Nothing on the platter';
-  $('#trackBy').textContent = ''; $('#trackSpec').textContent = 'Load a file to see its signal path';
+  $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
   $('#nowSideKicker').textContent = '';
   $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
   $('#labelTitle').textContent = '';

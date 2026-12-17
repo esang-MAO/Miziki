@@ -206,16 +206,14 @@
   letter-spacing:var(--track-display); text-transform:uppercase; color:var(--paper);
 }
 .sd-night-card-head span{ font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.06em; color:var(--paper); }
-.sd-night-card p{ margin:0; font-family:var(--body); font-size:var(--fs-body); line-height:var(--lh-body); color:color-mix(in srgb, var(--paper) 85%, transparent); }
 
 /* §4.2 item 4 (PR 5) / FS12 point 2: the hint row + the Now pill
    (sentence case, Archivo -- replaces the caps "NOW" button and the
    ↻ hint icon, which is gone outright). */
 .sd-hint-row{
-  display:flex; align-items:center; gap:var(--sp-2); margin-bottom:var(--sp-4);
+  display:flex; align-items:center; justify-content:flex-end; gap:var(--sp-2); margin-bottom:var(--sp-4);
   font-family:var(--body); font-size:var(--fs-caption); color:var(--muted);
 }
-.sd-hint-text{ flex:1; }
 .sd-now-btn{
   flex:none; min-width:44px; min-height:28px; padding:0 var(--sp-3);
   border-radius:999px; border:1px solid var(--line); background:transparent;
@@ -379,18 +377,6 @@
   border:1.5px solid var(--ring); background:none; color:var(--paper);
 }
 .sd-audition-pure[aria-pressed="true"]{ background:var(--paper); color:var(--sky1); border-color:transparent; }
-
-/* RF9 (docs/12_REFINE.md): "one line per control... the long Character
-   paragraph becomes one sentence plus an (i)" — a native <details> needs
-   no new JS wiring and is keyboard/VoiceOver-operable for free; `summary`
-   is the one visible "(i)", `display:inline` keeps the whole thing
-   reading as part of the sentence above it rather than its own block. */
-.sd-info{ display:inline; }
-.sd-info summary{
-  display:inline; cursor:pointer; color:var(--paper); list-style:none;
-}
-.sd-info summary::-webkit-details-marker{ display:none; }
-.sd-info[open] summary{ margin-right:var(--sp-1); }
 
 /* Home tab, brought in line with the other three: section heads use the
    same mono label + hairline as Settings/Library tools instead of the

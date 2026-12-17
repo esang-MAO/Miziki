@@ -45,20 +45,6 @@ export function playerSpecLine1(formatChip, m){
     m.lossless ? 'lossless' : 'lossy'].filter(Boolean).join(' · ');
 }
 
-// Line two: only when the record isn't at plain full speed, or wears a
-// look -- "Night · 0.80× · about 3¾ semitones lower", or a look's own
-// name ("Gold"). `rateLine` is solar.js's formatRateChange(rate) text (or
-// null at full speed); `phaseName`/`lookName` are plain strings, already
-// resolved by the caller (clock.js already has both in scope). A look
-// takes priority when both are true at once -- the plan's own example
-// lines never show both together, and the look is the rarer, more
-// specific fact of the two.
-export function playerSpecLine2(phaseName, rateLine, lookName){
-  if(lookName) return lookName;
-  if(!rateLine) return '';
-  return phaseName + ' · ' + rateLine;
-}
-
 // UN11 (docs/36_UNIFORMITY.md point 1): the single progress bar's own
 // centre caption -- "Side A · 1 of 2" (this track's 1-based position
 // among this side's own tracks) when sides are on, or "Track 3 of 10"

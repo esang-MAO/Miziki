@@ -5,8 +5,7 @@ import { serializePrefs, parsePrefs } from './prefs.js';
 import { setMode } from '../audio/mode.js';
 import { applyCharacter, applyLoudnessNorm, applyEQ, applyMonoBalance, applyDeviceVolume, balanceCaptionFor } from '../audio/engine.js';
 import { applyVolume } from '../sundown/location.js';
-import { depthKeyFor, depthCaptionFor, nightPitchCaptionFor } from '../sundown/solar.js';
-import { loudnessCaptionFor } from '../audio/loudness.js';
+import { depthKeyFor } from '../sundown/solar.js';
 import { toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { bgUpdateUI, applyBgAudioSetting } from '../player/background.js';
 import { attachLaunchSettingRow } from '../launch/intro.js';
@@ -249,7 +248,6 @@ function applyPrefs(p){
   if(p.loudnessMode === 'off' || p.loudnessMode === 'track' || p.loudnessMode === 'album' || p.loudnessMode === 'auto') S.loudnessMode = p.loudnessMode;
   document.querySelectorAll('[data-loudness]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.loudness === S.loudnessMode)));
-  { const d = $('#loudnessDesc'); if(d) d.textContent = loudnessCaptionFor(S.loudnessMode); }
   // AU6 (docs/16_AUDIO.md §3): merge onto the existing S.eq object (same
   // "assign the fields that were actually saved" shape p.char gets above)
   // rather than replacing it wholesale — a key parsePrefs() left out
@@ -276,7 +274,7 @@ function applyPrefs(p){
   { const b = $('#zoetropesBtn'); if(b) b.setAttribute('aria-checked', String(S.zoetropesEnabled)); }
   // RF9 (docs/12_REFINE.md): [data-target]/[data-pace] were replaced by
   // one [data-depth] control -- this is the restore-time half of the
-  // same depthKeyFor()/depthCaptionFor() sync src/wiring/sundown.js's
+  // same depthKeyFor() sync src/wiring/sundown.js's
   // click handler already does, so a reload reflects a saved Off/Gentle/
   // Medium/Deep/Deepest choice. S.pace itself needs no sync call here any more --
   // there's no [data-pace] control left to point its aria-pressed at.
@@ -284,15 +282,12 @@ function applyPrefs(p){
     const depthKey = depthKeyFor(S.auto, S.target);
     document.querySelectorAll('[data-depth]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.depth === depthKey)));
-    const depthDesc = $('#depthDesc');
-    if(depthDesc) depthDesc.textContent = depthCaptionFor(depthKey, S.target);
   }
   // GS6 (docs/30_GROOVES_AND_SHELF.md): the night-pitch row's own
   // restore-time sync, same shape as the depth block just above.
   if(p.nightPitch === 'slowed' || p.nightPitch === 'true') S.nightPitch = p.nightPitch;
   document.querySelectorAll('[data-night-pitch]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.nightPitch === S.nightPitch)));
-  { const d = $('#nightPitchDesc'); if(d) d.textContent = nightPitchCaptionFor(S.nightPitch); }
   if(p.mode) setMode(p.mode);
   applyCharacter();
   applyVolume();

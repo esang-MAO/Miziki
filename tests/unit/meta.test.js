@@ -64,8 +64,8 @@ mock.module(new URL('../../src/ui/theme.js', import.meta.url).href, {
 });
 // RF9 (docs/12_REFINE.md): applyPrefs()'s own restore-time sync for the
 // "How deep the night goes" control calls src/sundown/solar.js's
-// depthKeyFor()/depthCaptionFor(), which are pure (no DOM, no window), so
-// they're loaded for real.
+// depthKeyFor(), which is pure (no DOM, no window), so it is
+// loaded for real.
 globalThis.document = { querySelectorAll(){ return []; } };
 
 const { queueSave, restoreMeta } = await import('../../src/storage/meta.js');

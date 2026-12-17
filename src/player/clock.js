@@ -4,9 +4,8 @@ import { needleRadiusPct } from '../record-art/grooves.js';
 import { clamp } from '../util/math.js';
 import { fmt, scrubValueText } from '../util/text.js';
 import { sleepCheckDeadline } from './sleep-timer.js';
-import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock, semitoneLowerHigherText } from '../sundown/solar.js';
+import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock } from '../sundown/solar.js';
 import { discLook, discLookDisplayName } from '../record-art/looks.js';
-import { playerSpecLine2 } from './track-spec.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
 import { autosaveResumeTick } from './resume.js';
@@ -20,7 +19,6 @@ import { effectiveTheme, syncNychthemeronTheme } from '../ui/theme.js';
 import { renderDialView } from '../sundown/dial-view.js';
 import { RPM_33 } from '../record-art/format.js';
 import { zoetropeRingAngleDeg } from '../record-art/zoetrope-motion.js';
-import { queueSave } from '../storage/meta.js';
 import { syncLyrics } from '../lyrics/view.js';
 import { heldCaption } from './caption-hold.js';
 
@@ -143,26 +141,7 @@ export function settleTrackEnd(){
   tick(performance.now(), 120);
   if(S.pos < t.duration){ addPlayedRange(S.pos, t.duration); S.pos = t.duration; }
   checkTrackCompletion(t);
-  resetSundownExplainerDisplay();
 }
-
-// BD6 (docs/38_BEFORE_THE_DOMAIN.md): pure trigger for the one-time
-// Sundown explainer line -- never shown in Pure (rate is always 1 there
-// anyway, but this also covers a Pure track whose stale S.rate hasn't
-// re-settled yet), only below full speed, and only until the account has
-// already seen it once.
-export function shouldShowSundownExplainer(mode, rate, explained){
-  return mode !== 'pure' && rate < 1 && !explained;
-}
-
-// Whether this stretch of playback has already shown the explainer --
-// drawSun() below sets it true the first qualifying tick and leaves it
-// shown (even through a pause) until settleTrackEnd() or closePlayer()
-// (shell/player-overlay.js) calls this to let it show again for the next
-// track, same "module-scope latch, reset by its own callers" shape as
-// S.rpmEase/lastSky above.
-let sundownExplainerVisible = false;
-export function resetSundownExplainerDisplay(){ sundownExplainerVisible = false; }
 
 export function frame(now){
   const dt = tick(now, 0.1);
@@ -391,36 +370,9 @@ export function drawSun(){
   const arcText = $('#labelArcText');
   if(arcText) arcText.textContent = (currentBaseRpm() * S.platterRate).toFixed(1) + ' RPM · ' + S.labelSideFormat;
 
-  // Pure means untouched — Sundown only ever reaches the recording in Vinyl.
-  // The settings below stay live and usable in Pure anyway, since they
-  // describe what Vinyl will do the moment you switch back.
-  //
-  // DA1 (docs/DAY_ARC.md): Dawn and Morning are the two new cases — every
-  // other phase (midday/afternoon/golden, all still "full daylight" as
-  // far as the rate is concerned) keeps the existing "Daylight — full
-  // speed" wording, since DA1 only asks for Dawn's and Morning's own text,
-  // not a distinct line for each of the seven phases (that's DA3's own
-  // richer phase line).
   const dayPos = currentDayPosition();
-  let rateWhyText;
-  if(S.mode === 'pure') rateWhyText = 'Pure — always full speed (Sundown applies in Vinyl)';
-  else if(!S.auto) rateWhyText = 'Set by hand';
-  else if(dayPos.phase === 'dawn') rateWhyText = 'Dawn — rising, ' + Math.round(dayPos.phaseProgress*100) + '% of the way up';
-  else if(dayPos.phase === 'morning') rateWhyText = 'Morning — full speed';
-  else if(p <= 0) rateWhyText = 'Daylight — full speed';
-  else if(p >= 1) rateWhyText = 'Night — settled at ' + S.target.toFixed(2) + '×';
-  else rateWhyText = 'Twilight — ' + Math.round(e*100) + '% of the way down';
-
   // D3 (docs/DESKTOP_LAYOUT.md): the desktop sidebar's own Sundown summary
-  // card gets this same computed string directly, written once here
-  // rather than having a second module call sunProgress()/computeRate()
-  // on its own. This id exists only in the sidebar's own DOM
-  // (src/shell/sidebar.js has no render function of its own for it),
-  // hidden below the 1024px breakpoint by CSS, so the null guard here is
-  // just "does the sidebar card exist in the DOM," never a breakpoint
-  // check.
-  const sideWhy = $('#sideRateWhy');
-  if(sideWhy) sideWhy.textContent = rateWhyText;
+  // card shows the phase name (below) and tonight's leg, in plain words.
   if(S.sun.ok){
     const sideStart = $('#sideLegStart'), sideEnd = $('#sideLegEnd');
     const f = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
@@ -515,17 +467,12 @@ export function drawSun(){
     document.documentElement.style.setProperty('--crate-light', crateLight);
   }
 
-  // DA3's own phase block: a big phase name ("Twilight") plus a muted
-  // sub-line ("60% of the way down"), kept separate from rateWhyText just
-  // above (the existing, shorter "Now playing at" sub-copy — the doc's own
-  // "keep the existing readout and add a new phase line" instruction, not
-  // a replacement for it). phaseText() is a small, pure DOM-free helper so
-  // the actual phase-name/phase-sub strings are directly unit-testable
+  // DA3's own phase name ("Twilight"). phaseText() is a small, pure
+  // DOM-free helper so the phase-name string is directly unit-testable
   // without a document.
-  const { name, sub } = phaseText(dayPos, p, e);
-  const sidePhaseName = $('#sidePhaseName'), sidePhaseSub = $('#sidePhaseSub');
+  const { name } = phaseText(dayPos, p, e);
+  const sidePhaseName = $('#sidePhaseName');
   if(sidePhaseName) sidePhaseName.textContent = name;
-  if(sidePhaseSub) sidePhaseSub.textContent = sub;
 
   // RF26 (docs/12_REFINE.md): the mini-player's sun button, one of the
   // sheet's ways-in, is tinted by the current phase via a plain data
@@ -533,10 +480,7 @@ export function drawSun(){
   // colours, the same "write the phase, let CSS decide the colour" split
   // src/profile/rhythm-card.js's own PHASE_COLOR table already uses
   // elsewhere (duplicated there rather than imported, to avoid a new
-  // import edge into this already widely-imported render loop). The
-  // player's format line's phase suffix (#trackSpecPhase) is another
-  // small mirror of this same already-computed `name`/`S.rate`, the
-  // same shape #sideRateWhy just above already uses.
+  // import edge into this already widely-imported render loop).
   const miniSun = $('#miniSunBtn');
   if(miniSun) miniSun.dataset.phase = dayPos.phase;
   // FS5 (docs/25_FROM_SCRATCH.md point 8): "after dark" -- the full
@@ -559,39 +503,13 @@ export function drawSun(){
     if(sunGlyph) sunGlyph.style.display = isNight ? 'none' : '';
     if(nightGlyph) nightGlyph.style.display = isNight ? '' : 'none';
   }
-  // BD6 (docs/38_BEFORE_THE_DOMAIN.md): the one-time "Sundown plays
-  // records a little slower" line beside the phase pill above. Once shown
-  // for this stretch of playback, stays visible (even through a pause)
-  // until the track ends or the player closes -- resetSundownExplainerDisplay()
-  // below, called from settleTrackEnd() and closePlayer() -- rather than
-  // re-checking shouldShowSundownExplainer() every tick, which would hide
-  // it again the instant S.rate crept back to 1 mid-track.
-  const explainer = $('#nowSundownExplainer');
-  if(explainer){
-    if(!sundownExplainerVisible && S.playing && shouldShowSundownExplainer(S.mode, S.rate, S.sundownExplained)){
-      sundownExplainerVisible = true;
-      S.sundownExplained = true;
-      queueSave();
-    }
-    if(sundownExplainerVisible && explainer.style.display === 'none'){
-      explainer.style.display = '';
-      requestAnimationFrame(() => explainer.classList.add('show'));
-    } else if(!sundownExplainerVisible && explainer.style.display !== 'none'){
-      explainer.classList.remove('show');
-      explainer.style.display = 'none';
-    }
-  }
   const specPhase = $('#trackSpecPhase');
   if(specPhase){
-    // UN11 (docs/36_UNIFORMITY.md point 2): line two only shows when the
-    // record isn't at plain full speed, or wears a look -- "Night · 0.80×
-    // · about 3¾ semitones lower", or a look's own name ("Gold"). A look
-    // takes priority (playerSpecLine2()'s own call); "AFTERNOON · FULL
-    // SPEED" is gone outright -- the phase button below already says it.
+    // Line two shows only a worn look's own name ("Gold"); the phase
+    // pill below already says what time of day it is.
     const t = current();
-    const rateLine = (t && S.mode !== 'pure' && S.rate < 0.999) ? semitoneLowerHigherText(S.rate) : '';
     const lookName = (t && !isTestPressing(S.index)) ? discLookDisplayName(discLook(t)) : null;   // TP2: a test pressing wears no look
-    specPhase.textContent = t ? playerSpecLine2(name, rateLine, lookName) : '';
+    specPhase.textContent = lookName || '';
   }
 
   // Day Arc v2 (DAY_ARC_BRIEF.md, PR 4): the dial + reading cards paint

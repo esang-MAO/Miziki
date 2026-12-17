@@ -296,18 +296,6 @@ export function clampGainDbForPeak(gainDb, peakLinear){
   return Math.min(gainDb, maxGainDb);
 }
 
-// The one-line caption under the Off/Track/Album/Auto seg, read by both the
-// click handler (src/wiring/character.js) and the restore-time sync
-// (src/storage/meta.js's applyPrefs()) — the same "one pure mapping, two
-// callers" shape depthCaptionFor() already established for the Sundown
-// depth seg.
-export function loudnessCaptionFor(mode){
-  if(mode === 'off') return 'Off: plays at the recording’s own level.';
-  if(mode === 'track') return 'Track: evens out volume between individual songs.';
-  if(mode === 'album') return 'Album: evens out volume between records, keeping a record’s own quiet and loud moments intact.';
-  return 'Auto: album gain for an album played in order, track gain otherwise.';
-}
-
 // "ALBUM GAIN −4.2 DB" — the doc's own exact formatting for the figure
 // shown on the right of the dynamics note.
 export function formatGainDb(label, gainDb){

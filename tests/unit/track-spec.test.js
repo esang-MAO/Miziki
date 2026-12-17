@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { specRateSuffix, specState, specStateLabel, compactFormatLabel, playerSpecLine1, playerSpecLine2 } from '../../src/player/track-spec.js';
+import { specRateSuffix, specState, specStateLabel, compactFormatLabel, playerSpecLine1 } from '../../src/player/track-spec.js';
 
 // UN11 (docs/36_UNIFORMITY.md point 2): line one -- "{format} · {speed} ·
 // {file type} · {rate} · {lossy/lossless}" -- the plan's own example.
@@ -18,19 +18,6 @@ test('playerSpecLine1: drops mono/stereo and bit-depth entirely, and a missing r
 
 test('playerSpecLine1: empty with no meta', () => {
   assert.equal(playerSpecLine1('7″ · 45', null), '');
-});
-
-test('playerSpecLine2: empty with no rate line and no look', () => {
-  assert.equal(playerSpecLine2('Night', '', null), '');
-});
-
-test('playerSpecLine2: phase + rate line when not at full speed', () => {
-  assert.equal(playerSpecLine2('Night', '0.80× · about 3¾ semitones lower', null), 'Night · 0.80× · about 3¾ semitones lower');
-});
-
-test('playerSpecLine2: a worn look wins over the rate line -- the plan\'s examples never show both', () => {
-  assert.equal(playerSpecLine2('Night', '0.80× · about 3¾ semitones lower', 'Gold'), 'Gold');
-  assert.equal(playerSpecLine2('Afternoon', '', 'Gold'), 'Gold');
 });
 
 // GS5 (docs/30_GROOVES_AND_SHELF.md): the dead-wax etching's short "FLAC

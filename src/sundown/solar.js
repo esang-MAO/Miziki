@@ -162,11 +162,10 @@ export function computeRate(){
    full-night-rate setting and the Window/Moment pacing row onto one
    choice. These two pure helpers are the mapping both directions need —
    src/wiring/sundown.js's click handler (S.auto/S.target -> the pressed
-   button + its caption) and src/storage/meta.js's restore-time sync (so
+   button) and src/storage/meta.js's restore-time sync (so
    a reload reflects a saved choice). computeRate() above is a separate
    concern — UI only here. */
 export const DEPTH_TARGETS = { gentle: 0.85, medium: 0.80, deep: 0.75, deepest: 0.70 };
-const DEPTH_LABELS = { gentle: 'Gentle', medium: 'Medium', deep: 'Deep', deepest: 'Deepest' };
 
 // Off is S.auto === false; among the auto targets, a value within half a
 // hundredth of one of DEPTH_TARGETS's entries is unambiguously that depth
@@ -182,62 +181,5 @@ export function depthKeyFor(auto, target){
     if(Math.abs(target - DEPTH_TARGETS[key]) < 0.005) return key;
   }
   return 'medium';
-}
-
-// (RF27, docs/12_REFINE.md) "Show the number next to the sound" — wherever
-// an actual rate change is shown, it reads as a percentage plus an
-// approximate semitone count in simple quarter-semitone fractions
-// ("-2.4% ~= -1/4 semitone"), never a raw multiplier ("0.80x") or a bare
-// decimal semitone count ("3.9 st"). One helper so every reader (the
-// depth caption just below, player/clock.js's #trackSpecPhase) shows the
-// same number the same way. Only meant for an actual change (rate !== 1)
-// — a caller that also needs a "full speed" or "off" label writes that
-// text itself.
-const SEMITONE_QUARTER_GLYPH = ['', '¼', '½', '¾']; // '', ¼, ½, ¾
-export function formatRateChange(rate){
-  const pct = (rate - 1) * 100;
-  const semis = Math.abs(12 * Math.log2(rate));
-  const quarters = Math.round(semis * 4);
-  const whole = Math.floor(quarters / 4);
-  const semisText = (whole ? String(whole) : '') + SEMITONE_QUARTER_GLYPH[quarters % 4] || '0';
-  // Singular reads right only up through a whole semitone (¼, ½, ¾, 1) —
-  // "0 semitones" and "1¼ semitones" both want the plural.
-  const noun = (quarters >= 1 && quarters <= 4) ? 'semitone' : 'semitones';
-  const sign = quarters === 0 ? '' : (pct < 0 ? '−' : '+');
-  const pctAbs = Math.abs(pct) < 0.05 ? 0 : Math.abs(pct);
-  return sign + pctAbs.toFixed(1) + '% ≈ ' + sign + semisText + ' ' + noun;
-}
-
-// UN11 (docs/36_UNIFORMITY.md point 2): the player's own line-two wording
-// for a Sundown rate change -- "0.80× · about 3¾ semitones lower" --
-// plainer prose than formatRateChange()'s percent+semitone caption, for a
-// line that already names the phase before it ("Night · ..."). Same
-// quarter-semitone rounding as formatRateChange(), just worded as
-// lower/higher rather than signed. rate===1 reads as empty -- the plan's
-// own "only shows when the record isn't at plain full speed."
-export function semitoneLowerHigherText(rate){
-  if(!rate || Math.abs(rate - 1) < 0.0005) return '';
-  const semis = Math.abs(12 * Math.log2(rate));
-  const quarters = Math.round(semis * 4);
-  if(quarters === 0) return rate.toFixed(2) + '×';
-  const whole = Math.floor(quarters / 4);
-  const semisText = (whole ? String(whole) : '') + SEMITONE_QUARTER_GLYPH[quarters % 4];
-  const noun = (quarters >= 1 && quarters <= 4) ? 'semitone' : 'semitones';
-  return rate.toFixed(2) + '× · about ' + semisText + ' ' + noun + ' ' + (rate < 1 ? 'lower' : 'higher');
-}
-
-// "the caption names the current one in rate and semitones" (RF9; reworded
-// RF27 to the percentage+semitone format formatRateChange() builds).
-export function depthCaptionFor(key, target){
-  if(key === 'off') return 'Off — full speed, no change at night.';
-  return (DEPTH_LABELS[key] || 'Medium') + ' — ' + formatRateChange(target);
-}
-
-// GS6: the night-pitch row's own one-line caption, beside its Slowed/Keep
-// pitch segmented control.
-export function nightPitchCaptionFor(nightPitch){
-  return nightPitch === 'true'
-    ? 'The platter slows on screen; the music plays at true speed and pitch.'
-    : 'The music itself slows and deepens along with the platter.';
 }
 

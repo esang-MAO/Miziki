@@ -84,8 +84,7 @@ export async function renderSlipmatRow(section, rerender){
     actions.appendChild(edit); actions.appendChild(remove);
     section.appendChild(actions);
   }
-  section.appendChild(el('p', 'note',
-    'Felt with the Miziki wordmark is the default. Add your own image or logo. It stays on this device.'));
+  section.appendChild(el('p', 'note', 'Your image stays on this device.'));
   section.appendChild(editorHost);
 }
 
@@ -106,8 +105,6 @@ function openPicker(host, rerender){
   box.appendChild(drop);
   const err = el('p', 'note slipmat-error');
   box.appendChild(err);
-  box.appendChild(el('p', 'note',
-    'PNG, JPG, WebP or SVG. A transparent logo works well. Resized to 1024 px and kept only on this device.'));
   const cancel = el('button', 'cta ghost', 'Cancel');
   cancel.addEventListener('click', () => { host.textContent = ''; });
   box.appendChild(cancel);

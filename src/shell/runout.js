@@ -104,7 +104,7 @@ export function clearToRest(){
   // it was on for a prior, unrelated session.
   S.privateSpin = false;
   $('#trackName').textContent = 'Nothing on the platter';
-  $('#trackBy').textContent = ''; $('#trackSpec').textContent = 'Load a file to see its signal path';
+  $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
   $('#nowSideKicker').textContent = '';
   $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
   $('#labelTitle').textContent = '';

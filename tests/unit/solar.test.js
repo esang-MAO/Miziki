@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeRate, computePlatterRate, depthKeyFor, depthCaptionFor, formatRateChange, DEPTH_TARGETS, nightPitchCaptionFor, semitoneLowerHigherText } from '../../src/sundown/solar.js';
+import { computeRate, computePlatterRate, depthKeyFor, DEPTH_TARGETS } from '../../src/sundown/solar.js';
 import { solarEvent } from '../../src/sundown/sun-math.js';
 import { S } from '../../src/state.js';
 
@@ -87,23 +87,10 @@ test('computeRate/computePlatterRate: Slowed (default) keeps both equal to the c
   assert.equal(computePlatterRate(), 0.80);
 });
 
-test('nightPitchCaptionFor: each mode names its own behavior', () => {
-  assert.match(nightPitchCaptionFor('slowed'), /music itself slows/);
-  assert.match(nightPitchCaptionFor('true'), /true speed and pitch/);
-});
-
-// FT5 (docs/41_FIT.md): the caption sits right under the row's own label,
-// "At night, the music" -- it must not open by repeating it.
-test('nightPitchCaptionFor: never repeats the row label it sits under', () => {
-  for(const mode of ['slowed', 'true']){
-    assert.doesNotMatch(nightPitchCaptionFor(mode), /^At night, the music/);
-  }
-});
-
 // RF9 (docs/12_REFINE.md): "Sundown, set once" collapsed Auto/Manual, the
 // full-night-rate seg and Window/Moment pacing onto one "How deep the
 // night goes" choice (Off/Gentle/Medium/Deep, Deepest added by DEEP1
-// docs/27_DEEPEST.md) -- depthKeyFor()/depthCaptionFor() are the pure
+// docs/27_DEEPEST.md) -- depthKeyFor() is the pure
 // mapping both src/wiring/sundown.js's click handler and
 // src/storage/meta.js's restore-time sync use.
 test('depthKeyFor: auto off is always Off, regardless of target', () => {
@@ -130,59 +117,8 @@ test('depthKeyFor: every key in DEPTH_TARGETS round-trips through its own target
   }
 });
 
-test('depthCaptionFor: Off names no rate at all', () => {
-  assert.match(depthCaptionFor('off', 0.80), /^Off/);
-});
-
-test('depthCaptionFor: each depth names its own rate as a percentage and semitones (RF27)', () => {
-  assert.equal(depthCaptionFor('gentle', 0.85), 'Gentle — −15.0% ≈ −2¾ semitones');
-  assert.equal(depthCaptionFor('medium', 0.80), 'Medium — −20.0% ≈ −3¾ semitones');
-  assert.equal(depthCaptionFor('deep', 0.75), 'Deep — −25.0% ≈ −5 semitones');
-  assert.equal(depthCaptionFor('deepest', 0.70), 'Deepest — −30.0% ≈ −6¼ semitones');
-});
-
 // RF27 (docs/12_REFINE.md): "show the number next to the sound" — one pure
 // helper every rate reader (the depth caption above, player/clock.js's
 // #rateOut and #trackSpecPhase) shows a rate change through.
-test('formatRateChange: no change at all reads as a plain, signless zero', () => {
-  assert.equal(formatRateChange(1), '0.0% ≈ 0 semitones');
-});
-
-test('formatRateChange: a quarter semitone down reads as a singular fraction', () => {
-  // 2^(-0.25/12) ~= 0.98566 -- exactly a quarter semitone slower.
-  assert.equal(formatRateChange(Math.pow(2, -0.25 / 12)), '−1.4% ≈ −¼ semitone');
-});
-
-test('formatRateChange: exactly one semitone down stays singular, no fraction glyph', () => {
-  // 2^(-1/12) ~= 0.94387 -- exactly one semitone slower.
-  assert.equal(formatRateChange(Math.pow(2, -1 / 12)), '−5.6% ≈ −1 semitone');
-});
-
-test('formatRateChange: a sped-up rate reads with a plus sign', () => {
-  assert.equal(formatRateChange(1.05), '+5.0% ≈ +¾ semitone');
-});
-
-test('formatRateChange: several whole semitones down pluralizes and drops the fraction', () => {
-  assert.equal(formatRateChange(0.75), '−25.0% ≈ −5 semitones');
-});
-
 // UN11 (docs/36_UNIFORMITY.md point 2): the player's own line-two wording
 // -- "0.80× · about 3¾ semitones lower" -- the plan's own example.
-test('semitoneLowerHigherText: plain-prose lower/higher, the plan\'s own example', () => {
-  assert.equal(semitoneLowerHigherText(0.80), '0.80× · about 3¾ semitones lower');
-});
-
-test('semitoneLowerHigherText: a sped-up rate reads higher', () => {
-  assert.equal(semitoneLowerHigherText(1.05), '1.05× · about ¾ semitone higher');
-});
-
-test('semitoneLowerHigherText: full speed (or near enough) is empty -- "only shows when not at plain full speed"', () => {
-  assert.equal(semitoneLowerHigherText(1), '');
-  assert.equal(semitoneLowerHigherText(1.0001), '');
-  assert.equal(semitoneLowerHigherText(0), '');
-  assert.equal(semitoneLowerHigherText(null), '');
-});
-
-test('semitoneLowerHigherText: a true but sub-quarter-semitone change still reads the rate, no semitone phrase', () => {
-  assert.equal(semitoneLowerHigherText(0.999), '1.00×');
-});

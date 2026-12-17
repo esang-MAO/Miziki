@@ -18,7 +18,7 @@ import { $ } from '../util/dom.js';
 import { queueSave } from '../storage/meta.js';
 import { selectSundownView, lastSundownView } from '../shell/routes.js';
 import { wireDialGesture } from '../sundown/dial-gesture.js';
-import { DEPTH_TARGETS, depthKeyFor, depthCaptionFor, nightPitchCaptionFor } from '../sundown/solar.js';
+import { DEPTH_TARGETS, depthKeyFor } from '../sundown/solar.js';
 import { syncSundownSheetHeight, wireSundownSheetEntryPoints } from '../shell/sundown-sheet.js';
 import { setMode } from '../audio/mode.js';
 
@@ -26,16 +26,12 @@ function paintDepth(){
   const key = depthKeyFor(S.auto, S.target);
   document.querySelectorAll('[data-depth]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.depth === key)));
-  const desc = $('#depthDesc');
-  if(desc) desc.textContent = depthCaptionFor(key, S.target);
 }
 
 // GS6 (docs/30_GROOVES_AND_SHELF.md): the Slowed/Keep pitch row.
 function paintNightPitch(){
   document.querySelectorAll('[data-night-pitch]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.nightPitch === S.nightPitch)));
-  const desc = $('#nightPitchDesc');
-  if(desc) desc.textContent = nightPitchCaptionFor(S.nightPitch);
 }
 
 export function wireSundown(){

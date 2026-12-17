@@ -93,30 +93,17 @@ export function nextEventText(now, sun) {
   return { label: toSunrise ? 'SUNRISE' : 'SUNSET', text: 'IN ' + text };
 }
 
-// RW1's own night card (docs/23_RHYTHM_AND_WEAR.md, frames Main/Stirring):
-// shown only in the 'night' phase, title the phase word, body picked by
-// trend ('floor' before solar midnight, 'rising' from then on — the only
-// two trends rateInfoAt ever reports while phaseAt reads 'night').
-// Returns null outside 'night', same "nothing to paint" shape every other
-// optional field on this object already uses.
-function nightCardAt(phase, info, sun) {
+// RW1's own night card (docs/23_RHYTHM_AND_WEAR.md): shown only in the
+// 'night' phase, title the phase word, beside it one word for the trend
+// ('floor' before solar midnight, 'rising' from then on). No sentence
+// under it; the dial already shows what the night is doing. Returns null
+// outside 'night'.
+function nightCardAt(phase, info) {
   if (phase !== 'night') return null;
-  const body = info.trend === 'rising'
-    ? 'Rising slowly since midnight. Back to full speed at sunrise' + (sun && sun.rise ? ', ' + fmtShortestClock(sun.rise) : '') + '.'
-    : "Settled for the night. After midnight the platter starts rising, slowly enough that you won't notice until near sunrise.";
-  return { trendRate: TREND_RATE_LABEL[info.trend] + ' · ' + formatRate(info.rate), body };
+  return { trendRate: TREND_RATE_LABEL[info.trend] };
 }
 
 const TREND_RATE_LABEL = { floor: 'Slowest', rising: 'Rising' };
-
-// fmtShortestClock(date) -> '7:34' — no am/pm suffix, for the night
-// card's own "sunrise, 7:34." copy (fmtShortClock's trailing A/P reads
-// wrong mid-sentence there).
-const fmtShortestClock = date => {
-  const h24 = date.getHours(), m = date.getMinutes();
-  const h12 = h24 % 12 || 12;
-  return h12 + ':' + String(m).padStart(2, '0');
-};
 
 // dialStateAt(now, sun, settings) -> everything dial-view.js's
 // renderDialView() needs to paint, in one call. `settings` is the same
@@ -159,7 +146,7 @@ export function dialStateAt(now, sun, settings = {}) {
     sunriseAngleDeg: sun && sun.rise ? angleDegAt(sun.rise) : null,
     sunsetAngleDeg: sun && sun.set ? angleDegAt(sun.set) : null,
     warmth: warmthAt(now, sun),
-    nightCard: nightCardAt(phase, info, sun),
+    nightCard: nightCardAt(phase, info),
     risingArc,
     // §4.4's own accessibility example verbatim ("5:58 PM, dusk") — a
     // slider's aria-valuenow is conventionally a plain number, so this

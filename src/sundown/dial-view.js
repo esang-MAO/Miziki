@@ -153,10 +153,9 @@ function paintDayView(dial, st) {
   if (nightCard) {
     nightCard.hidden = !st.nightCard;
     if (st.nightCard) {
-      const title = $('#sdNightCardTitle'), trendRate = $('#sdNightCardTrendRate'), body = $('#sdNightCardBody');
+      const title = $('#sdNightCardTitle'), trendRate = $('#sdNightCardTrendRate');
       if (title) title.textContent = st.phaseLabel;
       if (trendRate) trendRate.textContent = st.nightCard.trendRate;
-      if (body) body.textContent = st.nightCard.body;
     }
   }
 

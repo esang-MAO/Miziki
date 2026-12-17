@@ -76,13 +76,3 @@ test('earning thresholds match the frozen snapshot', () => {
   for(const key of Object.keys(snapshot)) actual[key] = exported[key];
   assert.deepEqual(actual, snapshot, 'an earning threshold changed -- update earning-thresholds.snap.json only if the change is deliberate');
 });
-
-// PX1 (docs/48_PRESSINGS_REDESIGN.md): the Settings "Zoetropes earned"
-// description quotes the number of days, so it has to move with the
-// constant -- PX1 found it still saying 10 after the number became 7.
-test('the Settings zoetrope description quotes ZOETROPE_DAYS_TO_EARN', () => {
-  const html = readFileSync(path.join(__dirname, '..', '..', 'miziki.html'), 'utf8');
-  const m = html.match(/start-to-finish on (\d+) different days earns/);
-  assert.ok(m, 'the zoetrope description in miziki.html was not found');
-  assert.equal(Number(m[1]), exportedNumberConstants().ZOETROPE_DAYS_TO_EARN);
-});

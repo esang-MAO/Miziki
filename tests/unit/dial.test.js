@@ -82,7 +82,7 @@ test('dialStateAt: assembles the Pre-dawn state from §5\'s own table (platter r
   assert.equal(st.phaseLabel, 'NIGHT');
   assert.equal(st.trend, 'Rising');
   assert.ok(st.platterPct > 85 && st.platterPct <= 100, `platter ${st.platterPct}% is rising, between floor and full`);
-  assert.ok(st.nightCard && st.nightCard.body.startsWith('Rising slowly since midnight'));
+  assert.deepEqual(st.nightCard, { trendRate: 'Rising' });
   assert.ok(st.risingArc && typeof st.risingArc.fromDeg === 'number' && typeof st.risingArc.toDeg === 'number');
 });
 
@@ -116,7 +116,7 @@ test('dialStateAt: night matches §5\'s own Night row (floor, Slowest, WARM, IND
   assert.equal(st.trend, 'Slowest');
   assert.equal(st.tone, 'WARM');
   assert.equal(st.paletteName, 'INDIGO');
-  assert.ok(st.nightCard && st.nightCard.body.startsWith('Settled for the night'));
+  assert.deepEqual(st.nightCard, { trendRate: 'Slowest' });
   assert.equal(st.risingArc, null, 'no ring arc while still at the floor');
 });
 

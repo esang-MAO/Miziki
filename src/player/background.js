@@ -22,10 +22,6 @@ import { peekLockscreenArtwork, ensureLockscreenArtwork } from '../library/thumb
    rate, and iOS/Android can still end playback for their own reasons (a call,
    battery saver). If the element cannot start, output falls back to the normal
    path rather than going silent. */
-// RF11 (docs/12_REFINE.md, point 5): one line — the rest of this copy lives
-// in the static (i) disclosure right next to #bgAudioNote in miziki.html,
-// which this function's own note.textContent write never touches.
-const BG_NOTE = "Keeps music playing when you leave the app or lock the screen.";
 const BG_SUPPORTED = (function(){
   try{
     const AC = window.AudioContext || window.webkitAudioContext;
@@ -274,13 +270,17 @@ export function bgUpdateUI(){
   if(!BG_SUPPORTED){
     b.style.display = 'none';
     note.textContent = "This browser can't route audio this way, so music pauses when you leave the app.";
+    note.hidden = false;
     return;
   }
   b.style.display = '';
   b.setAttribute('aria-checked', String(S.bgAudio));
+  // The row explains nothing by default; it speaks up only when
+  // background playback couldn't start.
   note.textContent = (S.bgAudio && S.bg.failed)
     ? "It couldn't start on this device this session, so Miziki is playing normally. Toggle it off and on to retry."
-    : BG_NOTE;
+    : '';
+  note.hidden = !note.textContent;
 }
 
 export function applyBgAudioSetting(){

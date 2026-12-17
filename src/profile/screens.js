@@ -15,10 +15,8 @@ import { refreshLibraryTools, openLibraryToolsPanel } from '../shell/header.js';
 import { toggleRow, navRow, emptyNote, backHeader } from '../ui/parts.js';
 import { openLibraryCrate } from '../library/view.js';
 import { queueAvatarUpload } from '../sync/backup.js';
-import { setTheme, setLargerText, setSeasonalSky, setShowWear, isDaylightPhase } from '../ui/theme.js';
+import { setTheme, setLargerText, setSeasonalSky, setShowWear } from '../ui/theme.js';
 import { renderSlipmatRow } from './slipmat-editor.js';
-import { nowClock } from '../sundown/solar.js';
-import { phaseAt } from '../sundown/arc.js';
 import { openSundownSheet } from '../shell/sundown-sheet.js';
 import { eqStateLabel } from '../player/eq-label.js';
 import { shelfFinishInfo, displayShelfFinish } from './shelf-finish.js';
@@ -214,26 +212,6 @@ function renderProfileHome(body, refresh){
 // other three's own visible text already says everything their
 // aria-pressed state needs to convey; Nychthemeron's doesn't
 // ("Nychthemeron" alone says nothing about what it does).
-function nychthemeronSwitchCaption(){
-  if(!S.sun.ok) return 'Resolves once your location is known.';
-  const fmt = d => d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-  // Reads arc.js's phaseAt() (via theme.js's own isDaylightPhase()), the
-  // same day model Nychthemeron's own light/dark resolution uses
-  // (src/ui/theme.js's effectiveTheme()). nowClock() folds S.previewMin
-  // in the same way every other Day Arc v2
-  // readout does, so "Preview the day" moves this caption too.
-  const now = nowClock();
-  if(isDaylightPhase(phaseAt(now, S.sun))) return 'Turns dark at ' + fmt(S.sun.set) + ' today.';
-  // "Today" only if today's own rise hasn't happened yet (the dawn phase,
-  // or the night phase's own pre-dawn tail) — dayEvents()'s Julian-day
-  // rounding always gives *today's* rise regardless of what hour `now`
-  // is (DA1's own "continuity across midnight" trick), so right after
-  // today's sunset S.sun.rise is already a past time, not an upcoming
-  // one; saying so plainly beats showing a time that's already gone by.
-  return now.getTime() < S.sun.rise.getTime()
-    ? 'Turns light at ' + fmt(S.sun.rise) + ' today.'
-    : 'Turns light at sunrise tomorrow.';
-}
 // The playback toggles (Scratch, Sleeve Pull, Launch intro, Background
 // playback) are static markup in miziki.html so the listeners
 // src/wiring/character.js attached at boot, and the ids bgUpdateUI()/
@@ -269,24 +247,6 @@ function renderAppSettingsScreen(body){
     seg.appendChild(b);
   });
   appearance.appendChild(seg);
-  // RF11 (docs/12_REFINE.md, point 5): "every helper is one line of
-  // caption text; anything longer sits behind an (i)." Keeps the one
-  // required sentence ("Turns dark at 8:10 PM today.") visible on its own
-  // line; what Auto/Sun/Light/Dark each actually mean moves behind the
-  // same native <details>/<summary> "(i)" disclosure pattern src/wiring/
-  // character.js's own Sound-view Character card already established
-  // (see src/styles/25-day-arc-v2.css's .sd-info). UN4 point 6: "Auto
-  // turns dark at {time} today. Sun follows the sky all day."
-  const note = el('p','note');
-  note.appendChild(document.createTextNode(nychthemeronSwitchCaption() + ' Sun follows the sky all day. '));
-  const info = document.createElement('details'); info.className = 'sd-info';
-  const summary = document.createElement('summary'); summary.textContent = '(i)';
-  summary.setAttribute('aria-label','More about Appearance');
-  info.appendChild(summary);
-  info.appendChild(document.createTextNode(
-    'Auto follows your device’s own Light/Dark setting, including live if it changes. Sun follows the whole day and night: light from sunrise to sunset, dark from sunset to sunrise. Choosing Light or Dark keeps that look regardless of the device.'));
-  note.appendChild(info);
-  appearance.appendChild(note);
   // UN4 point 3: every on/off row uses toggleRow()'s shape -- Larger
   // text/Sky follows the seasons/Show wear are built fresh on every
   // render already (this file's own header comment above), so these
@@ -296,14 +256,14 @@ function renderAppSettingsScreen(body){
     label: 'Larger text', checked: S.largerText, onChange: v => setLargerText(v),
   }));
   appearance.appendChild(toggleRow({
-    label: 'Sky follows the seasons', desc: 'Shifts slightly through the year.',
+    label: 'Sky follows the seasons',
     checked: S.seasonalSky, onChange: v => setSeasonalSky(v),
   }));
   // RW7: on by default -- off shows every record new, but the data
   // keeps counting, so turning it back on later shows the true stage
   // with no gap.
   appearance.appendChild(toggleRow({
-    label: 'Show wear', desc: 'Records and sleeves wear with play.',
+    label: 'Show wear',
     checked: S.showWear, onChange: v => setShowWear(v),
   }));
   body.appendChild(appearance);

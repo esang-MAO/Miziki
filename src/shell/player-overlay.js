@@ -9,7 +9,6 @@ import { openLayer } from './nav-stack.js';
 import { currentDayPosition } from '../sundown/solar.js';
 import { eveningGlanceLevel, EVENING_GLANCE_FIRST_MS, EVENING_GLANCE_DEEP_MS, FOCUS_GLANCE_FIRST_MS } from '../player/evening-glance.js';
 import { anchoredMenuTop } from '../util/menu-position.js';
-import { resetSundownExplainerDisplay } from '../player/clock.js';
 import { exitLyrics } from '../lyrics/view.js';
 
 // Library selection always arrives via the sheet — something is being
@@ -63,7 +62,6 @@ export function closePlayer(){
   interruptStartSequence();
   exitGlance();
   clearEveningGlance();
-  resetSundownExplainerDisplay();
   // LY2 (docs/43_LYRICS.md): the player always opens on the record
   exitLyrics();
   const ov = $('#playerOverlay');
