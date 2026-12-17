@@ -75,6 +75,8 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** burst, the seams, the solids and the other rares.
 
+- Built: `effectMarble(def)` in `pressing-paint.js` turns each of the five kinds into a marble def with the mockup's inks, and the `PAINTERS` entries paint it with `paintMarble()`; a galaxy then gets `paintStars()`, seeded from the album seed plus 99 so the stars don't follow the swirl. `perPixel()` puts all six per-pixel kinds on the marble sizes and the share card's 640 cap, and `isClear()` sends smoke, cloud and Aurora to a PNG. In `fillShareDisc()` the painter branch now comes before the swirl's colour wheel, which only draws when there is no canvas. Aurora is a rare, so its share card still shows the cover art, as before.
+
 ---
 
 ## RP2: streaked bursts, and the splatter notes

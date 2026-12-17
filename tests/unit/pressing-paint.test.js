@@ -128,7 +128,7 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(def.pattern === 'splatter' || def.pattern === 'marble') continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora'].includes(def.pattern)) continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
 });
@@ -254,5 +254,132 @@ test('PX3: the four new marbles are in the effects shelf at their bands, and now
     assert.equal(def.band, band, id);
     assert.equal(def.pattern, 'marble', id);
     assert.ok(!SOLID_IDS.includes(id) && !RARE_IDS.includes(id) && !ZOETROPE_IDS.includes(id), id);
+  }
+});
+
+/* ================= plan 49 RP1: swirl, smoke, cloud, galaxy, Aurora ================= */
+
+const RP1 = Object.entries(VARIANT_DEFS).filter(([, d]) => ['swirl', 'smoke', 'cloud', 'galaxy', 'aurora'].includes(d.pattern));
+const RP1_CLEAR = ['smoke', 'cloud', 'aurora'];
+function paintEffectPixels(def, size, seed){
+  const ctx = pixelCtx();
+  paint.paintMarble(ctx, paint.effectMarble(def), size, seed);
+  return ctx.out.img;
+}
+
+test('RP1: all 21 swirl, smoke, cloud, galaxy and Aurora pressings paint', () => {
+  const counts = {};
+  for(const [, d] of RP1) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
+  assert.deepEqual(counts, { swirl: 8, smoke: 4, cloud: 4, galaxy: 4, aurora: 1 });
+  for(const [id, def] of RP1){
+    assert.ok(paint.paints(def), id);
+    const img = paintEffectPixels(def, 40, paint.seedFrom(id));
+    assert.ok(img.data.every(n => Number.isFinite(n)), id);
+    const url = paint.pressingImage(def, 'artist|album', 'small');
+    const want = RP1_CLEAR.includes(def.pattern) ? 'data:image/png' : 'data:image/jpeg';
+    assert.ok(url && url.startsWith(want), id + ' ' + (url || '').slice(0, 20));
+  }
+});
+
+test('RP1: smoke, cloud and Aurora keep clear pixels; swirl and galaxy have none', () => {
+  for(const [id, def] of RP1){
+    const alphas = ringAlphas(paintEffectPixels(def, 64, 7));
+    if(RP1_CLEAR.includes(def.pattern)){
+      assert.ok(alphas.some(a => a < 255), id + ' should be partly see-through');
+      assert.equal(paint.effectMarble(def).finish, 'translucent', id);
+    } else {
+      assert.ok(alphas.every(a => a === 255), id + ' should be opaque');
+    }
+  }
+  // Aurora's body is nearly clear between its colours
+  assert.ok(ringAlphas(paintEffectPixels(getVariantDef('aurora'), 64, 7)).some(a => a < 64));
+});
+
+test('RP1: the same seed paints the same pressing, two albums paint two', () => {
+  for(const id of ['woad-madder', 'paynes-smoke', 'chalk-cloud', 'indigo-galaxy', 'aurora']){
+    const def = getVariantDef(id);
+    const a1 = paintEffectPixels(def, 32, paint.seedFrom('nina simone|pastel blues')).data;
+    const a2 = paintEffectPixels(def, 32, paint.seedFrom('nina simone|pastel blues')).data;
+    const b = paintEffectPixels(def, 32, paint.seedFrom('john coltrane|ballads')).data;
+    assert.deepEqual(a1, a2, id);
+    assert.notDeepEqual(a1, b, id);
+    paint.clearPressingCache();
+    const u1 = paint.pressingImage(def, 'x|y', 'small');
+    paint.clearPressingCache();
+    assert.equal(paint.pressingImage(def, 'x|y', 'small'), u1, id);
+    assert.notEqual(paint.pressingImage(def, 'z|w', 'small'), u1, id);
+  }
+});
+
+test('RP1: each pressing is inked in its own colours', () => {
+  const swirl = paint.effectMarble(getVariantDef('woad-madder'));
+  assert.equal(swirl.body, '#2B4A7A');
+  assert.ok(swirl.swirlInks.some(k => k.color === '#B5433A' && k.mode === 'cloud'));
+  const smoke = paint.effectMarble(getVariantDef('sea-smoke'));
+  assert.ok(smoke.swirlInks.some(k => k.color === '#A9E0DC'), 'smoke drifts in its drift colour');
+  const cloud = paint.effectMarble(getVariantDef('powder-cloud'));
+  assert.ok(cloud.swirlInks.filter(k => k.color === '#B9D9EB').length === 2);
+  const galaxy = paint.effectMarble(getVariantDef('jet-galaxy'));
+  assert.equal(galaxy.body, '#1C1A1E');
+  assert.ok(galaxy.swirlInks.some(k => k.color === '#3C4654'));
+  assert.equal(paint.effectMarble(getVariantDef('jet')), null, 'a solid is not an effect swirl');
+});
+
+test('RP1: a galaxy gets about 190 stars in its speck colours, the same for the same seed', () => {
+  const draw = (def, seed) => {
+    const log = [];
+    const ctx = { save(){}, restore(){}, beginPath(){}, arc(x, y, s){ log.push([x, y, s]); },
+      fill(){ log.push(this.fillStyle); } };
+    paint.paintStars(ctx, def, 320, seed);
+    return log;
+  };
+  const def = getVariantDef('jet-galaxy');
+  const one = draw(def, 5), again = draw(def, 5), other = draw(def, 6);
+  assert.equal(one.filter(e => Array.isArray(e)).length, 190);
+  assert.deepEqual(one, again);
+  assert.notDeepEqual(one, other);
+  const colours = new Set(one.filter(e => typeof e === 'string'));
+  assert.deepEqual([...colours].sort(), ['#D4674F', '#E6E2DA']);
+  // every star sits between the label and the rim
+  for(const e of one.filter(e => Array.isArray(e))){
+    const rad = Math.hypot(e[0] - 160, e[1] - 160) / 160;
+    assert.ok(rad > 0.34 && rad < 0.98, String(rad));
+  }
+});
+
+test('RP1: painted at the marble sizes, and the share card caps them', () => {
+  let px = 0;
+  paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
+  for(const id of ['teal-coral', 'rose-smoke']){
+    paint.pressingImage(getVariantDef(id), 'a|b', 'large');
+    assert.equal(px, paint.MARBLE_SIZES.large, id);
+    paint.pressingImage(getVariantDef(id), 'a|b', 'small');
+    assert.equal(px, paint.MARBLE_SIZES.small, id);
+    assert.ok(paint.paintedCanvas(getVariantDef(id), 'a|b', 2000).width <= 640, id);
+  }
+  for(const id of ['olive-cloud', 'petrol-galaxy', 'aurora']){
+    paint.pressingImage(getVariantDef(id), 'a|b', 'small');
+    assert.equal(px, paint.MARBLE_SIZES.small, id);
+  }
+});
+
+test('RP1: variantBackground() uses the painted pressing, and keeps today\'s CSS with no canvas', () => {
+  const today = {
+    'woad-madder': 'repeating-linear-gradient(118deg,',
+    'paynes-smoke': 'repeating-linear-gradient(140deg,',
+    'chalk-cloud': 'radial-gradient(circle at 30% 34%,',
+    'oxblood-galaxy': 'radial-gradient(circle at 30% 30%,',
+    aurora: 'conic-gradient(from -30deg,transparent',
+  };
+  for(const id of Object.keys(today)){
+    const def = getVariantDef(id);
+    const bg = variantBackground(def, null, 'a|b', 'small');
+    assert.ok(bg.startsWith('url("data:image/'), id + ' ' + bg.slice(0, 30));
+    assert.ok(bg.endsWith('") center/cover'), id);
+  }
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, css] of Object.entries(today)){
+    assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
   }
 });

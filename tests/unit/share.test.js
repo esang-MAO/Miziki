@@ -452,3 +452,33 @@ test('S.shareFormatByCard: every card (including the three BD11 removed) keeps i
     nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square',
   });
 });
+
+// plan 49 RP1: the share card asks the painter before its swirl case
+test('RP1: the share card draws a swirl from the painter, and keeps its colour wheel with no canvas', async () => {
+  const { fillShareDisc } = await import('../../src/share/styles.js');
+  const paint = await import('../../src/record-art/pressing-paint.js');
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => ({ width: 0, height: 0, getContext(){ return { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData(){} }; } }));
+  const card = () => {
+    const calls = [];
+    const ctx = new Proxy({}, {
+      get(t, k){
+        if(k in t) return t[k];
+        if(k === 'measureText') return () => ({ width: 10 });
+        if(k.startsWith('create')) return () => ({ addColorStop(){} });
+        return () => { calls.push(k); };
+      },
+      set(t, k, v){ t[k] = v; return true; },
+    });
+    return { ctx, calls };
+  };
+  const one = card();
+  await fillShareDisc(one.ctx, { look: 'variant', variant: 'woad-madder', seed: 'a|b' }, 100, 100, 80, true);
+  assert.ok(one.calls.includes('drawImage'), 'expected the painted swirl');
+  paint.setCanvasMaker(() => null);
+  const two = card();
+  await fillShareDisc(two.ctx, { look: 'variant', variant: 'woad-madder', seed: 'a|b' }, 100, 100, 80, true);
+  assert.ok(!two.calls.includes('drawImage'), 'no canvas: no painted swirl');
+  assert.ok(two.calls.includes('fillRect'), 'no canvas: the colour wheel fills the disc');
+  paint.setCanvasMaker(() => null);   // as in node by default: no document, no canvas
+});
