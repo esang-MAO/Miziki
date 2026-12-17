@@ -155,4 +155,9 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 ## After
 
-(Filled in once the plan is done.)
+PX1–PX5 are all merged: PX1 #553, PX2 #554, PX3 #555, PX4 #556, PX5 #557 (Dec 17, 2026), after the plan itself in #552. Each step's own "Built" note above says how it differs from the plan; in short:
+- PX3 paints marbles at 512 and 160 px rather than the splatter's 768 and 192, because a marble is painted pixel by pixel.
+- PX4's four drawings move more than the Dec 16 mockup's did, so that each matches or beats Moonwheel's motion at every size.
+- PX5's grooves have a faint dark line beside each light one, so they still show on the pale designs.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.

@@ -108,4 +108,10 @@ Nothing calls these yet, so nothing on screen changes.
 
 ## After
 
-(Filled in once the plan is done.)
+PK1–PK3 are all merged: PK1 #538, PK2 #539, PK3 #540 (Dec 16, 2026), after the plan itself in #537.
+
+Differences from the plan:
+- With Reduce Motion on, the crate shows its flat list, so the pull crossfades onto the record there rather than flipping through.
+- The flat list has no stickers, so the "Pulled for you" tag shows in the record's title line there.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.

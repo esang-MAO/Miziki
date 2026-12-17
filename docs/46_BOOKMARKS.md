@@ -132,4 +132,10 @@ Nothing calls these from the player yet, so nothing on screen changes.
 
 ## After
 
-(Filled in once the plan is done.)
+BM1–BM4 are all merged: BM1 #542, BM2 #543, BM3 #544, BM4 #545 (Dec 16, 2026), after the plan itself in #541.
+
+Differences from the plan:
+- BM1's `marks.js` works on the state only and leaves saving to its callers, because importing `storage/meta.js` there pulled it into the app's large import cycle. Marking the backup as changed (`touchBackupKey`) moved from BM1 to BM4, as the plan's BM1 section notes.
+- BM4 stamps marks made before backup existed with their own `updatedAt`, so they merge like any other edit.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.

@@ -134,4 +134,12 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 ## After
 
-(Filled in once the plan is done.)
+GX1–GX4 are all merged: GX1 #547, GX2 #548, GX3 #549, GX4 #550 (Dec 16, 2026), after the plan itself in #546. Idea 5 from the mockup stayed out, as Ken asked ("feels it clutters the gatefold track list a bit").
+
+Differences from the plan:
+- GX1: a Library tab tap closes the record, but `showRoute('library')` alone doesn't, because restoring a route and other internal calls use it.
+- GX3: on a computer, the step buttons stand beside the spread (see "As built" in GX3).
+
+Follow-up, from Ken after GX4: #551 (Dec 16) opens a record at track 1, since Safari had kept the old scroll position, and makes Play on a crate record start at track 1 and play in order. Shuffle was left as it is.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.
