@@ -677,9 +677,16 @@ export function variantBackground(def, format, seed, size){
     case 'picture':
       return 'repeating-radial-gradient(circle at 50% 50%,' + b + ' 0 1px,' + a + ' 1px 3px),'
         + 'radial-gradient(circle at 50% 50%,transparent 0 94%,' + c + ' 94% 100%)';
-    case 'glow':
+    case 'glow': {
+      // plan 49 RP5: painted; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       return 'radial-gradient(circle at 50% 50%,' + a + ' 0 40%,' + b + ' 40% 85%,' + c + ' 85% 100%)';
+    }
     case 'liquid': {
+      // plan 49 RP5: painted; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const drift = def.drift || [a, b];
       // the tinted band's own angle is baked into the disc's background,
       // so it rotates with the platter rather than tracking the light —
@@ -793,6 +800,9 @@ export function variantBackground(def, format, seed, size){
         + 'radial-gradient(circle at 50% 50%,transparent 0 88%,' + rim + ' 94% 100%)';
     }
     case 'black-ice': {
+      // plan 49 RP5: painted; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // a Jet core under a clear outer band — the core is a hard-edged
       // opaque circle, not a soft radial fade, since there's no blend
       // between "the record" and "the clear band around it"

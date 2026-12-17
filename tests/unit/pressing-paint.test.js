@@ -128,7 +128,7 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron'].includes(def.pattern)) continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice'].includes(def.pattern)) continue;
     if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
@@ -623,5 +623,98 @@ test('RP4: variantBackground() uses the painted solid, and keeps today\'s CSS wi
   paint.setCanvasMaker(() => null);
   for(const id of ['rose', 'cobalt', 'nychthemeron']){
     assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith('radial-gradient(circle at 50% 50%,'), id);
+  }
+});
+
+/* ================= plan 49 RP5: Glow, Liquid filled and Black ice ================= */
+
+const RARE_IDS5 = ['glow', 'liquid-filled', 'black-ice'];
+// a pixel context that also takes the liquid's bubble strokes
+function strokeCtx(){
+  const ctx = pixelCtx(), arcs = [];
+  Object.assign(ctx, { arcs, save(){}, restore(){}, beginPath(){}, stroke(){}, arc(...a){ arcs.push(a); } });
+  return ctx;
+}
+function rarePixels(id, size, seed){
+  const def = getVariantDef(id), ctx = strokeCtx();
+  if(id === 'glow') paint.paintMarble(ctx, paint.glowMarble(def), size, seed);
+  else if(id === 'liquid-filled') paint.paintLiquid(ctx, def, size, seed);
+  else paint.paintBlackIce(ctx, def, size, seed);
+  return ctx;
+}
+const alphaAt = (img, rad, ang = 0.3) => {
+  const S = img.width, c = S / 2, x = Math.round(c + Math.cos(ang) * rad * c - 0.5), y = Math.round(c + Math.sin(ang) * rad * c - 0.5);
+  return img.data[(y * S + x) * 4 + 3];
+};
+
+test('RP5: Glow, Liquid filled and Black ice paint as PNGs at the marble sizes', () => {
+  for(const id of RARE_IDS5){
+    const def = getVariantDef(id);
+    assert.ok(paint.paints(def), id);
+    const img = rarePixels(id, 48, paint.seedFrom(id)).out.img;
+    assert.ok(img.data.every(n => Number.isFinite(n)), id);
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/png'), id);
+  }
+  const pixelCanvas = () => { const ctx = strokeCtx(); return { width: 0, height: 0, ctx, getContext(){ return ctx; } }; };
+  paint.setCanvasMaker(pixelCanvas);
+  for(const id of RARE_IDS5) assert.equal(paint.paintedCanvas(getVariantDef(id), 'a|b', 2000).width, 640, id);
+});
+
+test('RP5: Glow is a partly clear body in its own greens', () => {
+  const def = getVariantDef('glow'), m = paint.glowMarble(def);
+  assert.equal(m.finish, 'translucent');
+  assert.deepEqual(m.swirlInks.map(i => i.color), [def.colors[0], '#FFFFFF', def.colors[2]]);
+  const alphas = ringAlphas(rarePixels('glow', 64, 7).out.img);
+  assert.ok(alphas.some(a => a < 255) && alphas.every(a => a > 180));
+});
+
+test('RP5: Liquid filled is clear outside its sealed band, holds green inside it, and has bubbles', () => {
+  const ctx = rarePixels('liquid-filled', 96, paint.seedFrom('a|b')), img = ctx.out.img;
+  const [inner, outer] = paint.LIQUID_BAND;
+  for(const ang of [0, 1, 2, 3, 4, 5]){
+    assert.ok(alphaAt(img, inner * 0.6, ang) < 80, 'clear inside the band');
+    assert.ok(alphaAt(img, 0.975, ang) < 140, 'clear past the band');
+  }
+  // somewhere in the band the green liquid shows, and somewhere it doesn't
+  const band = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6].map(a => alphaAt(img, (inner + outer) / 2, a));
+  assert.ok(band.some(a => a > 200) && band.some(a => a < 80), band.join(','));
+  assert.equal(ctx.arcs.length, 26);
+  for(const [x, y] of ctx.arcs){
+    const rad = Math.hypot(x - 48, y - 48) / 48;
+    assert.ok(rad > inner && rad < outer, 'bubbles sit in the band');
+  }
+});
+
+test('RP5: Black ice is jet to about 0.79 of the radius and clear at the rim', () => {
+  const img = rarePixels('black-ice', 96, paint.seedFrom('a|b')).out.img;
+  for(const ang of [0, 1.3, 2.6, 3.9, 5.2]){
+    assert.ok(alphaAt(img, 0.5, ang) > 240, 'jet inside');
+    assert.ok(alphaAt(img, 0.97, ang) < 120, 'clear at the rim');
+  }
+  assert.equal(paint.BLACK_ICE_EDGE, 0.79);
+});
+
+test('RP5: the same album paints the same rare, two albums paint two', () => {
+  for(const id of RARE_IDS5){
+    const a = rarePixels(id, 40, paint.seedFrom('a|b')).out.img.data;
+    assert.deepEqual(a, rarePixels(id, 40, paint.seedFrom('a|b')).out.img.data, id);
+    assert.notDeepEqual(a, rarePixels(id, 40, paint.seedFrom('c|d')).out.img.data, id);
+  }
+});
+
+test('RP5: variantBackground() uses the painted rare, and keeps today\'s CSS with no canvas', () => {
+  const today = {
+    glow: 'radial-gradient(circle at 50% 50%,',
+    'liquid-filled': 'conic-gradient(from 40deg,',
+    'black-ice': 'radial-gradient(circle at 50% 50%,#1C1A1E 0 56%',
+  };
+  for(const id of Object.keys(today)){
+    const bg = variantBackground(getVariantDef(id), null, 'a|b', 'small');
+    assert.ok(bg.startsWith('url("data:image/png'), id + ' ' + bg.slice(0, 30));
+  }
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, css] of Object.entries(today)){
+    assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
   }
 });
