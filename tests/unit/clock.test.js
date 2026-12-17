@@ -169,8 +169,12 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
   namedExports: { $(sel){ return sel === '#timeCaption' ? timeCaptionEl : fakeEl(); }, el(){ return fakeEl(); } },
 });
 const fakeRootStyle = {};
+// the profile wall's lamp: drawSun() also writes the phase name onto
+// <html> as data-day-phase.
+const fakeRootDataset = {};
 globalThis.document = {
   documentElement: {
+    dataset: fakeRootDataset,
     style: {
       setProperty(name, value){ fakeRootStyle[name] = value; },
       removeProperty(name){ delete fakeRootStyle[name]; },
@@ -762,4 +766,19 @@ test('drawTime: a held caption shows in place of the side caption, then goes', a
   drawTime();
   assert.equal(timeCaptionEl.textContent, plain);
   clearHeldCaption();
+});
+
+// The profile wall's lamp (idea 4): drawSun() puts the Sundown phase on
+// <html> so 18-storefront.css can light the wall from it. With no usable
+// sun the day model reads Midday, the same as every other readout.
+test('drawSun(): writes the Sundown phase onto <html> for the wall lamp', () => {
+  drawSunAt('dark', false);
+  assert.equal(fakeRootDataset.dayPhase, 'midday');
+});
+
+test('drawSun(): leaves data-day-phase alone while the phase stays the same', () => {
+  drawSunAt('dark', false);
+  fakeRootDataset.dayPhase = 'set elsewhere';
+  drawSunAt('dark', false);
+  assert.equal(fakeRootDataset.dayPhase, 'set elsewhere');
 });
