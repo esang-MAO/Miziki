@@ -187,4 +187,7 @@ What reached the iPhone broken, reported by Ken on Dec 17:
 - The inner sleeve holds each disc standing up out of a paper sleeve, the sleeve's lip over its lower half, alternating two paper shades.
 - `topTracks()` names a song with no display snapshot (counted on another device) from the library, and failing that from its own key with each word capitalised, so Side B and Top songs never show "artist|album|title".
 
+### PS8: the header over the sky
+- Ken found on Dec 17 that after PS6 the profile header (the plate, the Room/Record switch and the gear) had disappeared. The sky is a fixed layer inside `.profile-sides`, which is positioned with `z-index:0`, so it painted over the header, which wasn't positioned. `.top.on-profile` is now `position:relative; z-index:1`, with no background, so the sky still shows behind it.
+
 Not caused by this plan, but seen while it ran: "Workers Builds: miziki" fails on PR branches and passes on main. `tests/unit/day.test.js`'s "computeRate: the down-leg still honors S.pace" test failed once on a run and passed on the next, because it depends on the clock moving between two reads.
