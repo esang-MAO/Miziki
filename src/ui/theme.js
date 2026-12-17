@@ -87,13 +87,6 @@ const THEME_COLOR = { dark: '#101A20', light: '#ECE5D8' };
 // to ~32 min before sunset, §3.2's own fixed offsets); 'dawn'/'dusk'/
 // 'night' are all dark — the "is the sun up" cut against the 4-phase
 // model.
-//
-// exported so the Settings/sidebar caption ("Turns dark at 6:33pm today")
-// can ask "is the sun up right now" the same way effectiveTheme() itself
-// does — src/profile/screens.js's own nychthemeronSwitchCaption() is the
-// one caller, and it needs this independent of whatever S.theme is
-// actually set to right now (the caption describes what Nychthemeron
-// would do, not what the currently selected choice is doing).
 export function isDaylightPhase(phase){
   return phase === 'day';
 }

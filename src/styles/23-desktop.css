@@ -316,7 +316,6 @@
   /* DA3 (docs/DAY_ARC.md): the phase block's own mirror — see
      src/player/clock.js's drawSun() for what writes into these two. */
   .sidebar-sundown-phase{font-family:var(--display);font-size:var(--fs-title);text-transform:uppercase;letter-spacing:var(--track-caps);color:var(--paper);margin-bottom:2px}
-  .sidebar-sundown-rate{font-size:var(--fs-caption);color:var(--paper);margin-bottom:var(--sp-1)}
   .sidebar-sundown-leg{font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 
   /* D7: "Keep the route id, change only the visible label on desktop" —

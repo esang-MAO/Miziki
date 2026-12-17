@@ -17,7 +17,6 @@ import {
   applyCharacter, applyLoudnessNorm, auditionStageAlone, auditionComparePure, releaseAudition,
   applyMonoBalance, balanceCaptionFor,
 } from '../audio/engine.js';
-import { loudnessCaptionFor } from '../audio/loudness.js';
 import { queueSave } from '../storage/meta.js';
 import { setMode } from '../audio/mode.js';
 import { toggleScratch } from '../player/scrub.js';
@@ -229,8 +228,6 @@ export function wireCharacter(){
     S.loudnessMode = b.dataset.loudness;
     document.querySelectorAll('[data-loudness]').forEach(x =>
       x.setAttribute('aria-pressed', String(x.dataset.loudness === S.loudnessMode)));
-    const desc = $('#loudnessDesc');
-    if(desc) desc.textContent = loudnessCaptionFor(S.loudnessMode);
     queueSave();
     applyLoudnessNorm();
   }));

@@ -335,7 +335,7 @@
 
           <p class="lib-tools-caption lib-tools-danger">Danger</p>
           <div class="lib-tools-row2 lib-tools-danger">
-            <span class="k">Forget library<em>Removes every song from Miziki. Your stats, playlists and settings stay, and reconnect if you add the songs again. Files on your device aren't touched — to reset stats instead, use Clear listening history above.</em></span>
+            <span class="k">Forget library<em>Removes every song. Stats, playlists and files on your device stay.</em></span>
             <button class="p-btn p-btn--danger forget-btn" id="forget">Forget library</button>
           </div>
         </div>
@@ -350,68 +350,55 @@
     <div id="playbackSettingsStash" style="display:none">
       <div id="playbackSettings">
       <!-- UN4 (docs/36_UNIFORMITY.md point 3): every on/off row reads as
-           toggleRow()'s shape (src/ui/parts.js/05-parts.css) -- label +
-           inline ⓘ on top, description below, the existing .switch
-           (31-switch.css) on the right. Kept as static markup (not built
-           by toggleRow() itself) so src/wiring/character.js's boot-time
-           listeners on these exact button ids are untouched -- same
-           "alias the look, keep the wiring" posture UN2 used for .cta/
-           .seg. The ⓘ is the same <details>/<summary> disclosure as
-           before (.sd-info), just moved next to the label instead of
-           trailing the description. -->
+           toggleRow()'s shape (src/ui/parts.js/05-parts.css) -- the label
+           on the left, the existing .switch (31-switch.css) on the right,
+           no explanation under it. Kept as static markup (not built by
+           toggleRow() itself) so src/wiring/character.js's boot-time
+           listeners on these exact button ids are untouched. -->
       <div class="p-toggle-row">
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Scratch</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about Scratch">ⓘ</summary>Turn off to make spinning a fast, silent way to move through a track — the time slider still handles long jumps either way.</details>
           </div>
           <button id="scratchBtn" class="switch" role="switch" aria-checked="true" aria-label="Scratch"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">Spinning the disc by hand in Vinyl plays the actual song at your hand's speed, forward or backward, like a real record.</p>
       </div>
 
       <div class="p-toggle-row">
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Sleeve pull</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about Sleeve pull">ⓘ</summary>Turn off to jump straight into playback.</details>
           </div>
           <button id="sleevePullBtn" class="switch" role="switch" aria-checked="true" aria-label="Sleeve Pull"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">The record sliding out of its sleeve when an album starts or changes.</p>
       </div>
 
       <div class="p-toggle-row">
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Launch intro</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about Launch intro">ⓘ</summary>Turn off to go straight to the library.</details>
           </div>
           <button id="launchIntroBtn" class="switch" role="switch" aria-checked="true" aria-label="Launch intro"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">The crate riffle and title screen when Miziki opens.</p>
       </div>
 
       <div class="p-toggle-row">
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Background playback</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about Background playback">ⓘ</summary>Adds lock-screen controls. Audio is routed through the browser's media player, which may convert it to the device's output rate. Pure and Vinyl still apply first.</details>
           </div>
           <button id="bgAudioBtn" class="switch" role="switch" aria-checked="true" aria-label="Background playback"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc" id="bgAudioNote">Keeps music playing when you leave the app or lock the screen.</p>
+        <p class="p-toggle-desc" id="bgAudioNote" hidden></p>
       </div>
 
       <div class="p-toggle-row">
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Paper label on lossy files</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about paper label on lossy files">ⓘ</summary>Off shows the usual amber label on every Jet pressing; on swaps it for a paper label with an olive ring, so a lossy record reads differently at a glance.</details>
           </div>
           <button id="paperLabelBtn" class="switch" role="switch" aria-checked="false" aria-label="Paper label on lossy files"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">A lossy (MP3/AAC) record presses onto Jet, Miziki's one tier-1 pressing.</p>
       </div>
 
       <!-- off freezes day-progress/unlocks (no data loss) and stops
@@ -420,11 +407,9 @@
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Zoetropes earned</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about zoetropes earned">ⓘ</summary>Off pauses new progress (nothing already earned is lost) and stops showing an earned zoetrope on the platter until turned back on.</details>
           </div>
           <button id="zoetropesBtn" class="switch" role="switch" aria-checked="true" aria-label="Zoetropes earned"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">Playing an album every side start-to-finish on 7 different days earns it a strobe-animated zoetrope pressing.</p>
       </div>
 
       <!-- AU5 (docs/16_AUDIO.md §4): Off/Track/Album/Auto, now a real
@@ -435,10 +420,8 @@
         <div class="p-toggle-top" style="cursor:default">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Loudness normalization</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about loudness normalization">ⓘ</summary>Evens out volume between quietly and loudly mastered records, using a file's own ReplayGain tag when it has one, or Miziki's own measurement otherwise. Never pushes a track into clipping — the safety limiter still catches anything left.</details>
           </div>
         </div>
-        <p class="p-toggle-desc" id="loudnessDesc">Auto: album gain for an album played in order, track gain otherwise.</p>
         <div class="seg" style="margin-top:var(--sp-2)">
           <button data-loudness="off" aria-pressed="false">Off</button>
           <button data-loudness="track" aria-pressed="false">Track</button>
@@ -455,11 +438,9 @@
         <div class="p-toggle-top">
           <div class="p-toggle-left">
             <span class="p-toggle-label">Mono</span>
-            <details class="sd-info"><summary class="p-toggle-info" aria-label="More about Mono">ⓘ</summary>Helps one-earbud listening and hearing in one ear — a record mixed in stereo only sounds complete to a centered listener anyway.</details>
           </div>
           <button id="monoBtn" class="switch" role="switch" aria-checked="false" aria-label="Mono"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">Sends the same mix to both speakers or earbuds.</p>
       </div>
       <!-- UN4 point 5: the "Center" readout moves onto the label row,
            above the slider, so it can't run off the right edge the way
@@ -471,8 +452,6 @@
         </div>
         <input type="range" id="balanceSlider" min="-1" max="1" step="0.05" value="0" aria-label="Left/right balance" style="margin-top:var(--sp-2)">
       </div>
-
-      <p class="note">Wireless output re-encodes audio — AirPods and most Bluetooth devices deliver AAC regardless of the source file's quality. <details class="sd-info"><summary aria-label="More about wireless output">(i)</summary>Wired or built-in playback preserves the file's full resolution.</details></p>
       </div>
     </div>
 
@@ -577,8 +556,6 @@
     <div class="sidebar-heading p-label">Sundown</div>
     <!-- mirrors the Day view's own phase block, written by drawSun() -->
     <div class="sidebar-sundown-phase" id="sidePhaseName"></div>
-    <div class="sidebar-sundown-rate" id="sidePhaseSub"></div>
-    <div class="sidebar-sundown-rate" id="sideRateWhy"></div>
     <div class="sidebar-sundown-leg" id="sideLegStart"></div>
     <div class="sidebar-sundown-leg" id="sideLegEnd"></div>
   </button>
@@ -657,23 +634,20 @@
       </div>
 
       <!-- RW1 (docs/23_RHYTHM_AND_WEAR.md): the one reading card the Night
-           phase gets back — phase word, trend·rate, and the copy on what
-           the rising leg is doing. Hidden outside 'night' (dial-view.js
-           toggles [hidden] from st.nightCard). -->
+           phase gets back — phase word and trend. Hidden outside 'night'
+           (dial-view.js toggles [hidden] from st.nightCard). -->
       <div class="sd-night-card" id="sdNightCard" hidden>
         <div class="sd-night-card-head">
           <h3 id="sdNightCardTitle">Night</h3>
           <span id="sdNightCardTrendRate">—</span>
         </div>
-        <p id="sdNightCardBody"></p>
       </div>
 
       <!-- hint row + Now pill; dial-gesture.js wires the button
            (resetPreview()) and toggles the "previewing" class from
            dial-view.js's renderDialView() -->
       <div class="sd-hint-row">
-        <span class="sd-hint-text">Spin the record to preview any hour.</span>
-        <button type="button" class="sd-now-btn" id="sdNowBtn">Now</button>
+                <button type="button" class="sd-now-btn" id="sdNowBtn">Now</button>
       </div>
 
 
@@ -688,7 +662,7 @@
            other .row -- a 5-across (and 2-across) group needs its own
            line. .sd-full-seg (25-day-arc-v2.css) just makes .row stack. -->
       <div class="row sd-full-seg">
-        <div class="k">How deep the night goes<em id="depthDesc">Medium — 0.80× · 3.9 st</em></div>
+        <div class="k">How deep the night goes</div>
         <div class="seg sd-depth-seg" role="group" aria-label="How deep the night goes">
           <button data-depth="off" aria-pressed="false">Off</button>
           <button data-depth="gentle" aria-pressed="false">Gentle</button>
@@ -703,7 +677,7 @@
            audio at rate 1 while the platter still visually slows --
            no time-stretching, since that would blur the sound. -->
       <div class="row sd-full-seg" style="margin-top:12px">
-        <div class="k">At night, the music<em id="nightPitchDesc">The music itself slows and deepens along with the platter.</em></div>
+        <div class="k">At night, the music</div>
         <div class="seg sd-night-pitch-seg" role="group" aria-label="At night, the music">
           <button data-night-pitch="slowed" aria-pressed="true">Slowed</button>
           <button data-night-pitch="true" aria-pressed="false">Keep pitch</button>
@@ -721,7 +695,6 @@
           <span class="p-toggle-label">Stop between records at sunset and midnight</span>
           <button id="stopAtTurnsBtn" class="switch" role="switch" aria-checked="false" aria-label="Stop between records at sunset and midnight"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">For an hour around each, playback stops when a record ends.</p>
       </div>
 
       <p class="note" id="locNote"></p>
@@ -742,7 +715,6 @@
           <span class="p-toggle-label sd-vinyl-label">Vinyl</span>
           <button id="soundModeSwitch" class="switch" role="switch" aria-checked="true" aria-label="Vinyl mode"><span class="switch-track"><i></i></span></button>
         </div>
-        <p class="p-toggle-desc">Off plays every file untouched, at full speed.</p>
       </div>
 
       <!-- FS12 point 3: everything below only applies to Vinyl -- dimmed
@@ -778,14 +750,14 @@
       </div>
 
       <div class="row" style="margin-top:12px">
-        <div class="k">Under the music<em>A very faint hiss bed under playback.</em></div>
+        <div class="k">Under the music</div>
         <button id="surfaceNoiseUnderMusicBtn" class="switch" role="switch" aria-checked="false" aria-label="Under the music"><span class="switch-track"><i></i></span></button>
       </div>
 
       <!-- docs/15_SURFACE_NOISE.md §4: Off leaves it waiting in the
            run-out for the player's own flip gesture (shell/runout.js) -->
       <div class="row" style="margin-top:12px">
-        <div class="k">Auto-flip sides<em>Off waits for you to flip side A over.</em></div>
+        <div class="k">Auto-flip sides</div>
         <button id="autoFlipToggle" class="switch" role="switch" aria-checked="true" aria-label="Auto-flip sides"><span class="switch-track"><i></i></span></button>
       </div>
 
@@ -795,7 +767,7 @@
            the "Advanced ›" cta.ghost button, same aria-controls. -->
       <button type="button" class="settings-link-row" id="soundAdvancedToggle" aria-expanded="false" aria-controls="soundAdvancedBody">
         <span>Fine-tune</span>
-        <span class="settings-link-right"><span class="settings-link-value">Wow, saturation, top end, compression</span><span class="g-chev">›</span></span>
+        <span class="settings-link-right"><span class="g-chev">›</span></span>
       </button>
       <div id="soundAdvancedBody" hidden>
         <div class="sd-charcards">
@@ -1055,7 +1027,7 @@
            state behavior is unchanged (src/player/transport.js's
            toggleTrackSpecState(), wired in src/wiring/transport.js), just
            appended to this one line instead of a second element. -->
-      <div class="spec" id="trackSpec" role="button" tabindex="0" aria-label="Signal path, tap for state">Load a file to see its signal path</div>
+      <div class="spec" id="trackSpec" role="button" tabindex="0" aria-label="Signal path, tap for state"></div>
       <!-- line two: only when the record isn't at plain full speed, or
            wears a look -- "Night · 0.80× · about 3¾ semitones lower", or
            a look's own name. A sibling, not a child, of #trackSpec --
@@ -1227,14 +1199,6 @@
         </button>
       </div>
     </div>
-    <!-- BD6 (docs/38_BEFORE_THE_DOMAIN.md): the one-time "Sundown plays
-         records a little slower" line, shown once per account the first
-         time a track is playing in Vinyl with computeRate() under 1.
-         Tapping it (or the phase pill above) opens the Sundown sheet; it
-         sets S.sundownExplained the moment it's shown, so it never shows
-         again on any device on the account. Crossfades via CSS opacity
-         (26-sundown-sheet.css), prefers-reduced-motion honoured there. -->
-    <button type="button" class="now-sundown-explainer" id="nowSundownExplainer" style="display:none">After dark, Sundown plays records a little slower. Tap here to change it.</button>
     </div>
   </section>
 
@@ -1349,7 +1313,7 @@
           <p class="note" id="editFormatNote"></p>
         </div>
       </div>
-      <p class="note">Auto picks the speed from the side lengths, so it matches for everyone. A choice here is yours only; friends still see Auto.</p>
+      <p class="note">Friends still see Auto.</p>
     </div>
 
     <p class="note" id="editBatchNote" style="display:none"></p>
@@ -1917,7 +1881,7 @@
         <p id="linerEditSourceText"></p>
         <p class="liner-edit-source-file" id="linerEditSourceFile"></p>
       </details>
-      <p class="note">Changes only your copy. The files stay as they are, and friends see your sleeve note, not these.</p>
+      <p class="note">Only you see these edits.</p>
       <button class="cta danger" id="linerEditRevert" style="display:none">Use the notes from the files</button>
     </div>
   </div>

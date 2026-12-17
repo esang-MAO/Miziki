@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   integratedLoudnessLUFS, estimateTruePeakDb, countClippingRuns, peakToLoudnessRatio,
   dbToLinear, linearToDb, measureTrack, trackGainDb, albumGainDb, clampGainDbForPeak,
-  classifyDynamics, loudnessCaptionFor, formatGainDb, REFERENCE_LUFS, TRUE_PEAK_VERSION,
+  classifyDynamics, formatGainDb, REFERENCE_LUFS, TRUE_PEAK_VERSION,
 } from '../../src/audio/loudness.js';
 
 // src/audio/loudness.js has no imports of its own (same leaf shape as
@@ -205,14 +205,6 @@ test('classifyDynamics: otherwise Dynamic', () => {
   const d = classifyDynamics({clipRuns: 0, plr: 14});
   assert.equal(d.label, 'Dynamic');
   assert.equal(d.sentence, 'Plenty of room between the quiet and loud parts. No clipping found.');
-});
-
-test('loudnessCaptionFor: one caption per mode, a sane default for anything else', () => {
-  assert.match(loudnessCaptionFor('off'), /own level/);
-  assert.match(loudnessCaptionFor('track'), /individual songs/);
-  assert.match(loudnessCaptionFor('album'), /records/);
-  assert.match(loudnessCaptionFor('auto'), /Auto/);
-  assert.match(loudnessCaptionFor('nonsense'), /Auto/);
 });
 
 test('formatGainDb: the doc\'s own exact shape, sign included', () => {

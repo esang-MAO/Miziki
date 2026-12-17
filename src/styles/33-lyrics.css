@@ -24,7 +24,6 @@
 .player-overlay.lyrics-on #trackSpec,
 .player-overlay.lyrics-on #trackSpecPhase,
 .player-overlay.lyrics-on #nowBottomRow,
-.player-overlay.lyrics-on #nowSundownExplainer,
 .player-overlay.lyrics-on .now-top-row #nowSideKicker,
 .player-overlay.lyrics-on .now-top-row #playerOverflowBtn{display:none}
 .player-overlay.lyrics-on .now{margin-top:0;flex:0 0 auto}

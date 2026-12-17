@@ -73,7 +73,7 @@ function renderShelfFinishSheet(){
   body.appendChild(currentInfo);
 
   body.appendChild(el('p', 'note shelf-finish-caption',
-    'Walnut and Oak come with Miziki; Teak, Ash and Black ash come with Deluxe. Friends who visit your crate see it in your finish.'));
+    'Friends who visit your crate see this finish.'));
 }
 
 export function openShelfFinishSheet(){
