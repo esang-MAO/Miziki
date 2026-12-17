@@ -102,9 +102,12 @@ const MODEL_PARTS = {
 // per revolution (60 / rpm, already rate-adjusted by the caller); only
 // meaningful while spinning, so a default covers every caller that never
 // passes one.
-export function renderTurntable(model, hasRecord, discBg, spinning, turnSeconds){
+export function renderTurntable(model, hasRecord, discBg, spinning, turnSeconds, arm){
   const m = MODEL_PARTS[model] ? model : 'standard';
   const wrap = el('div', 'tt tt-' + m);
+  wrap.setAttribute('data-model', m);
+  const geom = ARM[m];
+  const armGroup = geom ? el('span', 'tt-arm') : null;
   wrap.setAttribute('aria-hidden', 'true');
   wrap.style.setProperty('--tt-turn-dur', (turnSeconds || 60 / RPM_33) + 's');
   if(!spinning) wrap.classList.add('tt-paused');
@@ -129,8 +132,125 @@ export function renderTurntable(model, hasRecord, discBg, spinning, turnSeconds)
       }
       wrap.appendChild(rec);
     } else {
-      wrap.appendChild(el('span', 'tt-p tt-' + part.c + (part.x ? ' tt-chrome' : '')));
+      const p = el('span', 'tt-p tt-' + part.c + (part.x ? ' tt-chrome' : ''));
+      (armGroup && geom.parts.includes(part.c) ? armGroup : wrap).appendChild(p);
     }
   });
+  if(armGroup) wrap.appendChild(armGroup);
+  if(arm) setTurntableArm(wrap, arm);
   return wrap;
+}
+
+// The live tonearm (the profile room mockup's board 1, Ken 2026-12-16:
+// "implement everything except these additions to making the room
+// yours"). Each model that has a swinging arm gets its arm's own parts
+// gathered into one `.tt-arm` group, so the arm and its headshell move
+// as one piece around the pivot. The record is drawn nearly edge-on, so
+// a real swing across it reads as a sideways slide: `scaleX()` about the
+// pivot (18-storefront.css's per-model transform-origin) moves the
+// headshell along the record's surface without lifting it off the disc
+// the way a flat rotate() would. Linear's tracker slides straight along
+// its rail instead (`track`). Upright and Lathe have no arm to move.
+//
+// Every number is in the model's own 200x112 percentage space, read off
+// the CSS below: `px`/`py` the pivot, `hx` where the headshell sits as
+// drawn (scale 1), `c`/`r` the record's centre and half-width.
+const ARM = {
+  standard: {parts: ['s9', 's10'], px: 85, py: 46.4, hx: 55, c: 46, r: 36.5},
+  console: {parts: ['s11', 's12'], px: 86.5, py: 49.5, hx: 55.75, c: 46, r: 34.5},
+  deck: {parts: ['s11', 's12', 's13'], px: 87, py: 47.8, hx: 56, c: 48.5, r: 37},
+  clear: {parts: ['s9', 's10'], px: 85, py: 47.5, hx: 59.5, c: 49.5, r: 32},
+  broadcast: {parts: ['s10', 's11'], px: 94.5, py: 22.3, hx: 52, c: 45, r: 36},
+  horn: {parts: ['s9'], px: 64.2, py: 49.7, hx: 52, c: 42, r: 26},
+  slate: {parts: ['s7', 's8'], px: 89.5, py: 37, hx: 57.75, c: 47.5, r: 37},
+  radiogram: {parts: ['s11'], px: 54.8, py: 40, hx: 35, c: 31, r: 26},
+  linear: {parts: ['s13', 's14'], track: true, hx: 50.5, c: 50, r: 35.5},
+};
+export const ARM_MODELS = Object.keys(ARM);
+
+// How far the arm is lifted while paused, as a share of the box height.
+const LIFT = -4;
+
+// Where the headshell sits for `state` ('down' playing, 'lifted' paused,
+// 'rest' nothing on) at side progress `p` (0 outer groove, 1 run-out).
+// Returns the `.tt-arm` group's own transform values: {sx, dx, dy}, with
+// dx/dy in percent of the box. null for a model with no arm.
+export function armPose(model, state, p){
+  const g = ARM[model];
+  if(!g) return null;
+  const q = Math.min(1, Math.max(0, Number(p) || 0));
+  const right = g.c + g.r;
+  // The outer groove sits just inside the rim, the run-out just outside
+  // the paper label (28% of the record's width across, so 0.28 of r).
+  const outer0 = g.c + 0.86 * g.r, inner = g.c + 0.34 * g.r;
+  if(g.track){
+    const x = state === 'rest' ? right + 1 : outer0 - (outer0 - inner) * q;
+    return {sx: 1, dx: round(x - g.hx), dy: state === 'lifted' ? LIFT : 0};
+  }
+  const reach = g.px - g.hx;
+  // On models whose pivot overhangs the rim, the outer groove has to stay
+  // clear of the pivot itself, or the arm would fold to nothing.
+  const outer = Math.min(outer0, g.px - 0.3 * reach);
+  if(state === 'rest'){
+    // Parked just past the rim when there's room before the pivot;
+    // otherwise swung back out the other side, short of the box's edge.
+    const park = right + 2.5;
+    const sx = g.px - park >= 6 ? (g.px - park) / reach : -Math.min(0.35, (97 - g.px) / reach);
+    return {sx: round(sx), dx: 0, dy: 0};
+  }
+  const x = outer - (outer - inner) * q;
+  return {sx: round((g.px - x) / reach), dx: 0, dy: state === 'lifted' ? LIFT : 0};
+}
+function round(n){ return Math.round(n * 1000) / 1000; }
+
+function applyPose(group, pose){
+  group.style.setProperty('--tt-arm-sx', String(pose.sx));
+  group.style.setProperty('--tt-arm-dx', pose.dx + '%');
+  group.style.setProperty('--tt-arm-dy', pose.dy + '%');
+}
+
+// `arm`: {state, p, remainSec}. While 'down', the arm creeps on its own
+// from `p` to the run-out over `remainSec` real seconds (one linear CSS
+// transition, no frame loop), so the profile needn't re-render as the
+// record plays. A change of state (drop, lift, rest) first plays the
+// ordinary 1.1s swing (18-storefront.css), then the creep takes over.
+// Safe to call again on the same element: storefront.js does, whenever
+// playback starts, stops or moves to another track.
+export function setTurntableArm(wrap, arm){
+  const group = wrap && wrap.querySelector('.tt-arm');
+  const model = wrap && wrap.getAttribute('data-model');
+  if(!group || !ARM[model] || !arm) return;
+  const was = wrap.getAttribute('data-arm') || '';
+  wrap.setAttribute('data-arm', arm.state);
+  if(group._creep){ clearTimeout(group._creep); group._creep = null; }
+  const token = group._armToken = (group._armToken || 0) + 1;
+  const now = armPose(model, arm.state, arm.p);
+  const creep = arm.state === 'down' && arm.remainSec > 1;
+  if(was && was !== arm.state){
+    // a drop, lift or return: the ordinary swing, then the creep
+    group.style.transition = '';
+    applyPose(group, now);
+    if(creep) group._creep = setTimeout(() => { group._creep = null; startCreep(group, model, arm.remainSec - 1.1); }, 1100);
+    return;
+  }
+  // first drawing, or the same state again (a new track on the same
+  // side): settle at `now` at once
+  group.style.transition = 'none';
+  applyPose(group, now);
+  if(!creep) return;
+  // A freshly drawn turntable isn't on the page yet, and a transition
+  // only runs from a pose the browser has already painted, so the creep
+  // waits two frames for that first paint.
+  if(typeof requestAnimationFrame !== 'function') return;
+  const started = Date.now();
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if(group._armToken !== token) return;
+    startCreep(group, model, arm.remainSec - (Date.now() - started) / 1000);
+  }));
+}
+
+function startCreep(group, model, sec){
+  if(!(sec > 0)){ group.style.transition = ''; return; }
+  group.style.transition = 'transform ' + sec + 's linear';
+  applyPose(group, armPose(model, 'down', 1));
 }

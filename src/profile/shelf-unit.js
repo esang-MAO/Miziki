@@ -281,7 +281,8 @@ function emptyCell(note){
 // shelfUnitTurntableInfo() resolves it -- see renderTurntable()'s own
 // header comment), not a raw image URL; `turnSeconds` (ST5, docs/32_
 // SHELF_AND_TURNTABLES.md point 2) is seconds per revolution, only
-// meaningful while `spinning`; `sleeveArt`/`sleeveName` for the stand
+// meaningful while `spinning`; `arm` (optional) is the live tonearm's
+// {state, p, remainSec} -- turntable.js's setTurntableArm(); `sleeveArt`/`sleeveName` for the stand
 // beside it (null when
 // nothing's ever been loaded — ST2 point 3's "nothing on: the turntable
 // stands empty, no stand"). `finish` (ST3, docs/32_SHELF_AND_TURNTABLES.
@@ -315,7 +316,7 @@ export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntable
   const ttHolder = el('div', 'shelf-unit-tt-holder');
   ttHolder.style.top = pct(6);
   ttHolder.style.height = pct(112);
-  ttHolder.appendChild(renderTurntable(model || 'standard', !!turntableInfo.hasRecord, turntableInfo.art, !!turntableInfo.spinning, turntableInfo.turnSeconds));
+  ttHolder.appendChild(renderTurntable(model || 'standard', !!turntableInfo.hasRecord, turntableInfo.art, !!turntableInfo.spinning, turntableInfo.turnSeconds, turntableInfo.arm));
   top.appendChild(ttHolder);
   if(sleeveArt || sleeveName){
     const sleeveShadow = el('div', 'shelf-unit-sleeve-shadow');

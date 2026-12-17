@@ -27,7 +27,8 @@ import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
 import { renderShelfUnit, shelfUnitCubes, SHELF_UNIT_CUBES, dedupeCrateItems } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
-import { displayTurntable } from './turntable.js';
+import { displayTurntable, setTurntableArm } from './turntable.js';
+import { recordSides, recordTracks } from '../pressing/test-pressing.js';
 import { hasDeluxe } from '../deluxe.js';
 import { RPM_33 } from '../record-art/format.js';
 import { stickerBadge } from '../social/sticker.js';
@@ -675,12 +676,13 @@ function shelfUnitTurntableInfo(){
     const discBg = pressingBgFor(t);
     return {
       hasRecord: true, art: discBg, spinning: playing, turnSeconds,
+      arm: liveArm(t, playing),
       sleeveArt: t.art, sleeveName: album,
       caption: playing ? 'Now spinning: ' + album + ' · ' + title : 'On the turntable: ' + album + ' · paused',
     };
   }
   const spun = mostRecentlySpunAlbum();
-  const none = {hasRecord: false, art: null, spinning: false, sleeveArt: null, sleeveName: null, caption: null};
+  const none = {hasRecord: false, art: null, spinning: false, arm: {state: 'rest', p: 0, remainSec: 0}, sleeveArt: null, sleeveName: null, caption: null};
   if(!spun) return none;
   const adapter = MizikiSocial.mizikiAdapter({S, DB, albumKey, trackTier, albumMetalFor});
   const info = adapter.albumInfo(spun.albumId);
@@ -694,10 +696,54 @@ function shelfUnitTurntableInfo(){
   const repTrack = albumPressingTrack(spun.albumId);
   const discBg = repTrack ? pressingBgFor(repTrack) : null;
   return {
-    hasRecord: true, art: discBg, spinning: false, sleeveArt: art, sleeveName: info.title,
+    hasRecord: true, art: discBg, spinning: false, arm: {state: 'rest', p: 0, remainSec: 0}, sleeveArt: art, sleeveName: info.title,
     caption: 'On the turntable: ' + info.title + ' · paused',
   };
 }
+
+// The live tonearm (turntable.js's setTurntableArm()): down while the
+// record plays, lifted where it stopped while paused, and how far it is
+// across this side -- the side the playing track is on (recordSides(),
+// Sides on or off, the same grouping the dead-wax etching measures), or
+// the whole record when it doesn't split. `remainSec` is real seconds
+// left on the side at the current rate, so the arm can creep to the
+// run-out on its own.
+function liveArm(t, playing){
+  const i = S.index;
+  let idx = null;
+  try{
+    const splits = recordSides(t, i, true);
+    const side = splits && splits.find(s => s.idx.includes(i));
+    idx = side ? side.idx : recordTracks(t, i);
+  }catch(_e){ idx = null; }
+  if(!idx || !idx.includes(i)) idx = [i];
+  let before = 0, total = 0;
+  idx.forEach(k => {
+    if(k === i) before = total;
+    total += (S.tracks[k] && S.tracks[k].duration) || 0;
+  });
+  // S.pos is kept current by the clock's own tick while playing
+  const pos = S.pos || 0;
+  const done = before + Math.min(pos, (t.duration || 0));
+  const p = total > 0 ? Math.min(1, done / total) : 0;
+  const rate = (S.anchor && S.anchor.rate) || 1;
+  return {state: playing ? 'down' : 'lifted', p, remainSec: Math.max(0, (total - done) / rate)};
+}
+
+// Keeps the profile's own shelf turntable in step with playback without a
+// re-render: shell/mini-player.js announces every play, pause, stop and
+// track change ('miziki-playback'), and this moves the arm and starts or
+// stops the record's turn on whatever home shelf is on screen.
+function syncShelfTurntable(){
+  const tt = document.querySelector('.store-shelf-unit-section .tt[data-model]');
+  if(!tt) return;
+  const info = shelfUnitTurntableInfo();
+  if(!info.hasRecord) return;
+  tt.classList.toggle('tt-paused', !info.spinning);
+  if(info.turnSeconds) tt.style.setProperty('--tt-turn-dur', info.turnSeconds + 's');
+  setTurntableArm(tt, info.arm);
+}
+if(typeof document !== 'undefined') document.addEventListener('miziki-playback', syncShelfTurntable);
 
 // discLook() can throw for a track missing fields a never-played, oddly-
 // tagged file might lack (format/tier lookups it assumes are already
@@ -737,7 +783,7 @@ function storeShelfUnitSection(items, pinIds, onTapAlbum){
   section.appendChild(renderShelfUnit({
     items, faceOutIds, onTapAlbum: id => shelfAlbumTap(id, onTapAlbum),
     model: displayTurntable(S.turntable, S.turntablesFound, hasDeluxe()),
-    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds},
+    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm},
     sleeveArt: info.sleeveArt, sleeveName: info.sleeveName,
     finish: displayShelfFinish(S.shelfFinish, hasDeluxe()),
   }));
@@ -756,7 +802,7 @@ export function shelfUnitRenderProps(){
   const info = shelfUnitTurntableInfo();
   return {
     items, faceOutIds,
-    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds},
+    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm},
     sleeveArt: info.sleeveArt, sleeveName: info.sleeveName,
   };
 }
