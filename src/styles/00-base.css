@@ -4,7 +4,7 @@
   --cream:#EFE9DF;
   /* UN1 (docs/36_UNIFORMITY.md): named cream, for text on a surface
      that's dark in both themes (gatefold panel, record label/stickers,
-     the shelf unit's wood) -- same value in dark and light, unlike
+     the shelf unit's room colours) -- same value in dark and light, unlike
      --paper/--cream above which flip in light theme. */
   --on-dark:#EFE9DF;
   /* FS1 (docs/25_FROM_SCRATCH.md): warm neutrals -- muted text comes from

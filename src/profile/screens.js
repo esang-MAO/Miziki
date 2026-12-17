@@ -280,15 +280,16 @@ function renderAppSettingsScreen(body){
   const slipmat = el('div','settings-slipmat');
   shelf.appendChild(slipmat);
   renderSlipmatRow(slipmat, () => { if(S.profileView.screen === 'settings') renderProfile(); });
-  // ST3 (docs/32_SHELF_AND_TURNTABLES.md): "Edit crate › Shelf finish" --
+  // ST3 (docs/32_SHELF_AND_TURNTABLES.md): "Edit crate › Shelf finish",
+  // "Room colour" since PS1 (docs/50_PROFILE_SIDES.md) --
   // the one way in. The value shown is what actually displays
-  // (displayShelfFinish()'s own Deluxe-off fallback to Walnut), not
+  // (displayShelfFinish()'s own Deluxe-off fallback to Sundown), not
   // necessarily the saved id. Dynamically imported -- shelf-finish-
   // sheet.js reaches storage/meta.js's own queueSave(), real weight
   // (the audio engine, Sundown, the launch intro) nobody needs until this
   // one row is actually tapped. Same shape for Turntable (ST4) below.
   shelf.appendChild(navRow({
-    label: 'Shelf finish', value: shelfFinishInfo(displayShelfFinish(S.shelfFinish, hasDeluxe())).label,
+    label: 'Room colour', value: shelfFinishInfo(displayShelfFinish(S.shelfFinish, hasDeluxe())).label,
     onClick: async () => { const { openShelfFinishSheet } = await import('./shelf-finish-sheet.js'); openShelfFinishSheet(); },
   }));
   shelf.appendChild(navRow({

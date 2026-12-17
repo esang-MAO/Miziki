@@ -20,7 +20,7 @@ From Ken (Dec 17), on Claude's Dec 17 sketch "Miziki profile redesign directions
 Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 3. **Side A, the room, is what opens.** Every visit to the profile starts on side A. Nothing remembers the last side.
-4. **The room is flat.** The shelf unit, the turntable, the wall rail and the lamp become flat tinted shapes with one lit edge, as in sketch F. The wood grain, the wooden frames and the tilted ledge go. The 14 turntable styles keep their own outlines, drawn flat.
+4. **The room is flat.** The shelf unit, the turntable, the wall rail and the lamp become flat tinted shapes with one lit edge, as in sketch F. The wood grain, the wooden frames and the tilted ledge go. The 11 turntable styles keep their own outlines, drawn flat.
 5. **Wood finishes become room colours, with the same saved ids.** `walnut` → Sundown (the default), `oak` → Midnight, `teak` → Ember, `ash` → Sea glass, `black` → Ink. Sundown and Midnight are free; Ember, Sea glass and Ink need Deluxe, as Teak, Ash and Black ash do today. Because the ids stay, `S.shelfFinish`, the saved prefs and the `profiles.shelf_finish` column (migration 027) don't change, and no migration is needed.
 6. **A room colour tints the room, not the app.** The sky behind the room is still the live Sundown sky. The colour sets the shapes, their lit edge and a soft wash over the sky behind the room. Sundown takes its shapes from the live sky, so it changes through the day.
 7. **The lamp keeps its light.** The four light layers keyed to `data-day-phase` stay. Only the lamp's own drawing goes flat.
@@ -66,7 +66,7 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 - The shelf unit and its cubes are drawn flat in those colours, with the one lit top edge. The turntable styles keep their outlines, filled flat with the shape colours and the edge light.
 - The picker sheet is titled "Room colour", and each swatch is a small flat room in that colour.
 
-**Tests (Claude runs):** every saved id maps to one room colour; a Deluxe colour falls back to Sundown without Deluxe and the saved value stays; no `--wood-` token is left in the shelf or turntable rules; all 14 turntables still render; a friend's published `shelf_finish` still picks their colour.
+**Tests (Claude runs):** every saved id maps to one room colour; a Deluxe colour falls back to Sundown without Deluxe and the saved value stays; no `--wood-` token is left in the shelf or turntable rules; all 11 turntables still render; a friend's published `shelf_finish` still picks their colour.
 
 **Preview focus (Ken runs):** on iPhone, open the profile at a few times of day and try each room colour. The shelf and turntable should read as flat shapes in the room's colour, with the Sundown colour changing with the sky.
 

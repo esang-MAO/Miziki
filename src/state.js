@@ -548,8 +548,10 @@ S.largerText = false;
 // with no device-only carve-out.
 S.deluxe = false;
 
-// ST3 (docs/32_SHELF_AND_TURNTABLES.md): the profile shelf's wood finish.
-// Walnut and Oak ship with Miziki; Teak/Ash/Black ash need Deluxe
+// ST3 (docs/32_SHELF_AND_TURNTABLES.md): the profile shelf's wood finish,
+// the room colour since PS1 (docs/50_PROFILE_SIDES.md) under the same ids:
+// walnut (Sundown) and oak (Midnight) ship with Miziki; teak (Ember), ash
+// (Sea glass) and black (Ink) need Deluxe
 // (src/profile/shelf-finish.js's displayShelfFinish() is the one place
 // that gating is applied for display -- the saved value itself is kept
 // regardless, so it's ready the moment Deluxe comes back on). Follows the
