@@ -176,10 +176,10 @@ export const S = {
   // zoetropeDayProgress is {albumId: [dayKey, ...]}, the distinct local-
   // calendar days (sundown/rhythm.js's dayKeyFor()) a full, in-order,
   // every-side play-through has completed on for that album — earns the
-  // zoetrope once ZOETROPE_DAYS_TO_EARN different days are recorded (10,
-  // history/sessions.js). Also backed up (§8: "store earned zoetropes and
-  // day-progress with the account backup") so progress isn't stranded on
-  // one device.
+  // zoetrope once ZOETROPE_DAYS_TO_EARN different days are recorded (7
+  // since PX1, history/sessions.js). Also backed up (§8: "store earned
+  // zoetropes and day-progress with the account backup") so progress
+  // isn't stranded on one device.
   zoetropeUnlocked:{}, zoetropeDayProgress:{},
   // ST4 (docs/32_SHELF_AND_TURNTABLES.md): the shelf turntables found by
   // listening -- {id: {foundAt, phase}}, the same union-by-id/earliest-
