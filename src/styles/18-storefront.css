@@ -647,6 +647,26 @@ button.pressing-chip{cursor:pointer}
   .tt-label-mark{animation:none}
 }
 
+/* The live tonearm (turntable.js's ARM/armPose()): each model's arm parts
+   sit in one `.tt-arm` group the size of the whole box, so their own
+   percentages are unchanged, and the group moves about the model's pivot.
+   With no pose set (the picker sheet's swatches, a friend's shelf) every
+   value falls back to the drawing as it always was. */
+.tt-arm{position:absolute;inset:0;pointer-events:none;
+  transform:translate(var(--tt-arm-dx,0%),var(--tt-arm-dy,0%)) scaleX(var(--tt-arm-sx,1));
+  transition:transform 1.1s cubic-bezier(.45,0,.25,1)}
+.tt-standard .tt-arm{transform-origin:85% 46.4%}
+.tt-console .tt-arm{transform-origin:86.5% 49.5%}
+.tt-deck .tt-arm{transform-origin:87% 47.8%}
+.tt-clear .tt-arm{transform-origin:85% 47.5%}
+.tt-broadcast .tt-arm{transform-origin:94.5% 22.3%}
+.tt-horn .tt-arm{transform-origin:64.2% 49.7%}
+.tt-slate .tt-arm{transform-origin:89.5% 37%}
+.tt-radiogram .tt-arm{transform-origin:54.8% 40%}
+@media (prefers-reduced-motion: reduce){
+  .tt-arm{transition:none !important}
+}
+
 .tt-standard .tt-s0{left:7%;top:95.536%;width:8%;height:5.357%;border-radius:1%;background:#111}
 .tt-standard .tt-s1{left:76%;top:95.536%;width:8%;height:5.357%;border-radius:1%;background:#111}
 .tt-standard .tt-s2{left:2%;top:69.643%;width:88%;height:26.786%;border-radius:1.5%;background:linear-gradient(180deg, #3A3735 0%, #1E1C1B 18%, #171514 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.14)}

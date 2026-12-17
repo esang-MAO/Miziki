@@ -48,6 +48,10 @@ document.documentElement.style.setProperty('--sleeve-peel-tear-duration', SLEEVE
 document.documentElement.style.setProperty('--sleeve-peel-off-duration', SLEEVE_ANIM.peelOffMs + 'ms');
 
 export function renderMiniPlayer(){
+  // every play, pause, stop and track change passes through here, so the
+  // profile's shelf turntable listens for this to move its tonearm
+  // (profile/storefront.js's syncShelfTurntable())
+  document.dispatchEvent(new CustomEvent('miziki-playback'));
   const t = current();
   const mini = $('#miniPlayer');
   // nothing loaded is the rest state: the empty slipmat (CEREMONY §2)

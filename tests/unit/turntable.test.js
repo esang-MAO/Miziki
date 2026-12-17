@@ -54,3 +54,46 @@ test('displayTurntable: Console/Linear display while Deluxe is on, even unfound'
   const found = { standard: { foundAt: 1, phase: 'night' } };
   assert.equal(displayTurntable('console', found, true), 'console');
 });
+
+// The live tonearm: armPose() places the headshell for each state.
+import { armPose, ARM_MODELS } from '../../src/profile/turntable.js';
+
+test('armPose: Upright and Lathe have no arm to move', () => {
+  assert.equal(armPose('upright', 'down', 0), null);
+  assert.equal(armPose('lathe', 'down', 0), null);
+  assert.ok(!ARM_MODELS.includes('upright'));
+});
+
+test('armPose: the arm moves inward across the side as it plays', () => {
+  ARM_MODELS.filter(m => m !== 'linear').forEach(m => {
+    const start = armPose(m, 'down', 0), end = armPose(m, 'down', 1);
+    // a longer reach from the pivot means further toward the label
+    assert.ok(end.sx > start.sx, m);
+    assert.ok(start.sx > 0, m);
+    assert.equal(start.dy, 0, m);
+  });
+  const a = armPose('linear', 'down', 0), b = armPose('linear', 'down', 1);
+  assert.ok(b.dx < a.dx);
+});
+
+test('armPose: paused lifts the arm where it stopped', () => {
+  ARM_MODELS.forEach(m => {
+    const down = armPose(m, 'down', 0.4), up = armPose(m, 'lifted', 0.4);
+    assert.equal(up.sx, down.sx, m);
+    assert.equal(up.dx, down.dx, m);
+    assert.ok(up.dy < 0, m);
+  });
+});
+
+test('armPose: at rest the arm is off the record', () => {
+  ARM_MODELS.filter(m => m !== 'linear').forEach(m => {
+    const rest = armPose(m, 'rest', 0), outer = armPose(m, 'down', 0);
+    assert.ok(rest.sx < outer.sx, m);
+  });
+  assert.ok(armPose('linear', 'rest', 0).dx > armPose('linear', 'down', 0).dx);
+});
+
+test('armPose: progress outside 0..1 is held to the ends', () => {
+  assert.deepEqual(armPose('standard', 'down', -2), armPose('standard', 'down', 0));
+  assert.deepEqual(armPose('standard', 'down', 7), armPose('standard', 'down', 1));
+});
