@@ -411,24 +411,10 @@ test('WS1 point 1: only the first pin keeps the "must hear" sticker', () => {
   assert.ok(!pins[1].kids.some(k => k.className === 'store-ledge-sticker'));
 });
 
-// WS2 (docs/33_WALL_AND_LABELS.md): each found disc on the wall carries the
-// shared paper label, except a zoetrope, which keeps its own artwork
-// (variantBackground()'s only `url(...)` case, record-art/tiers.js).
-test('WS2: an ordinary found pressing\'s disc carries the paper label; a zoetrope does not', () => {
-  S.collection.solid = {albumId: 'solid', variant: 'oxblood', pattern: 'solid', name: 'Solid One', discoveredAt: 200};
-  S.collection.zoe = {albumId: 'zoe', variant: 'lotus', pattern: 'zoetrope', name: 'Zoetrope One', discoveredAt: 100};
-  const section = storeWallSection([]);
-  const frames = section.kids.find(k => k.className === 'store-wall-found-wrap')
-    .kids.find(k => k.className === 'store-wall-found');
-  const framesList = frames.kids.filter(k => k.className === 'store-wall-found-item');
-  const discOf = item => item.kids.find(k => k.className === 'store-pressing-disc');
-  const solidDisc = discOf(framesList.find(f => discOf(f).attrs['aria-label'] === 'Solid One'));
-  const zoeDisc = discOf(framesList.find(f => discOf(f).attrs['aria-label'] === 'Zoetrope One'));
-  assert.ok(solidDisc.kids.some(k => k.className === 'paper-label-sm'));
-  assert.ok(zoeDisc.style.background.includes('url('), 'sanity: this variant really does resolve to an image background');
-  assert.ok(!zoeDisc.kids.some(k => k.className === 'paper-label-sm'), 'no label covers a zoetrope\'s own artwork');
-  delete S.collection.solid; delete S.collection.zoe;
-});
+// WS2 (docs/33_WALL_AND_LABELS.md): the found discs' paper labels (a
+// zoetrope keeps its own artwork) moved with the discs to side B's inner
+// sleeve in PS3 (docs/50_PROFILE_SIDES.md); tests/unit/profile-sides.test.js
+// covers them there.
 
 test('WS1 point 4: zero picks shows one plain line, no ledge at all', () => {
   const section = storeWallSection([]);
@@ -474,24 +460,15 @@ test('UN14 point 3: wallFoundCaption for a metal is unaffected (always has a pha
   assert.equal(caption, 'METAL · NOV');
 });
 
-test('UN14 point 5: storeWallSection with no found pressings/metals shows the muted empty line, no cubby', () => {
+// UN14 point 5's three discs and empty line moved to side B's inner sleeve
+// in PS3 (docs/50_PROFILE_SIDES.md); tests/unit/profile-sides.test.js covers
+// them there. The wall itself now holds only the pins and the light.
+test('PS3: the wall holds no found pressings, even when some are found', () => {
+  S.collection.a = {albumId:'a', variant:'oxblood', pattern:'solid', name:'A', discoveredAt: 500};
   const section = storeWallSection([]);
   assert.equal(section.kids.find(k => k.className === 'store-wall-found-wrap'), undefined);
-  const lines = section.kids.filter(k => k.className === 'store-loading');
-  assert.ok(lines.some(l => l.textContent === 'Play an album start to finish…'));
-});
-
-test('UN14 point 5: storeWallSection renders exactly 3 discs when more than 3 are found', () => {
-  S.collection.a = {albumId:'a', variant:'oxblood', pattern:'solid', name:'A', discoveredAt: 500};
-  S.collection.b = {albumId:'b', variant:'oxblood', pattern:'solid', name:'B', discoveredAt: 400};
-  S.collection.c = {albumId:'c', variant:'oxblood', pattern:'solid', name:'C', discoveredAt: 300};
-  S.collection.d = {albumId:'d', variant:'oxblood', pattern:'solid', name:'D', discoveredAt: 200};
-  S.collection.e = {albumId:'e', variant:'oxblood', pattern:'solid', name:'E', discoveredAt: 100};
-  const section = storeWallSection([]);
-  const frames = section.kids.find(k => k.className === 'store-wall-found-wrap')
-    .kids.find(k => k.className === 'store-wall-found');
-  assert.equal(frames.kids.filter(k => k.className === 'store-wall-found-item').length, 3);
-  for(const id of ['a','b','c','d','e']) delete S.collection[id];
+  assert.ok(!section.kids.some(k => k.textContent === 'Play an album start to finish…'));
+  delete S.collection.a;
 });
 
 // Worn spines (profile room, idea 5): a spine's wear is its album's RW7

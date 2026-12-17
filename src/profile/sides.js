@@ -1,0 +1,120 @@
+// PS3 (docs/50_PROFILE_SIDES.md): the profile's two sides, A the room and
+// B the record, and the one switch between them. The switch is a
+// Room/Record control in #appHeader (decision 10), plus a swipe: up past
+// the end of side A turns to side B, down at the top of side B turns back.
+// Every visit to the Profile route opens on side A (decision 3):
+// shell/routes.js calls resetProfileSide() when the route is shown, and a
+// re-render inside one visit (Back from Top songs, a pull to refresh)
+// keeps the side you were on.
+//
+// decideFlip() is the pure half of the swipe, the same "pure function
+// behind the touch wiring" shape shell/pull-refresh.js's decidePull()
+// has. The turn itself is CSS (18-storefront.css): a 3D turn of about
+// 400ms, a crossfade with reduced motion.
+import { $, el } from '../util/dom.js';
+import { segmented } from '../ui/parts.js';
+
+export const FLIP_SWIPE_PX = 64;
+// how close to the bottom of the page still counts as "the end of side A"
+const BOTTOM_SLACK_PX = 4;
+
+let side = 'a';
+let liveHolder = null;
+let liveControl = null;
+
+export function profileSide(){ return side; }
+export function resetProfileSide(){ side = 'a'; }
+
+// dx/dy: finger movement from touchstart to touchend. atTop/atBottom: the
+// page's scroll position when the touch started. Returns the side to turn
+// to, or null to leave things as they are.
+export function decideFlip({ side: from, dx, dy, atTop, atBottom }){
+  if(Math.abs(dx) >= Math.abs(dy)) return null; // sideways: the shelf's own swipe
+  if(from === 'a' && atBottom && dy <= -FLIP_SWIPE_PX) return 'b';
+  if(from === 'b' && atTop && dy >= FLIP_SWIPE_PX) return 'a';
+  return null;
+}
+
+// Turns to `next`. `animate` plays the turn (the control and the swipe);
+// building a fresh holder never does.
+export function setProfileSide(next, { animate = false } = {}){
+  if(next !== 'a' && next !== 'b') return;
+  const changed = next !== side;
+  side = next;
+  if(liveControl){
+    Array.from(liveControl.children || []).forEach(btn =>
+      btn.setAttribute('aria-pressed', String(btn.dataset && btn.dataset.value === side)));
+  }
+  if(!liveHolder) return;
+  liveHolder.setAttribute('data-side', side);
+  if(!changed) return;
+  if(animate){
+    liveHolder.removeAttribute('data-turn');
+    void liveHolder.offsetWidth; // restart the turn if it's already mid-way
+    liveHolder.setAttribute('data-turn', '');
+  }
+  if(typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
+}
+
+// The one holder both sides sit in. `finish` is the room colour id
+// (displayShelfFinish()), which gives the holder its --room-* tokens and
+// the soft wash over the sky behind side A (decision 6).
+export function profileSides(sideA, sideB, finish){
+  const holder = el('div', 'profile-sides');
+  holder.setAttribute('data-side', side);
+  if(finish) holder.setAttribute('data-finish', finish);
+  sideA.setAttribute('data-side-name', 'a');
+  sideB.setAttribute('data-side-name', 'b');
+  holder.appendChild(sideA);
+  holder.appendChild(sideB);
+  wireSideSwipe(holder);
+  liveHolder = holder;
+  return holder;
+}
+
+// The Room/Record control. Cream on the dark panel like every other
+// segmented() (decision 15), so nothing amber is added.
+export function sideControl(){
+  const seg = segmented(
+    [{ value: 'a', label: 'Room' }, { value: 'b', label: 'Record' }],
+    side,
+    value => setProfileSide(value, { animate: true }),
+  );
+  seg.className += ' hdr-sides-seg';
+  seg.setAttribute('aria-label', 'Profile side');
+  liveControl = seg;
+  return seg;
+}
+
+// Fills #hdrProfileSides (miziki.html, between the name plate and the
+// Settings gear). No-ops anywhere the header slot doesn't exist.
+export function mountSideControl(){
+  const host = $('#hdrProfileSides');
+  if(!host) return;
+  host.innerHTML = '';
+  host.appendChild(sideControl());
+}
+
+function pageEdges(){
+  if(typeof window === 'undefined') return { atTop: true, atBottom: true };
+  const y = window.scrollY || 0;
+  const doc = typeof document !== 'undefined' && document.documentElement;
+  const height = doc ? doc.scrollHeight : 0;
+  return { atTop: y <= 0, atBottom: y + (window.innerHeight || 0) >= height - BOTTOM_SLACK_PX };
+}
+
+function wireSideSwipe(holder){
+  let start = null;
+  holder.addEventListener('touchstart', ev => {
+    const t = ev.touches && ev.touches[0];
+    start = t ? { x: t.clientX, y: t.clientY, ...pageEdges() } : null;
+  }, { passive: true });
+  holder.addEventListener('touchend', ev => {
+    const t = ev.changedTouches && ev.changedTouches[0];
+    if(!start || !t) return;
+    const next = decideFlip({ side, dx: t.clientX - start.x, dy: t.clientY - start.y, atTop: start.atTop, atBottom: start.atBottom });
+    start = null;
+    if(next) setProfileSide(next, { animate: true });
+  }, { passive: true });
+  holder.addEventListener('touchcancel', () => { start = null; }, { passive: true });
+}

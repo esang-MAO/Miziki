@@ -364,12 +364,7 @@ button.pressing-chip{cursor:pointer}
 .store-ledge-name{flex:0 0 calc((100% - var(--sp-4)*2 - var(--sp-2)*2)/3);min-width:0;font-size:var(--fs-caption);font-weight:600;color:var(--paper);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
 
-/* PS2: the last pressings or metals found, as plain discs on the room (no
-   wooden frames) until PS3 moves them to side B. Captions never wrap. */
-.store-wall-found-wrap{margin-top:var(--sp-5)}
-.store-wall-found-head{display:flex;justify-content:flex-end}
-.store-wall-found{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
-.store-wall-found-item{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+/* A found pressing or metal's disc (side B's inner sleeve, PS3). */
 .store-pressing-disc{position:relative;z-index:1;width:72%;aspect-ratio:1;max-width:84px;
   border-radius:50%;box-shadow:0 6px 14px rgba(0,0,0,.35)}
 /* WS2 (docs/33_WALL_AND_LABELS.md): the one shared label style for small
@@ -387,17 +382,74 @@ button.pressing-chip{cursor:pointer}
     linear-gradient(rgba(38,32,44,.55),rgba(38,32,44,.55)) 50% 70% / 40% 6% no-repeat,
     radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE);
   box-shadow:inset 0 0 0 1px #3E3D22,inset 0 0 0 2.5px rgba(244,239,228,.9),inset 0 0 0 3.5px rgba(62,61,34,.5)}
-.store-wall-found-captions{display:flex;gap:var(--sp-3);margin-top:var(--sp-2)}
-.store-pressing-caption{flex:1;min-width:0;text-align:center}
+.store-pressing-caption{min-width:0;margin-top:var(--sp-2)}
 .store-pressing-caption b{display:block;font-size:var(--fs-caption);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the mono readout line reuses the same style the old "recently found"
    row used (10-crate.css §peek-disc companion) -- off the mono
    whitelist's own uppercase-caps pattern. */
 .store-found-mono{font-family:var(--data) !important;font-size:var(--fs-caption) !important;letter-spacing:.08em;text-transform:uppercase;
   display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.store-wall-all{display:block;background:none;border:0;
-  font-family:var(--body);font-size:var(--fs-body);font-weight:600;color:var(--paper);
-  text-align:right;padding:var(--sp-2) 0;min-height:44px}
+
+/* PS3 (docs/50_PROFILE_SIDES.md): the profile's two sides in one holder
+   (src/profile/sides.js). Only the side named by data-side shows. The
+   holder carries the room colour's data-finish, so both sides get the
+   --room-* tokens, and side A gets the colour's soft wash over the sky
+   behind it (decision 6) -- not in light theme, where a dark wash would
+   only grey a pale sky (the same call the wall's dimming layer makes).
+   The turn is a 3D turn of about 400ms (decision 10), a crossfade with
+   reduced motion; data-turn is set only by the control and the swipe. */
+.profile-sides{position:relative}
+.profile-sides[data-side="a"] > .profile-side--b,
+.profile-sides[data-side="b"] > .profile-side--a{display:none}
+.profile-sides::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:var(--room-wash);transition:opacity .4s ease}
+.profile-sides[data-side="b"]::before{opacity:0}
+:root[data-theme="light"] .profile-sides::before{display:none}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .profile-sides::before{display:none}}
+@keyframes profile-side-turn{from{opacity:.3;transform:perspective(1600px) rotateY(-75deg)}to{opacity:1;transform:none}}
+@keyframes profile-side-fade{from{opacity:0}to{opacity:1}}
+.profile-sides[data-turn] > .profile-side{animation:profile-side-turn .4s cubic-bezier(.2,.7,.3,1);transform-origin:50% 240px}
+@media (prefers-reduced-motion: reduce){
+  .profile-sides[data-turn] > .profile-side{animation:profile-side-fade .25s ease}
+  .profile-sides::before{transition:none}
+}
+
+/* Side B, the record (src/profile/record-side.js, decision 9), drawn
+   flat in the room colour like side A: the cover, the side B list and
+   the inner sleeve. */
+.record-side{max-width:560px;margin:0 auto}
+.record-cover{position:relative;aspect-ratio:1;overflow:hidden;margin:var(--sp-2) 0 var(--sp-5);
+  background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge),0 12px 28px rgba(0,0,0,.35)}
+.record-cover-grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.record-cover-cell{position:relative;min-width:0;min-height:0;overflow:hidden}
+.record-cover-cell--blank{background:var(--room-shape-2)}
+.record-cover-sleeve{position:relative;width:100%;height:100%;background:var(--panel)}
+.record-cover-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+.record-cover-band{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;
+  gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
+.record-cover-name{min-width:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);line-height:var(--lh-title);
+  color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-cover-counts{flex:none;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.record-cover--plain{display:flex;align-items:center;justify-content:center}
+.record-cover--plain .record-cover-band{position:static;flex-direction:column;align-items:center;background:none;box-shadow:none;max-width:100%}
+.record-cover--plain .record-cover-name{font-size:var(--fs-hero);line-height:var(--lh-hero)}
+.record-tracks{list-style:none;margin:var(--sp-2) 0 0;padding:0}
+.record-track{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
+.record-track:last-child{border-bottom:0}
+.record-track-pos{flex:none;width:24px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;color:var(--muted)}
+.record-track-name{flex:1;min-width:0;display:flex;flex-direction:column}
+.record-track-name b{font-size:var(--fs-row);font-weight:600;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-track-name em{font-style:normal;font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.record-track-count{flex:none;font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
+/* the inner sleeve: each disc half out of a flat sleeve in the room's
+   shape colour */
+.record-sleeve-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-3)}
+.record-sleeve-item{flex:1;min-width:0}
+.record-sleeve-pocket{position:relative;width:66%;aspect-ratio:1}
+.record-sleeve-pocket .store-pressing-disc{position:absolute;top:5%;left:45%;width:90%;max-width:none;z-index:1}
+.record-sleeve-paper{position:absolute;inset:0;z-index:2;border-radius:2px;background:var(--room-shape);
+  box-shadow:inset 0 1px 0 var(--room-edge),0 6px 14px rgba(0,0,0,.3)}
+.record-sleeve .store-records-pressings{margin-top:var(--sp-4)}
 
 /* GS8 point 4-5: "a cube-shelving view of your crate (2 columns), records
    spines-out by the crate's current order; pins 4-5 face-out" -- shared
