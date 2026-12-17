@@ -474,6 +474,16 @@ button.pressing-chip{cursor:pointer}
   box-shadow:inset 0 0 0 1px rgba(0,0,0,.2),0 4px 10px rgba(0,0,0,.45);
   transform:perspective(400px) rotateX(6deg);transform-origin:50% 100%}
 .shelf-unit-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+/* Tap the turntable (or its sleeve) to open the player -- profile home
+   only (shelf-unit.js's makeTurntableTap()). The hint is a soft outline
+   that glows twice, once per launch. */
+.shelf-unit-tap{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.shelf-unit-tap:active{filter:brightness(1.12)}
+.shelf-unit-tap:focus-visible{outline:2px solid rgba(232,217,168,.8);outline-offset:3px;border-radius:6px}
+.shelf-unit-tap--hint::after{content:'';position:absolute;inset:-2% -2%;border-radius:8px;pointer-events:none;
+  box-shadow:0 0 0 2px rgba(232,217,168,.55);opacity:0;animation:shelf-tap-hint 2.6s ease-in-out 1s 2}
+@keyframes shelf-tap-hint{0%,100%{opacity:0}40%,60%{opacity:1}}
+@media (prefers-reduced-motion: reduce){.shelf-unit-tap--hint::after{animation:none}}
 
 .shelf-unit-topcap{position:absolute;left:0;right:0;box-shadow:inset 0 1px 0 rgba(0,0,0,.25);
   background-image:repeating-linear-gradient(179.5deg,var(--wood-line) 0px,var(--wood-line) 1px,transparent 1px,transparent 4px),

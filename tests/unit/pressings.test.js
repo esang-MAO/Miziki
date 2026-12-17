@@ -97,6 +97,12 @@ mock.module(new URL('../../src/crate/model.js', import.meta.url).href, {
   namedExports: { mostRecentlySpunAlbum(){ return null; }, lastSpunPhrase(){ return ''; }, crateFlatAlbumOrder(){ return []; } },
 });
 
+// storefront.js's shelf turntable opens the full player on a tap; the
+// real overlay pulls in the player's whole module graph (its .svg
+// imports included), which node:test can't load
+mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, {
+  namedExports: { openPlayer(){}, openPlayerViaSheet(){}, closePlayer(){} },
+});
 const { renderPressingCard, storeWallSection, storeStat, wallFoundList, wallFoundCaption } = await import('../../src/profile/storefront.js');
 
 // friend-store.js's own pressingLineFor() — point 1's "Both Verdigris" /
