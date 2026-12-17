@@ -40,6 +40,13 @@
 .hdr-profile-plate-suffix{font-family:var(--hand);font-weight:500;font-size:var(--fs-row);line-height:1;
   color:#4A4250;flex:none}
 #hdrProfileSettingsBtn{color:var(--paper);flex:none}
+/* PS3 (docs/50_PROFILE_SIDES.md decision 10): the Room/Record control
+   between the plate and the gear -- the app's one segmented() look
+   (05-parts.css), just shorter to sit in this 44px row. */
+.hdr-profile-sides{flex:none}
+.hdr-profile-sides:empty{display:none}
+.hdr-sides-seg{min-height:36px;padding:2px}
+.hdr-sides-seg button{flex:0 0 auto;min-height:30px;padding:0 var(--sp-3);font-size:var(--fs-caption)}
 /* search + add icons now sit on the library tabs row itself (#libNav) */
 .hdr-actions{display:flex;gap:2px;flex:0 0 auto}
 /* FS6 (docs/25_FROM_SCRATCH.md point 1): 28px wide x 44px tall -- a real

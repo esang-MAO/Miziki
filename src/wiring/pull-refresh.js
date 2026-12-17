@@ -8,6 +8,7 @@ import { $, el } from '../util/dom.js';
 import { wirePullToRefresh } from '../shell/pull-refresh.js';
 import { refreshHome } from '../social/screens/home.js';
 import { refreshProfileHome } from '../profile/screens.js';
+import { profileSide } from '../profile/sides.js';
 
 function isOffline(){
   return typeof navigator !== 'undefined' && navigator.onLine === false;
@@ -53,6 +54,9 @@ export function wirePullRefresh(){
     // accessible Refresh trigger (the header's old "Refresh" text button)
     // is gone -- pull-to-refresh's own gesture is the one way to refresh
     // here now, same as the plan's own wording for this point.
-    wirePullToRefresh(profileRoute, { onRefresh: refreshProfileHome, getStatusLine: profileStatusLine });
+    // PS3 (docs/50_PROFILE_SIDES.md): on side B a pull down at the top
+    // turns back to side A instead (src/profile/sides.js).
+    wirePullToRefresh(profileRoute, { onRefresh: refreshProfileHome, getStatusLine: profileStatusLine,
+      canStart: () => profileSide() === 'a' });
   }
 }

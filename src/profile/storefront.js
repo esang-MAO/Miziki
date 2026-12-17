@@ -13,10 +13,10 @@ import { beginSocialSignIn } from './settings.js';
 // records.js's own header. BD19 moved the cross-screen nav into Records
 // (this file's own openRecords(), below) so only this file still imports
 // renderProfile() back from screens.js; records.js no longer does.
-import { storePressingsTeaserRow, metalDisc, pressingDisc } from './records.js';
+import { storePressingsTeaserRow, metalDisc, pressingDisc, libraryRecords, recordsCountLine } from './records.js';
 import { thumbURL } from '../library/thumbs.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
-import { achievementsList } from '../history/achievements.js';
+import { achievementsList, topAlbums, topTracks } from '../history/achievements.js';
 import { PHASE_CAPS } from '../sundown/spin-wording.js';
 // CR11 point 3: "tapping a chip jumps the crate to the first record in
 // that pressing" — a real, one-directional import each (neither imports
@@ -34,6 +34,8 @@ import { hasDeluxe } from '../deluxe.js';
 import { RPM_33 } from '../record-art/format.js';
 import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
+import { profileSides, mountSideControl } from './sides.js';
+import { renderRecordSide } from './record-side.js';
 
 // Shared card-building primitives (frame 01/04 of the social spec) — each
 // is used both here, in "my own storefront," and in the friend-store
@@ -46,6 +48,10 @@ export const STORE_VIS_LABEL = {private:'Only you', friends:'Friends only', publ
 // openRecords() — moved here since only this file still needs to reach
 // renderProfile() to do it (storeShelfUnitSection's "Browse all" and
 // storePressingsTeaserRow's own row, both below).
+// PS3: side B's host for whichever profile render is current -- set by
+// renderStorefrontSection(), filled by fillRecordSide().
+let recordHost = null;
+
 function openRecords(filter){
   S.profileView.screen = 'records';
   S.profileView.recordsFilter = filter;
@@ -140,9 +146,8 @@ export function storeStat(label, value, accent){
 // RF11 (docs/12_REFINE.md, "Profile is your crate"): the one row every
 // storefront state links into the new Listening sub-screen (top album/song,
 // metals, collection, the rhythm card — src/profile/screens.js's
-// renderListeningScreen()). Appended right after the stats row in all
-// three storefront states, the same "one home for this content" shape the
-// rest of this redesign already uses elsewhere.
+// renderListeningScreen()). Since PS3 (docs/50_PROFILE_SIDES.md) it sits
+// at the bottom of side B in every storefront state.
 export function storeListeningRow(){
   const row = el('button','store-listening-row');
   row.appendChild(el('span', null, 'Listening'));
@@ -350,10 +355,21 @@ export function renderStorefrontSection(body){
   // the storeListeningRow() every one of the storefront states below
   // appends right after its own stats row — so this grid now wraps just
   // the one piece.
+  // PS3 (docs/50_PROFILE_SIDES.md): the grid above is side A, the room;
+  // side B, the record, sits beside it in one .profile-sides holder
+  // (src/profile/sides.js), and the Room/Record control in #appHeader
+  // turns between them. Each storefront state below fills side B through
+  // fillRecordSide().
+  // The grid is display:contents on a phone, so side A gets a real box
+  // of its own around it for the turn to move.
+  const sideA = el('div','profile-side profile-side--a');
   const grid = el('div','profile-desktop-grid');
-  body.appendChild(grid);
+  sideA.appendChild(grid);
   const host = el('div','store-host');
   grid.appendChild(host);
+  recordHost = el('div','profile-side profile-side--b');
+  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, hasDeluxe())));
+  mountSideControl();
   // everything a storefront needs for staff picks, ratings, notes and the
   // crate preview already lives on this device (Step A's local engine never
   // touched the network) — so the storefront shell shows up right away,
@@ -449,8 +465,7 @@ function renderLocalStorefront(host, cta){
   const picks = localStaffPicks();
   host.appendChild(storeWallSection(picks));
   host.appendChild(storeShelfUnitSection(shelfItemsFromCrate(crateFlatAlbumOrder(S.crateGroup)), picks.map(p => p.release_id), null));
-  host.appendChild(storeListeningRow());
-  host.appendChild(storePressingsTeaserRow(()=> openRecords('pressings')));
+  fillRecordSide({name: S.profile.username || formatDisplayName(S.profile.name) || 'Your crate', picks, extras: [storeListeningRow()]});
 
   if(cta){
     const needsProfile = cta === 'needsProfile';
@@ -474,14 +489,21 @@ function renderLocalStorefront(host, cta){
 async function loadAndRenderStorefront(host){
   host.innerHTML = '';
   host.appendChild(el('div','store-loading','Loading your crate…'));
+  const bHost = recordHost;
+  if(bHost){ bHost.innerHTML = ''; bHost.appendChild(el('div','store-loading','Loading your crate…')); }
+  const failed = error => {
+    const retry = ()=>loadAndRenderStorefront(host);
+    renderStoreError(host, error, retry);
+    if(bHost) renderStoreError(bHost, error, retry);
+  };
   const me = await MizikiSocial.getMyProfile();
-  if(!me.ok){ renderStoreError(host, me.error, ()=>loadAndRenderStorefront(host)); return; }
+  if(!me.ok){ failed(me.error); return; }
   if(!me.profile){ renderLocalStorefront(host, 'needsProfile'); return; }
   const [full, reqs] = await Promise.all([
     MizikiSocial.loadProfile(me.profile.handle),
     MizikiSocial.listRequests()
   ]);
-  if(!full.ok){ renderStoreError(host, full.error, ()=>loadAndRenderStorefront(host)); return; }
+  if(!full.ok){ failed(full.error); return; }
   renderStorefront(host, full, (reqs.ok && reqs.requests) || []);
 }
 
@@ -514,13 +536,13 @@ async function cycleStoreVisibility(profile, host){
 // own home on the Privacy screen (src/profile/privacy.js), unchanged.
 
 // WS1 (docs/33_WALL_AND_LABELS.md), superseding GS8 (docs/30_GROOVES_AND_
-// SHELF.md point 2): "On the wall" -- your pins (storeLedge() below) and
-// the last three pressings/metals found (storeWallCubby()). Since PS2
-// (docs/50_PROFILE_SIDES.md) the wall is flat: the pins sit on the room
-// with a soft shadow above one flat rail, the found pressings are plain
-// discs, and the room colour comes from the one `data-finish` attribute
+// SHELF.md point 2): "On the wall" -- your pins (storeLedge() below).
+// Since PS2 (docs/50_PROFILE_SIDES.md) the wall is flat: the pins sit on
+// the room with a soft shadow above one flat rail, and the room colour
+// comes from the one `data-finish` attribute
 // set on the section itself (--room-* custom properties, 18-storefront.
-// css). The hand-lettered captions are gone (decision 8). `picks` is
+// css). The hand-lettered captions are gone (decision 8), and since PS3
+// the found pressings live on side B. `picks` is
 // the caller's own pin-rank-ordered staffPicks list (localStaffPicks()
 // or full.staffPicks) -- only picks[0..2] stand on the wall; picks[3]/[4]
 // are drawn face-out on the shelves instead (storeShelvesSection() below).
@@ -536,10 +558,8 @@ export function storeWallSection(picks){
   } else {
     section.appendChild(el('p','store-loading','Pin a record to put it on the wall.'));
   }
-  const cubby = storeWallCubby();
-  // UN14 point 2/5 (docs/36_UNIFORMITY.md): no found pressings or metals
-  // yet means no empty cubby or placeholder frames, just this one line.
-  section.appendChild(cubby || el('p','store-loading','Play an album start to finish…'));
+  // PS3: the found pressings moved to side B's inner sleeve
+  // (recordSleeveItems() below).
   section.appendChild(wallLight());
   return section;
 }
@@ -577,18 +597,7 @@ function storeLedge(picks){
   picks.forEach((pick, i) => {
     const pin = el('div','store-ledge-pin');
     const cover = el('div','store-ledge-cover');
-    const art = localAlbumArt(pick.title, pick.artist);
-    if(art){ const im = document.createElement('img'); im.src = art; im.alt = ''; cover.appendChild(im); }
-    else {
-      // BD14c (docs/38_BEFORE_THE_DOMAIN.md): this is one of your own pins
-      // (release_id is a local albumId, not a friend's record), so it gets
-      // the same house sleeve as the Records screen -- plain, since the
-      // title already shows below the ledge (storeLedge()'s own `names`
-      // row). A friend's record keeps noArtCover() elsewhere, untouched.
-      const t = pick.release_id ? albumPressingTrack(pick.release_id) : null;
-      const pressingDef = t ? getVariantDef(selectVariant(t).variant) : null;
-      cover.appendChild(buildHouseSleeve(houseSleeveKind(pick.artist, pick.title, pressingDef), { pressingDef, plain: true }));
-    }
+    fillOwnCover(cover, pick.release_id, pick.title, pick.artist, localAlbumArt(pick.title, pick.artist));
     pin.appendChild(cover);
     if(i === 0) pin.appendChild(el('span','store-ledge-sticker','must hear'));
     pins.appendChild(pin);
@@ -602,15 +611,21 @@ function storeLedge(picks){
   return ledge;
 }
 
-// The last pressings or metals found, as plain discs since PS2 (docs/50_
-// PROFILE_SIDES.md; before that, wood-framed squares) until PS3 moves
-// them to side B. For the last three pressings or metals found (S.collection +
-// history/achievements.js's achievementsList(), merged and sorted by
-// their own date, newest first). Fewer than three found just leaves the
-// remaining frames out, per docs/24_QUIET_COUNTS.md.
-// Pure: the last three pressings/metals found, newest first — extracted
-// so UN14 (docs/36_UNIFORMITY.md) can test the 0/1/2/3/5-found section
-// count without a DOM.
+// BD14c (docs/38_BEFORE_THE_DOMAIN.md): one of your own records
+// (`albumId` is a local albumId, not a friend's record) with no art of its
+// own gets the same house sleeve as the Records screen -- plain, since its
+// title already shows beside it wherever it's drawn. A friend's record
+// keeps noArtCover() elsewhere, untouched.
+function fillOwnCover(cover, albumId, title, artist, art){
+  if(art){ const im = document.createElement('img'); im.src = art; im.alt = ''; cover.appendChild(im); return cover; }
+  const t = albumId ? albumPressingTrack(albumId) : null;
+  const pressingDef = t ? getVariantDef(selectVariant(t).variant) : null;
+  cover.appendChild(buildHouseSleeve(houseSleeveKind(artist, title, pressingDef), { pressingDef, plain: true }));
+  return cover;
+}
+
+// The last pressings or metals found (UN14, docs/36_UNIFORMITY.md): the
+// list side B's inner sleeve draws (PS3, docs/50_PROFILE_SIDES.md).
 export function wallFoundList(collection, achievements){
   return [
     ...Object.values(collection).map(rec => ({rec, kind:'pressing', date: rec.discoveredAt})),
@@ -627,21 +642,43 @@ export function wallFoundCaption(kind, phase, date){
   return phaseLabel ? phaseLabel + ' · ' + wallDayMonth(date) : wallDayMonth(date);
 }
 
-function storeWallCubby(){
-  const found = wallFoundList(S.collection, achievementsList());
-  if(!found.length) return null;
+// PS3 (docs/50_PROFILE_SIDES.md decision 9): side B's cover. Your first
+// four wall picks, then your most played albums for any gap, never the
+// same record twice. No picks and nothing played leaves an empty list,
+// which renderRecordSide() draws as a plain sleeve with your name.
+export function recordCoverAlbums(picks, played){
+  const out = [];
+  const seen = new Set();
+  (picks || []).forEach(p => {
+    if(out.length >= 4 || seen.has(p.release_id)) return;
+    seen.add(p.release_id);
+    out.push({albumId: p.release_id, title: p.title, artist: p.artist, art: null});
+  });
+  (played || []).forEach(a => {
+    if(out.length >= 4 || seen.has(a.albumId)) return;
+    seen.add(a.albumId);
+    out.push({albumId: a.albumId, title: a.display.name, artist: a.display.artist, art: a.display.art});
+  });
+  return out;
+}
 
-  const wrap = el('div','store-wall-found-wrap');
-  const headRow = el('div','store-wall-found-head');
-  const link = el('button','store-wall-all','All found ›');
-  link.addEventListener('click', ()=>{ S.profileView.screen = 'records'; S.profileView.recordsFilter = 'all'; renderProfile(); });
-  headRow.appendChild(link);
-  wrap.appendChild(headRow);
+function recordCoverNode(item){
+  const cover = el('div','record-cover-sleeve');
+  cover.setAttribute('aria-label', item.title);
+  return fillOwnCover(cover, item.albumId, item.title, item.artist, item.art || localAlbumArt(item.title, item.artist));
+}
 
-  const frames = el('div','store-wall-found');
-  const captions = el('div','store-wall-found-captions');
-  found.forEach(({rec, kind, date}) => {
-    const frame = el('div','store-wall-found-item');
+// "14 records · 3 pressings" -- the pressings part only once one is found.
+function recordCounts(){
+  const nRecords = libraryRecords().length;
+  const nPressings = Object.keys(S.collection).length;
+  const parts = [recordsCountLine(nRecords)];
+  if(nPressings) parts.push(nPressings + (nPressings === 1 ? ' pressing' : ' pressings'));
+  return parts.join(' · ');
+}
+
+function recordSleeveItems(){
+  return wallFoundList(S.collection, achievementsList()).map(({rec, kind, date}) => {
     const disc = el('div','store-pressing-disc');
     const discBg = kind === 'metal' ? metalDisc(rec) : pressingDisc(rec);
     disc.style.background = discBg;
@@ -649,17 +686,36 @@ function storeWallCubby(){
     // WS2: zoetropes keep their own artwork (variantBackground()'s only
     // `url(...)` case, record-art/tiers.js) -- no label on top of it.
     if(!discBg.includes('url(')) disc.appendChild(el('span','paper-label-sm'));
-    frame.appendChild(disc);
-    frames.appendChild(frame);
-
-    const cap = el('div','store-pressing-caption');
-    cap.appendChild(el('b', null, rec.name));
-    cap.appendChild(el('span','store-found-mono', wallFoundCaption(kind, rec.phase, date)));
-    captions.appendChild(cap);
+    return {disc, title: rec.name, sub: wallFoundCaption(kind, rec.phase, date)};
   });
-  wrap.appendChild(frames);
-  wrap.appendChild(captions);
-  return wrap;
+}
+
+// Fills side B (recordHost, set by renderStorefrontSection()) for your own
+// profile, signed in or not: the cover, your four most played tracks, the
+// inner sleeve with today's pressings row under it, then `extras` (the
+// Listening row last, and the digging list above it when signed in).
+function fillRecordSide({name, picks, extras}){
+  if(!recordHost) return;
+  recordHost.innerHTML = '';
+  const tracks = topTracks(4);
+  recordHost.appendChild(renderRecordSide({
+    name,
+    counts: recordCounts(),
+    covers: recordCoverAlbums(picks, topAlbums(8)).map(recordCoverNode),
+    list: {
+      title: 'Side B',
+      onAll: ()=>{ S.profileView.screen = 'topSongs'; renderProfile(); },
+      rows: tracks.map(t => ({title: t.title, sub: t.artist, count: t.count + (t.count === 1 ? ' play' : ' plays')})),
+      empty: 'Nothing played yet.',
+    },
+    sleeve: {
+      title: 'Inner sleeve',
+      items: recordSleeveItems(),
+      empty: 'Play an album start to finish…',
+      footer: storePressingsTeaserRow(()=> openRecords('pressings')),
+    },
+    extras,
+  }));
 }
 
 // ST2 (docs/32_SHELF_AND_TURNTABLES.md point 2): "this absorbs plan 30's
@@ -1185,9 +1241,8 @@ function renderStorefront(host, full, requests){
   if(requests && requests.length) host.appendChild(storeRequestsCard(requests, ()=> loadAndRenderStorefront(host)));
   host.appendChild(storeWallSection(full.staffPicks));
   host.appendChild(storeShelfUnitSection(shelfItemsFromCrate(crateFlatAlbumOrder(S.crateGroup)), full.staffPicks.map(p => p.release_id), null));
-  host.appendChild(storeListeningRow());
-  if(full.diggingShared) host.appendChild(storeDiggingSection(full, host));
-  host.appendChild(storePressingsTeaserRow(()=> openRecords('pressings')));
+  fillRecordSide({name: full.profile.display_name || full.profile.handle, picks: full.staffPicks,
+    extras: [full.diggingShared ? storeDiggingSection(full, host) : null, storeListeningRow()]});
 }
 
 // QC1 (docs/24_QUIET_COUNTS.md): pressings are found, never counted toward

@@ -85,7 +85,10 @@ function buildIndicatorDom(routeEl){
 // `getStatusLine()`, when it returns a non-empty string, means "nothing to
 // fetch right now" (offline/signed out) — the indicator plays its spring
 // animation and shows that line instead of making a request.
-export function wirePullToRefresh(routeEl, { onRefresh, getStatusLine }){
+// `canStart`, when given, can turn the gesture down at touch start: on
+// Profile, pulling down at the top of side B turns back to side A
+// (src/profile/sides.js) instead of refreshing.
+export function wirePullToRefresh(routeEl, { onRefresh, getStatusLine, canStart }){
   const indicator = buildIndicatorDom(routeEl);
   let state = 'idle';
   let startX = 0, startY = 0, startScrollY = 0, startedAt = 0;
@@ -136,6 +139,7 @@ export function wirePullToRefresh(routeEl, { onRefresh, getStatusLine }){
   function onTouchStart(ev){
     if(hasOpenLayer()) return;
     if((window.scrollY || 0) > 0){ state = 'idle'; return; }
+    if(canStart && !canStart()){ state = 'idle'; return; }
     const t = ev.touches[0];
     startX = t.clientX; startY = t.clientY;
     startScrollY = window.scrollY || 0;
