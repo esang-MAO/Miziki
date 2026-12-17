@@ -122,4 +122,11 @@ Nothing calls these from the UI yet.
 
 ## After
 
-(Filled in once the plan is done.)
+LY1–LY4 are all merged: LY1 #527, LY2 #528, LY3 #529, LY4 #530 (Dec 15, 2026), after the plan itself in #526.
+
+Differences from the plan:
+- LY3's source label reads "Lyrics from the .lrc file" rather than "Timed · .lrc file", to match LY2's wording; its import tests went into `import-duplicates.test.js` rather than a new file.
+- LY4's label reads "Lyrics from LRCLIB", and its button is a plain `.p-btn`, not amber, so the amber-scope test still keeps amber to the label and the Sundown dial.
+- LRCLIB's own docs say its API allows browser requests from any site, but the live lookup from miziki.app couldn't be tried from the build machine. Ken's on-device lookup is the check; if it fails, dropping the `Lrclib-Client` header is the first thing to try.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.

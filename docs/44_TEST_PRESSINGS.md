@@ -125,4 +125,10 @@ Nothing calls the last four from the player yet, so nothing on screen changes.
 
 ## After
 
-(Filled in once the plan is done.)
+TP1–TP4 are all merged: TP1 #532, TP2 #533, TP3 #534, TP4 #535 (Dec 16, 2026), after the plan itself in #531.
+
+Differences from the plan:
+- TP1 has no `startTestPressing()`; `setQueue()` takes the pressing as an option instead, which avoids an import cycle with `queue.js`. A pressing is `{name, idx}` with no playlist id, because playlists have no id.
+- TP4 moved the jacket helpers into `test-pressing.js` so player modules don't import the sleeve art. The resting card keeps the album's buttons (Play it again first, Flip second), where the mockup had Flip first and Back to the crate.
+
+**What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.
