@@ -190,3 +190,18 @@ test('PS2: Caveat is gone from the room (wall, ledge, shelf, turntables)', () =>
     assert.ok(!body.includes('var(--hand)'), s);
   });
 });
+
+// PS8: the sky is drawn over every unpositioned block on the page, so the
+// profile's header (the plate, the Room/Record switch, the gear) has to
+// stand above it.
+test('PS8: the profile header stands above the sky', () => {
+  const header = readFileSync(path.join(here, '../../src/styles/01-header.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const m = /\.top\.on-profile\{([^}]*)\}/.exec(header);
+  assert.ok(m, '.top.on-profile');
+  assert.equal(prop(m[1], 'position'), 'relative');
+  assert.ok(Number(prop(m[1], 'z-index')) > 0, 'above .profile-sides (z-index 0)');
+  assert.equal(prop(m[1], 'background'), null, 'no background, so the sky shows behind it');
+  const holder = rules().find(([s]) => s === '.profile-sides');
+  assert.equal(prop(holder[1], 'z-index'), '0');
+});
+

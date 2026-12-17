@@ -15,7 +15,13 @@
    on a sub-screen, toggled by profile/screens.js's renderProfile()).
    Supersedes FS4/FS7's wordmark-top-left row -- #hdrWordmark is gone, the
    plate is this redesign's one piece of identity in the header now. */
-.top.on-profile{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
+/* PS8 (docs/50_PROFILE_SIDES.md): the profile's sky (.profile-sides
+   ::before, 18-storefront.css) is a fixed layer in a positioned holder,
+   so it paints over anything later-painted and unpositioned, this header
+   included. The header stands one layer above it, with no background of
+   its own, so the sky shows behind the plate, the Room/Record switch and
+   the gear. */
+.top.on-profile{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .hdr-profile-actions{display:none}
 .top.on-profile:not(.on-profile-sub) .hdr-profile-actions{display:flex;align-items:center;gap:var(--sp-4);min-width:0;flex:1}
 /* FT6 (docs/41_FIT.md): on a Profile sub-page (Settings, Account, Privacy,
