@@ -16,7 +16,8 @@
    colours, painted per pixel from seeded noise (paintMarble() below).
    Plan 49 (docs/49_PRESSINGS_REPAINT.md) paints more pressings the same
    way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()),
-   RP2 the bursts (paintBurst()), RP3 the seams (paintZones()).
+   RP2 the bursts (paintBurst()), RP3 the seams (paintZones()) and RP4
+   the see-through solids (clearSolidMarble()).
 
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
@@ -510,6 +511,24 @@ export function paintZones(ctx, def, size, seed, opts){
 export const TARGET_BANDS = [[0.42, 0.5], [0.6, 0.68], [0.79, 0.87]];
 const ZONES = new Set(['split', 'tri-split', 'pinwheel', 'ring', 'core', 'target']);
 
+/* ================= plan 49 RP4: see-through solids =================
+   A see-through solid, and Nychthemeron, is the marble painter with a
+   partly clear body in the solid's own body colour, one soft cloud of
+   its lighter ring colour and one of its rim colour, so the platter
+   shows through a little and the colour has depth (decision 4).
+   Nychthemeron paints its night colours after sundown (decision 7). */
+export function clearSolidMarble(def, night){
+  const cols = night && def.night ? def.night : def.colors;
+  const [hi, body, rim] = cols;
+  return { pattern: 'marble', name: def.name, finish: 'translucent',
+    body: rgbaOf(body, 0.8), rim, colors: [body, body, rim], swirlInks: [
+      { color: hi, mode: 'cloud', at: 0.46, soft: 0.35, alpha: 0.4, scale: 0.7 },
+      { color: rim, mode: 'cloud', at: 0.58, soft: 0.3, alpha: 0.35, scale: 1 }] };
+}
+const paintClearSolid = (ctx, def, size, seed, opts) =>
+  paintMarble(ctx, clearSolidMarble(def, !!opts?.night), size, seed);
+const CLEAR_SOLIDS = new Set(['solid', 'nychthemeron']);
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -523,12 +542,15 @@ export const PRESSING_CACHE_LIMIT = 80;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
-  split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones };
+  split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
+  solid: paintClearSolid, nychthemeron: paintClearSolid };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
-const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern);
+const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern)
+  || CLEAR_SOLIDS.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)
 const isClear = def => def.pattern === 'marble' ? marbleIsClear(def)
-  : EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
+  : CLEAR_SOLIDS.has(def.pattern)
+  || EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
 
 let makeCanvas = () => (typeof document !== 'undefined' && document.createElement)
   ? document.createElement('canvas') : null;
@@ -558,17 +580,23 @@ const cache = new Map();
 export function pressingCacheSize(){ return cache.size; }
 export function clearPressingCache(){ cache.clear(); }
 
-export function paints(def){ return !!(def && PAINTERS[def.pattern]); }
+export function paints(def){
+  if(!def || !PAINTERS[def.pattern]) return false;
+  // plan 49 decision 8: an opaque solid stays a flat fill
+  return def.pattern !== 'solid' || def.finish === 'translucent';
+}
 
 // An image URL for def painted with seed (a string; the pressing's own
 // name when none is given), at 'large' or 'small'. null when this
 // pressing isn't painted, or there's no canvas to paint on.
-export function pressingImage(def, seed, size){
+export function pressingImage(def, seed, size, opts){
   if(!paints(def)) return null;
   const sizes = perPixel(def) ? MARBLE_SIZES : PRESSING_SIZES;
   const px = sizes[size] || sizes.large;
   const seedStr = seed == null || seed === '' ? def.name : String(seed);
-  const key = def.pattern + '|' + def.name + '|' + seedStr + '|' + px;
+  // Nychthemeron's day and night paintings are cached apart (decision 7)
+  const key = def.pattern + '|' + def.name + '|' + seedStr + '|' + px
+    + (def.pattern === 'nychthemeron' ? (opts?.night ? '|night' : '|day') : '');
   if(cache.has(key)){
     const hit = cache.get(key);
     cache.delete(key);
@@ -581,7 +609,7 @@ export function pressingImage(def, seed, size){
     const ctx = cv && cv.getContext && cv.getContext('2d');
     if(!ctx) return null;
     cv.width = px; cv.height = px;
-    PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
+    PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr), opts);
     // JPEG: an opaque pressing's disc is round, so the square's corners
     // never show, and a JPEG is a fraction of a PNG's size for a pattern
     // this busy. A clear body (Moonstone, and plan 49's smoke, cloud

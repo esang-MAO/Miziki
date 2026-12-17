@@ -520,3 +520,35 @@ test('RP3: the share card paints a split across in the half disc', async () => {
   await fillShareDisc(two.ctx, { look: 'variant', variant: 'jet-bone', seed: 'a|b' }, 100, 100, 40, true);
   assert.ok(!two.calls.includes('drawImage'), 'no canvas: no painted split');
 });
+
+// plan 49 RP4: a see-through solid is painted on the share card; an
+// opaque solid keeps its flat fill
+test('RP4: the share card paints a see-through solid, not an opaque one', async () => {
+  const { fillShareDisc } = await import('../../src/share/styles.js');
+  const paint = await import('../../src/record-art/pressing-paint.js');
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => {
+    const ctx = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData(){} };
+    return { width: 0, height: 0, getContext(){ return ctx; } };
+  });
+  const card = () => {
+    const calls = [];
+    const ctx = new Proxy({}, {
+      get(t, k){
+        if(k in t) return t[k];
+        if(k === 'measureText') return () => ({ width: 10 });
+        if(k.startsWith('create')) return () => ({ addColorStop(){} });
+        return () => { calls.push(k); };
+      },
+      set(t, k, v){ t[k] = v; return true; },
+    });
+    return { ctx, calls };
+  };
+  const rose = card();
+  await fillShareDisc(rose.ctx, { look: 'variant', variant: 'rose', seed: 'a|b' }, 100, 100, 40, false);
+  assert.ok(rose.calls.includes('drawImage'), 'expected the painted Rose');
+  const oxblood = card();
+  await fillShareDisc(oxblood.ctx, { look: 'variant', variant: 'oxblood', seed: 'a|b' }, 100, 100, 40, false);
+  assert.ok(!oxblood.calls.includes('drawImage'), 'Oxblood keeps its flat fill');
+  paint.setCanvasMaker(() => null);
+});

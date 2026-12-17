@@ -808,11 +808,19 @@ export function variantBackground(def, format, seed, size){
       // *appearance* choice (arc.js's 4-phase DAWN/DAY/DUSK/NIGHT model),
       // so the sky and this one pressing never disagree about which it is
       const day = phaseAt(nowClock(), S.sun) === 'day';
+      // plan 49 RP4: painted see-through; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size, { night: !day });
+      if(painted) return 'url("' + painted + '") center/cover';
       const [hi, body, rim] = day ? def.colors : (def.night || def.colors);
       return 'radial-gradient(circle at 50% 50%,' + hi + ' 0 34%,' + body + ' 34% 90%,' + rim + ' 90% 100%)';
     }
-    default: // 'solid'
+    default: { // 'solid'
+      // plan 49 RP4: a see-through solid is painted; an opaque one, and
+      // any solid with no canvas, keeps this flat fill
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       return 'radial-gradient(circle at 50% 50%,' + a + ' 0 27%,' + b + ' 27% 90%,' + c + ' 90% 100%)';
+    }
   }
 }
 
