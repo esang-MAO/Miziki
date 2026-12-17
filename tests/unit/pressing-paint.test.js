@@ -128,7 +128,7 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora'].includes(def.pattern)) continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst'].includes(def.pattern)) continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
 });
@@ -382,4 +382,67 @@ test('RP1: variantBackground() uses the painted pressing, and keeps today\'s CSS
   for(const [id, css] of Object.entries(today)){
     assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
   }
+});
+
+/* ================= plan 49 RP2: bursts and the splatter notes ================= */
+
+const BURSTS = Object.entries(VARIANT_DEFS).filter(([, d]) => d.pattern === 'burst');
+
+test('RP2: all four bursts paint, as JPEGs at the splatter sizes', () => {
+  assert.deepEqual(BURSTS.map(([id]) => id).sort(), ['cobalt-burst', 'emerald-burst', 'tyrian-burst', 'vermilion-burst']);
+  let px = 0;
+  paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
+  for(const [id, def] of BURSTS){
+    assert.ok(paint.paints(def), id);
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/jpeg'), id);
+    assert.equal(px, paint.PRESSING_SIZES.small, id);
+  }
+  paint.pressingImage(getVariantDef('cobalt-burst'), 'artist|album', 'large');
+  assert.equal(px, paint.PRESSING_SIZES.large);
+});
+
+test('RP2: rays start at the label and stop before the rim, in the burst\'s own ink', () => {
+  const def = getVariantDef('vermilion-burst');
+  const dabs = [], fills = new Set();
+  const S = 400, c = S / 2;
+  let tx = 0, ty = 0;
+  const ctx = { save(){}, restore(){}, fillRect(){}, beginPath(){}, rotate(){}, ellipse(){ dabs.push([tx, ty]); },
+    fill(){ fills.add(this.fillStyle); }, translate(x, y){ tx = x; ty = y; },
+    createRadialGradient(){ return { addColorStop(){} }; } };
+  paint.paintBurst(ctx, def, S, 3);
+  assert.ok(dabs.length > 1500, 'expected many dabs, got ' + dabs.length);
+  for(const [x, y] of dabs){
+    // blurred dabs are drawn S*4 to the left and only their shadow lands
+    const rad = Math.hypot(x + (x < -S ? S * 4 : 0) - c, y - c) / c;
+    assert.ok(rad > 0.33 && rad < 1, String(rad));
+  }
+  assert.ok(fills.has(def.ink), 'the main ink is used');
+});
+
+test('RP2: the same album paints the same burst, two albums paint two', () => {
+  const def = getVariantDef('tyrian-burst');
+  const a1 = paint.pressingImage(def, 'nina simone|pastel blues', 'small');
+  paint.clearPressingCache();
+  assert.equal(paint.pressingImage(def, 'nina simone|pastel blues', 'small'), a1);
+  assert.notEqual(paint.pressingImage(def, 'john coltrane|ballads', 'small'), a1);
+});
+
+test('RP2: variantBackground() uses the painted burst, and keeps the spokes with no canvas', () => {
+  const def = getVariantDef('emerald-burst');
+  assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('url("data:image/jpeg'));
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  const css = variantBackground(def, null, 'a|b', 'small');
+  assert.ok(css.includes('repeating-conic-gradient(from 3deg,' + def.ink), css.slice(0, 80));
+});
+
+test('RP2: the splatter notes describe streaks, not spots', () => {
+  assert.deepEqual(Object.fromEntries(SPLATTERS.map(([id, d]) => [id, d.note])), {
+    'mauve-measles': 'Purple streaks fanning out across a pale field.',
+    soot: 'Black streaks fanning out across chalk.',
+    'verdigris-jet': 'Sea-glass green streaks fanning out across jet.',
+    'coral-teal': 'Warm coral streaks fanning out across blue-green.',
+    ember: 'Gold streaks fanning out across deep red, like sparks from coal.',
+  });
+  for(const [id, d] of SPLATTERS) assert.ok(!/spot/i.test(d.note), id);
 });
