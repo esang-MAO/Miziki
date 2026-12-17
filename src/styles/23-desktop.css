@@ -442,101 +442,27 @@
   #queueBtn{display:none !important}
 }
 
-/* D7 (docs/DESKTOP_LAYOUT.md), reworked by UN17 point 3 (docs/36_UNIFORMITY.md,
-   frames 4-desktop-profile/5-desktop-wall): two columns, the wall on the
-   left (≤420px) and the shelf on the right, with the identity header
-   ("name and rows") stacked under the wall rather than spanning full
-   width at the top -- the global plate+gear (#appHeader.on-profile) are
-   already full width above this grid entirely, unaffected by any of this.
-   .profile-desktop-grid is the same invisible-scaffolding pattern every
-   prior D-step's own wrapper already uses: display:contents below this
-   breakpoint, so renderProfileHome()'s existing #profileBody content (one
-   .store-host, one .profile-extras, each built by existing, unmodified
-   functions in src/profile/storefront.js/screens.js) renders exactly as
-   it always has on a phone.
-   At 1024px+, both .store-host and .profile-extras become display:contents
-   too, so their own children spill into being direct items of the one
-   shared grid — display:contents doesn't change DOM structure or how
-   selectors match it, only box generation, so every selector below still
-   targets the real element, just via a descendant (not child) relation.
-   Everything not named in the two-column mapping stays a full-width row
-   (grid-column:1/-1) in its own fixed order. order has zero effect below
-   this breakpoint (it only does anything inside an actual grid/flex
-   formatting context), so none of this touches phone layout. */
-.profile-desktop-grid{display:contents}
-
+/* PS5 (docs/50_PROFILE_SIDES.md decision 14): on desktop both sides of
+   the profile show at once, the room (side A) on the left and the record
+   (side B) on the right, on your own profile and on a friend's crate
+   alike. This replaces the old wall-left, shelf-right grid (D7, reworked
+   by UN17 point 3 and FT6), which the room no longer needs: side A keeps
+   its phone order inside its own column. data-side does nothing here,
+   so the Room/Record switch is hidden (sides.js also ignores the swipe
+   at this width), there's no turn to play, and the room's wash stays on
+   behind both. Below 1024px nothing here applies. */
 @media (min-width:1024px){
-  .profile-desktop-grid{display:grid;grid-template-columns:1fr 1fr;column-gap:var(--sp-6)}
-  .store-host{display:contents}
+  .profile-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-6);align-items:start}
+  /* beats 18-storefront.css's [data-side] hide rule: same specificity,
+     later file */
+  .profile-sides[data-side] > .profile-side{display:block}
+  .profile-sides[data-turn] > .profile-side{animation:none}
+  .profile-sides[data-side="b"]::before{opacity:1}
+  .hdr-profile-sides,
+  .social-nav-sides{display:none}
+  /* the Listening screen's wrapper (src/profile/screens.js) kept the
+     same display:contents it had under the old grid */
   .profile-extras{display:contents}
-
-  /* the sign-in prompt (signed out, social configured) is the one thing
-     that still belongs above the two-column band, full width */
-  .store-sign-wrap{grid-column:1/-1;order:1}
-
-  /* left column, top to bottom: the wall, then the identity header and
-     its own rows (bio/visibility/follow-requests/the sign-in CTA) --
-     "name and rows under the wall." */
-  .store-header{grid-column:1;order:3}
-  .store-bio{grid-column:1;order:4}
-  .store-vis-row{grid-column:1;order:5}
-  .store-requests-wrap{grid-column:1;order:6}
-  .store-listening-row{grid-column:1;order:7}
-  .store-records-pressings{grid-column:1;order:8}
-  .store-open-card{grid-column:1;order:9}
-
-  /* stats (play counts) stay a full-width row, now below the two-column
-     band rather than above it */
-  .store-stats{grid-column:1/-1;order:15}
-
-  /* the Collection button pairs with the digging list below, set
-     alongside it after the generic .store-section catch-all (next) --
-     see that rule's own comment for why. */
-  button.profile-section{grid-column:2;order:21}
-
-  /* achievements ("metals row") stays full width — div, not button,
-     the one thing distinguishing it from the collection button above,
-     which shares the exact same base class */
-  div.profile-section{grid-column:1/-1;order:30}
-  /* the staff-picks/crate-grid catch-all every .store-section not named
-     below falls into. .store-wall/.store-shelf-unit-section/
-     .store-section-digging all share this same base class at equal
-     specificity, so each one's own more specific grid-column/order is
-     set again just below, after this rule, to actually win that tie --
-     source order decides between selectors of equal specificity, so
-     setting them earlier (as a first pass of this block did) only loses
-     to this rule. */
-  .store-section{grid-column:1/-1;order:31}
-  .store-wall{grid-column:1;order:2}
-  /* right column, paired with the wall at the same order so grid's
-     row-major auto-placement lands them on the same row */
-  /* FT6 (docs/41_FIT.md): the shelf unit is taller than the wall, so
-     sharing one row with it left ~240px empty under the wall before the
-     name card. Spanning the rows of the left column's items (orders 2-9:
-     wall, header, bio, visibility, requests, Listening, Pressings, open
-     card) lets them stack straight down beside it. */
-  .store-shelf-unit-section{grid-column:2;order:2;grid-row:span 8}
-  /* the digging list below that, left column, paired with the Collection
-     button above (order:21) */
-  .store-section-digging{grid-column:1;order:21}
-
-  /* the local-only storefront's own closing note ("This is a local
-     preview...") — a direct child of .store-host, so the child
-     combinator still matches it correctly even though .store-host
-     itself no longer generates a box */
-  .store-host > .note{grid-column:1/-1;order:41}
-
-  /* "the wall's ledge covers are 118px and the cubby sections match the
-     shelf's cube size, so the two read at the same scale" -- the wall
-     column itself caps at 420px (today it runs the full column width,
-     which read oversized against the shelf next to it); the ledge's
-     three covers (18-storefront.css's .store-ledge-pin, a 1/3-of-container
-     percentage split everywhere else) go fixed-size instead. The found
-     pressings that used to sit under them moved to side B in PS3
-     (docs/50_PROFILE_SIDES.md). */
-  .store-wall{max-width:420px}
-  .store-ledge-pin{flex:0 0 118px}
-  .store-ledge-name{flex:0 0 118px}
 
   /* the achievements grid and the dedicated Collection screen's own full
      grid (both .profile-grid, not .profile-grid.mini — that one stays a

@@ -13,6 +13,7 @@
 // 400ms, a crossfade with reduced motion.
 import { $, el } from '../util/dom.js';
 import { segmented } from '../ui/parts.js';
+import { isDesktopShell } from '../util/viewport.js';
 
 export const FLIP_SWIPE_PX = 64;
 // how close to the bottom of the page still counts as "the end of side A"
@@ -135,6 +136,9 @@ function scrollEdges(box){
 function wireSideSwipe(holder, currentSide, turnTo, scroller){
   let start = null;
   holder.addEventListener('touchstart', ev => {
+    // PS5: at desktop width both sides show at once (23-desktop.css), so
+    // a swipe on a touch laptop has nothing to turn to.
+    if(isDesktopShell()){ start = null; return; }
     const t = ev.touches && ev.touches[0];
     start = t ? { x: t.clientX, y: t.clientY, ...scrollEdges(scroller()) } : null;
   }, { passive: true });

@@ -542,3 +542,62 @@ test('the side B cover never takes the record sheet\'s .record-cover rules', asy
     .replace(/\/\*[\s\S]*?\*\//g, '');
   assert.ok(!/\.record-cover\b/.test(css), '.record-cover belongs to the record sheet (20-friend-store.css)');
 });
+
+/* ---- PS5: desktop ---- */
+
+test('at desktop width the swipe turns nothing, since both sides already show', () => {
+  sides.resetProfileSide();
+  const holder = sides.profileSides(el('div'), el('div'), 'walnut');
+  const had = Object.prototype.hasOwnProperty.call(globalThis, 'window');
+  const before = globalThis.window;
+  globalThis.window = { matchMedia: q => ({ matches: /min-width: 1024px/.test(q) }) };
+  try {
+    holder.listeners.touchstart.forEach(fn => fn({ touches: [{ clientX: 100, clientY: 500 }] }));
+    holder.listeners.touchend.forEach(fn => fn({ changedTouches: [{ clientX: 100, clientY: 300 }] }));
+    assert.equal(holder.getAttribute('data-side'), 'a');
+  } finally {
+    if(had) globalThis.window = before; else delete globalThis.window;
+  }
+});
+
+async function desktopBlock(){
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../src/styles/23-desktop.css', import.meta.url), 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = [];
+  const re = /@media\s*\(min-width:\s*1024px\)\s*\{/g;
+  while(re.exec(css)){
+    let depth = 1, i = re.lastIndex;
+    for(; i < css.length && depth; i++){ if(css[i] === '{') depth++; else if(css[i] === '}') depth--; }
+    rules.push(css.slice(re.lastIndex, i - 1));
+  }
+  return { css, desktop: rules.join('\n') };
+}
+
+test('at 1024px and up the two sides stand side by side and both show', async () => {
+  const { desktop } = await desktopBlock();
+  assert.match(desktop, /\.profile-sides\s*\{[^}]*display:\s*grid[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)\s+minmax\(0,\s*1fr\)/);
+  assert.match(desktop, /\.profile-sides\[data-side\]\s*>\s*\.profile-side\s*\{[^}]*display:\s*block/);
+  assert.match(desktop, /\.profile-sides\[data-turn\]\s*>\s*\.profile-side\s*\{[^}]*animation:\s*none/);
+});
+
+test('at 1024px and up both Room/Record switches are hidden', async () => {
+  const { desktop } = await desktopBlock();
+  const hidden = desktop.match(/([^{}]+)\{\s*display:\s*none\s*\}/g) || [];
+  const sel = hidden.join(' ');
+  assert.ok(/\.hdr-profile-sides/.test(sel), 'your own switch in the app header');
+  assert.ok(/\.social-nav-sides/.test(sel), "a friend's crate's switch");
+});
+
+test('the old wall-left, shelf-right desktop grid is gone', async () => {
+  const { css } = await desktopBlock();
+  assert.ok(!/profile-desktop-grid/.test(css), 'no desktop grid rules');
+  resetLibrary();
+  stubSocial({ enabled: true, auth: 'signIn' });
+  sides.resetProfileSide();
+  const body = el('div');
+  renderStorefrontSection(body);
+  const a = find(find(body, 'profile-sides'), 'profile-side--a');
+  assert.equal(find(a, 'profile-desktop-grid'), null, 'no wrapper in the room');
+  assert.equal(a.kids[0].className, 'store-host', 'side A holds the room directly');
+});
