@@ -23,6 +23,7 @@ import { PHASE_CAPS } from '../sundown/spin-wording.js';
 // anything back from this file), widening the already-circular
 // screens.js pair above rather than creating a new one.
 import { showRoute } from '../shell/routes.js';
+import { openPlayer } from '../shell/player-overlay.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
 import { renderShelfUnit, shelfUnitCubes, SHELF_UNIT_CUBES, dedupeCrateItems } from './shelf-unit.js';
@@ -679,6 +680,7 @@ function shelfUnitTurntableInfo(){
       arm: liveArm(t, playing),
       sleeveArt: t.art, sleeveName: album,
       caption: playing ? 'Now spinning: ' + album + ' · ' + title : 'On the turntable: ' + album + ' · paused',
+      tapLabel: 'Open the player' + (album ? ': ' + album : ''),
     };
   }
   const spun = mostRecentlySpunAlbum();
@@ -698,6 +700,7 @@ function shelfUnitTurntableInfo(){
   return {
     hasRecord: true, art: discBg, spinning: false, arm: {state: 'rest', p: 0, remainSec: 0}, sleeveArt: art, sleeveName: info.title,
     caption: 'On the turntable: ' + info.title + ' · paused',
+    albumId: spun.albumId, tapLabel: 'Open ' + (info.title || 'this album') + ' in your records',
   };
 }
 
@@ -742,6 +745,9 @@ function syncShelfTurntable(){
   tt.classList.toggle('tt-paused', !info.spinning);
   if(info.turnSeconds) tt.style.setProperty('--tt-turn-dur', info.turnSeconds + 's');
   setTurntableArm(tt, info.arm);
+  // the tap targets' labels follow what's on (the tap itself reads
+  // current() at tap time, so it never needs rewiring)
+  if(info.tapLabel) document.querySelectorAll('.store-shelf-unit-section .shelf-unit-tap').forEach(n => n.setAttribute('aria-label', info.tapLabel));
 }
 if(typeof document !== 'undefined') document.addEventListener('miziki-playback', syncShelfTurntable);
 
@@ -783,11 +789,38 @@ function storeShelfUnitSection(items, pinIds, onTapAlbum){
   section.appendChild(renderShelfUnit({
     items, faceOutIds, onTapAlbum: id => shelfAlbumTap(id, onTapAlbum),
     model: displayTurntable(S.turntable, S.turntablesFound, hasDeluxe()),
-    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm},
+    turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm, tapLabel: info.tapLabel},
     sleeveArt: info.sleeveArt, sleeveName: info.sleeveName,
     finish: displayShelfFinish(S.shelfFinish, hasDeluxe()),
+    onTapTurntable: () => shelfTurntableTap(onTapAlbum),
   }));
+  hintTurntableTap(section);
   return section;
+}
+
+// Tapping the home shelf's turntable or its sleeve stand: the record
+// that's on opens in the full player (the same morph as tapping the
+// mini-player, shell/player-overlay.js's openPlayer()). After a fresh
+// launch nothing is loaded yet -- the deck only shows the album last
+// spun -- so the tap opens that album in your records, the same place
+// tapping it on the shelf goes, one tap from spinning it.
+function shelfTurntableTap(onTapAlbum){
+  if(current()) return openPlayer();
+  const info = shelfUnitTurntableInfo();
+  if(info.albumId) shelfAlbumTap(info.albumId, onTapAlbum);
+}
+
+// A soft outline that glows twice around the deck, once per launch, the
+// first time the shelf shows with a record on -- just enough to say the
+// turntable can be tapped. Nothing is saved: it simply doesn't repeat
+// until the app is opened again.
+let turntableHintShown = false;
+function hintTurntableTap(section){
+  if(turntableHintShown || !current()) return;
+  const holder = section.querySelector && section.querySelector('.shelf-unit-tt-holder.shelf-unit-tap');
+  if(!holder) return;
+  turntableHintShown = true;
+  holder.classList.add('shelf-unit-tap--hint');
 }
 
 // ST3 (docs/32_SHELF_AND_TURNTABLES.md): the Shelf finish sheet's own live

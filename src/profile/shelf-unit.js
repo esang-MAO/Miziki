@@ -288,8 +288,27 @@ function emptyCell(note){
 // stands empty, no stand"). `finish` (ST3, docs/32_SHELF_AND_TURNTABLES.
 // md): one of SHELF_FINISHES' ids (src/profile/shelf-finish.js), default
 // 'walnut' -- sets the one `data-finish` attribute 18-storefront.css keys
-// its --wood-* custom properties off.
-export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntableInfo, sleeveArt, sleeveName, finish, stickers}){
+// its --wood-* custom properties off. `onTapTurntable` (optional, the
+// profile home only): makes the turntable and the sleeve stand one tap
+// target each -- storefront.js opens the full player on the record
+// that's on, or the album that was last spun. Left out, the deck is
+// scenery (a friend's shelf, the finish and turntable sheet previews).
+// One tap target (a role=button, not a real <button>, so neither absolute-
+// positioned piece of furniture changes its box): click, Enter or Space.
+export function makeTurntableTap(node, label, onTap){
+  node.classList.add('shelf-unit-tap');
+  node.setAttribute('role', 'button');
+  node.setAttribute('tabindex', '0');
+  node.setAttribute('aria-label', label);
+  node.addEventListener('click', () => onTap());
+  node.addEventListener('keydown', e => {
+    if(e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    onTap();
+  });
+}
+
+export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntableInfo, sleeveArt, sleeveName, finish, stickers, onTapTurntable}){
   const unit = el('div', 'shelf-unit');
   unit.setAttribute('data-finish', finish || 'walnut');
 
@@ -318,6 +337,8 @@ export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntable
   ttHolder.style.height = pct(112);
   ttHolder.appendChild(renderTurntable(model || 'standard', !!turntableInfo.hasRecord, turntableInfo.art, !!turntableInfo.spinning, turntableInfo.turnSeconds, turntableInfo.arm));
   top.appendChild(ttHolder);
+  const tappable = !!(onTapTurntable && turntableInfo.hasRecord);
+  if(tappable) makeTurntableTap(ttHolder, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
   if(sleeveArt || sleeveName){
     const sleeveShadow = el('div', 'shelf-unit-sleeve-shadow');
     sleeveShadow.style.top = pct(108);
@@ -328,6 +349,7 @@ export function renderShelfUnit({items, faceOutIds, onTapAlbum, model, turntable
     sleeve.style.height = pct(96);
     if(sleeveArt){ const im = document.createElement('img'); im.src = sleeveArt; im.alt = ''; sleeve.appendChild(im); }
     sleeve.setAttribute('aria-label', sleeveName ? sleeveName + ', the cover of what’s on the turntable' : '');
+    if(tappable) makeTurntableTap(sleeve, turntableInfo.tapLabel || 'Open the player', onTapTurntable);
     top.appendChild(sleeve);
   }
   unit.appendChild(top);
