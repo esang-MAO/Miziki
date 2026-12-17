@@ -157,7 +157,7 @@ const { S } = await import('../../src/state.js');
 // (a pure, zero-import leaf -- no mocking needed) is where dayKeyFor lives.
 const { dayKeyFor } = await import('../../src/sundown/rhythm.js');
 const {
-  ZOETROPE_DAYS_TO_EARN,
+  ZOETROPE_DAYS_TO_EARN, RARE_SESSIONS_TO_EARN, catchUpUnlocks,
   checkTurntableSeasonProgress, markTurntableScratchDay,
   CLEAR_HIRES_ALBUMS_TO_EARN, BROADCAST_NIGHT_ALBUMS_TO_EARN,
   CONSOLE_MONTHS_TO_EARN, RADIOGRAM_PHASES_TO_EARN, DECK_SCRATCH_DAYS_TO_EARN,
@@ -382,6 +382,77 @@ test('zoetrope unlock: a different album\'s day-progress is tracked independentl
   assert.deepEqual(Object.keys(S.zoetropeDayProgress).sort(), ['al', 'other']);
   assert.equal(S.zoetropeDayProgress.al.length, 1);
   assert.equal(S.zoetropeDayProgress.other.length, 1);
+});
+
+// -- PX1 (docs/48_PRESSINGS_REDESIGN.md): unlocks a third easier ----------
+
+test('PX1: the rare and zoetrope numbers are 35 play-throughs and 7 days', () => {
+  assert.equal(RARE_SESSIONS_TO_EARN, 35);
+  assert.equal(ZOETROPE_DAYS_TO_EARN, 7);
+});
+
+test('PX1 rare unlock: the 34th play-through earns nothing, the 35th earns the rare', () => {
+  resetState({ sessionCounts: { al: RARE_SESSIONS_TO_EARN - 2 } });
+  const t = fakeTrack();
+  completeAlbumSession(t, 'al');
+  addPlayedRange(0, 95);
+  checkTrackCompletion(t);
+  assert.equal(S.sessionCounts.al, RARE_SESSIONS_TO_EARN - 1);
+  assert.equal(S.rareUnlocked.al, undefined);
+
+  S.curTrackDone = false; S.curPlayed = [];
+  completeAlbumSession(t, 'al');
+  addPlayedRange(0, 95);
+  checkTrackCompletion(t);
+  assert.equal(S.sessionCounts.al, RARE_SESSIONS_TO_EARN);
+  assert.equal(S.rareUnlocked.al, true);
+});
+
+test('PX1 catch-up: an album already past each new bar unlocks at launch, one below it does not', () => {
+  resetState({
+    sessionCounts: { past: 40, at: RARE_SESSIONS_TO_EARN, below: RARE_SESSIONS_TO_EARN - 1 },
+    zoetropeDayProgress: {
+      zPast: ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07', '2020-01-08'],
+      zAt: ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'],
+      zBelow: ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06'],
+    },
+  });
+  const out = catchUpUnlocks();
+  assert.deepEqual(out.rare.sort(), ['at', 'past']);
+  assert.deepEqual(out.zoetrope.sort(), ['zAt', 'zPast']);
+  assert.deepEqual(S.rareUnlocked, { past: true, at: true });
+  assert.deepEqual(S.zoetropeUnlocked, { zPast: true, zAt: true });
+  assert.equal(S.zoetropeDayProgress.zBelow.length, 6, 'progress itself is never touched');
+});
+
+test('PX1 catch-up: already-earned albums are left as they are, and a second run changes nothing', () => {
+  resetState({
+    sessionCounts: { al: 50 }, rareUnlocked: { al: true },
+    zoetropeUnlocked: { al: true }, zoetropeDayProgress: { al: ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'] },
+  });
+  assert.deepEqual(catchUpUnlocks(), { rare: [], zoetrope: [] });
+  assert.deepEqual(catchUpUnlocks(), { rare: [], zoetrope: [] });
+  assert.deepEqual(S.rareUnlocked, { al: true });
+  assert.deepEqual(S.zoetropeUnlocked, { al: true });
+});
+
+test('PX1 catch-up: no zoetrope while the Settings switch is off, but the rare still catches up', () => {
+  resetState({
+    sessionCounts: { al: RARE_SESSIONS_TO_EARN },
+    zoetropeDayProgress: { al: ['2020-01-01', '2020-01-02', '2020-01-03', '2020-01-04', '2020-01-05', '2020-01-06', '2020-01-07'] },
+    zoetropesEnabled: false,
+  });
+  try {
+    const out = catchUpUnlocks();
+    assert.deepEqual(out, { rare: ['al'], zoetrope: [] });
+    assert.equal(S.zoetropeUnlocked.al, undefined);
+    // the next launch with the switch back on catches up instead
+    S.zoetropesEnabled = true;
+    assert.deepEqual(catchUpUnlocks().zoetrope, ['al']);
+    assert.equal(S.zoetropeUnlocked.al, true);
+  } finally {
+    S.zoetropesEnabled = true;
+  }
 });
 
 // -- ST4 (docs/32_SHELF_AND_TURNTABLES.md): turntable found-by-listening ----

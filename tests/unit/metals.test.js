@@ -240,8 +240,14 @@ test('PRESSINGS_110 PR4: METAL_COLORS carries shadow/mid/highlight per metal, th
     assert.ok(m, name + ' missing from METAL_COLORS');
     for(const k of ['shadow', 'mid', 'highlight']) assert.ok(m[k], name + '.' + k + ' missing');
   }
-  assert.equal(ALBUM_METAL_THRESHOLDS.find(l => l.name === 'bronze').sessions, 8);
-  assert.equal(ALBUM_METAL_THRESHOLDS.find(l => l.name === 'platinum').sessions, 40);
+  assert.equal(ALBUM_METAL_THRESHOLDS.find(l => l.name === 'bronze').sessions, 5);
+  assert.equal(ALBUM_METAL_THRESHOLDS.find(l => l.name === 'platinum').sessions, 28);
+});
+
+// PX1 (docs/48_PRESSINGS_REDESIGN.md, decision 5): a third easier.
+test('PX1: album metals are Bronze 5, Silver 10, Gold 18, Platinum 28', () => {
+  assert.deepEqual(ALBUM_METAL_THRESHOLDS.map(l => [l.name, l.sessions]),
+    [['platinum', 28], ['gold', 18], ['silver', 10], ['bronze', 5]]);
 });
 
 /* ================= PRESSINGS_110 PR4: two-layer metal lighting

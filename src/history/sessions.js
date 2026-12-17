@@ -52,7 +52,16 @@ const FOUR_HOURS = 4 * 3600 * 1000;
 // happen on it. 10 keeps that "lived with it over time" shape (Ken's own
 // stated preference for the different-days mechanic) while making the
 // zoetrope clearly the harder, slower-to-earn of the two.
-export const ZOETROPE_DAYS_TO_EARN = 10;
+// PX1 (docs/48_PRESSINGS_REDESIGN.md, decision 5): about a third easier at
+// Ken's request (2026-12-16) -- 10 days became 7, alongside platinum 40 ->
+// 28 and the rare 50 -> 35 just below. Still the slower of the two, since
+// 7 days can never be done in one sitting.
+export const ZOETROPE_DAYS_TO_EARN = 7;
+// PX1: the rare picture pressing's own number, named so the earning-
+// thresholds snapshot freezes it like the others (it was a bare 50 inside
+// checkRareUnlock()). One rung above platinum (28), the top of the album
+// ladder.
+export const RARE_SESSIONS_TO_EARN = 35;
 
 export function albumExpectedOrder(albumId){
   const sample = S.tracks.find(t => albumKey(t) === albumId);
@@ -301,11 +310,12 @@ export function sessionTrackComplete(t){
 }
 
 // no indicator, no progress display — the unlock is silent by design
-// sits above Platinum (40 sessions) as the true ceiling of the album ladder —
-// see METAL spec §5: Bronze 8 -> Silver 15 -> Gold 25 -> Platinum 40 -> Rare 50
+// sits above Platinum as the true ceiling of the album ladder — PX1
+// (docs/48_PRESSINGS_REDESIGN.md) retuned METAL spec §5's ladder to
+// Bronze 5 -> Silver 10 -> Gold 18 -> Platinum 28 -> Rare 35
 function checkRareUnlock(albumId){
   if(S.rareUnlocked[albumId]) return;
-  if((S.sessionCounts[albumId] || 0) >= 50){
+  if((S.sessionCounts[albumId] || 0) >= RARE_SESSIONS_TO_EARN){
     S.rareUnlocked[albumId] = true;
     persistRareUnlocked();
     const t = current();
@@ -339,6 +349,39 @@ function checkZoetropeUnlock(albumId){
     const t = current();
     if(t && albumKey(t) === albumId) applyDiscVariant(t, true);
   }
+}
+
+// PX1 (docs/48_PRESSINGS_REDESIGN.md, decision 7): the rare and zoetrope
+// unlocks are only checked when a play-through finishes, so lowering their
+// numbers alone would leave an album already past the new bar waiting for
+// one more full play. This runs at every launch, once the maps are loaded,
+// and flips the flag for any album already there. Idempotent (an earned
+// flag is never re-earned or cleared), silent like the normal reveal, and,
+// like checkZoetropeUnlock()'s only caller, gives no zoetrope while the
+// Settings switch is off -- the next launch with it on catches up instead.
+// Returns the album ids it unlocked, for tests.
+export function catchUpUnlocks(){
+  const rare = [], zoetrope = [];
+  for(const albumId of Object.keys(S.sessionCounts || {})){
+    if(S.rareUnlocked[albumId]) continue;
+    if((S.sessionCounts[albumId] || 0) >= RARE_SESSIONS_TO_EARN){
+      S.rareUnlocked[albumId] = true;
+      rare.push(albumId);
+    }
+  }
+  if(S.zoetropesEnabled){
+    for(const albumId of Object.keys(S.zoetropeDayProgress || {})){
+      if(S.zoetropeUnlocked[albumId]) continue;
+      const days = S.zoetropeDayProgress[albumId];
+      if(Array.isArray(days) && days.length >= ZOETROPE_DAYS_TO_EARN){
+        S.zoetropeUnlocked[albumId] = true;
+        zoetrope.push(albumId);
+      }
+    }
+  }
+  if(rare.length) persistRareUnlocked();
+  if(zoetrope.length) persistZoetropeUnlocked();
+  return { rare, zoetrope };
 }
 
 // ST4 (docs/32_SHELF_AND_TURNTABLES.md): the shelf turntables found by
@@ -593,6 +636,7 @@ export async function restoreSessions(){
   if(edge) S.albumEdge = edge;
   (await achievements.all()).forEach(r => { S.achievements[r.albumId] = r; });
   (await collection.all()).forEach(r => { S.collection[r.albumId] = r; });
+  catchUpUnlocks();   // PX1: before any record draws, so the new look shows on first paint
   await migrateChartVersion();
   await migrateAlbumFirstPlayed();
   await restoreThumbs();   // rebuilds every record's `art` from its stored thumbnail

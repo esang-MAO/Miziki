@@ -55,6 +55,7 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 - A named `RARE_SESSIONS_TO_EARN = 35` replaces the bare 50 in `checkRareUnlock()`, beside `ZOETROPE_DAYS_TO_EARN`, which becomes 7. Add `RARE_SESSIONS_TO_EARN` to the snapshot and update both values there.
 - A one-time catch-up after `restoreSessions()` loads the maps: every album with `sessionCounts >= 35` and no rare yet unlocks one, and, while zoetropes are on, every album with 7 or more recorded days and no zoetrope unlocks one (decision 7). No toast or badge.
 - Update the comments that quote the old numbers (`sessions.js` 305, `state.js` 179, `metals.js`).
+- Built: the catch-up is `catchUpUnlocks()`, run at every launch rather than once, since a second run changes nothing and a later launch with the zoetrope switch back on then catches up too. The Settings description for zoetropes said "on 10 different days" and now says 7, with a unit test that keeps it equal to `ZOETROPE_DAYS_TO_EARN`.
 
 **Tests (Claude runs):** each metal at its new number and one below it; rare at 34 and 35 play-throughs; zoetrope at 6 and 7 days; the catch-up unlocks an album already past each bar, leaves one below it alone, and gives no zoetrope while the Settings switch is off; the snapshot test passes with the new values.
 

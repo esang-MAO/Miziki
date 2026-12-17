@@ -8,12 +8,16 @@ import { $ } from '../util/dom.js';
    tracking already uses), track metals keyed to the track's own lifetime
    play count. Metal level is always a pure function of these counters —
    nothing about "current metal" is ever stored. Thresholds live in one
-   config object so they can be retuned without touching render logic. */
+   config object so they can be retuned without touching render logic.
+   PX1 (docs/48_PRESSINGS_REDESIGN.md, decision 5): about a third easier
+   at Ken's request (2026-12-16) -- 40/25/15/8 became 28/18/10/5. Nothing
+   is stored, so a record already past a new number shows its new metal
+   on the next draw. */
 export const ALBUM_METAL_THRESHOLDS = [
-  {name:'platinum', sessions:40},
-  {name:'gold',     sessions:25},
-  {name:'silver',   sessions:15},
-  {name:'bronze',   sessions:8}
+  {name:'platinum', sessions:28},
+  {name:'gold',     sessions:18},
+  {name:'silver',   sessions:10},
+  {name:'bronze',   sessions:5}
 ];
 export const TRACK_METAL_THRESHOLDS = [
   {name:'platinum', plays:250},
