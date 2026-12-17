@@ -296,7 +296,12 @@ input[type=file]{display:none}
    comment on #dupSkipToast explains why it can't be a child of the
    overlay). "Skipped N you didn't review." never offers an undo, so it
    has no second child to space away from the text. */
-.dup-skip-toast{position:fixed;left:20px;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));
+/* Ken, 2026-12-17: above the mini-player and tab bar (--chrome-h, same
+   rule as .undo-banner) instead of on top of the tabs, where it caught
+   their taps for its 4-6 seconds; it has no button, so it lets every
+   tap through. */
+.dup-skip-toast{position:fixed;left:16px;right:16px;bottom:calc(var(--chrome-h) + var(--sp-3));
+  max-width:488px;margin:0 auto;pointer-events:none;
   z-index:130;display:flex;align-items:center;justify-content:center;
   background:var(--cream);color:#1A1410;border-radius:var(--radius-control);padding:10px 14px;
   font-size:var(--fs-caption)}

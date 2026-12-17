@@ -593,7 +593,11 @@
 .gf-flat-seg button{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;padding:var(--sp-1) 10px;
   border-radius:10px;color:var(--muted)}
 .gf-flat-seg button[aria-pressed="true"]{color:#1C1226;background:var(--cream)}
-.gf-flat-body{flex:1;overflow-y:auto;padding:0 var(--sp-4) var(--sp-4)}
+/* Ken, 2026-12-17: the short layout's list covers the whole screen, but
+   the mini-player and tab bar (z-index 40) sit over .gatefold (30), so the
+   list stops at their top edge (--chrome-h) -- otherwise its last rows and
+   Select's sticky Select all/Edit/Remove bar stayed behind them. */
+.gf-flat-body{flex:1;overflow-y:auto;padding:0 var(--sp-4) var(--sp-4);margin-bottom:var(--chrome-h)}
 @media (prefers-reduced-motion:reduce){
   .gf-cover,.gf-camera,.gf-back,.gf-info,.gf-sleeve,.gf-flat-tracks,.gf-sleeve-disc-wrap{transition:none}
 }
