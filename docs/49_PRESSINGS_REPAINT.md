@@ -124,6 +124,8 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Not in this step:** the solids.
 
+- Built: `paintZones()` in `pressing-paint.js` paints all six kinds pixel by pixel. Splits and pinwheels follow seams that wander with the noise field (pinwheels also curl outward), tri-splits have two wobbling boundaries, and rings, cores and the target have wobbling edges; `TARGET_BANDS` holds the target's three bands. `seamMix()` softens every seam with a little grain, and a pixel takes the ink of the zone whose seam it last passed going round, so no stray line shows where a seam crosses the zero angle. The six kinds use the marble sizes and a JPEG. `paintedCanvas()` passes an `across` option through, and the share card's half disc uses it so a split, tri-split or pinwheel shows every ink. The painter branch now comes first in `fillShareDisc()`.
+
 ---
 
 ## RP4: see-through solids and Nychthemeron

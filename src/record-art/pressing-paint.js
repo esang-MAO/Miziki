@@ -16,7 +16,7 @@
    colours, painted per pixel from seeded noise (paintMarble() below).
    Plan 49 (docs/49_PRESSINGS_REPAINT.md) paints more pressings the same
    way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()),
-   RP2 the bursts (paintBurst()).
+   RP2 the bursts (paintBurst()), RP3 the seams (paintZones()).
 
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
@@ -405,6 +405,111 @@ export function paintBurst(ctx, def, size, seed){
   ctx.restore();
 }
 
+/* ================= plan 49 RP3: seams =================
+   Split, tri-split, pinwheel, ring, core and target, painted per pixel so
+   the line between two colours wanders a little and blends slightly,
+   the way pressed vinyl's inks meet, rather than running ruler-straight. */
+
+const lerp4 = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t,
+  A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t];
+// an angle folded into (-PI, PI]
+const wrapAngle = a => { a %= Math.PI * 2; if(a > Math.PI) a -= Math.PI * 2; if(a <= -Math.PI) a += Math.PI * 2; return a; };
+
+// Per pixel: fn(x, y, rad, ang), with x and y in disc radii from the
+// centre, gives [r, g, b, a] for a point on the disc. The last few
+// percent ease toward the rim colour, as paintMarble() does, and outside
+// the disc is the rim colour (the image is a JPEG and the disc is round).
+function paintPixels(ctx, S, rimColor, fn){
+  const img = ctx.createImageData(S, S), D = img.data, c = S / 2, rimC = parseColor(rimColor);
+  for(let y = 0; y < S; y++){
+    for(let x = 0; x < S; x++){
+      const o = (y * S + x) * 4, dx = (x - c + 0.5) / c, dy = (y - c + 0.5) / c, rad = Math.hypot(dx, dy);
+      let p;
+      if(rad > 1) p = [rimC[0], rimC[1], rimC[2], 1];
+      else {
+        p = fn(dx, dy, rad, Math.atan2(dy, dx));
+        if(rad > 0.94) p = lerp4(p, [rimC[0], rimC[1], rimC[2], Math.max(p[3], rimC[3])], (rad - 0.94) / 0.06 * 0.35);
+      }
+      D[o] = p[0]; D[o + 1] = p[1]; D[o + 2] = p[2]; D[o + 3] = Math.round(p[3] * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Two inks across a seam `dist` (in disc radii) away: they blend over
+// about 3% of the radius, with fine noise close to the line so the
+// colours bleed into each other a little.
+function seamMix(own, other, dist, n, x, y){
+  const near = Math.exp(-dist / 0.025);
+  if(near < 0.01) return own;
+  const f = (fbm(n, x * 5, y * 5, 4.2, 2) - 0.5) * 0.7;
+  return lerp4(own, other, Math.min(0.5, Math.max(0, 0.5 - dist / 0.03 + f * near)));
+}
+
+// opts.across: a split's, tri-split's or pinwheel's seams run across the
+// disc instead of at the seeded angle, so the share card's half disc
+// shows every colour on its visible left side (plan 49 decision 10).
+export function paintZones(ctx, def, size, seed, opts){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed), r = mulberry32(seed);
+  const seeded = r() * Math.PI * 2, across = !!(opts && opts.across);
+  const rim = def.colors[2], p = def.pattern;
+  if(p === 'split' || p === 'pinwheel'){
+    // seams at k angles; a split's halves meet along a horizontal line
+    // when across, so the left half holds both
+    const rot = across ? 0 : seeded;
+    const inks = (def.inks || def.colors).map(parseColor), k = p === 'split' ? 2 : 6;
+    const curl = p === 'pinwheel' ? 0.7 : 0, wander = p === 'split' ? 0.9 : 0.4;
+    const bases = Array.from({ length: k }, (_, i) => rot + i * Math.PI * 2 / k + (r() - 0.5) * 0.15);
+    return paintPixels(ctx, S, rim, (x, y, rad, ang) => {
+      let bestD = 9, own = 0, ownD = 9;
+      for(let i = 0; i < k; i++){
+        const th = bases[i] + curl * (rad - LABEL_R) + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * wander;
+        const da = wrapAngle(ang - th);
+        if(Math.abs(da) * rad < bestD) bestD = Math.abs(da) * rad;
+        // the zone a pixel is in starts at the last seam before it,
+        // going round: the smallest angle back to a seam, 0 to 2 PI
+        const back = da < 0 ? da + Math.PI * 2 : da;
+        if(back < ownD){ ownD = back; own = i; }
+      }
+      return seamMix(inks[own % 2], inks[(own + 1) % 2], bestD, n, x, y);
+    });
+  }
+  if(p === 'tri-split'){
+    // three bands across; stacked top to bottom when across
+    const rot = across ? Math.PI / 2 : seeded, ca = Math.cos(rot), sa = Math.sin(rot);
+    const inks = (def.inks || def.colors).map(parseColor);
+    return paintPixels(ctx, S, rim, (x, y) => {
+      const u = x * ca + y * sa, v = -x * sa + y * ca;
+      const b1 = -0.34 + (fbm(n, v * 2, 1.3, 0.2, 3) - 0.5) * 0.14, b2 = 0.34 + (fbm(n, v * 2, 7.9, 3.1, 3) - 0.5) * 0.14;
+      const zone = u < b1 ? 0 : u < b2 ? 1 : 2;
+      const d1 = Math.abs(u - b1), d2 = Math.abs(u - b2), other = zone === 1 ? (d1 < d2 ? 0 : 2) : 1;
+      return seamMix(inks[zone], inks[other], Math.min(d1, d2), n, x, y);
+    });
+  }
+  if(p === 'ring' || p === 'core'){
+    const I = parseColor(def.inner || def.colors[0]), O = parseColor(def.outer || def.colors[1]);
+    const r0 = p === 'ring' ? 0.5 : 0.8;
+    return paintPixels(ctx, S, rim, (x, y, rad, ang) => {
+      const rb = r0 + (fbm(n, Math.cos(ang) * 1.4, Math.sin(ang) * 1.4, 2.2, 4) - 0.5) * 0.16;
+      return seamMix(rad < rb ? I : O, rad < rb ? O : I, Math.abs(rad - rb), n, x, y);
+    });
+  }
+  // target: three ink bands on the base, wandering together
+  const B = parseColor(def.base || def.colors[1]), K = parseColor(def.ink || def.colors[0]);
+  return paintPixels(ctx, S, rim, (x, y, rad, ang) => {
+    const w = (fbm(n, Math.cos(ang) * 1.2, Math.sin(ang) * 1.2, 5.5, 3) - 0.5) * 0.06;
+    let best = 9, inside = false;
+    for(const [a, b] of TARGET_BANDS){
+      const lo = a + w, hi = b + w;
+      if(rad >= lo && rad <= hi) inside = true;
+      best = Math.min(best, Math.abs(rad - lo), Math.abs(rad - hi));
+    }
+    return seamMix(inside ? K : B, inside ? B : K, best, n, x, y);
+  });
+}
+export const TARGET_BANDS = [[0.42, 0.5], [0.6, 0.68], [0.79, 0.87]];
+const ZONES = new Set(['split', 'tri-split', 'pinwheel', 'ring', 'core', 'target']);
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -417,9 +522,10 @@ const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
-  swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst };
+  swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
+  split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
-const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern);
+const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)
 const isClear = def => def.pattern === 'marble' ? marbleIsClear(def)
   : EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
@@ -432,8 +538,9 @@ export function setCanvasMaker(fn){ makeCanvas = fn; }
 // A fresh canvas with def painted on it at px x px, for a caller that
 // draws onto its own, possibly scaled, canvas (the share card). null where
 // there's no canvas or this pressing isn't painted. Not cached: the share
-// card draws each disc once.
-export function paintedCanvas(def, seed, px){
+// card draws each disc once. opts goes to the painter: { across: true }
+// turns a split's, tri-split's or pinwheel's seams for the half disc.
+export function paintedCanvas(def, seed, px, opts){
   if(!paints(def)) return null;
   try{
     const cv = makeCanvas();
@@ -442,7 +549,7 @@ export function paintedCanvas(def, seed, px){
     if(perPixel(def)) px = Math.min(px, MARBLE_MAX);
     cv.width = px; cv.height = px;
     const seedStr = seed == null || seed === '' ? def.name : String(seed);
-    PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
+    PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr), opts);
     return cv;
   }catch(_e){ return null; }
 }

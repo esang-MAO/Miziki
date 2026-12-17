@@ -482,3 +482,41 @@ test('RP1: the share card draws a swirl from the painter, and keeps its colour w
   assert.ok(two.calls.includes('fillRect'), 'no canvas: the colour wheel fills the disc');
   paint.setCanvasMaker(() => null);   // as in node by default: no document, no canvas
 });
+
+// plan 49 RP3: the share card paints a split with its seam across in the
+// half disc, and keeps today's top/bottom halves with no canvas
+test('RP3: the share card paints a split across in the half disc', async () => {
+  const { fillShareDisc } = await import('../../src/share/styles.js');
+  const paint = await import('../../src/record-art/pressing-paint.js');
+  paint.clearPressingCache();
+  const painted = [];
+  paint.setCanvasMaker(() => {
+    const ctx = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData(img){ painted.push(img); } };
+    return { width: 0, height: 0, getContext(){ return ctx; } };
+  });
+  const card = () => {
+    const calls = [];
+    const ctx = new Proxy({}, {
+      get(t, k){
+        if(k in t) return t[k];
+        if(k === 'measureText') return () => ({ width: 10 });
+        if(k.startsWith('create')) return () => ({ addColorStop(){} });
+        return () => { calls.push(k); };
+      },
+      set(t, k, v){ t[k] = v; return true; },
+    });
+    return { ctx, calls };
+  };
+  const one = card();
+  await fillShareDisc(one.ctx, { look: 'variant', variant: 'jet-bone', seed: 'a|b' }, 100, 100, 40, true);
+  assert.ok(one.calls.includes('drawImage'), 'expected the painted split');
+  // the same pixels as paintZones() with across
+  const want = { createImageData: (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }), putImageData(img){ this.img = img; } };
+  const { getVariantDef } = await import('../../src/record-art/tiers.js');
+  paint.paintZones(want, getVariantDef('jet-bone'), painted[0].width, paint.seedFrom('a|b'), { across: true });
+  assert.deepEqual(painted[0].data, want.img.data);
+  paint.setCanvasMaker(() => null);
+  const two = card();
+  await fillShareDisc(two.ctx, { look: 'variant', variant: 'jet-bone', seed: 'a|b' }, 100, 100, 40, true);
+  assert.ok(!two.calls.includes('drawImage'), 'no canvas: no painted split');
+});

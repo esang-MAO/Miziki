@@ -128,7 +128,7 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst'].includes(def.pattern)) continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target'].includes(def.pattern)) continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
 });
@@ -445,4 +445,107 @@ test('RP2: the splatter notes describe streaks, not spots', () => {
     ember: 'Gold streaks fanning out across deep red, like sparks from coal.',
   });
   for(const [id, d] of SPLATTERS) assert.ok(!/spot/i.test(d.note), id);
+});
+
+/* ================= plan 49 RP3: seams ================= */
+
+const ZONE_KINDS = ['split', 'tri-split', 'pinwheel', 'ring', 'core', 'target'];
+const ZONED = Object.entries(VARIANT_DEFS).filter(([, d]) => ZONE_KINDS.includes(d.pattern));
+function zonePixels(def, size, seed, opts){
+  const ctx = pixelCtx();
+  paint.paintZones(ctx, def, size, seed, opts);
+  return ctx.out.img;
+}
+const px = (img, fx, fy) => { const S = img.width, x = Math.round(fx * (S - 1)), y = Math.round(fy * (S - 1)), o = (y * S + x) * 4; return [img.data[o], img.data[o + 1], img.data[o + 2]]; };
+const near = (p, hex, tol = 24) => { const [r, g, b] = paint.parseColor(hex); return Math.abs(p[0] - r) <= tol && Math.abs(p[1] - g) <= tol && Math.abs(p[2] - b) <= tol; };
+
+test('RP3: all 19 split, tri-split, pinwheel, ring, core and target pressings paint as opaque JPEGs', () => {
+  const counts = {};
+  for(const [, d] of ZONED) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
+  assert.deepEqual(counts, { split: 6, 'tri-split': 3, pinwheel: 4, ring: 3, core: 2, target: 1 });
+  for(const [id, def] of ZONED){
+    assert.ok(paint.paints(def), id);
+    const img = zonePixels(def, 48, paint.seedFrom(id));
+    assert.ok(img.data.every(n => Number.isFinite(n)), id);
+    assert.ok(ringAlphas(img).every(a => a === 255), id + ' should be opaque');
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/jpeg'), id);
+  }
+});
+
+test('RP3: the same seed paints the same seams, two albums paint two', () => {
+  for(const id of ['jet-bone', 'cobalt-bone-madder', 'teal-pinwheel', 'oxblood-ring', 'ochre-in-jet', 'tyrian-target']){
+    const def = getVariantDef(id);
+    const a1 = zonePixels(def, 32, paint.seedFrom('nina simone|pastel blues')).data;
+    const a2 = zonePixels(def, 32, paint.seedFrom('nina simone|pastel blues')).data;
+    const b = zonePixels(def, 32, paint.seedFrom('john coltrane|ballads')).data;
+    assert.deepEqual(a1, a2, id);
+    assert.notDeepEqual(a1, b, id);
+  }
+});
+
+test('RP3: painted across, a split, tri-split or pinwheel shows every ink in its left half', () => {
+  for(const id of ['jet-bone', 'oxblood-split', 'vermilion-chalk-pine', 'ochre-jet-terracotta', 'madder-pinwheel']){
+    const def = getVariantDef(id);
+    for(const seed of [1, 2, 3, 4, 5]){
+      const img = zonePixels(def, 64, seed, { across: true });
+      const left = [];
+      for(let fy = 0.1; fy <= 0.9; fy += 0.04) for(let fx = 0.12; fx <= 0.45; fx += 0.04){
+        if(Math.hypot(fx - 0.5, fy - 0.5) < 0.45 && Math.hypot(fx - 0.5, fy - 0.5) > 0.2) left.push(px(img, fx, fy));
+      }
+      for(const ink of def.inks) assert.ok(left.some(p => near(p, ink)), id + ' seed ' + seed + ' is missing ' + ink + ' on the left');
+    }
+  }
+});
+
+test('RP3: a target shows all three of its ink bands along any radius', () => {
+  const def = getVariantDef('tyrian-target');
+  for(const seed of [1, 7, 99]){
+    const img = zonePixels(def, 200, seed);
+    for(const ang of [0, 1.3, 2.6, 4.1, 5.5]){
+      let bands = 0, inInk = false;
+      for(let rad = 0.36; rad < 0.93; rad += 0.005){
+        const p = px(img, 0.5 + Math.cos(ang) * rad / 2, 0.5 + Math.sin(ang) * rad / 2);
+        const ink = near(p, def.ink, 30);
+        if(ink && !inInk) bands++;
+        inInk = ink;
+      }
+      assert.equal(bands, 3, 'seed ' + seed + ' angle ' + ang);
+    }
+  }
+});
+
+test('RP3: a ring keeps its inner colour inside and its outer colour outside', () => {
+  const def = getVariantDef('teal-ring');
+  const img = zonePixels(def, 100, 5);
+  assert.ok(near(px(img, 0.5 + 0.38 / 2, 0.5), def.inner), 'inner colour near the label');
+  assert.ok(near(px(img, 0.5 + 0.75 / 2, 0.5), def.outer), 'outer colour further out');
+});
+
+test('RP3: paintedCanvas() passes { across } to the painter', () => {
+  const pixelCanvas = () => { const ctx = pixelCtx(); return { width: 0, height: 0, ctx, getContext(){ return ctx; } }; };
+  paint.setCanvasMaker(pixelCanvas);
+  const def = getVariantDef('jet-bone');
+  const a = paint.paintedCanvas(def, 'a|b', 40, { across: true }).ctx.out.img.data;
+  assert.deepEqual(a, zonePixels(def, 40, paint.seedFrom('a|b'), { across: true }).data);
+  assert.notDeepEqual(a, zonePixels(def, 40, paint.seedFrom('a|b')).data);
+});
+
+test('RP3: variantBackground() uses the painted seams, and keeps today\'s CSS with no canvas', () => {
+  const today = {
+    'jet-bone': 'conic-gradient(from 0deg,',
+    'vermilion-chalk-pine': 'linear-gradient(90deg,',
+    'grape-pinwheel': 'conic-gradient(from 12deg,',
+    'heliotrope-ring': 'radial-gradient(circle at 50% 50%,#6C4A8A 0 34%',
+    'coral-in-prussian': 'radial-gradient(circle at 50% 50%,#D4674F 0 58%',
+    'tyrian-target': 'radial-gradient(circle at 50% 50%,transparent 0 36%',
+  };
+  for(const id of Object.keys(today)){
+    const bg = variantBackground(getVariantDef(id), null, 'a|b', 'small');
+    assert.ok(bg.startsWith('url("data:image/jpeg'), id + ' ' + bg.slice(0, 30));
+  }
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, css] of Object.entries(today)){
+    assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
+  }
 });

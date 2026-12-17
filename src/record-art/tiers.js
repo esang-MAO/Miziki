@@ -608,6 +608,9 @@ export function variantBackground(def, format, seed, size){
       return 'url("' + url + '") center/cover';
     }
     case 'split': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const [i1, i2] = def.inks || [a, b];
       const rim = def.rim || c;
       return 'conic-gradient(from 0deg,' + i1 + ' 0deg 179deg,' + rim + ' 179deg 180deg,'
@@ -650,6 +653,9 @@ export function variantBackground(def, format, seed, size){
       return layers.join(',');
     }
     case 'ring': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const inner = def.inner || a, outer = def.outer || b, rim = def.rim || c;
       return 'radial-gradient(circle at 50% 50%,' + inner + ' 0 34%,' + outer + ' 34% 90%,' + rim + ' 90% 100%)';
     }
@@ -688,11 +694,17 @@ export function variantBackground(def, format, seed, size){
     // filter/mask) into gradient-only layers that read the same way, the
     // same house style every pattern above already follows. ----
     case 'tri-split': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // three vertical bands, no blend between them
       const [i1, i2, i3] = def.inks || [a, b, c];
       return 'linear-gradient(90deg,' + i1 + ' 0 33.4%,' + i2 + ' 33.4% 66.7%,' + i3 + ' 66.7% 100%)';
     }
     case 'pinwheel': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // six hard wedges spun off the label — a conic wheel, distinct from
       // swirl's soft feathered streaks
       const [i1, i2] = def.inks || [a, b];
@@ -700,6 +712,9 @@ export function variantBackground(def, format, seed, size){
         + i1 + ' 120deg 180deg,' + i2 + ' 180deg 240deg,' + i1 + ' 240deg 300deg,' + i2 + ' 300deg 360deg)';
     }
     case 'target': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // three concentric bands with hard transparent gaps between them —
       // a target, not a smooth ring — over the base colour
       const base = def.base || a, ink = def.ink || b, rim = def.rim || c;
@@ -709,6 +724,9 @@ export function variantBackground(def, format, seed, size){
         + 'radial-gradient(circle at 50% 50%,' + base + ' 0 100%)';
     }
     case 'core': {
+      // plan 49 RP3: painted seams; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // a clean, hard edge between core and rim — "no blend between the
       // two," per the spec — so a single two-stop radial is enough
       const inner = def.inner || a, outer = def.outer || b;
