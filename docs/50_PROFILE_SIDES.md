@@ -156,4 +156,18 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 ## After
 
-To fill in once PS5 merges: the merged PR numbers, any differences from this plan, and what reached the iPhone broken.
+All five steps were built and merged on Dec 17, after the plan itself in #574: PS1 in #575, PS2 in #576, PS3 in #577, PS4 in #578 and PS5 in #579. This section came in its own PR afterwards.
+
+What changed from the plan:
+- **PS3, `renderRecordSide()`:** it takes `{name, counts, covers, list, sleeve, extras}`, with the cover sleeves and list rows already built, rather than the picks and pressings the plan named. Your own profile and a friend's crate fill it the same way.
+- **PS3, coming back from Top songs or Records:** going back keeps side B. Only a new visit to the profile opens on side A (decision 3).
+- **PS3, pull to refresh:** it only starts on side A, so a swipe down at the top of side B turns the record back instead of refreshing.
+- **PS4, class names:** side B's cover uses `record-front*`, because the record sheet (`src/styles/20-friend-store.css`) already owns `.record-cover`.
+- **PS4, a friend's cover:** with fewer than four pinned picks, the gaps stay blank, because a friend's most played albums aren't shared.
+- **PS4, a friend's inner sleeve:** the pressings chart stays under it, after the discs.
+- **PS5, the swipe:** `src/profile/sides.js` ignores it at desktop width, so a touch laptop can't turn a side that is already showing.
+- **PS5, the Listening screen:** `.profile-extras` keeps the desktop `display:contents` it had under the old grid, so that screen looks the same.
+
+What reached the iPhone broken: nothing reported as of Dec 17.
+
+Not caused by this plan, but seen while it ran: "Workers Builds: miziki" fails on PR branches and passes on main. `tests/unit/day.test.js`'s "computeRate: the down-leg still honors S.pace" test failed once on a run and passed on the next, because it depends on the clock moving between two reads.
