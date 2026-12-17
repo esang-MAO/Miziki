@@ -7,7 +7,6 @@ import { applyCharacter, applyLoudnessNorm, applyEQ, applyMonoBalance, applyDevi
 import { applyVolume } from '../sundown/location.js';
 import { depthKeyFor, depthCaptionFor, nightPitchCaptionFor } from '../sundown/solar.js';
 import { loudnessCaptionFor } from '../audio/loudness.js';
-import { updateToneCurveVisibility } from '../sundown/dial-view.js';
 import { toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { bgUpdateUI, applyBgAudioSetting } from '../player/background.js';
 import { attachLaunchSettingRow } from '../launch/intro.js';
@@ -210,9 +209,6 @@ function applyPrefs(p){
   if(p.charDrift === 'off' || p.charDrift === 'subtle' || p.charDrift === 'full') S.charDrift = p.charDrift;
   document.querySelectorAll('[data-char-drift]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.charDrift === S.charDrift)));
-  // RF9 (docs/12_REFINE.md): the "Tone today" chart's own restore-time
-  // sync, alongside the drift seg's aria-pressed sync just above.
-  updateToneCurveVisibility();
   // CEREMONY §6: called unconditionally, like applyTheme() above, so the
   // default (felt) is applied too; fire-and-forget, it only touches the DOM
   if(typeof p.slipmatCustom === 'boolean') S.slipmatCustom = p.slipmatCustom;

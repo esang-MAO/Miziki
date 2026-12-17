@@ -218,21 +218,3 @@ export function soundCardsAt(userChar, now, sun, intensity) {
     };
   });
 }
-
-// toneCurveSamples(now, sun, count) -> [{ frac, warmth }, ...], frac 0..1
-// across local midnight-to-midnight of `now`'s own day, warmth from
-// warmthAt() (0 bright/noon .. 1 warm/midnight) — the "Tone today" card's
-// own 24h curve (§4.3 item 5). warmthAt() is a plain continuous cosine of
-// time (see arc.js), so this is "a smooth monotonic equivalent" of the
-// brief's own illustrative bezier (§3.4: "do not copy its bezier") by
-// construction, not a second curve shape to keep in sync with it.
-export function toneCurveSamples(now, sun, count = 48) {
-  const dayStart = new Date(now);
-  dayStart.setHours(0, 0, 0, 0);
-  const pts = [];
-  for (let i = 0; i <= count; i++) {
-    const t = new Date(dayStart.getTime() + (i / count) * DAY_MIN * MIN);
-    pts.push({ frac: i / count, warmth: warmthAt(t, sun) });
-  }
-  return pts;
-}

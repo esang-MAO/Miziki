@@ -24,7 +24,7 @@ import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { REDUCED } from '../util/motion.js';
 import { nowClock } from './solar.js';
-import { dialStateAt, soundCardsAt, toneCurveSamples } from './dial.js';
+import { dialStateAt, soundCardsAt } from './dial.js';
 
 // The dial's own ring sits at the outer 17% of its radius (§4.1) — the
 // sun-record marker and the sunrise/sunset ticks are drawn at the ring's
@@ -220,54 +220,14 @@ function paintCharCards(now) {
   }
 }
 
-// §4.3 item 5: "Tone today" card — a 24h curve (warmthAt(), bright at the
-// top, warm at the bottom) with a dashed "now" line and a dot on the
-// curve. The curve's own path is a plain polyline through
-// toneCurveSamples()'s 49 points — smooth enough to read as a curve
-// without needing a spline fit, since warmthAt() itself is already a
-// smooth cosine (see dial.js's own comment on "do not copy its bezier").
-const TONECURVE_W = 322, TONECURVE_H = 44, TONECURVE_TOP = 6, TONECURVE_BOTTOM = 38;
-function paintToneCurve(now, st) {
-  const svg = $('#sdToneCurveSvg');
-  if (!svg) return;
-  const pts = toneCurveSamples(now, S.sun);
-  const xy = p => [p.frac * TONECURVE_W, TONECURVE_TOP + p.warmth * (TONECURVE_BOTTOM - TONECURVE_TOP)];
-  const coords = pts.map(xy);
-  const line = coords.map(([x, y], i) => (i === 0 ? 'M' : 'L') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
-  const fill = line + ' L ' + TONECURVE_W + ' ' + TONECURVE_H + ' L 0 ' + TONECURVE_H + ' Z';
-  const lineEl = $('#sdToneCurveLine'), fillEl = $('#sdToneCurveFill');
-  if (lineEl) lineEl.setAttribute('d', line);
-  if (fillEl) fillEl.setAttribute('d', fill);
-
-  const nowFrac = (now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60) / 1440;
-  const nowX = nowFrac * TONECURVE_W;
-  const nowY = TONECURVE_TOP + st.warmth * (TONECURVE_BOTTOM - TONECURVE_TOP);
-  const nowLine = $('#sdToneCurveNowLine'), nowDot = $('#sdToneCurveNowDot');
-  if (nowLine) { nowLine.setAttribute('x1', nowX.toFixed(1)); nowLine.setAttribute('x2', nowX.toFixed(1)); }
-  if (nowDot) { nowDot.setAttribute('cx', nowX.toFixed(1)); nowDot.setAttribute('cy', nowY.toFixed(1)); }
-
-  const word = $('#sdToneCurveWord');
-  if (word) word.textContent = st.tone;
-}
-
-// RF9 (docs/12_REFINE.md): "the 'Tone today' chart shows only when drift
-// isn't Off" -- a plain display toggle tied to S.charDrift, not a repaint,
-// so it's called once at boot (wireCharacter()) and again on every drift
-// click/restore (wireCharacter()'s own handler, storage/meta.js's
-// applyPrefs()) rather than from the per-tick renderDialView() below,
-// which has nothing to do with drift intensity.
-export function updateToneCurveVisibility(){
-  const wrap = $('#sdToneCurveWrap');
-  if(wrap) wrap.style.display = S.charDrift === 'off' ? 'none' : '';
-}
-
 // renderDialView() — null-guarded on #dayDial the same way every other
 // optional id in drawSun() already is, since the Sundown route's own
 // markup (and this dial with it) isn't in every test harness that loads
 // player/clock.js. RF9 (docs/12_REFINE.md) removed the Sound view's own
-// second dial — paintCharCards()/paintToneCurve() paint unconditionally
-// now (both already null-guard on their own ids) rather than behind that
-// dial's own existence, since neither one is dial-dependent.
+// second dial — paintCharCards() paints unconditionally now (it already
+// null-guards on its own ids) rather than behind that dial's own
+// existence, since it isn't dial-dependent. Ken (2026-12-17) removed the
+// "Tone today" chart that used to paint alongside it.
 export function renderDialView() {
   const dayDial = $('#dayDial');
   if (!dayDial) return;
@@ -278,7 +238,6 @@ export function renderDialView() {
 
   paintDayView(dayDial, st);
   paintCharCards(now);
-  paintToneCurve(now, st);
 
   // §4.3/§4.4's own amber-when-previewing rule for the NOW button — by id
   // rather than `.sd-now-btn` querySelectorAll, since $() (util/dom.js) is

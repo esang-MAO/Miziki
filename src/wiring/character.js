@@ -10,9 +10,7 @@
    RF9 (docs/12_REFINE.md): drift + the three presets are the Sound
    view's main controls now -- the whole charcards grid (the four cards'
    own per-value fine-tune included) moved behind one shared
-   #soundAdvancedToggle disclosure, and the "Tone today" chart
-   (updateToneCurveVisibility(), src/sundown/dial-view.js) only shows
-   once drift isn't Off. */
+   #soundAdvancedToggle disclosure. */
 import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import {
@@ -28,7 +26,6 @@ import { applyDiscVariant } from '../record-art/looks.js';
 import { toggleLaunchIntro, attachLaunchSettingRow } from '../launch/intro.js';
 import { toggleBgAudio, bgUpdateUI, resolveBgOffer } from '../player/background.js';
 import { setTheme } from '../ui/theme.js';
-import { updateToneCurveVisibility } from '../sundown/dial-view.js';
 import { eqStateLabel } from '../player/eq-label.js';
 
 // "Decided" (docs/13_CRATE.md, CR7): the paper-label switch in Settings ›
@@ -167,12 +164,7 @@ export function wireCharacter(){
       x.setAttribute('aria-pressed', String(x.dataset.charDrift === S.charDrift)));
     applyCharacter(2);
     queueSave();
-    updateToneCurveVisibility();
   }));
-  // RF9: the chart's own initial visibility, same shape as bgUpdateUI()'s
-  // one-time call further down -- a restored S.charDrift (storage/meta.js)
-  // is already in place by the time wireCharacter() runs.
-  updateToneCurveVisibility();
 
   // RF9: one disclosure in front of the whole charcards grid, same
   // open/close shape as each card's own [data-char-tune] below, just one
