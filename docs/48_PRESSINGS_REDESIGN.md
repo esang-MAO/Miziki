@@ -129,6 +129,8 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 
 **Not in this step:** the grooves and light.
 
+- Built: the four functions are replaced in `gen.py`, and its run reproduces the other five designs' 15 files byte for byte. Motion was measured as the average colour change across the art band when the disc steps one slot, the same view the strobe gives. The mockup's drawings came in under Moonwheel's on that measure, so the four were pushed further (wider blooms, taller flames, larger lanterns and sparks) until each is at or above Moonwheel's in every size. LP, with Moonwheel at 6.1: Lotus 6.6, Lantern 7.0, Starseed 6.2, Ember 6.6 (before: 2.2, 4.7, 2.7, 2.2). The largest new file is Lotus 7″ at 39.9 KB. `tests/unit/zoetrope-art.test.js` checks every file is a well-formed SVG and the redraws stay under 40 KB.
+
 ---
 
 ## PX5: grooves and light over the zoetropes

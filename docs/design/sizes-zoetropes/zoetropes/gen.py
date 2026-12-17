@@ -7,6 +7,14 @@ frame: every ring animates in place. Static decoration only ever uses
 counts that are multiples of N, so stepping never shows on it.
 
 usage: python3 -I gen.py <out_dir>
+
+It writes <slug>_lp.svg, <slug>_45.svg and <slug>_7in_45.svg; the app's
+copies in src/record-art/zoetropes/ (and the ones beside this file) are
+the same files named <slug>_disc_lp.svg, _disc_45.svg and _disc_7in.svg.
+
+PX4 (docs/48_PRESSINGS_REDESIGN.md, decision 13): Lotus, Lantern,
+Starseed and Ember were redrawn so their motion reads at a glance; the
+other five designs come out byte-for-byte as before.
 """
 import math, os, sys
 
@@ -71,21 +79,24 @@ def polyline(points, stroke, sw, op=1.0):
 # ---------------------------------------------------------------- designs
 
 def lotus(N, c):
+    # same layout, but each bud closes nearly shut and opens to full bloom
     body, ink, acc = c
     slot = 360 / N
     out = [static_dots(36, 4 * N, .7, ink, .8), ring(56, ink, .6, .45), ring(88.5, acc, .6, .5)]
     for k in range(N):
         p = frames(N, 1, N, k); s = smooth(p); a = (k + .5) * slot
-        out.append(petal(58, 74 + 7 * s, 7 + 3 * s, a, acc, .95))
-        out.append(petal(60, 68 + 5 * s, 3 + 1.4 * s, a, ink, .95))
+        out.append(petal(58, 66 + 21 * s, 2.5 + 13.5 * s, a, acc, .95))
+        out.append(petal(59, 63 + 13 * s, 1.2 + 4.5 * s, a, ink, .95))
+        out.append(petal(60, 70 + 9 * s, 1 + 1.2 * s, a - 6 * s, ink, .6 * s))
+        out.append(petal(60, 70 + 9 * s, 1 + 1.2 * s, a + 6 * s, ink, .6 * s))
     for k in range(N):
         p = frames(N, 1, N, k) + 1 / 3; s = smooth(p); a = k * slot
-        out.append(petal(38, 52 + 6 * s, 6 + 2.5 * s, a, ink, .95))
-        out.append(petal(40, 47 + 3 * s, 2.4 + 1 * s, a, body, .95))
-        out.append(dot(62, a, .9 + 1.3 * s, ink, .9))
+        out.append(petal(38, 46 + 13 * s, 2.4 + 7.5 * s, a, ink, .95))
+        out.append(petal(40, 43 + 8 * s, 1 + 3.2 * s, a, body, .95))
+        out.append(dot(62, a, .6 + 2 * s, ink, .9))
     for k in range(2 * N):
         p = frames(2 * N, 2, N, k, .5) + 2 / 3; s = smooth(p); a = k * slot / 2
-        out.append(petal(77, 86 + 4 * s, 3.2, a + slot / 4, ink, .9))
+        out.append(petal(77, 82 + 10 * s, 1.4 + 4 * s, a + slot / 4, ink, .9))
     out.append(static_dots(92.5, 4 * N, 1.15, ink, .9))
     out.append(static_dots(96.5, 8 * N, .55, acc, .8))
     return out
@@ -139,41 +150,66 @@ def tidepool(N, c):
         out.append(dot(84 + 2 * s, k * slot, .8 + 1.2 * s, acc, .9))
     return out
 
+def lantern_shape(r, ang, size, ink, acc, op):
+    rr = RM(r)
+    w, h = size, size * 1.35
+    return (f'<g transform="rotate({f2(ang)}) translate(0,{f2(-rr)})" opacity="{f2(op)}">'
+            f'<circle r="{f2(size * 2.0)}" fill="{ink}" fill-opacity=".12"/>'
+            f'<circle r="{f2(size * 1.5)}" fill="{ink}" fill-opacity=".22"/>'
+            f'<rect x="{f2(-w / 2)}" y="{f2(-h / 2)}" width="{f2(w)}" height="{f2(h)}" rx="{f2(w * .38)}" fill="{ink}"/>'
+            f'<rect x="{f2(-w * .22)}" y="{f2(-h * .3)}" width="{f2(w * .44)}" height="{f2(h * .6)}" rx="{f2(w * .2)}" fill="#F6E3B8" fill-opacity=".85"/>'
+            f'<rect x="{f2(-w * .32)}" y="{f2(-h / 2 - size * .22)}" width="{f2(w * .64)}" height="{f2(size * .22)}" fill="{acc}" fill-opacity=".7"/>'
+            f'</g>')
+
 def lantern(N, c):
+    # paper lanterns rising from the label to the rim and fading out,
+    # swaying as they go, with pale sparks twinkling between them
     body, ink, acc = c
     slot = 360 / N
     out = [static_dots(36, 4 * N, .8, ink, .8), ring(97, ink, .7, .35)]
     for k in range(N):
         p = frames(N, 1, N, k) + .5; s = smooth(p); a = k * slot
-        out.append(petal(39, 45 + 3 * s, 2.6 + 1 * s, a, ink, .95))
-    for k in range(2 * N):
-        q, rr = divmod(k, 2)
-        p = frames(2 * N, 2, N, k, .5)
-        col = ink if rr == 0 else acc
-        base = q * slot + rr * slot / 2
-        for j in range(7):
-            t = j + (p % 1)
-            r = 46 + t * 7.2
-            if r > 95: continue
-            ang = base + (r - 46) * 1.1
-            op = math.sin(math.pi * t / 7)
-            out.append(dot(r, ang, .7 + .32 * t, col, max(0, op)))
+        out.append(petal(39, 44 + 5 * s, 2.2 + 1.4 * s, a, ink, .95))
+    for k in range(N):
+        p = frames(N, 1, N, k)
+        for j in range(3):
+            t = (j + p) / 3
+            r = 50 + 42 * t
+            a = k * slot + 7.5 * math.sin(2 * math.pi * t * 1.5)
+            op = min(1, 3.2 * math.sin(math.pi * t)) ** 1.2
+            out.append(lantern_shape(r, a, 3.2 + 3.4 * t, ink, acc, op))
+    for k in range(N):
+        p = frames(N, 1, N, k) + .5; s = smooth(p); a = (k + .5) * slot
+        out.append(dot(62, a, .3 + 1.6 * s, acc, .25 + .65 * s))
+        out.append(dot(82, a + 4, .3 + 1.5 * (1 - s), acc, .25 + .65 * (1 - s)))
     return out
 
 def starseed(N, c):
+    # the star breathes further, a sky of fixed stars sits behind it,
+    # and sparks flare between its points
     body, ink, acc = c
     slot = 360 / N
     out = [ring(40, ink, .6, .45)]
+    sky = [(52, .25, .45), (60, .7, .35), (69, .15, .5), (76, .55, .4), (88, .3, .55), (93, .8, .4)]
     for k in range(N):
-        p = frames(N, 1, N, k); s = smooth(p); a = k * slot
-        out.append(poly([P(40, a - slot / 2), P(64 + 14 * s, a), P(40, a + slot / 2)], ink, .92))
+        for (r, f, sz) in sky:
+            out.append(dot(r, (k + f) * slot, sz, ink, .55))
     for k in range(N):
         p = frames(N, 1, N, k) + .5; s = smooth(p); a = (k + .5) * slot
-        out.append(poly([P(44, a - slot / 3), P(52 + 9 * s, a), P(44, a + slot / 3)], acc, .95))
+        cx, cy = P(74, a); h = .6 + 5.6 * s
+        out.append(poly([(cx, cy - h), (cx + h * .25, cy), (cx, cy + h), (cx - h * .25, cy)], acc, .95))
+        out.append(poly([(cx - h, cy), (cx, cy - h * .25), (cx + h, cy), (cx, cy + h * .25)], acc, .95))
+    for k in range(N):
+        p = frames(N, 1, N, k); s = smooth(p); a = k * slot
+        out.append(poly([P(40, a - slot / 2), P(56 + 30 * s, a), P(40, a + slot / 2)], ink, .92))
+        out.append(poly([P(40, a - slot / 5), P(50 + 24 * s, a), P(40, a + slot / 5)], acc, .35))
+    for k in range(N):
+        p = frames(N, 1, N, k) + .5; s = smooth(p); a = (k + .5) * slot
+        out.append(poly([P(44, a - slot / 3), P(46 + 18 * s, a), P(44, a + slot / 3)], acc, .95))
     for k in range(2 * N):
         q, rr = divmod(k, 2)
         p = frames(2 * N, 2, N, k, .5); s = smooth(p); a = k * slot / 2
-        out.append(dot(84 if rr == 0 else 92, a, .5 + 2.1 * s, ink, .95))
+        out.append(dot(86 if rr == 0 else 93, a, .4 + 3 * s, ink, .95))
     out.append(static_dots(97, 4 * N, .6, acc, .7))
     return out
 
@@ -234,22 +270,24 @@ def unfurl(N, c):
     return out
 
 def ember(N, c):
+    # taller, livelier flames, and sparks that are big enough to follow
     body, ink, acc = c
     slot = 360 / N
     out = [ring(37, ink, 1, .7), ring(74, ink, .6, .45), static_dots(97, 8 * N, .6, ink, .6)]
     for k in range(2 * N):
         p = frames(2 * N, 2, N, k, .5); s = smooth(p); a = k * slot / 2
-        out.append(petal(38, 54 + 13 * s, 3.8, a, ink, .95))
-        out.append(petal(40, 47 + 7 * s, 1.7, a, acc, .95))
+        out.append(petal(38, 47 + 24 * s, 2.2 + 4 * s, a, ink, .95))
+        out.append(petal(40, 43 + 15 * s, 1 + 2 * s, a, acc, .95))
     for k in range(N):
         p = frames(N, 1, N, k) + .25; s = smooth(p); a = (k + .5) * slot
-        out.append(petal(76, 86 + 6 * s, 4.5 + 1.5 * s, a, acc, .9))
-        out.append(petal(78, 83 + 3 * s, 1.8, a, body, .9))
+        out.append(petal(76, 81 + 13 * s, 2.4 + 5.5 * s, a, acc, .9))
+        out.append(petal(78, 80 + 7 * s, 1 + 1.6 * s, a, body, .9))
     for k in range(N):
         p = frames(N, 1, N, k)
-        for off in (0, .5):
+        for off in (0, 1 / 3, 2 / 3):
             t = (p + off) % 1
-            out.append(dot(78 + 17 * t, k * slot, 1.7 - .9 * t, ink, 1 - t))
+            a = k * slot + 3 * math.sin(2 * math.pi * t)
+            out.append(dot(77 + 19 * t, a, 2.9 - 1.8 * t, acc if t < .4 else ink, 1 - t ** 1.5))
     return out
 
 def moon_path(R, p):
