@@ -130,17 +130,11 @@
    just a heading. */
 .store-rule-caption{margin:var(--sp-1) 0 0;font-size:var(--fs-caption);color:var(--muted)}
 
-.store-picks-row{display:flex;gap:var(--sp-3);overflow-x:auto;margin-top:10px;padding-bottom:var(--sp-1);scrollbar-width:none}
-.store-picks-row::-webkit-scrollbar{display:none}
 .store-pick{flex:none;width:132px;display:flex;flex-direction:column;gap:var(--sp-2)}
 .store-pick-cover{width:132px;height:132px;border-radius:7px;position:relative;overflow:hidden;background:var(--panel)}
 .store-pick-cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.store-pick-tier{position:absolute;left:8px;top:8px;padding:2px 7px;border-radius:9px;background:rgba(10,14,18,.78);
-  font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;color:var(--on-dark)}
-/* CC3 (docs/34_CARE_AND_CONTROL.md): a 132px cover is too narrow for the
-   tier chip (top-left) and the friends sticker (crate-sticker's own
-   top-right) to both fit without overlapping -- bottom-right instead,
-   the one corner nothing else here ever claims. */
+/* CC3 (docs/34_CARE_AND_CONTROL.md): the friends sticker sits
+   bottom-right on a 132px cover (the home feed's tiles). */
 .store-pick-cover .crate-sticker-friends{top:auto;bottom:8px}
 /* UN16 (docs/36_UNIFORMITY.md point 3): the shared no-art fallback cover
    (storefront.js's noArtCover()) — fills whichever cover box it's dropped
@@ -150,7 +144,7 @@
    (any hue) or the plain var(--panel) fallback -- a fixed dark scrim
    behind the text, not a theme-paired color, is the one thing that reads
    against either reliably, the same "dark backing behind light text over
-   unknown art" shape .store-pick-tier's own chip already uses. */
+   unknown art" shape the old pick tile's tier chip used. */
 .store-no-art-cover{width:100%;height:100%;box-sizing:border-box;display:flex;flex-direction:column;
   justify-content:flex-end;gap:1px;padding:7px;
   background-image:linear-gradient(to top, rgba(10,8,6,.72), rgba(10,8,6,0) 65%)}
@@ -160,7 +154,6 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .store-pick-note{transform:rotate(-1deg);background:var(--stock-card);color:#1A1410;border-radius:4px;padding:var(--sp-2) 10px;
   font-size:var(--fs-caption);line-height:1.35;display:flex;flex-direction:column;gap:var(--sp-1)}
-.store-pick-stars{font-size:var(--fs-caption);letter-spacing:1.5px;color:#B8641A}
 .store-pick-name{font-size:var(--fs-caption);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* TY6 (docs/22_TYPE.md): same hand-lettered sleeve note as the full record
    sheet (20-friend-store.css's .record-note) -- the one Caveat element on
@@ -168,11 +161,6 @@
    card. */
 .store-pick-sleeve-note{font-family:var(--hand);font-weight:500;font-size:18px;line-height:1.1;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-/* GS12 (docs/30_GROOVES_AND_SHELF.md): "SIDE B · 4" -- the mono whitelist
-   (catalogue numbers/format chips/etc.), caps-tracked same as every other
-   mono kicker in the app. */
-.store-pick-anchor{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted)}
 
 /* FS7 (docs/25_FROM_SCRATCH.md point 6): "the three newest pressings
    you've found, as discs" -- plain finished circles (the metals-row
@@ -354,6 +342,8 @@ button.pressing-chip{cursor:pointer}
   padding:0 var(--sp-2)}
 .store-ledge-pin{position:relative;flex:0 0 calc((100% - var(--sp-4)*2 - var(--sp-2)*2)/3);min-width:0;aspect-ratio:1;
   box-shadow:0 8px 18px rgba(0,0,0,.35),inset 0 0 0 1px rgba(0,0,0,.18)}
+/* PS4: a friend's pins open the record sheet */
+.store-ledge-pin[role="button"]{cursor:pointer}
 .store-ledge-cover{position:relative;width:100%;height:100%;background:var(--panel);overflow:hidden}
 .store-ledge-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .store-ledge-sticker{position:absolute;left:-6px;top:8px;z-index:2;
@@ -418,21 +408,23 @@ button.pressing-chip{cursor:pointer}
    flat in the room colour like side A: the cover, the side B list and
    the inner sleeve. */
 .record-side{max-width:560px;margin:0 auto}
-.record-cover{position:relative;aspect-ratio:1;overflow:hidden;margin:var(--sp-2) 0 var(--sp-5);
+/* record-front, not record-cover: the record sheet (20-friend-store.css)
+   already owns .record-cover. */
+.record-front{position:relative;aspect-ratio:1;overflow:hidden;margin:var(--sp-2) 0 var(--sp-5);
   background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge),0 12px 28px rgba(0,0,0,.35)}
-.record-cover-grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
-.record-cover-cell{position:relative;min-width:0;min-height:0;overflow:hidden}
-.record-cover-cell--blank{background:var(--room-shape-2)}
-.record-cover-sleeve{position:relative;width:100%;height:100%;background:var(--panel)}
-.record-cover-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
-.record-cover-band{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;
+.record-front-grid{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}
+.record-front-cell{position:relative;min-width:0;min-height:0;overflow:hidden}
+.record-front-cell--blank{background:var(--room-shape-2)}
+.record-front-sleeve{position:relative;width:100%;height:100%;background:var(--panel)}
+.record-front-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+.record-front-band{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:baseline;justify-content:space-between;
   gap:var(--sp-3);padding:var(--sp-3) var(--sp-4);background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
-.record-cover-name{min-width:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);line-height:var(--lh-title);
+.record-front-name{min-width:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);line-height:var(--lh-title);
   color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.record-cover-counts{flex:none;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.record-cover--plain{display:flex;align-items:center;justify-content:center}
-.record-cover--plain .record-cover-band{position:static;flex-direction:column;align-items:center;background:none;box-shadow:none;max-width:100%}
-.record-cover--plain .record-cover-name{font-size:var(--fs-hero);line-height:var(--lh-hero)}
+.record-front-counts{flex:none;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.record-front--plain{display:flex;align-items:center;justify-content:center}
+.record-front--plain .record-front-band{position:static;flex-direction:column;align-items:center;background:none;box-shadow:none;max-width:100%}
+.record-front--plain .record-front-name{font-size:var(--fs-hero);line-height:var(--lh-hero)}
 .record-tracks{list-style:none;margin:var(--sp-2) 0 0;padding:0}
 .record-track{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
 .record-track:last-child{border-bottom:0}
@@ -441,6 +433,16 @@ button.pressing-chip{cursor:pointer}
 .record-track-name b{font-size:var(--fs-row);font-weight:600;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .record-track-name em{font-style:normal;font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .record-track-count{flex:none;font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
+/* PS4: a friend's liner notes -- each row one button that opens the
+   record sheet, with their sleeve note and the track it's pinned to. */
+.record-track--tap{display:block;padding:0}
+.record-track-row{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:44px;padding:var(--sp-2) 0;
+  background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.record-track-note{margin-top:2px;font-size:var(--fs-caption);line-height:1.45;color:var(--paper);
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* GS12: "SIDE B · 4", caps-tracked like every other mono kicker */
+.record-track-anchor{margin-top:2px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:var(--track-caps);
+  text-transform:uppercase;color:var(--muted)}
 /* the inner sleeve: each disc half out of a flat sleeve in the room's
    shape colour */
 .record-sleeve-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-3)}

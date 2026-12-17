@@ -1,8 +1,15 @@
 import { $, el } from '../../util/dom.js';
 import {
-  storeStat, storePickTile, localAlbumArt, timeAgoShort, noArtCover,
+  storeStat, localAlbumArt, timeAgoShort, noArtCover,
   renderStoreError, STORE_TIER_LABEL, renderPressingCard, storeShelvesSection, profileHeaderPlate,
+  storeWallSection,
 } from '../../profile/storefront.js';
+// PS4 (docs/50_PROFILE_SIDES.md decision 13): a friend's crate gets both
+// sides, the room and the record, with its own Room/Record switch in the
+// social nav's header.
+import { createSides } from '../../profile/sides.js';
+import { renderRecordSide, fillRecordSleeve } from '../../profile/record-side.js';
+import { pressingDisc, recordsCountLine } from '../../profile/records.js';
 // ST6 (docs/32_SHELF_AND_TURNTABLES.md): the default crate view here is
 // now the same ST2 shelf unit the local profile home draws (renderShelfUnit()),
 // shown in the friend's own published finish/turntable (full.profile.
@@ -44,6 +51,19 @@ import { formatFromWireCode, formatChipText } from '../../record-art/format.js';
 // consume history the same way.
 let socialNav = [];
 
+// A friend's crate's own pair of sides, separate from your profile's, so
+// flipping one never flips the other. #socialNavBody is what scrolls here.
+const friendSides = createSides({ scroller: () => $('#socialNavBody') });
+
+// The Room/Record switch sits at the right of the social nav's header
+// (miziki.html's #socialNavSides), the same spot it has on your profile.
+// Only an open crate fills it; a locked crate, or any other screen, leaves
+// it empty.
+function clearFriendSidesControl(){
+  const host = $('#socialNavSides');
+  if(host) host.innerHTML = '';
+}
+
 function pushSocialScreen(screen){
   socialNav.push(screen);
   const overlay = $('#socialNavOverlay');
@@ -63,12 +83,18 @@ export function popSocialScreen(){
 }
 function closeSocialNav(){
   socialNav = [];
+  clearFriendSidesControl();
   $('#socialNavOverlay').classList.remove('open');
   $('#socialNavOverlay').setAttribute('aria-hidden','true');
 }
 function renderSocialNavTop(){
   const top = socialNav[socialNav.length - 1];
   const body = $('#socialNavBody'); body.innerHTML = '';
+  clearFriendSidesControl();
+  // Every visit to a crate opens on side A (decision 3), the same as your
+  // own profile; a re-render inside one visit (Follow, a retry) keeps
+  // the side.
+  friendSides.reset();
   if(top.type === 'friendStore'){
     // UN16 (docs/36_UNIFORMITY.md point 2): the nav title no longer says
     // "Browsing crate" -- the plate rendered into the body below (both
@@ -88,7 +114,8 @@ async function loadAndRenderFriendStore(body, handle){
   const full = await MizikiSocial.loadProfile(handle);
   if(!full.ok){ renderStoreError(body, full.error, ()=>loadAndRenderFriendStore(body, handle)); return; }
   body.innerHTML = '';
-  if(!full.canView){ renderLockedFriendStore(body, full); return; }
+  // a locked crate has no sides, so no switch either
+  if(!full.canView){ clearFriendSidesControl(); renderLockedFriendStore(body, full); return; }
   renderFriendStoreContent(body, full);
 }
 
@@ -165,51 +192,6 @@ function friendNowSpinningRow(full){
     card.appendChild(text);
   }
   return card;
-}
-
-// CC3 (docs/34_CARE_AND_CONTROL.md): "a friend's crate shelves and
-// face-out pins" -- these tiles are exactly that. One batched
-// friends_sticker call for every pin shown, patched onto each tile's
-// cover once it resolves, rather than blocking the row on the network.
-function friendPicksSection(full){
-  const section = el('div','store-section');
-  const head = el('div','store-section-head'); head.appendChild(el('h2', 'p-label', 'in rotation'));
-  section.appendChild(head);
-  const row = el('div','store-picks-row');
-  full.staffPicks.forEach((p, i) => {
-    const tile = storePickTile(p);
-    tile.style.cursor = 'pointer';
-    tile.addEventListener('click', ()=> openRecordSheet(full, p,
-      full.profile.handle.toUpperCase() + ' · IN ROTATION ' + (p.pin_rank || i + 1) + ' OF ' + full.staffPicks.length));
-    row.appendChild(tile);
-  });
-  section.appendChild(row);
-  const releaseIds = full.staffPicks.map(p => p.release_id).filter(Boolean);
-  if(releaseIds.length) MizikiSocial.friendsStickerCounts(releaseIds).then(r => {
-    if(!r.ok) return;
-    row.querySelectorAll('.store-pick').forEach((tile, i) => {
-      const owners = r.counts[full.staffPicks[i].release_id];
-      const badge = stickerBadge(full.staffPicks[i].release_id, owners);
-      const cover = tile.querySelector('.store-pick-cover');
-      if(badge && cover) cover.appendChild(badge);
-    });
-  });
-  if(full.staffPicks.length > 1){
-    const dots = el('div','store-picks-dots');
-    full.staffPicks.forEach((_, i) => dots.appendChild(el('span', i === 0 ? 'on' : null)));
-    section.appendChild(dots);
-    let raf = null;
-    row.addEventListener('scroll', ()=>{
-      if(raf) return;
-      raf = requestAnimationFrame(()=>{
-        raf = null;
-        const w = row.firstChild ? row.firstChild.getBoundingClientRect().width + 12 : 1;
-        const idx = Math.max(0, Math.min(full.staffPicks.length - 1, Math.round(row.scrollLeft / w)));
-        Array.from(dots.children).forEach((d, i) => d.classList.toggle('on', i === idx));
-      });
-    });
-  }
-  return section;
 }
 
 // RF20 point 4: one caption line under every rule-chosen list, naming the
@@ -451,30 +433,46 @@ function friendCrateSection(full){
   return holder;
 }
 
-// CR11 point 3-4, QC1: a friend's own pressing chart — found chips only,
-// no tap (interactive:false, see renderPressingCard's own comment) since
-// nothing here compares two people. Fetches the friend's whole crate once
-// (bounded, same cap friendCrateSection's own "Browse all" ceiling uses)
-// purely to derive each item's pressing locally — no new RPC needed.
-function friendPressingSection(full){
-  const section = el('div','store-section');
-  const head = el('div','store-section-head'); head.appendChild(el('h2', 'p-label', 'Pressings'));
-  section.appendChild(head);
-  const holder = el('div');
-  holder.appendChild(el('p','store-loading','Loading…'));
-  section.appendChild(holder);
-  MizikiSocial.crate(full.profile.id, {offset: 0, limit: Math.min(full.summary.records, 200)}).then(r => {
-    holder.innerHTML = '';
-    if(!r.ok || !r.items.length) return;
-    const owned = new Set();
-    r.items.forEach(item => {
-      if(item.quality_tier == null) return;
-      const {variant} = selectVariantForAlbum(item.artist, item.title, item.quality_tier);
-      if(variant !== 'jet') owned.add(variant);
-    });
-    holder.appendChild(renderPressingCard(owned, {interactive: false}));
+// CR11 point 3-4, QC1: a friend's own pressings, derived locally from
+// each crate item's quality_tier (no new RPC), now side B's inner sleeve
+// (PS4, docs/50_PROFILE_SIDES.md decision 13, replacing the old Pressings
+// section). Up to three discs, one per pressing, rarest tier first, then
+// the same found-chips chart as before (interactive:false: nothing here
+// compares two people). Fetches the friend's whole crate once, bounded
+// by the same cap "Browse all" uses.
+export function friendPressingItems(items){
+  const seen = new Set();
+  const found = [];
+  items.forEach(item => {
+    if(item.quality_tier == null) return;
+    const {variant} = selectVariantForAlbum(item.artist, item.title, item.quality_tier);
+    if(variant === 'jet' || seen.has(variant)) return;
+    seen.add(variant);
+    found.push({variant, tier: item.quality_tier, title: item.title});
   });
-  return section;
+  return found.sort((a, b) => b.tier - a.tier);
+}
+
+function friendSleeveDisc({variant}){
+  const disc = el('div','store-pressing-disc');
+  const bg = pressingDisc({variant});
+  disc.style.background = bg;
+  const def = getVariantDef(variant);
+  disc.setAttribute('aria-label', def ? def.name : 'Pressing');
+  // WS2: zoetropes keep their own artwork, no paper label on top.
+  if(!bg.includes('url(')) disc.appendChild(el('span','paper-label-sm'));
+  return disc;
+}
+
+function loadFriendSleeve(full, box){
+  MizikiSocial.crate(full.profile.id, {offset: 0, limit: Math.min(full.summary.records, 200)}).then(r => {
+    const found = friendPressingItems((r.ok && r.items) || []);
+    fillRecordSleeve(box, found.slice(0, 3).map(p => {
+      const def = getVariantDef(p.variant);
+      return {disc: friendSleeveDisc(p), title: def ? def.name : 'Pressing', sub: p.title};
+    }), 'No pressings yet.');
+    if(found.length) box.appendChild(renderPressingCard(new Set(found.map(p => p.variant)), {interactive: false}));
+  });
 }
 
 function friendActivitySection(full){
@@ -495,13 +493,30 @@ function friendActivitySection(full){
   return section;
 }
 
-function renderFriendStoreContent(body, full){
-  body.appendChild(profileHeaderPlate(full.profile.handle));
+// A friend's pick or wall pin with no art on this device: the printed
+// title card in their pressing colour (UN16).
+function friendCover(cover, pick){
+  const art = localAlbumArt(pick.title, pick.artist);
+  if(art){ const im = document.createElement('img'); im.src = art; im.alt = ''; cover.appendChild(im); }
+  else cover.appendChild(noArtCover(pick.title, pick.artist, pick.quality_tier));
+  return cover;
+}
+
+function pickKicker(full, pick, i){
+  return full.profile.handle.toUpperCase() + ' · IN ROTATION ' + (pick.pin_rank || i + 1) + ' OF ' + full.staffPicks.length;
+}
+
+// Side A, the room (decision 13): their header, follow button and stats,
+// what they're spinning, their wall picks, their shelf and turntable with
+// "Browse all", then In common.
+function friendSideA(body, full){
+  const side = el('div','profile-side profile-side--a');
+  side.appendChild(profileHeaderPlate(full.profile.handle));
   const share = el('button','store-share-icon','↗');
   share.setAttribute('aria-label','Share this crate');
   share.addEventListener('click', ()=> shareFriendStore(full.profile.handle));
-  body.appendChild(friendStoreHeader(full, share));
-  if(full.profile.bio) body.appendChild(el('p','store-bio', full.profile.bio));
+  side.appendChild(friendStoreHeader(full, share));
+  if(full.profile.bio) side.appendChild(el('p','store-bio', full.profile.bio));
 
   const row = el('div','store-follow-row');
   const isFollowing = full.relationship.following === 'accepted';
@@ -513,34 +528,95 @@ function renderFriendStoreContent(body, full){
     loadAndRenderFriendStore(body, full.profile.handle);
   });
   row.appendChild(btn);
-  body.appendChild(row);
+  side.appendChild(row);
 
   const stats = el('div','store-stats');
   stats.appendChild(storeStat('Records', full.summary.records));
   stats.appendChild(storeStat('In rotation', full.summary.pins));
   stats.appendChild(storeStat('In common', full.summary.in_common || 0));
-  body.appendChild(stats);
+  side.appendChild(stats);
 
-  body.appendChild(friendNowSpinningRow(full));
-  // DA5 (docs/DAY_ARC.md): only when this friend has actually turned the
-  // Privacy screen's own "Share my listening rhythm" switch on and has
-  // enough plays to show anything — get_listening_rhythm() (007_rhythm.sql)
-  // already came back null for every other case (not shared, not enough
-  // plays, this viewer isn't allowed to see it, or signed out), so a plain
-  // truthiness check here is the whole gate.
+  side.appendChild(friendNowSpinningRow(full));
+  side.appendChild(storeWallSection(full.staffPicks, {
+    finish: friendRoomColour(full.profile.shelf_finish),
+    fillCover: friendCover,
+    onTapPick: (pick, i)=> openRecordSheet(full, pick, pickKicker(full, pick, i)),
+  }));
+  side.appendChild(friendCrateSection(full));
+  if(full.inCommon && full.inCommon.length) side.appendChild(friendInCommonSection(full));
+  return side;
+}
+
+// Side B, the record (decision 13): their wall picks on the cover, their
+// picks as liner notes (rating and sleeve note; their most played tracks
+// aren't shared), their pressings in the inner sleeve, then Fresh for
+// you, their digging list, their listening rhythm and their activity.
+function friendSideB(full){
+  const side = el('div','profile-side profile-side--b');
+  const picks = full.staffPicks;
+  // CC3 (docs/34_CARE_AND_CONTROL.md): one batched friends_sticker call
+  // for every pick, patched into each liner note's slot once it resolves,
+  // rather than blocking the side on the network.
+  const slots = picks.map(()=> el('span','record-track-sticker'));
+  const box = el('div','record-sleeve-box');
+  box.appendChild(el('p','store-loading','Loading…'));
+  let rhythm = null;
+  // DA5 (docs/DAY_ARC.md): only when this friend shares their listening
+  // rhythm and has enough plays; get_listening_rhythm() already came back
+  // null for every other case, so truthiness is the whole gate.
   if(full.listeningRhythm){
-    const rhythmHost = el('div', null);
-    body.appendChild(rhythmHost);
-    renderSharedRhythmCard(rhythmHost, full.listeningRhythm);
+    rhythm = el('div', null);
+    renderSharedRhythmCard(rhythm, full.listeningRhythm);
   }
-  // RF20 point 3: overlap first, then Fresh, then everything else.
-  if(full.inCommon && full.inCommon.length) body.appendChild(friendInCommonSection(full));
-  if(full.staffPicks.length) body.appendChild(friendPicksSection(full));
-  if(full.fresh && full.fresh.length) body.appendChild(friendFreshSection(full));
-  if(full.diggingShared && full.digging.length) body.appendChild(friendDiggingPreview(full));
-  body.appendChild(friendCrateSection(full));
-  body.appendChild(friendPressingSection(full));
-  body.appendChild(friendActivitySection(full));
+  side.appendChild(renderRecordSide({
+    name: full.profile.display_name || full.profile.handle,
+    counts: recordsCountLine(full.summary.records),
+    covers: picks.slice(0, 4).map(p => {
+      const cover = el('div','record-front-sleeve');
+      cover.setAttribute('aria-label', p.title);
+      return friendCover(cover, p);
+    }),
+    list: {
+      title: 'Liner notes',
+      rows: picks.map((p, i) => ({
+        title: p.title,
+        sub: p.artist,
+        count: p.rating ? '★'.repeat(p.rating) + '☆'.repeat(5 - p.rating) : '',
+        note: p.sleeve_note || '',
+        // GS12: a note pinned to a track reads "SIDE B · 4".
+        anchor: p.sleeve_note && p.note_anchor ? 'SIDE ' + p.note_anchor.side + ' · ' + p.note_anchor.track : '',
+        slot: slots[i],
+        onTap: ()=> openRecordSheet(full, p, pickKicker(full, p, i)),
+      })),
+      empty: 'No records pinned yet.',
+    },
+    sleeve: {title: 'Inner sleeve', box},
+    extras: [
+      // RF20 point 3: Fresh, then everything else.
+      full.fresh && full.fresh.length ? friendFreshSection(full) : null,
+      full.diggingShared && full.digging.length ? friendDiggingPreview(full) : null,
+      rhythm,
+      friendActivitySection(full),
+    ],
+  }));
+  loadFriendSleeve(full, box);
+  const releaseIds = picks.map(p => p.release_id).filter(Boolean);
+  if(releaseIds.length) MizikiSocial.friendsStickerCounts(releaseIds).then(r => {
+    if(!r.ok) return;
+    picks.forEach((p, i) => {
+      const badge = stickerBadge(p.release_id, r.counts[p.release_id], {inline: true});
+      if(badge) slots[i].appendChild(badge);
+    });
+  });
+  return side;
+}
+
+function renderFriendStoreContent(body, full){
+  const holder = friendSides.holder(friendSideA(body, full), friendSideB(full),
+    friendRoomColour(full.profile.shelf_finish));
+  body.appendChild(holder);
+  const host = $('#socialNavSides');
+  if(host){ host.innerHTML = ''; host.appendChild(friendSides.control()); }
 }
 
 /* ---- record sheet (frame 04) ---- */
