@@ -312,29 +312,20 @@ export function renderStorefrontSection(body){
   // renderStorefront() below via updateHeaderPlate() -- the gear-icon
   // dropdown this function used to build fresh on every render is gone;
   // nothing to append here any more.
-  // D7 (docs/DESKTOP_LAYOUT.md): wraps .store-host below so
-  // src/styles/23-desktop.css's own desktop grid can reach it —
-  // display:contents below 1024px, the same invisible-scaffolding pattern
-  // every prior D-step's own wrapper already uses, so this changes nothing
-  // about how this renders on a phone. RF11 (docs/12_REFINE.md, "Profile is
-  // your crate") moved the Top Album/Achievements/Collection/Share content
-  // (formerly renderProfileExtras(), appended into this same grid) out to
-  // its own routed Listening screen (src/profile/screens.js), reached by
-  // the storeListeningRow() every one of the storefront states below
-  // appends right after its own stats row — so this grid now wraps just
-  // the one piece.
-  // PS3 (docs/50_PROFILE_SIDES.md): the grid above is side A, the room;
-  // side B, the record, sits beside it in one .profile-sides holder
-  // (src/profile/sides.js), and the Room/Record control in #appHeader
-  // turns between them. Each storefront state below fills side B through
-  // fillRecordSide().
-  // The grid is display:contents on a phone, so side A gets a real box
-  // of its own around it for the turn to move.
+  // RF11 (docs/12_REFINE.md, "Profile is your crate") moved the Top
+  // Album/Achievements/Collection/Share content out to its own routed
+  // Listening screen (src/profile/screens.js), reached by the
+  // storeListeningRow() every storefront state below appends right after
+  // its own stats row.
+  // PS3 (docs/50_PROFILE_SIDES.md): side A, the room, and side B, the
+  // record, sit in one .profile-sides holder (src/profile/sides.js), and
+  // the Room/Record control in #appHeader turns between them. Each
+  // storefront state below fills side B through fillRecordSide(). PS5:
+  // on desktop the two sides stand side by side instead (23-desktop.css),
+  // replacing the old .profile-desktop-grid wall-left, shelf-right grid.
   const sideA = el('div','profile-side profile-side--a');
-  const grid = el('div','profile-desktop-grid');
-  sideA.appendChild(grid);
   const host = el('div','store-host');
-  grid.appendChild(host);
+  sideA.appendChild(host);
   recordHost = el('div','profile-side profile-side--b');
   body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, hasDeluxe())));
   mountSideControl();
