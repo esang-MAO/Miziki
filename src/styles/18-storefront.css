@@ -644,6 +644,24 @@ button.pressing-chip{cursor:pointer}
   writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
 .sp--light-ink .sp-label{color:#26202C}
 .sp-artist{opacity:.72}
+/* Worn spines (profile room, idea 5; docs/design mock "Worn spines"): the
+   most-played records look it, by the same RW7 wear stage their sleeves
+   show in the crate (30-wear.css): Light, Worn, Well loved. Faded colour,
+   a rubbed top edge, a crease and scuffs (.sp-wear, under the printed
+   label so it stays readable), and at Worn and Well loved the spine sits
+   pulled a little proud of its neighbours. Show wear off adds nothing. */
+.shelf-cell .sp--wear-light{filter:saturate(.9)}
+.shelf-cell .sp--wear-worn{filter:saturate(.75) brightness(1.06);transform:translateY(-1px)}
+.shelf-cell .sp--wear-loved{filter:saturate(.55) brightness(1.12);transform:translateY(-2px);
+  box-shadow:inset -1px 0 0 rgba(0,0,0,.35),0 1px 0 rgba(0,0,0,.3),3px 0 4px rgba(0,0,0,.55)}
+.sp-wear{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:.35;
+  background:
+    linear-gradient(180deg,rgba(255,250,240,.55) 0,rgba(255,250,240,0) 4px),
+    linear-gradient(90deg,rgba(0,0,0,0) 34%,rgba(255,250,240,.35) 36%,rgba(0,0,0,.25) 38%,rgba(0,0,0,0) 40%),
+    repeating-linear-gradient(176deg,rgba(255,250,240,.07) 0 2px,rgba(0,0,0,0) 2px 9px),
+    linear-gradient(0deg,rgba(255,250,240,.22) 0,rgba(255,250,240,0) 14px)}
+.sp--wear-worn .sp-wear{opacity:.7}
+.sp--wear-loved .sp-wear{opacity:1}
 /* `transform:none` resets the bare .shelf-face rule above (line 386-387),
    the older flat .cube grid's own leaning-cover look (GS11) -- left
    unreset here, that -3deg rotation stayed on every ST2 shelf-unit face

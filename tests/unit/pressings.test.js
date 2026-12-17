@@ -103,7 +103,7 @@ mock.module(new URL('../../src/crate/model.js', import.meta.url).href, {
 mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, {
   namedExports: { openPlayer(){}, openPlayerViaSheet(){}, closePlayer(){} },
 });
-const { renderPressingCard, storeWallSection, storeStat, wallFoundList, wallFoundCaption } = await import('../../src/profile/storefront.js');
+const { renderPressingCard, storeWallSection, storeStat, wallFoundList, wallFoundCaption, shelfSpineWear } = await import('../../src/profile/storefront.js');
 
 // friend-store.js's own pressingLineFor() — point 1's "Both Verdigris" /
 // "Yours: X · Friend's: Y" line, exercised against the real
@@ -484,4 +484,23 @@ test('UN14 point 5: storeWallSection renders exactly 3 frames when more than 3 a
     .kids.find(k => k.className === 'store-wall-frames');
   assert.equal(frames.kids.filter(k => k.className === 'store-pressing-frame').length, 3);
   for(const id of ['a','b','c','d','e']) delete S.collection[id];
+});
+
+// Worn spines (profile room, idea 5): a spine's wear is its album's RW7
+// stage, from full plays (S.sessionCounts) and age since first play
+// (S.albumFirstPlayed) -- the same stage its sleeve shows in the crate --
+// and Show wear off keeps every spine new.
+test('shelfSpineWear: follows full plays the way the crate does, and Show wear off keeps it new', () => {
+  const was = { counts: S.sessionCounts, first: S.albumFirstPlayed, show: S.showWear };
+  S.sessionCounts = { fresh: 2, light: 25, worn: 120, loved: 320 };
+  S.albumFirstPlayed = {};
+  S.showWear = true;
+  assert.equal(shelfSpineWear('never-played'), 'new');
+  assert.equal(shelfSpineWear('fresh'), 'new');
+  assert.equal(shelfSpineWear('light'), 'light');
+  assert.equal(shelfSpineWear('worn'), 'worn');
+  assert.equal(shelfSpineWear('loved'), 'loved');
+  S.showWear = false;
+  assert.equal(shelfSpineWear('loved'), 'new');
+  S.sessionCounts = was.counts; S.albumFirstPlayed = was.first; S.showWear = was.show;
 });
