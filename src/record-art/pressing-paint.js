@@ -14,6 +14,8 @@
 
    PX3 adds marbles: a swirl of clouds and veins in the stone's own
    colours, painted per pixel from seeded noise (paintMarble() below).
+   Plan 49 (docs/49_PRESSINGS_REPAINT.md) paints more pressings the same
+   way; RP1 adds swirl, smoke, cloud, galaxy and Aurora (effectMarble()).
 
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
@@ -273,6 +275,87 @@ export function paintMarble(ctx, def, size, seed){
   ctx.putImageData(img, 0, 0);
 }
 
+/* ================= plan 49 RP1: the effect swirls =================
+   docs/49_PRESSINGS_REPAINT.md, decisions 4 and 6. Swirl, smoke, cloud,
+   galaxy and Aurora are painted on the marble painter above, each turned
+   into a marble def with the Dec 17 mockup's inks. Smoke, cloud and
+   Aurora get a partly clear body, so the platter shows through them;
+   swirl and galaxy are opaque. A galaxy then gets its stars on top. */
+
+const EFFECT_SWIRLS = new Set(['swirl', 'smoke', 'cloud', 'galaxy', 'aurora']);
+const rgbaOf = (color, a) => { const [r, g, b] = parseColor(color); return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')'; };
+const darken = (hex, t) => mixHex(hex, '#000000', t);
+
+// The marble def paintMarble() takes for a swirl, smoke, cloud, galaxy or
+// Aurora def; null for any other pattern.
+export function effectMarble(def){
+  if(!def || !EFFECT_SWIRLS.has(def.pattern)) return null;
+  const [a, b, c] = def.colors;
+  const m = (body, rim, finish, inks) => ({ pattern: 'marble', name: def.name, finish,
+    body, rim, colors: [body, b, rim], swirlInks: inks });
+  switch(def.pattern){
+    case 'swirl': {
+      const [i1, i2] = def.inks || [a, b];
+      return m(i1, def.rim || c, 'opaque', [
+        { color: i2, mode: 'cloud', at: 0.5, soft: 0.12, alpha: 0.95, scale: 0.9 },
+        { color: i2, mode: 'vein', sharp: 12, alpha: 0.6, scale: 1.4 },
+        { color: darken(i1, 0.35), mode: 'vein', sharp: 14, alpha: 0.45, scale: 2 }]);
+    }
+    case 'smoke': {
+      const [t1, t2, t3] = def.tones || [a, b, c];
+      return m(rgbaOf(t1, 0.78), rgbaOf(def.rim || t3, 0.8), 'translucent', [
+        { color: t2, mode: 'cloud', at: 0.42, soft: 0.3, alpha: 0.7, scale: 0.8 },
+        { color: def.drift || t2, mode: 'cloud', at: 0.6, soft: 0.22, alpha: 0.45, scale: 1.3 },
+        { color: t3, mode: 'vein', sharp: 6, alpha: 0.5, scale: 1.1 }]);
+    }
+    case 'cloud': {
+      const base = def.base || a, ink = def.ink || b, rim = def.rim || c;
+      return m(rgbaOf(base, 0.85), rgbaOf(rim, 0.85), 'translucent', [
+        { color: ink, mode: 'cloud', at: 0.55, soft: 0.08, alpha: 0.95, scale: 1 },
+        { color: ink, mode: 'cloud', at: 0.62, soft: 0.12, alpha: 0.5, scale: 1.9 },
+        { color: rim, mode: 'vein', sharp: 10, alpha: 0.3, scale: 1.4 }]);
+    }
+    case 'galaxy': {
+      const [t1, t2] = def.tones || [a, b];
+      const rim = def.rim || c;
+      return m(t1, rim, 'opaque', [
+        { color: t2, mode: 'cloud', at: 0.45, soft: 0.2, alpha: 0.85, scale: 0.9 },
+        { color: rim, mode: 'cloud', at: 0.58, soft: 0.15, alpha: 0.55, scale: 1.3 },
+        { color: [].concat(def.specks || c)[0], mode: 'vein', sharp: 18, alpha: 0.18, scale: 1.6 }]);
+    }
+    default: // aurora
+      return m('rgba(236,240,244,0.06)', 'rgba(255,255,255,0.35)', 'translucent', [
+        { color: a, mode: 'cloud', at: 0.5, soft: 0.15, alpha: 1, scale: 0.9 },
+        { color: b, mode: 'cloud', at: 0.55, soft: 0.12, alpha: 1, scale: 1.2 },
+        { color: '#FFFFFF', mode: 'vein', sharp: 8, alpha: 0.35, scale: 1.5 }]);
+  }
+}
+
+// A galaxy's stars, drawn over its swirl: about 190 small dots in its
+// speck colours between the label and the rim, a few of them larger with
+// a soft glow. Seeded apart from the swirl, from the same album seed.
+export function paintStars(ctx, def, size, seed){
+  const S = size, c = S / 2, R = S / 2, r = mulberry32((seed + 99) >>> 0);
+  const cols = [].concat(def.specks || def.colors[2]);
+  ctx.save();
+  for(let i = 0; i < 190; i++){
+    const rad = R * Math.sqrt(0.13 + r() * 0.8), th = r() * Math.PI * 2;
+    const big = r() < 0.06, s = (big ? 1.6 + r() * 1.4 : 0.4 + r() * 0.9) * S / 320;
+    const col = cols[Math.floor(r() * cols.length)];
+    ctx.fillStyle = col;
+    ctx.globalAlpha = big ? 0.95 : 0.35 + r() * 0.6;
+    ctx.shadowColor = col; ctx.shadowBlur = big ? s * 4 : 0;
+    ctx.beginPath(); ctx.arc(c + Math.cos(th) * rad, c + Math.sin(th) * rad, s, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
+const paintEffect = (ctx, def, size, seed) => paintMarble(ctx, effectMarble(def), size, seed);
+function paintGalaxy(ctx, def, size, seed){
+  paintMarble(ctx, effectMarble(def), size, seed);
+  paintStars(ctx, def, size, seed);
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -284,7 +367,13 @@ export const MARBLE_SIZES = { large: 512, small: 160 };
 const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 
-const PAINTERS = { splatter: paintSplatter, marble: paintMarble };
+const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
+  swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect };
+// painted per pixel, so at the marble sizes (plan 49 decision 12)
+const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern);
+// a see-through body, kept clear in a PNG (plan 49 decision 6)
+const isClear = def => def.pattern === 'marble' ? marbleIsClear(def)
+  : EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
 
 let makeCanvas = () => (typeof document !== 'undefined' && document.createElement)
   ? document.createElement('canvas') : null;
@@ -301,7 +390,7 @@ export function paintedCanvas(def, seed, px){
     const cv = makeCanvas();
     const ctx = cv && cv.getContext && cv.getContext('2d');
     if(!ctx) return null;
-    if(def.pattern === 'marble') px = Math.min(px, MARBLE_MAX);
+    if(perPixel(def)) px = Math.min(px, MARBLE_MAX);
     cv.width = px; cv.height = px;
     const seedStr = seed == null || seed === '' ? def.name : String(seed);
     PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
@@ -320,7 +409,7 @@ export function paints(def){ return !!(def && PAINTERS[def.pattern]); }
 // pressing isn't painted, or there's no canvas to paint on.
 export function pressingImage(def, seed, size){
   if(!paints(def)) return null;
-  const sizes = def.pattern === 'marble' ? MARBLE_SIZES : PRESSING_SIZES;
+  const sizes = perPixel(def) ? MARBLE_SIZES : PRESSING_SIZES;
   const px = sizes[size] || sizes.large;
   const seedStr = seed == null || seed === '' ? def.name : String(seed);
   const key = def.pattern + '|' + def.name + '|' + seedStr + '|' + px;
@@ -339,9 +428,9 @@ export function pressingImage(def, seed, size){
     PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
     // JPEG: an opaque pressing's disc is round, so the square's corners
     // never show, and a JPEG is a fraction of a PNG's size for a pattern
-    // this busy. A clear marble (Moonstone) keeps its clear body, so it
-    // needs a PNG's transparency.
-    url = def.pattern === 'marble' && marbleIsClear(def)
+    // this busy. A clear body (Moonstone, and plan 49's smoke, cloud
+    // and Aurora) needs a PNG's transparency.
+    url = isClear(def)
       ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.9);
   }catch(_e){ return null; }
   if(!url || url.indexOf('data:image') !== 0) return null;

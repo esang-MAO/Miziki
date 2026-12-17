@@ -281,13 +281,15 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
     } else if(def.pattern === 'split'){
       ctx.fillStyle = a; ctx.fillRect(cx, cy - r, r, r*2);
       ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r, r, r*2);
+    } else if(paints(def) && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
+      // PX2/PX3 and plan 49: streaks and swirls go all round, so either
+      // half shows them
+      ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
     } else if(def.pattern === 'swirl'){
+      // no canvas to paint on: today's colour wheel
       const g = ctx.createConicGradient(0, cx, cy);
       [a, b, c, a, b, c, a].forEach((col, i) => g.addColorStop(i/6, col));
       ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r*2, r*2);
-    } else if(paints(def) && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
-      // PX2/PX3: streaks and swirls go all round, so either half shows them
-      ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
     } else if(def.pattern === 'splatter'){
       // random enough that either half works, so no orientation care needed
       ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r, r*2, r*2);

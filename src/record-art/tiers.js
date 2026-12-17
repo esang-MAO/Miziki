@@ -614,6 +614,9 @@ export function variantBackground(def, format, seed, size){
         + i2 + ' 180deg 359deg,' + rim + ' 359deg 360deg)';
     }
     case 'swirl': {
+      // plan 49 RP1: painted on the marble painter; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // feathered streaks, not a conic wheel: two or three soft bands of
       // each ink laid across the disc at a shallow angle
       const [i1, i2] = def.inks || [a, b];
@@ -651,6 +654,9 @@ export function variantBackground(def, format, seed, size){
       return 'radial-gradient(circle at 50% 50%,' + inner + ' 0 34%,' + outer + ' 34% 90%,' + rim + ' 90% 100%)';
     }
     case 'smoke': {
+      // plan 49 RP1: painted on the marble painter; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const [t1, t2, t3] = def.tones || [a, b, c];
       const drift = def.drift || t2;
       // soft drifting bands, translucent throughout
@@ -709,6 +715,9 @@ export function variantBackground(def, format, seed, size){
       return 'radial-gradient(circle at 50% 50%,' + inner + ' 0 58%,' + outer + ' 58% 100%)';
     }
     case 'galaxy': {
+      // plan 49 RP1: painted on the marble painter; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // a soft two-tone swirl flecked with small specks of a third ink —
       // def.specks may be one colour or (for the busiest galaxy) an
       // alternating pair, same seven fixed points the reference art uses
@@ -733,6 +742,9 @@ export function variantBackground(def, format, seed, size){
         + 'repeating-conic-gradient(from 3deg,' + ink + ' 0deg 5deg,transparent 5deg 15deg)';
     }
     case 'cloud': {
+      // plan 49 RP1: painted on the marble painter; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // soft islands of the second ink adrift in the base — the same four
       // fixed spots the reference art uses, each a feathered blob rather
       // than a hard dot
@@ -748,6 +760,9 @@ export function variantBackground(def, format, seed, size){
     // directly) — chalk veins in a clear body is exactly that case's own
     // shape, just translucent, so it needs no case of its own. ----
     case 'aurora': {
+      // plan 49 RP1: painted on the marble painter; this CSS is the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       // a swirl of two translucent inks adrift in a clear body, with
       // transparent gaps between them rather than a full conic wheel —
       // the gaps are what let the clear body actually read as clear
