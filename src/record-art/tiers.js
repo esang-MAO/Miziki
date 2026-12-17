@@ -177,7 +177,14 @@ const F = (ring, body, rim) => [ring, body, rim];
 // mixFrac moves from solid to effect; the solid draw above 0.25 keeps its
 // own salt, so which solid a tier-2 record would have drawn is unchanged
 // for every key that stays a solid. Same `rec.tier === 1` guard as always.
-export const CHART_VERSION = 5;
+//
+// PX3 (docs/48_PRESSINGS_REDESIGN.md, decision 12): bumped 5 -> 6 — four
+// new marbles join the effects shelf (two uncommon, two scarce), and a
+// pressing is picked by its place in its band's list, so some uncommon
+// and scarce effect records move to a different pressing. Lossy and solid
+// records don't change. migrateChartVersion() re-draws once at launch and
+// moves the found log with it, as before.
+export const CHART_VERSION = 6;
 
 export const VARIANT_DEFS = {
   // ---- tier 1: the one lossy pressing ----
@@ -230,7 +237,7 @@ export const VARIANT_DEFS = {
   paynesgrey:  {family:'greys', finish:'opaque', band:'common', pattern:'solid', colors:F('#4A5565','#3C4654','#232A33'), name:"Payne's grey", sub:null, note:'A cool, blue-leaning grey.'},
   graphite:    {family:'greys', finish:'opaque', band:'common', pattern:'solid', colors:F('#55585C','#3F4245','#222426'), name:'Graphite', sub:null, note:'A flat, even grey, the plainest of the family.'},
 
-  // ---- tier 3: 54 effects across 11 techniques (PRESSINGS_110) ----
+  // ---- tier 3: 58 effects across 11 techniques (PRESSINGS_110; PX3 added four marbles) ----
   'woad-madder':       {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#2B4A7A','#B5433A'], rim:'#1A1A22', colors:F('#2B4A7A','#B5433A','#1A1A22'), name:'Woad & Madder', sub:null, note:'Two streaks of dusty blue and warm red, feathered through each other.'},
   'minium-vermilion':  {family:'effects', finish:'opaque', band:'uncommon', pattern:'swirl', inks:['#E0552A','#C4302B'], rim:'#5C1512', colors:F('#E0552A','#C4302B','#5C1512'), name:'Minium & Vermilion', sub:null, note:'Two close reds, swirled so they barely separate.'},
   'prussian-bone':     {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#2B5586','#F5F5B8'], rim:'#122540', colors:F('#2B5586','#F5F5B8','#122540'), name:'Prussian & Sulphur', sub:null, note:'Deep blue streaked through a pale sulphur yellow.'},
@@ -238,9 +245,9 @@ export const VARIANT_DEFS = {
   'oxblood-split':     {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#6B1F1C','#EBD999'], rim:'color-mix(in srgb,#6B1F1C 60%,black 40%)', colors:F('#6B1F1C','#EBD999','#3E1210'), name:'Oxblood & Ivory Buff', sub:null, note:'A clean seam of deep red against a pale ivory buff.'},
   'tyrian-split':      {family:'effects', finish:'opaque', band:'uncommon', pattern:'split', inks:['#5B1A3C','#FFCFC4'], rim:'color-mix(in srgb,#5B1A3C 60%,black 40%)', colors:F('#5B1A3C','#FFCFC4','#3A0F26'), name:'Tyrian & Shell', sub:null, note:'A seam of royal purple against a pale seashell pink.'},
   'jet-bone':          {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#1A1716','#DED7C7'], rim:'#0C0B0A', colors:F('#1A1716','#DED7C7','#0C0B0A'), name:'Jet & Bone', sub:null, note:'Half black, half pale bone, split clean down the middle.'},
-  lapis:               {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', body:'#1E3A8A', veins:'#E9E4D6', flecks:'#C9A24A', rim:'#101F4A', colors:F('#1E3A8A','#E9E4D6','#101F4A'), name:'Lapis', sub:null, note:'Deep blue marbled with pale veins and small gold flecks.'},
-  malachite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', body:'#2E8A74', veins:'#133F35', rim:'#0E2E27', colors:F('#2E8A74','#133F35','#0E2E27'), name:'Malachite', sub:null, note:'Banded green marble, like the stone it is named for.'},
-  serpentine:          {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', body:'#4A5527','veins':'#9FB8A4', rim:'#2B3115', colors:F('#4A5527','#9FB8A4','#2B3115'), name:'Serpentine', sub:null, note:'Mottled olive-green marble.'},
+  lapis:               {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#1E3A8A', veins:'#E9E4D6', flecks:'#C9A24A', rim:'#101F4A', colors:F('#1E3A8A','#E9E4D6','#101F4A'), name:'Lapis', sub:null, note:'Deep blue marbled with pale veins and small gold flecks.'},
+  malachite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#2E8A74', veins:'#133F35', rim:'#0E2E27', colors:F('#2E8A74','#133F35','#0E2E27'), name:'Malachite', sub:null, note:'Banded green marble, like the stone it is named for.'},
+  serpentine:          {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#4A5527','veins':'#9FB8A4', rim:'#2B3115', colors:F('#4A5527','#9FB8A4','#2B3115'), name:'Serpentine', sub:null, note:'Mottled olive-green marble.'},
   'mauve-measles':     {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#DCCDB0', ink:'#9B6B9E', rim:'#B8A684', colors:F('#DCCDB0','#9B6B9E','#B8A684'), name:'Mauve Measles', sub:null, note:'Small purple spots scattered across a pale field.'},
   soot:                {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#E6E2DA', ink:'#1A1716', rim:'#B9B5AC', colors:F('#E6E2DA','#1A1716','#B9B5AC'), name:'Soot', sub:null, note:'Black spots scattered across chalk.'},
   'verdigris-jet':      {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#1A1716', ink:'#5BAA99', rim:'#0C0B0A', colors:F('#1A1716','#5BAA99','#0C0B0A'), name:'Verdigris on Jet', sub:null, note:'A friend’s copy says “lossy” without a word.'},
@@ -254,9 +261,9 @@ export const VARIANT_DEFS = {
   'pine-split':        {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#2A6A4F','#EBD999'], rim:'color-mix(in srgb,#2A6A4F 60%,black 40%)', colors:F('#2A6A4F','#EBD999','#102A20'), name:'Pine & Ivory Buff', sub:null, note:'A seam of deep evergreen against a pale ivory buff.'},
   'rose-split':        {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#D97A96','#B5D1CC'], rim:'color-mix(in srgb,#D97A96 60%,black 40%)', colors:F('#D97A96','#B5D1CC','#7A2E48'), name:'Rose & Neutral Grey', sub:null, note:'A seam of soft pink against a pale neutral grey.'},
   'prussian-ochre':    {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#2B5586','#9A6E22'], rim:'color-mix(in srgb,#2B5586 60%,black 40%)', colors:F('#2B5586','#9A6E22','#122540'), name:'Prussian & Ochre', sub:null, note:'A seam of deep blue against earthy gold.'},
-  rhodonite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', body:'#D97A96', veins:'#3C4654', rim:'#7A2E48', colors:F('#D97A96','#3C4654','#7A2E48'), name:'Rhodonite', sub:null, note:'Pink marble veined with cool grey, named for the stone.'},
-  jasper:              {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', body:'#8B4426', veins:'#B8862E', rim:'#4F2412', colors:F('#8B4426','#B8862E','#4F2412'), name:'Jasper', sub:null, note:'Brown marble veined with gold.'},
-  sodalite:            {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', body:'#3B6192', veins:'#E6E2DA', rim:'#1A2E4A', colors:F('#3B6192','#E6E2DA','#1A2E4A'), name:'Sodalite', sub:null, note:'Blue marble veined with chalk, named for the stone.'},
+  rhodonite:           {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#D97A96', veins:'#3C4654', rim:'#7A2E48', colors:F('#D97A96','#3C4654','#7A2E48'), name:'Rhodonite', sub:null, note:'Pink marble veined with cool grey, named for the stone.'},
+  jasper:              {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#8B4426', veins:'#B8862E', rim:'#4F2412', colors:F('#8B4426','#B8862E','#4F2412'), name:'Jasper', sub:null, note:'Brown marble veined with gold.'},
+  sodalite:            {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#3B6192', veins:'#E6E2DA', rim:'#1A2E4A', colors:F('#3B6192','#E6E2DA','#1A2E4A'), name:'Sodalite', sub:null, note:'Blue marble veined with chalk, named for the stone.'},
   'coral-teal':        {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#28868B', ink:'#E8806A', rim:'#123F42', colors:F('#28868B','#E8806A','#123F42'), name:'Coral on Teal', sub:null, note:'Warm coral spots scattered across blue-green.'},
   ember:               {family:'effects', finish:'opaque', band:'scarce', pattern:'splatter', base:'#6B1F1C', ink:'#B8862E', rim:'#3E1210', colors:F('#6B1F1C','#B8862E','#3E1210'), name:'Ember', sub:null, note:'Gold spots scattered across deep red, like embers in coal.'},
   'rose-smoke':        {family:'effects', finish:'translucent', band:'uncommon', pattern:'smoke', tones:['#8A4A60','#B8678A','#5A2E40'], drift:'#E3B8AE', rim:'#5A2E40', colors:F('#8A4A60','#B8678A','#5A2E40'), name:'Rose Smoke', sub:null, note:'A warm pink haze, drifting slowly.'},
@@ -295,6 +302,23 @@ export const VARIANT_DEFS = {
   'olive-cloud':  {family:'effects', finish:'translucent', band:'uncommon', pattern:'cloud', base:'#A9E0DC', ink:'#4A5527', rim:'#5E9D99', colors:F('#8FD3CF','#A9E0DC','#5E9D99'), name:'Olive Cloud', sub:null, note:'Dusty olive islands floating in a translucent sea-glass aquamarine.'},
   'powder-cloud': {family:'effects', finish:'translucent', band:'common', pattern:'cloud', base:'#2B5586', ink:'#B9D9EB', rim:'#122540', colors:F('#1F3F66','#2B5586','#122540'), name:'Powder Cloud', sub:null, note:'Pale powder-blue islands drifting through a translucent deep Prussian field.'},
 
+  // ---- PX3 (docs/48_PRESSINGS_REDESIGN.md, decisions 2 and 11): four new
+  // marbles from Ken's photos, ordinary effect pressings. Each lists its
+  // own inks for pressing-paint.js's paintMarble(), as the Dec 16 mockup
+  // inked them; body/veins/rim still drive the striped CSS fallback. ----
+  'lavender-marble':   {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#9583E0', veins:'#F4F1FF', rim:'#5E4FA6',
+    swirlInks:[{color:'#7A67CC', mode:'cloud', at:.5, soft:.15, alpha:.55, scale:1}, {color:'#F4F1FF', mode:'vein', sharp:9, alpha:.85, scale:1.4}, {color:'#FFFFFF', mode:'cloud', at:.66, soft:.08, alpha:.45, scale:1.8}],
+    colors:F('#9583E0','#F4F1FF','#5E4FA6'), name:'Lavender Marble', sub:null, note:'Lilac marble with soft white veins.'},
+  creamsicle:          {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#F5E1CC', veins:'#EA6A2C', rim:'#B9876A',
+    swirlInks:[{color:'#EA6A2C', mode:'cloud', at:.55, soft:.1, alpha:.85, scale:1.2}, {color:'#2E7E8E', mode:'vein', sharp:14, alpha:.8, scale:1.5}, {color:'#5A2E1E', mode:'vein', sharp:22, alpha:.45, scale:2.2}],
+    colors:F('#F5E1CC','#EA6A2C','#B9876A'), name:'Creamsicle', sub:null, note:'Cream marble with orange clouds and thin teal wisps.'},
+  'oxblood-smoke':     {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'cloud', body:'#7C5A61', veins:'#1F1518', flecks:'#D2303C', rim:'#3E2A2F',
+    swirlInks:[{color:'#5E3E46', mode:'cloud', at:.5, soft:.14, alpha:.6, scale:1}, {color:'#1F1518', mode:'vein', sharp:12, alpha:.7, scale:1.6}, {color:'#D2303C', mode:'cloud', at:.72, soft:.05, alpha:.75, scale:2.6}],
+    colors:F('#7C5A61','#1F1518','#3E2A2F'), name:'Oxblood Smoke', sub:null, note:'Dusky rose marble with dark streaks and red flecks.'},
+  'storm-grey':        {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'cloud', body:'#B4B7BE', veins:'#2A2C33', rim:'#5C5F66',
+    swirlInks:[{color:'#2A2C33', mode:'cloud', at:.52, soft:.16, alpha:.8, scale:1}, {color:'#111216', mode:'vein', sharp:12, alpha:.6, scale:1.5}, {color:'#EEF0F4', mode:'cloud', at:.62, soft:.1, alpha:.5, scale:1.8}],
+    colors:F('#B4B7BE','#2A2C33','#5C5F66'), name:'Storm Grey', sub:null, note:'Pale smoky marble with black storm clouds.'},
+
   // ---- rare: session unlock only, never from the file ----
   'ultra-clear': {family:'rare', finish:'translucent', band:null, pattern:'clear',
     colors:F('rgba(244,241,234,.9)','rgba(230,226,218,.55)','rgba(169,164,154,.9)'),
@@ -313,7 +337,7 @@ export const VARIANT_DEFS = {
   // ---- PRESSINGS_110 PR3: four new rares, all clear- or sky-driven
   // (docs/PRESSINGS_110.md §4) — same session-unlock-only pool as the
   // original four above, just four entries bigger. ----
-  moonstone: {family:'rare', finish:'translucent', band:null, pattern:'marble',
+  moonstone: {family:'rare', finish:'translucent', band:null, pattern:'marble', swirl:'vein',
     body:'rgba(236,240,244,.10)', veins:'#E6E2DA', rim:'rgba(255,255,255,.35)',
     colors:F('rgba(236,240,244,.10)','#E6E2DA','rgba(255,255,255,.35)'),
     name:'Moonstone', sub:null, note:'Chalk marble veins adrift in a clear body.'},
@@ -610,6 +634,10 @@ export function variantBackground(def, format, seed, size){
       return layers.join(',');
     }
     case 'marble': {
+      // PX3 (docs/48_PRESSINGS_REDESIGN.md): the painted swirl, as the
+      // splatter above; the stripes stay only where there's no canvas
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const body = def.body || a, veins = def.veins || b, rim = def.rim || c;
       const flecks = def.flecks;
       const veinLayer = 'repeating-linear-gradient(62deg,transparent 0 9%,' + veins + ' 9% 10.5%,transparent 10.5% 22%)';

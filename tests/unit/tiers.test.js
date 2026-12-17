@@ -62,19 +62,21 @@ test('CR7 catalogue: every solid/effect has a band, jet/rares/zoetropes do not',
   for(const d of ZOETROPE_DEFS) assert.equal(d.band, null);
 });
 
-test('SZ2 catalogue: counts hold (20/14/6 solids, 24/22/8 effects, 8 rare, 9 zoetrope = 111)', () => {
+// PX3 (docs/48_PRESSINGS_REDESIGN.md): four new marbles, two uncommon and
+// two scarce, took the effects from 54 (24/22/8) to 58 (24/24/10).
+test('SZ2 catalogue: counts hold (20/14/6 solids, 24/24/10 effects, 8 rare, 9 zoetrope = 115)', () => {
   const countBand = (defs, band) => defs.filter(d => d.band === band).length;
   assert.equal(SOLID_DEFS.length, 40);
   assert.equal(countBand(SOLID_DEFS, 'common'), 20);
   assert.equal(countBand(SOLID_DEFS, 'uncommon'), 14);
   assert.equal(countBand(SOLID_DEFS, 'scarce'), 6);
-  assert.equal(EFFECT_DEFS.length, 54);
+  assert.equal(EFFECT_DEFS.length, 58);
   assert.equal(countBand(EFFECT_DEFS, 'common'), 24);
-  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 22);
-  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 8);
+  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 24);
+  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 10);
   assert.equal(RARE_DEFS.length, 8);
   assert.equal(ZOETROPE_DEFS.length, 9);
-  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length, 111);
+  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length, 115);
 });
 
 test('CR7 draw: the same album always lands on the same variant', () => {

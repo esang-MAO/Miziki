@@ -101,6 +101,7 @@ Proposed by Claude (Dec 16); Ken confirms them by merging this plan:
 - Four new entries in `VARIANT_DEFS` with names, notes, colours from the photos, and bands per decision 11. Ids: `'lavender-marble'`, `creamsicle`, `'oxblood-smoke'`, `'storm-grey'`.
 - `CHART_VERSION` 5 to 6, with a comment entry (decision 12).
 - The share card's marble uses `paintMarble()`.
+- Built: `paintMarble()` and its noise in `pressing-paint.js`, with `marbleInks()` building each stone's inks from its body, veins, rim, flecks and `swirl` (Serpentine leans to clouds, the other six to veins), and the four new marbles listing their mockup inks in `swirlInks`. A marble is painted per pixel, so it is cached at 512 (large) and 160 (small) rather than the splatter's 768 and 192; at 512 one took about 0.15 s in the test engine. Moonstone is painted to a PNG so its body stays clear; the others are JPEGs. The rare Moonstone is seeded from the album key in `discLook()`. The share card's chips and disc paint marbles through `paintedCanvas()`, capped at 640. Snapshot tests for the fixed draws moved only uncommon and scarce effect entries, as decision 12 expected.
 
 **Tests (Claude runs):** every marble, old and new, paints without error and Moonstone keeps transparent pixels; the four new ids are in the effects shelf at their bands and nowhere else; a collection record stamped version 5 is re-drawn once and a version 6 record isn't; the found log follows a changed pressing, as it does today.
 

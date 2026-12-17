@@ -147,7 +147,8 @@ test('pressing draw: two keys that normalize the same way draw the same variant'
 });
 
 // CO3 (docs/37_COLOUR.md): a snapshot of the tier-2 draw for 50 fixed
-// album ids, pinned under CHART_VERSION 5. Guards against a future change
+// album ids, pinned under CHART_VERSION 6 (PX3 moved four uncommon or
+// scarce effect entries, 4, 8, 37 and 45, when four marbles joined). Guards against a future change
 // accidentally moving a tier-2 draw outside the 0.15-0.25 mixFrac slice
 // CO3 touches (e.g. a `mixFrac < 0.15`/`< 0.25` typo, or a pool/salt
 // change) going unnoticed.
@@ -158,15 +159,15 @@ test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', (
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    'isabelline', 'aquamarine', 'chalk', 'tyrian-target', 'olive',
-    'pine', 'grape', 'cobalt-burst', 'fuchsia', 'isabelline',
+    'isabelline', 'aquamarine', 'chalk', 'coral-in-prussian', 'olive',
+    'pine', 'grape', 'blush-cloud', 'fuchsia', 'isabelline',
     'soot', 'terracotta', 'indigo', 'jet', 'jet',
     'prussian-bone', 'ultramarine-verdigris', 'verdigris', 'ochre-jet-terracotta', 'paynesgrey',
     'turquoise', 'heliotrope', 'viridian', 'heliotrope', 'blush',
     'cobalt', 'umber', 'indigo', 'tyrian', 'powderblue',
     'ochre', 'petrol', 'celadon', 'heliotrope', 'sepia',
-    'caramel', 'blush-cloud', 'rose', 'tyrian', 'sienna',
-    'cobalt', 'oxblood', 'ochre', 'jet', 'vermilion-burst',
+    'caramel', 'lavender-marble', 'rose', 'tyrian', 'sienna',
+    'cobalt', 'oxblood', 'ochre', 'jet', 'tyrian-burst',
     'smoke', 'umber', 'teal', 'jet', 'mauve',
   ], 'tier-2 draw for fixed album ids moved — check CHART_VERSION and the 0.15/0.25 mixFrac boundaries');
   // every snapshot entry is a real catalogue key, so this also confirms

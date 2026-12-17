@@ -271,7 +271,9 @@ export function discLook(t, forceLook, size){
       bg = 'radial-gradient(circle at 50% 50%,rgba(0,0,0,.12),rgba(0,0,0,.55) 88%,rgba(0,0,0,.78) 100%),'
         + 'url("' + t.art + '") center/cover';
     } else {
-      bg = variantBackground(getVariantDef(rareId));
+      // PX3 (docs/48, decision 8): Moonstone's swirl is seeded from the
+      // album, the same key the rare draw itself hashes
+      bg = variantBackground(getVariantDef(rareId), null, albumId, size);
     }
     return { look, rare: true, rareId, tier: null, variant: null, metal: null, bg, lightOverlay: null, labelKind: 'amber', paperLabel: false };
   }
