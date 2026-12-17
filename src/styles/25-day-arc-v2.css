@@ -380,25 +380,6 @@
 }
 .sd-audition-pure[aria-pressed="true"]{ background:var(--paper); color:var(--sky1); border-color:transparent; }
 
-/* §4.3 item 5: the "Tone today" curve card. */
-.sd-tonecurve{
-  box-sizing:border-box; padding:10px 14px var(--sp-2); border-radius:14px;
-  border:1px solid var(--line); background:var(--raised); margin-bottom:18px;
-}
-.sd-tonecurve-head{
-  display:flex; justify-content:space-between; font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.1em;
-}
-.sd-tonecurve-head span:first-child{ color:var(--muted); text-transform:uppercase; }
-.sd-tonecurve-head span:last-child{ color:var(--cool); }
-.sd-tonecurve-svg{ display:block; width:100%; height:auto; margin-top:var(--sp-1); }
-.sd-tonecurve-axislabel{ font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.05em; fill:var(--muted); }
-#sdToneCurveLine{ stroke:var(--cool); stroke-width:2; stroke-linejoin:round; }
-#sdToneCurveNowLine{ stroke:var(--cream); stroke-width:1.5; stroke-dasharray:2 3; }
-#sdToneCurveNowDot{ fill:var(--cream); stroke:var(--chrome); stroke-width:2; }
-.sd-tonecurve-ticks{
-  display:flex; justify-content:space-between; font-family:var(--data); font-size:var(--fs-caption);letter-spacing:.10em; color:var(--muted);
-}
-
 /* RF9 (docs/12_REFINE.md): "one line per control... the long Character
    paragraph becomes one sentence plus an (i)" — a native <details> needs
    no new JS wiring and is keyboard/VoiceOver-operable for free; `summary`

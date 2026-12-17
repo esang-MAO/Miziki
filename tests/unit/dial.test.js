@@ -1,8 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dayEvents } from '../../src/sundown/day.js';
-import { warmthAt } from '../../src/sundown/arc.js';
-import { angleDegAt, angleDeltaMinutes, nextEventText, dialStateAt, soundCardsAt, toneCurveSamples } from '../../src/sundown/dial.js';
+import { angleDegAt, angleDeltaMinutes, nextEventText, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
 
 // src/sundown/dial.js has no DOM/`S`-mutating top level — no mocking
 // needed, same precedent as arc.test.js/day.test.js/solar.test.js.
@@ -139,7 +138,7 @@ test('dialStateAt: carries sunrise/sunset labels and ring/sky stops straight fro
   assert.deepEqual(noData.ringStops, []);
 });
 
-// --- §4.3 (PR 6): the Sound view's cards + "Tone today" curve ------------
+// --- §4.3 (PR 6): the Sound view's cards ------------
 
 const CHAR = { wow: 0.3, sat: 0.35, soft: 0.4, comp: 0.35 };
 
@@ -174,17 +173,4 @@ test('soundCardsAt: Full intensity at solar midnight (max warmth) drifts wow/sat
 test('soundCardsAt: missing userChar fields default to 0 rather than throwing', () => {
   assert.doesNotThrow(() => soundCardsAt({}, SUN.noon, SUN, 'subtle'));
   assert.doesNotThrow(() => soundCardsAt(null, SUN.noon, SUN, 'subtle'));
-});
-
-test('toneCurveSamples: 49 evenly-spaced points (default count 48) spanning local midnight to midnight, each matching warmthAt() at that same instant', () => {
-  const pts = toneCurveSamples(SUN.noon, SUN);
-  assert.equal(pts.length, 49);
-  assert.equal(pts[0].frac, 0);
-  assert.equal(pts[48].frac, 1);
-  const dayStart = new Date(SUN.noon);
-  dayStart.setHours(0, 0, 0, 0);
-  const sampleAt = (i) => new Date(dayStart.getTime() + (i / 48) * 1440 * 60000);
-  assert.equal(pts[0].warmth, warmthAt(sampleAt(0), SUN));
-  assert.equal(pts[24].warmth, warmthAt(sampleAt(24), SUN));
-  assert.equal(pts[48].warmth, warmthAt(sampleAt(48), SUN));
 });

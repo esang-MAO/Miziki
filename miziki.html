@@ -750,9 +750,8 @@
       <div id="sdSoundBody">
 
       <!-- the drift/preset/surface-noise seg controls + four character
-           cards + Tone today curve; painted by dial-view.js's
-           renderDialView(), driven by soundCardsAt()/toneCurveSamples()
-           (sundown/dial.js) -->
+           cards; painted by dial-view.js's renderDialView(), driven by
+           soundCardsAt() (sundown/dial.js) -->
 
       <p class="sd-section-label">Starting point</p>
       <div class="seg sd-preset-seg" role="group" aria-label="Character preset">
@@ -848,32 +847,6 @@
             </div>
             <button type="button" class="sd-audition-btn" data-audition-stage="comp" aria-pressed="false">Hear it alone</button>
           </div>
-        </div>
-      </div>
-
-      <!-- shown only once something is actually drifting
-           (updateToneCurveVisibility(), wiring/character.js) -->
-      <div class="sd-tonecurve" id="sdToneCurveWrap">
-        <div class="sd-tonecurve-head">
-          <span>Tone today</span>
-          <span id="sdToneCurveWord">—</span>
-        </div>
-        <svg class="sd-tonecurve-svg" id="sdToneCurveSvg" viewBox="0 0 322 44" aria-hidden="true" focusable="false">
-          <defs>
-            <linearGradient id="sdToneCurveGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#8ec5e6" stop-opacity="0.35"></stop>
-              <stop offset="1" stop-color="#8ec5e6" stop-opacity="0"></stop>
-            </linearGradient>
-          </defs>
-          <path id="sdToneCurveFill" fill="url(#sdToneCurveGrad)"></path>
-          <path id="sdToneCurveLine" fill="none"></path>
-          <line id="sdToneCurveNowLine" x1="0" y1="0" x2="0" y2="44"></line>
-          <circle id="sdToneCurveNowDot" r="4.5"></circle>
-          <text x="2" y="10" class="sd-tonecurve-axislabel">BRIGHT</text>
-          <text x="2" y="29" class="sd-tonecurve-axislabel">WARM</text>
-        </svg>
-        <div class="sd-tonecurve-ticks">
-          <span>12A</span><span>6A</span><span>12P</span><span>6P</span><span>12A</span>
         </div>
       </div>
 
