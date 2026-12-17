@@ -170,7 +170,7 @@ What changed from the plan:
 
 What reached the iPhone broken, reported by Ken on Dec 17:
 - **Side A didn't look like the sketch.** The room colour tinted the shelf, turntable, wall and lamp instead of the room; the room stood on the plain dark page with no sky; the old sconce was still drawn; and the warm glow only came on at dusk and night. PS6 fixes this (below).
-- **Side B didn't look like the sketch either.** Plain dark page, name band under the cover, orange tiles for missing art, dark inner sleeves, and raw song keys in Top songs. That is the next fix.
+- **Side B didn't look like the sketch either.** Plain dark page, name band under the cover, orange tiles for missing art, dark inner sleeves, and raw song keys in Top songs. PS7 fixes this (below).
 
 ### PS6: the room takes the sky
 - `--room-wash` became `--room-sky`: each room colour is now a fixed sky gradient behind side A, and the room's pieces stay dark shapes against it. Sundown's sky is the sketch's dusk, and its shapes no longer follow the live sky. Ink, which the sketch doesn't draw, is a near-black sky.
@@ -179,5 +179,12 @@ What reached the iPhone broken, reported by Ken on Dec 17:
 - The lamp is the sketch's pendant (cord, dome shade, warm bulb), and its glow is always on: softer by day, full at night. The cool, gold and dim wall layers are gone.
 - Text on side A has a soft shadow so it stays readable on the bright middle of the sky.
 - Light theme keeps its pale page, as before.
+
+### PS7: the record side matches the sketch
+- Side B stands in the room colour's sky too, falling to near black by the bottom (`--room-back-b`), as the sketch's record side does. Desktop, which shows both sides at once, keeps side A's sky behind both.
+- The cover is one sleeve with rounded corners and a deeper shadow. Your name, large and in capitals, and your counts sit across its bottom over a dark fade, instead of on a solid bar.
+- Only records with artwork go on the cover. A pick with no art stays on the wall, and the next record with art takes its place; the rest of the grid stays in the room colour. With no art at all, the cover is the plain sleeve with your name. A friend's cover is unchanged, because their art never reaches this device.
+- The inner sleeve holds each disc standing up out of a paper sleeve, the sleeve's lip over its lower half, alternating two paper shades.
+- `topTracks()` names a song with no display snapshot (counted on another device) from the library, and failing that from its own key with each word capitalised, so Side B and Top songs never show "artist|album|title".
 
 Not caused by this plan, but seen while it ran: "Workers Builds: miziki" fails on PR branches and passes on main. `tests/unit/day.test.js`'s "computeRate: the down-leg still honors S.pace" test failed once on a run and passed on the next, because it depends on the clock moving between two reads.

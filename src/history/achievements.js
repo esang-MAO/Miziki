@@ -140,14 +140,42 @@ export function topAlbums(n){
 }
 export function topTracks(n){
   const counts = S.mergedStats ? S.mergedStats.trackPlayCounts : S.trackPlayCounts;
+  let library = null;
   return Object.keys(counts)
     .map(trackKey => {
-      const disp = S.trackDisplay[trackKey] || {title:trackKey, artist:'', art:null};
+      let disp = S.trackDisplay[trackKey];
+      // PS7 (docs/50_PROFILE_SIDES.md): a track with no display snapshot
+      // (counted on another device, or before snapshots existed) reads its
+      // name from the library, and failing that from its own key, so a
+      // song is never shown as "artist|album|title".
+      if(!disp){
+        if(!library) library = libraryTrackNames();
+        disp = library[trackKey] || trackNameFromKey(trackKey);
+      }
       return {trackKey, count:counts[trackKey], last:S.trackLastPlayed[trackKey] || 0,
-        title: disp.title, artist: disp.artist, art: disp.art};
+        title: disp.title, artist: disp.artist, art: disp.art || null};
     })
     .sort((a,b) => b.count - a.count || b.last - a.last)
     .slice(0, n);
+}
+
+// {trackIdentityKey: {title, artist, art:null}} for the tracks in the library.
+function libraryTrackNames(){
+  const out = {};
+  (S.tracks || []).forEach(t => {
+    if(t && t.tags) out[trackIdentityKey(t)] = {title: t.tags.title || '', artist: t.tags.artist || '', art: null};
+  });
+  return out;
+}
+
+// Pure: a name from a track identity key ("artist|album|title", each part
+// already lowercased by normKey()), with each word capitalised. The last
+// resort, for a track that is no longer in the library.
+export function trackNameFromKey(key){
+  const parts = String(key).split('|');
+  const cap = s => (s || '').replace(/\b[a-z]/g, c => c.toUpperCase());
+  if(parts.length < 3) return {title: cap(parts.join(' ')), artist: '', art: null};
+  return {title: cap(parts.slice(2).join(' ')), artist: cap(parts[0]), art: null};
 }
 
 // highest tier first; 'rare' outranks platinum since it sits above the ladder

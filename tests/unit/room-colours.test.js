@@ -70,12 +70,43 @@ test('PS6: side A stands in the room colour\'s sky, painted over the page', () =
   const holder = all.find(([s]) => s === '.profile-sides');
   assert.equal(prop(holder[1], 'z-index'), '0', 'the holder is its own stacking group');
   assert.equal(prop(holder[1], 'position'), 'relative');
+  assert.match(prop(holder[1], '--room-back-a'), /var\(--room-sky\)$/);
   const sky = all.find(([s]) => s === '.profile-sides::before');
-  assert.match(prop(sky[1], 'background'), /var\(--room-sky\)$/);
+  assert.equal(prop(sky[1], 'background'), 'var(--room-back-a)');
   assert.equal(prop(sky[1], 'position'), 'fixed');
   const swatch = all.find(([s]) => s === '.shelf-finish-chip');
   assert.equal(prop(swatch[1], 'background'), 'var(--room-sky)');
   assert.ok(!/--room-wash/.test(css), 'no wash is left');
+});
+
+// PS7: side B stands in the same sky, falling to near black by the
+// bottom (the sketch's record side), instead of the plain page.
+test('PS7: side B keeps the room colour\'s sky, darkened toward the bottom', () => {
+  const all = rules();
+  const holder = all.find(([s]) => s === '.profile-sides');
+  const back = prop(holder[1], '--room-back-b');
+  assert.match(back, /^linear-gradient\(175deg,rgba\(16,26,32,0\) 0%,.*#101A20 100%\),var\(--room-sky\)$/);
+  const b = all.find(([s]) => s === '.profile-sides[data-side="b"]::before');
+  assert.equal(prop(b[1], 'background'), 'var(--room-back-b)');
+  assert.equal(prop(b[1], 'opacity'), null, 'no longer hidden');
+  const desk = readFileSync(path.join(here, '../../src/styles/23-desktop.css'), 'utf8');
+  assert.match(desk, /\.profile-sides\[data-side="b"\]::before\{background:var\(--room-back-a\)\}/,
+    'desktop shows both sides over side A\'s sky');
+});
+
+test('PS7: the cover\'s name and counts sit across it over a dark fade, and the inner sleeves are paper', () => {
+  const all = rules();
+  const band = all.find(([s]) => s === '.record-front-band');
+  assert.equal(prop(band[1], 'position'), 'absolute');
+  assert.equal(prop(band[1], 'bottom'), '0');
+  assert.match(prop(band[1], 'background'), /^linear-gradient\(180deg,rgba\(7,8,12,0\),rgba\(7,8,12,\.85\)\)$/);
+  const front = all.find(([s]) => s === '.record-front');
+  assert.equal(prop(front[1], 'border-radius'), '4px');
+  const pocket = all.find(([s]) => s === '.record-sleeve-pocket');
+  assert.equal(prop(pocket[1], 'background'), '#E4DCCD');
+  const lip = all.find(([s]) => s === '.record-sleeve-paper');
+  assert.equal(prop(lip[1], 'background'), 'inherit');
+  assert.ok(!/record-sleeve-paper\{[^}]*--room-shape/.test(css), 'the sleeve is no longer the room colour');
 });
 
 test('no --wood- token is left in the shelf or turntable rules', () => {

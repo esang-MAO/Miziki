@@ -449,7 +449,7 @@
    by UN17 point 3 and FT6), which the room no longer needs: side A keeps
    its phone order inside its own column. data-side does nothing here,
    so the Room/Record switch is hidden (sides.js also ignores the swipe
-   at this width), there's no turn to play, and the room's wash stays on
+   at this width), there's no turn to play, and side A's sky stays on
    behind both. Below 1024px nothing here applies. */
 @media (min-width:1024px){
   .profile-sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:var(--sp-6);align-items:start}
@@ -457,7 +457,7 @@
      later file */
   .profile-sides[data-side] > .profile-side{display:block}
   .profile-sides[data-turn] > .profile-side{animation:none}
-  .profile-sides[data-side="b"]::before{opacity:1}
+  .profile-sides[data-side="b"]::before{background:var(--room-back-a)}
   .hdr-profile-sides,
   .social-nav-sides{display:none}
   /* the Listening screen's wrapper (src/profile/screens.js) kept the
