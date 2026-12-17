@@ -272,7 +272,13 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
     const def = getVariantDef(variant);
     const [a, b, c] = def.colors;
     let painted = null;
-    if(def.pattern === 'split' && half){
+    // plan 49 decision 10: a split, tri-split or pinwheel in the half disc
+    // is painted with its seams across, so every colour shows on the left
+    const across = !!half && (def.pattern === 'split' || def.pattern === 'tri-split' || def.pattern === 'pinwheel');
+    if(paints(def) && (painted = paintedCanvas(def, seed, Math.ceil(r * 4), { across }))){
+      // PX2/PX3 and plan 49: the painted pressing
+      ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
+    } else if(def.pattern === 'split' && half){
       // a left/right split would read as one flat color once the right
       // half is occluded by the art panel — a top/bottom split instead
       // guarantees both colors land within the visible left arc
@@ -281,10 +287,6 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
     } else if(def.pattern === 'split'){
       ctx.fillStyle = a; ctx.fillRect(cx, cy - r, r, r*2);
       ctx.fillStyle = c; ctx.fillRect(cx - r, cy - r, r, r*2);
-    } else if(paints(def) && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
-      // PX2/PX3 and plan 49: streaks and swirls go all round, so either
-      // half shows them
-      ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
     } else if(def.pattern === 'swirl'){
       // no canvas to paint on: today's colour wheel
       const g = ctx.createConicGradient(0, cx, cy);
