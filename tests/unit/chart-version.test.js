@@ -178,3 +178,67 @@ test('migrateChartVersion: persists the re-drawn record through storage.collecti
     collection.put = originalPut;
   }
 });
+
+// PX3 (docs/48_PRESSINGS_REDESIGN.md, decision 12): four new marbles took
+// CHART_VERSION 5 -> 6. A record stamped 5 whose album now draws one of
+// the new marbles is re-drawn once, its found log follows, and a second
+// launch leaves it alone; a record already stamped 6 is never touched.
+const NEW_MARBLES = ['lavender-marble', 'creamsicle', 'oxblood-smoke', 'storm-grey'];
+function albumDrawingANewMarble(){
+  for(let i = 0; i < 2000; i++){
+    const t = hiResTrack('PX3 album ' + i);
+    if(NEW_MARBLES.includes(selectVariant(t).variant)) return t;
+  }
+  throw new Error('no album in 2000 draws a new marble');
+}
+
+test('PX3: CHART_VERSION is 6', () => {
+  assert.equal(CHART_VERSION, 6);
+});
+
+test('PX3: a version 5 record is re-drawn once onto its new marble, and its found log follows', async () => {
+  const puts = [];
+  const originalPut = collection.put;
+  collection.put = async (rec) => { puts.push(rec); };
+  try {
+    const t = albumDrawingANewMarble();
+    const id = keyFor(t);
+    const fresh = selectVariant(t);
+    resetState({
+      tracks: [t],
+      collection: {
+        [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 42, chartVersion: 5 },
+      },
+      playedThrough: {
+        'p\u00001\u0000A': { id: 'p\u00001\u0000A', albumId: id, found: 'sodalite', side: 'A', at: 1 },
+      },
+    });
+    await migrateChartVersion();
+    const rec = S.collection[id];
+    assert.ok(NEW_MARBLES.includes(rec.variant));
+    assert.equal(rec.variant, fresh.variant);
+    assert.equal(rec.pattern, 'marble');
+    assert.equal(rec.chartVersion, 6);
+    assert.equal(rec.discoveredAt, 42);
+    assert.equal(S.playedThrough['p\u00001\u0000A'].found, fresh.variant, 'the found log follows the changed pressing');
+    assert.equal(puts.length, 1);
+    await migrateChartVersion();
+    assert.equal(puts.length, 1, 'a second launch re-draws nothing');
+  } finally {
+    collection.put = originalPut;
+  }
+});
+
+test('PX3: a version 6 record is left as it is', async () => {
+  const t = albumDrawingANewMarble();
+  const id = keyFor(t);
+  resetState({
+    tracks: [t],
+    collection: {
+      [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 8, chartVersion: 6 },
+    },
+  });
+  await migrateChartVersion();
+  assert.equal(S.collection[id].variant, 'sodalite');
+  assert.equal(S.collection[id].chartVersion, 6);
+});

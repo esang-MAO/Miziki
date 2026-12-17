@@ -23,7 +23,7 @@
 // record-art/looks.js's own resolveLook()) still need the rest of
 // tiers.js/metals.js's own machinery.
 import { getVariantDef } from '../record-art/tiers.js';
-import { paintedCanvas } from '../record-art/pressing-paint.js';
+import { paintedCanvas, paints } from '../record-art/pressing-paint.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { wordmarkMarkup } from '../ui/wordmark.js';
 // UN6 (docs/36_UNIFORMITY.md): moved to src/ui/art-color.js, unchanged,
@@ -104,11 +104,11 @@ export function fillVariantSwatch(ctx, def, x, y, size, _radius){
   ctx.save();
   ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.closePath(); ctx.clip();
   const [a, b, c] = def.colors;
-  // PX2 (docs/48_PRESSINGS_REDESIGN.md): a splatter chip is the same
-  // painted streaks as the platter, seeded from the pressing's own name
-  // like the profile's chips. Twice the chip's size for a crisp share
-  // image; the dots below stay only as the no-canvas fallback.
-  const painted = def.pattern === 'splatter' ? paintedCanvas(def, null, Math.ceil(size * 2)) : null;
+  // PX2/PX3 (docs/48_PRESSINGS_REDESIGN.md): a splatter or marble chip
+  // is the same painting as the platter, seeded from the pressing's own
+  // name like the profile's chips. Twice the chip's size for a crisp
+  // share image; the shapes below stay only as the no-canvas fallback.
+  const painted = paints(def) ? paintedCanvas(def, null, Math.ceil(size * 2)) : null;
   if(painted){
     ctx.drawImage(painted, x, y, size, size);
   } else if(def.pattern === 'split'){
@@ -285,8 +285,8 @@ export async function fillShareDisc(ctx, info, cx, cy, r, half){
       const g = ctx.createConicGradient(0, cx, cy);
       [a, b, c, a, b, c, a].forEach((col, i) => g.addColorStop(i/6, col));
       ctx.fillStyle = g; ctx.fillRect(cx - r, cy - r, r*2, r*2);
-    } else if(def.pattern === 'splatter' && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
-      // PX2: streaks fan out all round, so either half shows them
+    } else if(paints(def) && (painted = paintedCanvas(def, seed, Math.ceil(r * 4)))){
+      // PX2/PX3: streaks and swirls go all round, so either half shows them
       ctx.drawImage(painted, cx - r, cy - r, r*2, r*2);
     } else if(def.pattern === 'splatter'){
       // random enough that either half works, so no orientation care needed

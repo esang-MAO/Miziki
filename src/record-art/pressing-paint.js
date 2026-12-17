@@ -12,6 +12,9 @@
    pressing, seed and size, with a small limit so a long scroll can't
    grow it without end.
 
+   PX3 adds marbles: a swirl of clouds and veins in the stone's own
+   colours, painted per pixel from seeded noise (paintMarble() below).
+
    Only the colour is painted here: the label, grooves and sheen stay the
    platter's own layers on top (.label, .disc::before), as for every
    other pressing. Where there is no canvas (the unit tests, an old
@@ -127,12 +130,161 @@ export function paintSplatter(ctx, def, size, seed){
   ctx.restore();
 }
 
+/* ---- PX3: marbles ----
+   The Dec 16 mockup's swirl. 3D value noise is sampled on a circle whose
+   angle is the disc's own angle, twisted a little more with each step
+   out from the label, so the swirl follows the record's turn with no
+   seam. A domain warp bends it into clouds, and each ink is laid either
+   as a soft cloud (where the noise rises past a level) or as a thin vein
+   (where the noise crosses its middle). Per pixel, so a marble is drawn
+   to ImageData rather than with canvas shapes. */
+
+// A seeded 3D value noise, in [0, 1], trilinear with a smoothstep fade.
+export function makeNoise(seed){
+  const r = mulberry32(seed), P = new Uint8Array(512), G = new Float32Array(256);
+  for(let i = 0; i < 256; i++){ P[i] = i; G[i] = r(); }
+  for(let i = 255; i > 0; i--){
+    const j = Math.floor(r() * (i + 1));
+    const t = P[i]; P[i] = P[j]; P[j] = t;
+  }
+  for(let i = 0; i < 256; i++) P[i + 256] = P[i];
+  const v = (x, y, z) => G[P[P[P[x & 255] + (y & 255)] + (z & 255)]];
+  return (x, y, z) => {
+    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
+    let u = x - X, w = y - Y, q = z - Z;
+    u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); q = q * q * (3 - 2 * q);
+    const a = v(X, Y, Z), b = v(X + 1, Y, Z), c = v(X, Y + 1, Z), d = v(X + 1, Y + 1, Z);
+    const e = v(X, Y, Z + 1), f = v(X + 1, Y, Z + 1), g = v(X, Y + 1, Z + 1), h = v(X + 1, Y + 1, Z + 1);
+    const ab = a + (b - a) * u, cd = c + (d - c) * u, ef = e + (f - e) * u, gh = g + (h - g) * u;
+    const lo = ab + (cd - ab) * w, hi = ef + (gh - ef) * w;
+    return lo + (hi - lo) * q;
+  };
+}
+// fractal sum of `octaves` layers of noise n, normalised back to [0, 1]
+export function fbm(n, x, y, z, octaves){
+  let s = 0, a = 0.5, t = 0;
+  for(let i = 0; i < octaves; i++){
+    s += a * n(x, y, z); t += a;
+    x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5;
+  }
+  return s / t;
+}
+
+// '#rrggbb', 'rgb(...)' or 'rgba(...)' to [r, g, b, a], a in [0, 1]
+export function parseColor(str){
+  const s = String(str || '').trim();
+  if(s[0] === '#'){
+    const [r, g, b] = hexRgb(s.length === 4 ? '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : s);
+    return [r, g, b, 1];
+  }
+  const m = s.match(/rgba?\(([^)]*)\)/i);
+  if(m){
+    const p = m[1].split(',').map(x => parseFloat(x));
+    return [p[0] || 0, p[1] || 0, p[2] || 0, p.length > 3 && !isNaN(p[3]) ? p[3] : 1];
+  }
+  return [0, 0, 0, 1];
+}
+
+/* The inks for a marble def. A def can list its own in swirlInks (the
+   four new marbles, inked as in the mockup); otherwise they come from its body,
+   veins, rim and flecks, with `swirl` choosing whether the vein colour
+   runs mostly as thin veins ('vein') or as soft clouds ('cloud'). */
+export function marbleInks(def){
+  if(Array.isArray(def.swirlInks) && def.swirlInks.length) return def.swirlInks;
+  const veins = def.veins || def.colors[1], rim = def.rim || def.colors[2];
+  const inks = [{ color: rim, mode: 'cloud', at: 0.55, soft: 0.15, alpha: 0.45, scale: 1 }];
+  if(def.swirl === 'cloud'){
+    inks.push({ color: veins, mode: 'cloud', at: 0.52, soft: 0.14, alpha: 0.75, scale: 1.1 });
+    inks.push({ color: veins, mode: 'vein', sharp: 16, alpha: 0.5, scale: 1.7 });
+  } else {
+    inks.push({ color: veins, mode: 'cloud', at: 0.62, soft: 0.1, alpha: 0.3, scale: 1.2 });
+    inks.push({ color: veins, mode: 'vein', sharp: 10, alpha: 0.85, scale: 1.3 });
+  }
+  if(def.flecks) inks.push({ color: def.flecks, mode: 'cloud', at: 0.76, soft: 0.04, alpha: 0.9, scale: 2.8 });
+  return inks;
+}
+
+// true for a marble whose body is see-through (Moonstone): painted to a
+// PNG with the clear body left clear, so the art behind still shows
+export function marbleIsClear(def){
+  return def.finish === 'translucent' || parseColor(def.body || def.colors[0])[3] < 1;
+}
+
+// Paints a marble pressing into ctx, a size x size square at the origin.
+// Only the colour: no grooves, sheen or label (decision 10).
+export function paintMarble(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), c = S / 2, R = S / 2;
+  const img = ctx.createImageData(S, S), D = img.data;
+  const nW = makeNoise(seed), nI = [makeNoise(seed + 11), makeNoise(seed + 23), makeNoise(seed + 37)];
+  const body = parseColor(def.body || def.colors[0]);
+  const rimC = parseColor(def.rim || def.colors[2]);
+  const inks = marbleInks(def).map(k => {
+    const p = parseColor(k.color);
+    return { rgb: p, a: (k.alpha == null ? 1 : k.alpha) * p[3], vein: k.mode === 'vein',
+      sharp: k.sharp || 10, at: k.at == null ? 0.5 : k.at, soft: k.soft || 0.12, scale: k.scale || 1 };
+  });
+  const ring = def.ring || 2.2, depth = def.depth || 3.2;
+  // inside the label nothing shows, so it gets the plain body
+  const inner = LABEL_R * 0.92;
+  for(let y = 0; y < S; y++){
+    for(let x = 0; x < S; x++){
+      const o = (y * S + x) * 4;
+      const dx = x - c + 0.5, dy = y - c + 0.5, rad = Math.hypot(dx, dy) / R;
+      let r = body[0], g = body[1], b = body[2], A = body[3];
+      if(rad > 1.0){
+        // outside the disc: the rim colour for an opaque pressing (the
+        // JPEG has no clear corners, and the round disc never shows them),
+        // clear for a clear one
+        if(A < 1){ D[o + 3] = 0; continue; }
+        D[o] = rimC[0]; D[o + 1] = rimC[1]; D[o + 2] = rimC[2]; D[o + 3] = 255;
+        continue;
+      }
+      if(rad >= inner){
+        const tw = Math.atan2(dy, dx) + rad * 1.6;
+        let px = Math.cos(tw) * ring, py = Math.sin(tw) * ring, pz = rad * depth;
+        const wx = fbm(nW, px, py, pz, 3) - 0.5, wy = fbm(nW, px + 5.2, py + 1.3, pz + 2.8, 3) - 0.5;
+        px += wx * 1.8; py += wy * 1.8; pz += wx * 1.2;
+        for(let i = 0; i < inks.length; i++){
+          const k = inks[i];
+          const v = fbm(nI[i % 3], px * k.scale, py * k.scale, pz * k.scale, 4);
+          let a;
+          if(k.vein){ a = Math.max(0, 1 - Math.abs(v - 0.5) * k.sharp); a = a * a * a; }
+          else a = Math.min(1, Math.max(0, (v - k.at) / k.soft));
+          a *= k.a;
+          if(a <= 0) continue;
+          // ink laid over what is there: plain mixing for an opaque body,
+          // and for a clear one the ink adds its own cover
+          const nA = a + A * (1 - a);
+          const wOld = A * (1 - a) / nA, wNew = a / nA;
+          r = r * wOld + k.rgb[0] * wNew; g = g * wOld + k.rgb[1] * wNew; b = b * wOld + k.rgb[2] * wNew;
+          A = nA;
+        }
+        // a soft rim: the last few percent ease toward the rim colour
+        if(rad > 0.94){
+          const t = (rad - 0.94) / 0.06 * 0.3 * rimC[3];
+          r += (rimC[0] - r) * t; g += (rimC[1] - g) * t; b += (rimC[2] - b) * t;
+          if(A < 1) A = A + (1 - A) * t * 0.5;
+        }
+      }
+      D[o] = r; D[o + 1] = g; D[o + 2] = b;
+      D[o + 3] = Math.round(A * 255);
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
+// PX3: a marble is painted pixel by pixel, about four times the work of
+// a splatter's dabs per pixel, so it is painted smaller and the browser
+// scales it up. Its swirl is soft, so the scaling doesn't show; at 768 a
+// marble took about 0.3 s in the test engine, at 512 about 0.15 s.
+export const MARBLE_SIZES = { large: 512, small: 160 };
+const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 
-const PAINTERS = { splatter: paintSplatter };
+const PAINTERS = { splatter: paintSplatter, marble: paintMarble };
 
 let makeCanvas = () => (typeof document !== 'undefined' && document.createElement)
   ? document.createElement('canvas') : null;
@@ -149,6 +301,7 @@ export function paintedCanvas(def, seed, px){
     const cv = makeCanvas();
     const ctx = cv && cv.getContext && cv.getContext('2d');
     if(!ctx) return null;
+    if(def.pattern === 'marble') px = Math.min(px, MARBLE_MAX);
     cv.width = px; cv.height = px;
     const seedStr = seed == null || seed === '' ? def.name : String(seed);
     PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
@@ -167,7 +320,8 @@ export function paints(def){ return !!(def && PAINTERS[def.pattern]); }
 // pressing isn't painted, or there's no canvas to paint on.
 export function pressingImage(def, seed, size){
   if(!paints(def)) return null;
-  const px = PRESSING_SIZES[size] || PRESSING_SIZES.large;
+  const sizes = def.pattern === 'marble' ? MARBLE_SIZES : PRESSING_SIZES;
+  const px = sizes[size] || sizes.large;
   const seedStr = seed == null || seed === '' ? def.name : String(seed);
   const key = def.pattern + '|' + def.name + '|' + seedStr + '|' + px;
   if(cache.has(key)){
@@ -183,10 +337,12 @@ export function pressingImage(def, seed, size){
     if(!ctx) return null;
     cv.width = px; cv.height = px;
     PAINTERS[def.pattern](ctx, def, px, seedFrom(seedStr));
-    // JPEG: every painted pressing is opaque and the disc is round, so
-    // the square's corners never show, and a JPEG is a fraction of a
-    // PNG's size for a pattern this busy.
-    url = cv.toDataURL('image/jpeg', 0.9);
+    // JPEG: an opaque pressing's disc is round, so the square's corners
+    // never show, and a JPEG is a fraction of a PNG's size for a pattern
+    // this busy. A clear marble (Moonstone) keeps its clear body, so it
+    // needs a PNG's transparency.
+    url = def.pattern === 'marble' && marbleIsClear(def)
+      ? cv.toDataURL('image/png') : cv.toDataURL('image/jpeg', 0.9);
   }catch(_e){ return null; }
   if(!url || url.indexOf('data:image') !== 0) return null;
   cache.set(key, url);
