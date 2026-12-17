@@ -2,7 +2,7 @@ import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import {
   trackTier, albumKey, trackIdentityKey, selectVariant, selectRareVariant,
-  selectZoetropeVariant, getVariantDef, variantBackground, albumPressingTrack,
+  selectZoetropeVariant, getVariantDef, variantBackground, albumPressingTrack, pressingKey,
 } from './tiers.js';
 import { albumMetalFor, trackMetalFor, metalPlatterBackground, metalLightOverlay, metalLabelKind, METAL_COLORS, setDiscBackground } from './metals.js';
 // BD19: persistAlbumLookPref lives in library/thumbs.js, not history/
@@ -226,7 +226,11 @@ export function discLookDisplayName(result){
   return null;
 }
 
-export function discLook(t, forceLook){
+// PX2 (docs/48_PRESSINGS_REDESIGN.md, decision 9): `size` is 'large' (the
+// default: the platter, the gatefold, the crate's pull) or 'small' (the
+// artist page's and storefront's rows of little discs), the size a
+// painted pressing (a splatter) is drawn at.
+export function discLook(t, forceLook, size){
   const look = resolveLook(t, forceLook);
   const albumId = albumKey(t);
   // PRESSINGS_110 PR7 (§5/§8): resolved once per call so both the
@@ -308,8 +312,12 @@ export function discLook(t, forceLook){
   }
   // "Decided" (docs/13_CRATE.md, CR7): tier-1 Jet gets the paper label
   // behind a Settings switch, off by default — amber everywhere else.
+  // PX2 (decision 8): the pattern is seeded from the same artist-and-album
+  // key that picked the pressing, so every album gets its own splatter,
+  // the same on every device.
+  const seedT = albumPressingTrack(albumId) || t;
   return { look, rare: false, rareId: null, tier, variant, metal: null,
-    bg: variantBackground(getVariantDef(variant)), lightOverlay: null, labelKind: 'amber', paperLabel: tier === 1 && S.paperLabelOnLossy };
+    bg: variantBackground(getVariantDef(variant), null, pressingKey(seedT), size), lightOverlay: null, labelKind: 'amber', paperLabel: tier === 1 && S.paperLabelOnLossy };
 }
 
 // The class/dataset/background work discLook()'s result paints onto any

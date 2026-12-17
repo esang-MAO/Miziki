@@ -9,6 +9,7 @@ import { S } from '../state.js';
 import { nowClock } from '../sundown/solar.js';
 import { phaseAt } from '../sundown/arc.js';
 import { RPM_45 } from './format.js';
+import { pressingImage } from './pressing-paint.js';
 // PRESSINGS_110 PR5 (docs/PRESSINGS_110.md §5): the zoetrope's own disc
 // art, format-aware (LP vs 45) — RPM_45 is the same constant
 // record-art/format.js already exports for every other RPM check in the
@@ -560,7 +561,13 @@ export function selectZoetropeVariant(t){
 // disc7in ahead of the speed check, since a 7″ is always a 45 but needs
 // its own art (fitted outside the 7″'s own larger label, SZ1) rather
 // than the 10″/12″-at-45 art.
-export function variantBackground(def, format){
+// PX2 (docs/48_PRESSINGS_REDESIGN.md, decisions 8 and 9): `seed` and
+// `size` are optional. A splatter is painted once to a canvas per seed
+// (the album's pressingKey() where one is known, the pressing's own name
+// otherwise) and size ('large' or 'small'), by record-art/pressing-
+// paint.js, and used as an image; with no canvas it falls back to the
+// CSS below.
+export function variantBackground(def, format, seed, size){
   if(!def) return '';
   const [a, b, c] = def.colors;
   switch(def.pattern){
@@ -591,6 +598,8 @@ export function variantBackground(def, format){
         + 'radial-gradient(circle at 50% 50%,transparent 0 78%,' + rim + ' 92% 100%)';
     }
     case 'splatter': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
       const base = def.base || a, ink = def.ink || b, rim = def.rim || c;
       // small, dense, one-ink spots over a flat base — denser and smaller
       // than the old splatter's eight big dots
