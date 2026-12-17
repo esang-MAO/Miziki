@@ -528,25 +528,23 @@ export function storeWallSection(picks, opts = {}){
   return section;
 }
 
-// The wall lamp (profile room, idea 4): a sconce at the end of the wall's
-// heading, drawn flat in the room's colour since PS2. Nothing here knows
-// the time of day -- player/clock.js's drawSun() writes the Sundown
-// phase onto <html> (data-day-phase), and 18-storefront.css turns the bulb on at dusk and night from that.
+// The wall lamp (profile room, idea 4): since PS6 the Dec 17 sketch's
+// pendant at the end of the wall's heading -- a cord, a dome shade in the
+// room's darker shape colour and a warm bulb that is always on.
 export function wallLamp(){
   const lamp = el('span', 'store-wall-lamp');
   lamp.setAttribute('aria-hidden', 'true');
-  ['plate', 'arm', 'shade', 'bulb'].forEach(part => lamp.appendChild(el('span', 'store-wall-lamp-' + part)));
+  ['cord', 'shade', 'bulb'].forEach(part => lamp.appendChild(el('span', 'store-wall-lamp-' + part)));
   return lamp;
 }
 
-// The light across the wall, on top of it and never in the way of a tap:
-// cool daylight in the morning, a stripe of sun at golden hour, and at
-// dusk and night the room dims around the lamp's warm pool. Which of the
-// four layers shows is CSS's call, from the same data-day-phase.
+// The lamp's warm glow across the wall, on top of it and never in the way
+// of a tap. It is always lit (PS6); 18-storefront.css makes it fuller at
+// dusk and night from <html>'s data-day-phase, written by player/clock.js.
 export function wallLight(){
   const light = el('div', 'store-wall-light');
   light.setAttribute('aria-hidden', 'true');
-  ['cool', 'gold', 'dim', 'glow'].forEach(layer => light.appendChild(el('span', 'store-wall-light-' + layer)));
+  light.appendChild(el('span', 'store-wall-light-glow'));
   return light;
 }
 

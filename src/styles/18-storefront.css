@@ -282,57 +282,34 @@ button.pressing-chip{cursor:pointer}
    --room-* tokens the section's own data-finish carries (the same tokens
    as the shelf unit, PS1). */
 
-/* The wall lamp (profile room, idea 4; docs/design mock "Evening lamp").
-   A sconce, flat in the room's shape colour since PS2, at the end of the
-   "On the wall" heading, and four light
-   layers laid over the whole wall section, never in the way of a tap.
-   Which layer shows comes from the Sundown phase that player/clock.js's
-   drawSun() writes onto <html> as data-day-phase: cool daylight in the
-   morning, plain light through the middle of the day, a warm stripe of
-   sun at golden hour, the lamp on low at dusk and dawn, and at night the
-   room dims around the lamp's warm pool. Before the first phase is
-   written nothing extra shows. Light theme keeps the lamp and its glow
-   but not the dimming, which would only grey a pale wall. The wall is its
-   own stacking group so the light sits over the sticker and the found
-   discs (z-index 2) without reaching past the section. */
+/* The wall lamp (profile room, idea 4), redrawn by PS6 as the Dec 17
+   sketch's pendant: a cord, a dome shade in the room's darker shape
+   colour with its one lit edge, and a warm bulb that is always on. One
+   warm glow is laid over the whole wall section, never in the way of a
+   tap. It is always lit too, as the sketch draws it: softer by day,
+   fuller at dusk and dawn, full at night, from the Sundown phase that
+   player/clock.js's drawSun() writes onto <html> as data-day-phase. The
+   sky behind the room (--room-sky, under .profile-sides) does the dimming
+   now, so the cool, gold and dim layers are gone. The wall is its own
+   stacking group so the glow sits over the sticker and the found discs
+   (z-index 2) without reaching past the section. */
 .store-wall{position:relative;isolation:isolate}
-.store-wall-lamp{position:relative;flex:none;width:60px;height:40px;margin:-4px 0 -6px;transform:scaleX(-1)}
+.store-wall-lamp{position:relative;flex:none;width:44px;height:38px;margin:-12px 4px -6px 0}
 .store-wall-lamp > span{position:absolute;display:block}
-.store-wall-lamp-plate{left:0;top:6px;width:10px;height:22px;border-radius:3px;
-  background:var(--room-shape);box-shadow:inset 1px 0 0 var(--room-edge)}
-.store-wall-lamp-arm{left:8px;top:14px;width:22px;height:3px;background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}
-.store-wall-lamp-shade{left:16px;top:6px;width:44px;height:30px;transform:rotate(-8deg);
-  clip-path:polygon(22% 0,78% 0,100% 100%,0 100%);background:var(--room-shape);box-shadow:inset 0 2px 0 var(--room-edge)}
-.store-wall-lamp-bulb{left:30px;top:35px;width:16px;height:8px;border-radius:0 0 8px 8px;background:#5A4F3E;
-  transition:background-color .8s,box-shadow .8s}
+.store-wall-lamp-cord{left:20px;top:0;width:4px;height:14px;background:var(--room-shape-2)}
+.store-wall-lamp-shade{left:0;top:14px;width:44px;height:22px;border-radius:22px 22px 0 0;
+  background:var(--room-shape-2);box-shadow:inset 0 2px 0 var(--room-edge)}
+.store-wall-lamp-bulb{left:15px;top:34px;width:14px;height:7px;border-radius:0 0 7px 7px;
+  background:#FFD696;box-shadow:0 6px 14px rgba(255,200,120,.6)}
 .store-wall-light{position:absolute;inset:0;z-index:3;pointer-events:none}
-.store-wall-light > span{position:absolute;inset:0;opacity:0;transition:opacity .8s}
-.store-wall-light-cool{background:linear-gradient(205deg,rgba(190,215,255,.16) 0%,rgba(190,215,255,0) 55%)}
-.store-wall-light-gold{mix-blend-mode:screen;
-  background:linear-gradient(118deg,rgba(255,160,70,0) 22%,rgba(255,160,70,.2) 34%,rgba(255,160,70,.2) 50%,rgba(255,160,70,0) 62%)}
-.store-wall-light-dim{
-  background:radial-gradient(ellipse 75% 85% at calc(100% - 34px) 22px,rgba(8,10,14,0) 0%,rgba(8,10,14,.18) 55%,rgba(8,10,14,.42) 100%);
-  -webkit-mask-image:linear-gradient(180deg,#000 75%,transparent);mask-image:linear-gradient(180deg,#000 75%,transparent)}
-.store-wall-light-glow{mix-blend-mode:screen;
-  background:radial-gradient(ellipse 45% 70% at calc(100% - 34px) 22px,rgba(255,196,120,.42) 0%,rgba(255,170,90,.18) 45%,rgba(255,170,90,0) 75%)}
-:root[data-day-phase="morning"] .store-wall-light-cool{opacity:1}
-:root[data-day-phase="midday"] .store-wall-light-cool,
-:root[data-day-phase="afternoon"] .store-wall-light-cool{opacity:.4}
-:root[data-day-phase="golden"] .store-wall-light-gold{opacity:1}
-:root[data-day-phase="twilight"] .store-wall-light-gold,
-:root[data-day-phase="dawn"] .store-wall-light-gold{opacity:.25}
-:root[data-day-phase="twilight"] .store-wall-light-dim,
-:root[data-day-phase="dawn"] .store-wall-light-dim{opacity:.5}
+.store-wall-light > span{position:absolute;inset:0;transition:opacity .8s}
+.store-wall-light-glow{mix-blend-mode:screen;opacity:.55;
+  background:radial-gradient(circle 200px at calc(100% - 26px) 30px,rgba(255,214,150,.45) 0%,rgba(255,196,120,.18) 45%,rgba(255,196,120,0) 70%)}
+:root[data-day-phase="golden"] .store-wall-light-glow,
 :root[data-day-phase="twilight"] .store-wall-light-glow,
-:root[data-day-phase="dawn"] .store-wall-light-glow{opacity:.6}
-:root[data-day-phase="night"] .store-wall-light-dim,
+:root[data-day-phase="dawn"] .store-wall-light-glow{opacity:.8}
 :root[data-day-phase="night"] .store-wall-light-glow{opacity:1}
-:root[data-day-phase="twilight"] .store-wall-lamp-bulb,
-:root[data-day-phase="dawn"] .store-wall-lamp-bulb{background:rgba(255,214,150,.8);box-shadow:0 0 18px rgba(255,196,120,.6)}
-:root[data-day-phase="night"] .store-wall-lamp-bulb{background:#FFD696;box-shadow:0 0 24px #FFC478}
-:root[data-theme="light"] .store-wall-light-dim{display:none}
-@media (prefers-color-scheme: light){:root:not([data-theme]) .store-wall-light-dim{display:none}}
-@media (prefers-reduced-motion: reduce){.store-wall-light > span,.store-wall-lamp-bulb{transition:none}}
+@media (prefers-reduced-motion: reduce){.store-wall-light > span{transition:none}}
 
 /* PS2: the pins sit flat on the room, no tilt, each with a soft shadow,
    above one flat rail in the room's shape colour with its lit edge. The
@@ -383,19 +360,30 @@ button.pressing-chip{cursor:pointer}
 /* PS3 (docs/50_PROFILE_SIDES.md): the profile's two sides in one holder
    (src/profile/sides.js). Only the side named by data-side shows. The
    holder carries the room colour's data-finish, so both sides get the
-   --room-* tokens, and side A gets the colour's soft wash over the sky
-   behind it (decision 6) -- not in light theme, where a dark wash would
-   only grey a pale sky (the same call the wall's dimming layer makes).
-   The turn is a 3D turn of about 400ms (decision 10), a crossfade with
-   reduced motion; data-turn is set only by the control and the swipe. */
-.profile-sides{position:relative}
+   --room-* tokens. PS6: side A stands in the room colour's sky (decision
+   6, as the Dec 17 sketch draws it), filling the screen behind the
+   room; the holder is its own stacking group (z-index:0) so the sky
+   paints over the page's own background instead of under it. At dusk,
+   dawn and night the sky dims (--room-dim, below). Light theme keeps the
+   page's pale sky, where this dark one would fight the dark text. Side B
+   keeps today's plain page until its own fix. The turn is a 3D turn of
+   about 400ms (decision 10), a crossfade with reduced motion; data-turn
+   is set only by the control and the swipe. */
+.profile-sides{position:relative;z-index:0}
 .profile-sides[data-side="a"] > .profile-side--b,
 .profile-sides[data-side="b"] > .profile-side--a{display:none}
 .profile-sides::before{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;
-  background:var(--room-wash);transition:opacity .4s ease}
+  background:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-sky);transition:opacity .4s ease}
 .profile-sides[data-side="b"]::before{opacity:0}
+:root[data-day-phase="twilight"],:root[data-day-phase="dawn"]{--room-dim:rgba(10,8,18,.18)}
+:root[data-day-phase="night"]{--room-dim:rgba(10,8,18,.42)}
 :root[data-theme="light"] .profile-sides::before{display:none}
 @media (prefers-color-scheme: light){:root:not([data-theme]) .profile-sides::before{display:none}}
+/* text on side A sits on the sky, whose middle is bright: a soft shadow
+   keeps it readable without a panel behind it */
+.profile-side--a{text-shadow:0 1px 3px rgba(10,8,18,.55)}
+:root[data-theme="light"] .profile-side--a{text-shadow:none}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .profile-side--a{text-shadow:none}}
 @keyframes profile-side-turn{from{opacity:.3;transform:perspective(1600px) rotateY(-75deg)}to{opacity:1;transform:none}}
 @keyframes profile-side-fade{from{opacity:0}to{opacity:1}}
 .profile-sides[data-turn] > .profile-side{animation:profile-side-turn .4s cubic-bezier(.2,.7,.3,1);transform-origin:50% 240px}
@@ -495,21 +483,26 @@ button.pressing-chip{cursor:pointer}
 .shelf-unit{position:relative;width:100%;max-width:342px;margin:0 auto;aspect-ratio:342/640;
   font-family:var(--body);color:var(--on-dark)}
 
-/* PS1 (docs/50_PROFILE_SIDES.md, decisions 4-6): the room colours. Any
-   element with a data-finish attribute (the shelf unit, the wall, the
-   turntable sheet's grid, the room colour swatches) carries the four
-   tokens the room is drawn in: a shape colour, a darker one, the one lit
-   edge and a wash over the sky. The values are the same as
-   src/profile/shelf-finish.js's SHELF_FINISHES (a unit test holds the
-   two in step); the ids are the old wood finish ids, so nothing saved
-   moves. Sundown (walnut) mixes its shapes from --sky2, which
-   player/clock.js moves through the day, so it has no wash of its own. */
-[data-finish]{--room-shape:color-mix(in srgb,var(--sky2) 30%,#1A1222);--room-shape-2:color-mix(in srgb,var(--sky2) 22%,#0F0A16);
-  --room-edge:rgba(255,200,140,.6);--room-wash:transparent}
-[data-finish="oak"]{--room-shape:#0A0F1C;--room-shape-2:#070A14;--room-edge:rgba(150,190,230,.55);--room-wash:rgba(20,40,90,.45)}
-[data-finish="teak"]{--room-shape:#1F0E0C;--room-shape-2:#170A09;--room-edge:rgba(255,170,110,.6);--room-wash:rgba(190,70,30,.4)}
-[data-finish="ash"]{--room-shape:#102422;--room-shape-2:#0B1A19;--room-edge:rgba(200,250,230,.55);--room-wash:rgba(60,160,140,.38)}
-[data-finish="black"]{--room-shape:#0E0E12;--room-shape-2:#08080B;--room-edge:rgba(235,230,220,.45);--room-wash:rgba(0,0,0,.45)}
+/* PS1 (docs/50_PROFILE_SIDES.md, decisions 4-6): the room colours,
+   redone by PS6 to match the Dec 17 sketch ("F and D together"). Any
+   element with a data-finish attribute (the profile's two sides, the
+   shelf unit, the wall, the turntable sheet's grid, the room colour
+   swatches) carries the four tokens the room is drawn in: a dark shape
+   colour, a darker one, the one lit edge, and the sky behind the room.
+   The colour is the sky; the room's pieces stay dark shapes against it.
+   The values are the same as src/profile/shelf-finish.js's
+   SHELF_FINISHES (a unit test holds the two in step); the ids are the old
+   wood finish ids, so nothing saved moves. */
+[data-finish]{--room-shape:#2A1E32;--room-shape-2:#1E1626;--room-edge:rgba(255,200,140,.6);
+  --room-sky:linear-gradient(175deg,#3B3150 0%,#B4604E 58%,#E9A24A 100%)}
+[data-finish="oak"]{--room-shape:#0A0F1C;--room-shape-2:#070A14;--room-edge:rgba(150,190,230,.55);
+  --room-sky:linear-gradient(175deg,#0E1830 0%,#1D2F38 60%,#3A5468 100%)}
+[data-finish="teak"]{--room-shape:#1F0E0C;--room-shape-2:#170A09;--room-edge:rgba(255,170,110,.6);
+  --room-sky:linear-gradient(175deg,#2A1210 0%,#7A2E22 55%,#E07A3A 100%)}
+[data-finish="ash"]{--room-shape:#102422;--room-shape-2:#0B1A19;--room-edge:rgba(200,250,230,.55);
+  --room-sky:linear-gradient(175deg,#16302E 0%,#3F8C7E 60%,#BFE0D2 100%)}
+[data-finish="black"]{--room-shape:#0E0E12;--room-shape-2:#08080B;--room-edge:rgba(235,230,220,.45);
+  --room-sky:linear-gradient(175deg,#141418 0%,#2C2A32 60%,#55505A 100%)}
 
 .shelf-unit-floor-shadow{position:absolute;left:1.754%;right:1.754%;bottom:0;border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 70%)}
@@ -902,7 +895,7 @@ button.pressing-chip{cursor:pointer}
 /* docs/design/shelf-turntables/ShelfFinish.dc.html, ST3, reworked by PS1
    (docs/50_PROFILE_SIDES.md) into the Room colour sheet: live preview,
    five swatches, the selected colour's own note, and the Deluxe caption.
-   Each swatch is a small flat room: the live sky under the colour's wash,
+   Each swatch is a small flat room: the colour's own sky (PS6),
    with a shelf and a record in the colour's shapes and lit edge (the chip
    carries its own data-finish, so it reads the same tokens as the shelf).
    Selected = a cream ring, never amber (CLAUDE.md's "amber never signals
@@ -912,7 +905,7 @@ button.pressing-chip{cursor:pointer}
 .shelf-finish-swatches{display:flex;justify-content:space-between;margin-top:var(--sp-4)}
 .shelf-finish-sw{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:44px}
 .shelf-finish-chip{position:relative;display:block;width:44px;height:44px;border-radius:12px;overflow:hidden;
-  background:linear-gradient(var(--room-wash),var(--room-wash)),linear-gradient(170deg,var(--sky1),var(--sky2));
+  background:var(--room-sky);
   box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(239,233,223,.18)}
 .shelf-finish-chip::before{content:'';position:absolute;left:14%;right:14%;bottom:0;height:38%;
   background:var(--room-shape);box-shadow:inset 0 1px 0 var(--room-edge)}

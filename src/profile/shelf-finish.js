@@ -5,24 +5,30 @@
 // Ember, ash Sea glass and black Ink (Deluxe, src/deluxe.js).
 //
 // Each colour has a shape colour, a darker shape colour, an edge light and
-// a wash. 18-storefront.css holds the same four values as --room-shape,
-// --room-shape-2, --room-edge and --room-wash, keyed off `[data-finish]`
+// a sky. 18-storefront.css holds the same four values as --room-shape,
+// --room-shape-2, --room-edge and --room-sky, keyed off `[data-finish]`
 // (src/profile/shelf-unit.js sets that attribute); they're listed here so
-// a test can hold the two in step. Sundown's shapes are mixed from the
-// live sky (--sky2, which player/clock.js moves through the day), so it
-// has no wash of its own (decision 6).
+// a test can hold the two in step. PS6: as in the Dec 17 sketch ("F and
+// D together"), the colour is the sky behind the room, and the room's
+// pieces are dark shapes against it with one lit edge. Sundown's sky is
+// the sketch's dusk, purple to amber.
+
 export const SHELF_FINISHES = [
-  {id: 'walnut', label: 'Sundown', note: 'Takes its colour from the sky as the day goes. The default.', deluxe: false,
-    shape: 'color-mix(in srgb,var(--sky2) 30%,#1A1222)', shape2: 'color-mix(in srgb,var(--sky2) 22%,#0F0A16)',
-    edge: 'rgba(255,200,140,.6)', wash: 'transparent'},
+  {id: 'walnut', label: 'Sundown', note: 'A dusk sky, purple to amber. The default.', deluxe: false,
+    shape: '#2A1E32', shape2: '#1E1626', edge: 'rgba(255,200,140,.6)',
+    sky: 'linear-gradient(175deg,#3B3150 0%,#B4604E 58%,#E9A24A 100%)'},
   {id: 'oak', label: 'Midnight', note: 'Deep blue, with a cool light on the edges.', deluxe: false,
-    shape: '#0A0F1C', shape2: '#070A14', edge: 'rgba(150,190,230,.55)', wash: 'rgba(20,40,90,.45)'},
+    shape: '#0A0F1C', shape2: '#070A14', edge: 'rgba(150,190,230,.55)',
+    sky: 'linear-gradient(175deg,#0E1830 0%,#1D2F38 60%,#3A5468 100%)'},
   {id: 'teak', label: 'Ember', note: 'A warm red, like the last of a fire.', deluxe: true,
-    shape: '#1F0E0C', shape2: '#170A09', edge: 'rgba(255,170,110,.6)', wash: 'rgba(190,70,30,.4)'},
+    shape: '#1F0E0C', shape2: '#170A09', edge: 'rgba(255,170,110,.6)',
+    sky: 'linear-gradient(175deg,#2A1210 0%,#7A2E22 55%,#E07A3A 100%)'},
   {id: 'ash', label: 'Sea glass', note: 'Green and calm, with a pale edge.', deluxe: true,
-    shape: '#102422', shape2: '#0B1A19', edge: 'rgba(200,250,230,.55)', wash: 'rgba(60,160,140,.38)'},
+    shape: '#102422', shape2: '#0B1A19', edge: 'rgba(200,250,230,.55)',
+    sky: 'linear-gradient(175deg,#16302E 0%,#3F8C7E 60%,#BFE0D2 100%)'},
   {id: 'black', label: 'Ink', note: 'Near black, with a soft white edge.', deluxe: true,
-    shape: '#0E0E12', shape2: '#08080B', edge: 'rgba(235,230,220,.45)', wash: 'rgba(0,0,0,.45)'},
+    shape: '#0E0E12', shape2: '#08080B', edge: 'rgba(235,230,220,.45)',
+    sky: 'linear-gradient(175deg,#141418 0%,#2C2A32 60%,#55505A 100%)'},
 ];
 
 const BY_ID = Object.fromEntries(SHELF_FINISHES.map(f => [f.id, f]));

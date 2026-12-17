@@ -62,7 +62,7 @@ Proposed by Claude (Dec 17); Ken confirms them by merging this plan:
 
 **Changes:**
 - `SHELF_FINISHES` becomes the room colours of decision 5: same ids, new labels and notes, and for each a shape colour, a darker shape colour, an edge light and a sky wash. `displayShelfFinish()` keeps its Deluxe rule.
-- `18-storefront.css` gets `--room-shape`, `--room-shape-2`, `--room-edge` and `--room-wash` keyed off `[data-finish]`, in place of the `--wood-*` tokens. Sundown's shapes are mixed from `--sky3` so they follow the live sky (decision 6).
+- `18-storefront.css` gets `--room-shape`, `--room-shape-2`, `--room-edge` and `--room-wash` (since PS6 `--room-sky`) keyed off `[data-finish]`, in place of the `--wood-*` tokens. Sundown's shapes are mixed from `--sky3` so they follow the live sky (decision 6).
 - The shelf unit and its cubes are drawn flat in those colours, with the one lit top edge. The turntable styles keep their outlines, filled flat with the shape colours and the edge light.
 - The picker sheet is titled "Room colour", and each swatch is a small flat room in that colour.
 
@@ -168,6 +168,16 @@ What changed from the plan:
 - **PS5, the swipe:** `src/profile/sides.js` ignores it at desktop width, so a touch laptop can't turn a side that is already showing.
 - **PS5, the Listening screen:** `.profile-extras` keeps the desktop `display:contents` it had under the old grid, so that screen looks the same.
 
-What reached the iPhone broken: nothing reported as of Dec 17.
+What reached the iPhone broken, reported by Ken on Dec 17:
+- **Side A didn't look like the sketch.** The room colour tinted the shelf, turntable, wall and lamp instead of the room; the room stood on the plain dark page with no sky; the old sconce was still drawn; and the warm glow only came on at dusk and night. PS6 fixes this (below).
+- **Side B didn't look like the sketch either.** Plain dark page, name band under the cover, orange tiles for missing art, dark inner sleeves, and raw song keys in Top songs. That is the next fix.
+
+### PS6: the room takes the sky
+- `--room-wash` became `--room-sky`: each room colour is now a fixed sky gradient behind side A, and the room's pieces stay dark shapes against it. Sundown's sky is the sketch's dusk, and its shapes no longer follow the live sky. Ink, which the sketch doesn't draw, is a near-black sky.
+- `.profile-sides` is its own stacking group (`z-index:0`), so its fixed `::before` sky paints over the page's background instead of under it. That was why no colour showed behind the room.
+- At dusk and dawn the sky dims a little, and at night more, through `--room-dim`.
+- The lamp is the sketch's pendant (cord, dome shade, warm bulb), and its glow is always on: softer by day, full at night. The cool, gold and dim wall layers are gone.
+- Text on side A has a soft shadow so it stays readable on the bright middle of the sky.
+- Light theme keeps its pale page, as before.
 
 Not caused by this plan, but seen while it ran: "Workers Builds: miziki" fails on PR branches and passes on main. `tests/unit/day.test.js`'s "computeRate: the down-leg still honors S.pace" test failed once on a run and passed on the next, because it depends on the clock moving between two reads.

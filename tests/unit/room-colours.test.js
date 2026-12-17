@@ -52,14 +52,30 @@ test('every room colour id has one CSS block holding the same four values as SHE
     assert.equal(norm(prop(body, '--room-shape')), norm(f.shape), f.id + ' shape');
     assert.equal(norm(prop(body, '--room-shape-2')), norm(f.shape2), f.id + ' shape2');
     assert.equal(norm(prop(body, '--room-edge')), norm(f.edge), f.id + ' edge');
-    assert.equal(norm(prop(body, '--room-wash')), norm(f.wash), f.id + ' wash');
+    assert.equal(norm(prop(body, '--room-sky')), norm(f.sky), f.id + ' sky');
   });
 });
 
-test('Sundown takes its shapes from the live sky', () => {
+// PS6: the colour is the sky behind the room (the Dec 17 sketch), not a
+// tint on the room's pieces. Sundown's sky is the sketch's dusk.
+test('PS6: every room colour is a sky, and Sundown is the sketch\'s dusk', () => {
+  SHELF_FINISHES.forEach(f => assert.match(f.sky, /^linear-gradient\(175deg,/, f.id));
   const sundown = SHELF_FINISHES.find(f => f.id === 'walnut');
-  assert.match(sundown.shape, /var\(--sky2\)/);
-  assert.match(sundown.shape2, /var\(--sky2\)/);
+  assert.equal(sundown.sky, 'linear-gradient(175deg,#3B3150 0%,#B4604E 58%,#E9A24A 100%)');
+  SHELF_FINISHES.forEach(f => assert.ok(!/var\(--sky/.test(f.shape + f.shape2), f.id + ' shapes are fixed'));
+});
+
+test('PS6: side A stands in the room colour\'s sky, painted over the page', () => {
+  const all = rules();
+  const holder = all.find(([s]) => s === '.profile-sides');
+  assert.equal(prop(holder[1], 'z-index'), '0', 'the holder is its own stacking group');
+  assert.equal(prop(holder[1], 'position'), 'relative');
+  const sky = all.find(([s]) => s === '.profile-sides::before');
+  assert.match(prop(sky[1], 'background'), /var\(--room-sky\)$/);
+  assert.equal(prop(sky[1], 'position'), 'fixed');
+  const swatch = all.find(([s]) => s === '.shelf-finish-chip');
+  assert.equal(prop(swatch[1], 'background'), 'var(--room-sky)');
+  assert.ok(!/--room-wash/.test(css), 'no wash is left');
 });
 
 test('no --wood- token is left in the shelf or turntable rules', () => {
@@ -114,21 +130,27 @@ test('PS2: no --wood- token is left in any stylesheet', () => {
 
 test('PS2: the wall rail and the lamp are drawn in the room colour', () => {
   const all = rules();
-  for(const sel of ['.store-wall-rail', '.store-wall-lamp-plate', '.store-wall-lamp-arm']){
+  const rail = all.find(([s]) => s === '.store-wall-rail');
+  assert.equal(prop(rail[1], 'background'), 'var(--room-shape)');
+  for(const sel of ['.store-wall-lamp-cord', '.store-wall-lamp-shade']){
     const found = all.find(([s]) => s === sel);
     assert.ok(found, sel);
-    assert.equal(prop(found[1], 'background'), 'var(--room-shape)', sel);
+    assert.equal(prop(found[1], 'background'), 'var(--room-shape-2)', sel);
   }
-  const shade = all.find(([s]) => s === '.store-wall-lamp-shade');
-  assert.match(shade[1], /background:var\(--room-shape\)/);
   const pin = all.find(([s]) => s === '.store-ledge-pin');
   assert.equal(prop(pin[1], 'transform'), null, 'the pins no longer tilt');
 });
 
-test('PS2: the wall light layers still follow data-day-phase', () => {
-  for(const layer of ['cool', 'gold', 'dim', 'glow']){
-    assert.match(css, new RegExp(':root\\[data-day-phase="[a-z]+"\\] \\.store-wall-light-' + layer + '\\b'), layer);
-  }
+// PS6: the lamp is always on, as the sketch draws it; night only makes
+// its glow fuller.
+test('PS6: the lamp\'s bulb and glow are lit at every time of day', () => {
+  const all = rules();
+  const bulb = all.find(([s]) => s === '.store-wall-lamp-bulb');
+  assert.equal(prop(bulb[1], 'background'), '#FFD696');
+  const glow = all.find(([s]) => s === '.store-wall-light-glow');
+  assert.equal(prop(glow[1], 'opacity'), '.55');
+  assert.match(css, /:root\[data-day-phase="night"\] \.store-wall-light-glow\{opacity:1\}/);
+  assert.ok(!/store-wall-light-(cool|gold|dim)/.test(css), 'the old layers are gone');
 });
 
 test('PS2: Caveat is gone from the room (wall, ledge, shelf, turntables)', () => {

@@ -12,9 +12,9 @@ test('SHELF_FINISHES: Sundown and Midnight are free, Ember, Sea glass and Ink ar
   assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink']);
 });
 
-test('every room colour has a shape, a darker shape, an edge light and a wash', () => {
+test('every room colour has a shape, a darker shape, an edge light and a sky', () => {
   SHELF_FINISHES.forEach(f => {
-    ['shape', 'shape2', 'edge', 'wash'].forEach(k => assert.equal(typeof f[k], 'string', f.id + '.' + k));
+    ['shape', 'shape2', 'edge', 'sky'].forEach(k => assert.equal(typeof f[k], 'string', f.id + '.' + k));
   });
 });
 
