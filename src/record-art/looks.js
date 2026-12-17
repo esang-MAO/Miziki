@@ -369,6 +369,16 @@ export function testPressingLook(){
     bg: variantBackground(getVariantDef('jet')), lightOverlay: null, labelKind: 'amber', paperLabel: false };
 }
 
+// PX5 (docs/48_PRESSINGS_REDESIGN.md decision 14): the zoetrope ring and
+// its still finish layer go on and off together. A non-empty bg turns both
+// on (the ring shows bg; the finish draws its own grooves and sheen), an
+// empty one turns both off. Either element may be missing.
+export function setZoetropeRing(ring, finish, bg){
+  const on = !!bg;
+  if(ring){ ring.style.background = bg; ring.classList.toggle('on', on); }
+  if(finish) finish.classList.toggle('on', on);
+}
+
 export function applyDiscVariant(t, crossfade){
   const disc = $('#disc'), label = $('#label');
   // PRESSINGS_110 PR4 (docs/PRESSINGS_110.md §6): the screen-fixed light
@@ -385,12 +395,15 @@ export function applyDiscVariant(t, crossfade){
   // player/clock.js's frame() needs each tick to drive it, so it's
   // cleared here right alongside the DOM.
   const ring = $('#discZoetropeRing');
+  // PX5 (docs/48_PRESSINGS_REDESIGN.md decision 14): the still grooves and
+  // sheen over the ring, on exactly when the ring is.
+  const finish = $('#discZoetropeFinish');
   if(!t){
     disc.classList.remove('rare');
     label.classList.remove('rare', 'paper-label', 'metal-invert', 'metal-silver', 'test-label');
     setDiscBackground(disc, '', false);
     if(light){ light.style.background = ''; light.classList.remove('on'); }
-    if(ring){ ring.style.background = ''; ring.classList.remove('on'); }
+    setZoetropeRing(ring, finish, '');
     S.zoetropeFrameCount = null;
     $('#lookBtn').style.display = 'none';
     return;
@@ -410,10 +423,10 @@ export function applyDiscVariant(t, crossfade){
     else { light.style.background = ''; light.classList.remove('on'); }
   }
   if(d.look === 'zoetrope' && d.frameCount){
-    if(ring){ ring.style.background = bg; ring.classList.add('on'); }
+    setZoetropeRing(ring, finish, bg);
     S.zoetropeFrameCount = d.frameCount;
   } else {
-    if(ring){ ring.style.background = ''; ring.classList.remove('on'); }
+    setZoetropeRing(ring, finish, '');
     S.zoetropeFrameCount = null;
   }
 }
