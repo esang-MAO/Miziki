@@ -21,7 +21,8 @@ function rules(){
   return out;
 }
 function prop(body, name){
-  const m = new RegExp('(?:^|;)\\s*' + name.replace(/-/g, '\\-') + '\\s*:\\s*([^;]+)').exec(body);
+  const esc = name.replace(/[.*+?^${}()|[\]\\-]/g, '\\$&');
+  const m = new RegExp('(?:^|;)\\s*' + esc + '\\s*:\\s*([^;]+)').exec(body);
   return m ? m[1].trim() : null;
 }
 
