@@ -52,6 +52,11 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
 mock.module(new URL('../../src/ui/house-sleeve.js', import.meta.url).href, {
   namedExports: { buildHouseSleeve(){ return el('div', 'house-sleeve'); }, houseSleeveKind(){ return 'wordmark'; }, plainSleeveKind(){ return 'wordmark'; } },
 });
+// FR2 (docs/51_FREE.md): storefront.js saves a colour picked from the
+// room note through queueSave(); the real meta.js pulls in the boot chain.
+mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
+  namedExports: { queueSave(){} },
+});
 mock.module(new URL('../../src/storage/idb.js', import.meta.url).href, {
   namedExports: { DB: { ok: false, open: async () => false } },
 });

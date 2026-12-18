@@ -305,7 +305,7 @@ export function sessionTrackComplete(t){
     // zero progress lost. rareUnlock above is unaffected either way.
     if(S.zoetropesEnabled) checkZoetropeUnlock(albumId);
     checkTurntableWholeRecordUnlocks(t, albumId, realDayPosition().phase);
-    checkRoomFinds(rec);
+    checkRoomFinds(rec, Date.now(), t && t.album);
     MizikiSocial.listeningChanged();
     // the album metal (if any) is a pure function of the count that just
     // changed — re-render the platter if this album is still what's showing
@@ -440,13 +440,14 @@ function checkTurntableWholeRecordUnlocks(t, albumId, phase){
 // FR1 (docs/51_FREE.md): room colours found by listening -- one moment at
 // the end of a whole record (src/profile/room-finds.js has the rules).
 // Called only once sessionTrackComplete() knows wholeDone is true. A
-// colour already found keeps its first date.
-export function checkRoomFinds(rec, now = Date.now()){
+// colour already found keeps its first date. FR2: the album's title is
+// kept with the find for the note on the profile (src/profile/room-note.js).
+export function checkRoomFinds(rec, now = Date.now(), album = ''){
   const finds = roomFindsFor({startedAt: rec.startedAt, endedAt: now, sun: S.sun, focusWhole: !rec.unfocused});
   let changed = false;
   finds.forEach(({id, how}) => {
     if(S.roomsFound[id]) return;
-    S.roomsFound[id] = {foundAt: now, how};
+    S.roomsFound[id] = album ? {foundAt: now, how, album: String(album).slice(0, 200)} : {foundAt: now, how};
     changed = true;
   });
   if(changed) persistRoomsFound();
