@@ -136,3 +136,42 @@ test('cubeSpine(): a new album, or one with no wear given, stays clean', () => {
     assert.ok(!['light', 'worn', 'loved'].some(s => sp.classList.contains('sp--wear-' + s)));
   }
 });
+
+// Shelf spines (docs/37_COLOUR.md, Ken 2026-12-18): a cube that isn't full
+// is marked --part and its last spine leans; a full cube, or a cube of one
+// spine, has nothing leaning; the pinned cover stands on a ledge.
+function renderUnit(items, faceOutIds = []){
+  return renderShelfUnit({
+    items, faceOutIds, onTapAlbum(){}, model: 'standard',
+    turntableInfo: { hasRecord: false }, sleeveArt: null, sleeveName: null, finish: 'walnut', stickers: null,
+  });
+}
+const rec = id => ({ id, name: 'Album ' + id, artist: 'Artist', art: null });
+
+test('shelfCell(): a part-full cube leans its last spine, and only that one', () => {
+  const unit = renderUnit(['a', 'b', 'c'].map(rec));
+  const cells = findByClass(unit, 'shelf-cell--part');
+  assert.equal(cells.length, 1);
+  const spines = findByClass(cells[0], 'sp');
+  assert.equal(spines.length, 3);
+  assert.deepEqual(spines.map(sp => sp.classList.contains('sp--lean')), [false, false, true]);
+});
+
+test('shelfCell(): a full cube is not part-full and nothing leans', () => {
+  const unit = renderUnit(Array.from({ length: 9 }, (_, i) => rec('t' + i)));
+  assert.equal(findByClass(unit, 'shelf-cell--part').length, 0);
+  assert.equal(findByClass(unit, 'sp').filter(sp => sp.classList.contains('sp--lean')).length, 0);
+});
+
+test('shelfCell(): a lone spine in a cube stands up straight', () => {
+  const unit = renderUnit([rec('a')]);
+  const sp = findByClass(unit, 'sp')[0];
+  assert.equal(sp.classList.contains('sp--lean'), false);
+});
+
+test('shelfCell(): the pinned cover gets a ledge, spine cubes do not', () => {
+  const unit = renderUnit([rec('pin'), rec('a'), rec('b')], ['pin']);
+  const face = findByClass(unit, 'shelf-cell--face')[0];
+  assert.equal(findByClass(face, 'shelf-face-ledge').length, 1);
+  assert.equal(findByClass(unit, 'shelf-face-ledge').length, 1);
+});

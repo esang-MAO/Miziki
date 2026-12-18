@@ -26,7 +26,7 @@ import { showRoute } from '../shell/routes.js';
 import { openPlayer } from '../shell/player-overlay.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
-import { renderShelfUnit, shelfUnitCubes, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect } from './shelf-unit.js';
+import { renderShelfUnit, shelfUnitCubes, CUBE_CAPACITY, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
 import { liveSkyOn } from './room-finds.js';
 import { displayTurntable, setTurntableArm } from './turntable.js';
@@ -1078,10 +1078,9 @@ export function shelfUnitRenderProps(){
 // that to show -- used by this file's own two profile-home call sites
 // only; friend-store.js's call (no opts) is untouched, since it already
 // has its own paged "Browse all N records" button outside this function.
-// CO5 (docs/37_COLOUR.md, recommendation 6): "seven spines a cube" --
-// matches shelf-unit.js's own CUBE_CAPACITY drop from 10, for the same
-// reason (a spine now carries a printed label, which needs real width).
-const SHELF_CUBE_CAPACITY = 7, SHELF_FACE_WIDTH = 3;
+// The same capacity as shelf-unit.js's own shelf unit (CO5 took it from
+// 10 to 7; Shelf spines, docs/37_COLOUR.md, made it 9).
+const SHELF_CUBE_CAPACITY = CUBE_CAPACITY, SHELF_FACE_WIDTH = 3;
 export const SHELF_PREVIEW_CUBES = 6;
 export function storeShelvesSection(items, pinIds, onTapAlbum, opts = {}){
   const faceOut = new Set((pinIds || []).slice(3, 5));

@@ -183,7 +183,7 @@ Each one names what informed it and the rule that decides.
      - **C · Art foot:** an 18px square crop at the base, like a real spine's art panel. The easiest to recognise, but it costs 21px of label (budgets 83/67/53px), so most names drop to initials and most albums get cut.
      - No art: no sliver. The pressing-colour fallback from UN15 stays.
    - Text is ARTIST · ALBUM in the spine face (Antonio 600, 12px caps, `--track` per TY1), running bottom to top. The artist is at 72% opacity.
-   - A cube holds **7 spines instead of 10**, so each spine is about 18px wide, enough for a 12px line. At 10px wide, text would have to be about 7px, under TY1's 12px floor.
+   - A cube holds **7 spines instead of 10**, so each spine is about 18px wide, enough for a 12px line. At 10px wide, text would have to be about 7px, under TY1's 12px floor. (Since Dec 18 it's 9 a cube; see "Shelf spines" below.)
    - Three rows of two cubes now hold up to 42 spines before "Browse all", down from 60.
    - **Length is the limit:** about 104px on a 12″, 88px on a 10″ and 74px on a 7″ (roughly 18, 15 and 13 characters).
    - The rules, in order (reference implementation: `docs/design/colour/spine-label.js`):
@@ -422,6 +422,17 @@ CO0 → CO7, one PR each. CO3 (lossless odds) can go first; it touches nothing e
 >    Look especially at the mandalas and `src/wiring/sundown.js`. Fix only what Ken picks.
 >
 > Lint and unit tests pass, and both builds preview with no console errors. Open the PR with the preview link at the top. Do not merge.
+
+---
+
+## Shelf spines (Dec 18)
+
+Ken looked at four ideas for how records sit on the profile shelf, saw them in Claude's mockup "Miziki: records on the profile shelf", and kept three: "I like 1,3 & 4. Is it possible to make the spines a little skinnier/thinner so they look less blocky", then "Nine to a cube". Thicker spines for double albums (idea 2) were dropped.
+
+- **Even spines, nine to a cube.** Every spine is one fixed width, a ninth of the cube less the 1px gaps (`--cube-spines` in `18-storefront.css`, matched by `CUBE_CAPACITY` in `shelf-unit.js`, which `storeShelvesSection()` also uses). Before, each spine took an equal share of however many were in the cube, so a cube with two records drew two half-cube blocks. At about 14px a spine still carries the 12px label, so the label keeps its size and TY1's floor.
+- **The last record leans.** In a cube that isn't full (`shelf-cell--part`), the last spine leans on its neighbour with its foot slid out (`sp--lean`). A lone spine stands straight.
+- **Spines look like sleeves.** A lit left edge, a soft round across the board and faint paper grain, under the art sliver and the label. Worn spines keep their wear on top of it.
+- **The pinned cover is propped up.** It stands on a small ledge in the shelf wood (`shelf-face-ledge`), leaning back a little, with its shadow on the back of the cube.
 
 ---
 
