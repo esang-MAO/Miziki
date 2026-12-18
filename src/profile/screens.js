@@ -21,7 +21,6 @@ import { openSundownSheet } from '../shell/sundown-sheet.js';
 import { eqStateLabel } from '../player/eq-label.js';
 import { shelfFinishInfo, displayShelfFinish } from './shelf-finish.js';
 import { turntableInfo, displayTurntable } from './turntable.js';
-import { hasDeluxe } from '../deluxe.js';
 import {
   RHYTHM_WINDOW_DAYS, windowedCounts,
   seasonLabelFor, seasonAtOffset, sumBucketsInRange, mergeCounts,
@@ -283,17 +282,17 @@ function renderAppSettingsScreen(body){
   // ST3 (docs/32_SHELF_AND_TURNTABLES.md): "Edit crate › Shelf finish",
   // "Room colour" since PS1 (docs/50_PROFILE_SIDES.md) --
   // the one way in. The value shown is what actually displays
-  // (displayShelfFinish()'s own Deluxe-off fallback to Sundown), not
+  // (displayShelfFinish()'s own not-found fallback to Sundown), not
   // necessarily the saved id. Dynamically imported -- shelf-finish-
   // sheet.js reaches storage/meta.js's own queueSave(), real weight
   // (the audio engine, Sundown, the launch intro) nobody needs until this
   // one row is actually tapped. Same shape for Turntable (ST4) below.
   shelf.appendChild(navRow({
-    label: 'Room colour', value: shelfFinishInfo(displayShelfFinish(S.shelfFinish, hasDeluxe())).label,
+    label: 'Room colour', value: shelfFinishInfo(displayShelfFinish(S.shelfFinish, S.roomsFound)).label,
     onClick: async () => { const { openShelfFinishSheet } = await import('./shelf-finish-sheet.js'); openShelfFinishSheet(); },
   }));
   shelf.appendChild(navRow({
-    label: 'Turntable', value: turntableInfo(displayTurntable(S.turntable, S.turntablesFound, hasDeluxe())).label,
+    label: 'Turntable', value: turntableInfo(displayTurntable(S.turntable, S.turntablesFound)).label,
     onClick: async () => { const { openTurntableSheet } = await import('./turntable-sheet.js'); openTurntableSheet(); },
   }));
   body.appendChild(shelf);

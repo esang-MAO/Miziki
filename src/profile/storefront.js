@@ -30,7 +30,6 @@ import { renderShelfUnit, shelfUnitCubes, dedupeCrateItems, shelfBays, shelfBayL
 import { displayShelfFinish } from './shelf-finish.js';
 import { displayTurntable, setTurntableArm } from './turntable.js';
 import { recordSides, recordTracks } from '../pressing/test-pressing.js';
-import { hasDeluxe } from '../deluxe.js';
 import { RPM_33 } from '../record-art/format.js';
 import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
@@ -328,7 +327,7 @@ export function renderStorefrontSection(body){
   const host = el('div','store-host');
   sideA.appendChild(host);
   recordHost = el('div','profile-side profile-side--b');
-  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, hasDeluxe()), shelfWoodInfo(S.shelfWood).id));
+  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, S.roomsFound), shelfWoodInfo(S.shelfWood).id));
   mountSideControl();
   // everything a storefront needs for staff picks, ratings, notes and the
   // crate preview already lives on this device (Step A's local engine never
@@ -513,7 +512,7 @@ async function cycleStoreVisibility(profile, host){
 // stands in), and `opts.onTapPick` opens the record sheet.
 export function storeWallSection(picks, opts = {}){
   const section = el('div','store-section store-wall');
-  section.setAttribute('data-finish', opts.finish || displayShelfFinish(S.shelfFinish, hasDeluxe()));
+  section.setAttribute('data-finish', opts.finish || displayShelfFinish(S.shelfFinish, S.roomsFound));
   const head = el('div','store-section-head');
   head.appendChild(el('h2', 'p-label', 'On the wall'));
   head.appendChild(wallLamp());
@@ -840,11 +839,11 @@ function storeShelfUnitSection(items, pinIds, onTapAlbum){
     return section;
   }
   if(info.caption) section.appendChild(el('span','store-shelf-caption', info.caption));
-  const finish = displayShelfFinish(S.shelfFinish, hasDeluxe());
+  const finish = displayShelfFinish(S.shelfFinish, S.roomsFound);
   const tapAlbum = id => shelfAlbumTap(id, onTapAlbum);
   const first = renderShelfUnit({
     items, faceOutIds, onTapAlbum: tapAlbum, cubes: bays[0] || [],
-    model: displayTurntable(S.turntable, S.turntablesFound, hasDeluxe()),
+    model: displayTurntable(S.turntable, S.turntablesFound),
     turntableInfo: {hasRecord: info.hasRecord, art: info.art, spinning: info.spinning, turnSeconds: info.turnSeconds, arm: info.arm, tapLabel: info.tapLabel},
     sleeveArt: info.sleeveArt, sleeveName: info.sleeveName,
     finish,

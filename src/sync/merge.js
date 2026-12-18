@@ -444,6 +444,8 @@ export function mergeRows(rows){
       // minField's per-key map shape.
       turntablesFound: unionEarliest(fresh, 'turntablesFound', 'foundAt'),
       turntableProgress: unionDaySets(fresh, 'turntableProgress'),
+      // FR1 (docs/51_FREE.md): same shape as turntablesFound.
+      roomsFound: unionEarliest(fresh, 'roomsFound', 'foundAt'),
       firstEverPlayedAt: minScalarField(fresh, 'firstEverPlayedAt'),
     },
     sealed: mergeSealed(rows),

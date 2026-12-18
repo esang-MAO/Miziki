@@ -269,6 +269,8 @@ function buildLocalState(){
     // turntable's own single account-wide min-merged timestamp.
     turntablesFound: S.turntablesFound,
     turntableProgress: S.turntableProgress,
+    // FR1 (docs/51_FREE.md)
+    roomsFound: S.roomsFound,
     firstEverPlayedAt: S.firstEverPlayedAt,
     sealedIds: [...S.sealed],
     brokenSealIds: [...S.sealedBroken],
@@ -716,6 +718,9 @@ async function applyMerged(merged, ownLocal, client, uid){
   // adopt the same way achievements/zoetropeDayProgress do just above.
   Object.assign(S.turntablesFound, merged.totals.turntablesFound);
   Object.assign(S.turntableProgress, merged.totals.turntableProgress);
+  // FR1 (docs/51_FREE.md)
+  Object.assign(S.roomsFound, merged.totals.roomsFound || {});
+  meta.put('roomsFound', S.roomsFound).catch(() => {});
   Object.keys(merged.totals.maxFields.trackLastPlayed).forEach(k => {
     S.trackLastPlayed[k] = Math.max(S.trackLastPlayed[k] || 0, merged.totals.maxFields.trackLastPlayed[k]);
   });
@@ -1306,6 +1311,7 @@ export function collectLocalDownloadData(){
       // ST4 (docs/32_SHELF_AND_TURNTABLES.md)
       turntablesFound: local.turntablesFound,
       turntableProgress: local.turntableProgress,
+      roomsFound: local.roomsFound,
       firstEverPlayedAt: local.firstEverPlayedAt,
       sealedIds: local.sealedIds,
       historyClearedAt: local.historyClearedAt,

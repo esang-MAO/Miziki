@@ -1,8 +1,9 @@
 // docs/50_PROFILE_SIDES.md, PS1 (decision 5): the five room colours. They
 // keep the ids the shelf finishes had (docs/32_SHELF_AND_TURNTABLES.md,
 // ST3), so a saved S.shelfFinish and a friend's published shelf_finish
-// need no migration: walnut is Sundown, oak Midnight (both free), teak
-// Ember, ash Sea glass and black Ink (Deluxe, src/deluxe.js).
+// need no migration: walnut is Sundown, oak Midnight (everyone's from the
+// start), teak Ember, ash Sea glass and black Ink (found by listening since
+// docs/51_FREE.md, FR1: src/profile/room-finds.js).
 //
 // Each colour has a shape colour, a darker shape colour, an edge light and
 // a sky. 18-storefront.css holds the same four values as --room-shape,
@@ -13,29 +14,31 @@
 // pieces are dark shapes against it with one lit edge. Sundown's sky is
 // the sketch's dusk, purple to amber.
 //
-// PS10: a sixth, Night sky ('sky', Deluxe like the other three added
-// colours), needed migration 031 to widen profiles.shelf_finish. Its sky
+// PS10: a sixth, Night sky ('sky', found by listening like the other
+// three added colours), needed migration 031 to widen profiles.shelf_finish. Its sky
 // here is only the stand-in for the swatch and the moment before the real
 // sky is drawn: src/profile/night-sky.js paints the actual stars, Moon and
 // planets over the user's location into --room-sky on the profile.
 
+import { roomsHad } from './room-finds.js';
+
 export const SHELF_FINISHES = [
-  {id: 'walnut', label: 'Sundown', note: 'A dusk sky, purple to amber. The default.', deluxe: false,
+  {id: 'walnut', label: 'Sundown', note: 'A dusk sky, purple to amber. The default.',
     shape: '#2A1E32', shape2: '#1E1626', edge: 'rgba(255,200,140,.6)',
     sky: 'linear-gradient(175deg,#3B3150 0%,#B4604E 58%,#E9A24A 100%)'},
-  {id: 'oak', label: 'Midnight', note: 'Deep blue, with a cool light on the edges.', deluxe: false,
+  {id: 'oak', label: 'Midnight', note: 'Deep blue, with a cool light on the edges.',
     shape: '#0A0F1C', shape2: '#070A14', edge: 'rgba(150,190,230,.55)',
     sky: 'linear-gradient(175deg,#0E1830 0%,#1D2F38 60%,#3A5468 100%)'},
-  {id: 'teak', label: 'Ember', note: 'A warm red, like the last of a fire.', deluxe: true,
+  {id: 'teak', label: 'Ember', note: 'A warm red, like the last of a fire.',
     shape: '#1F0E0C', shape2: '#170A09', edge: 'rgba(255,170,110,.6)',
     sky: 'linear-gradient(175deg,#2A1210 0%,#7A2E22 55%,#E07A3A 100%)'},
-  {id: 'ash', label: 'Sea glass', note: 'Green and calm, with a pale edge.', deluxe: true,
+  {id: 'ash', label: 'Sea glass', note: 'Green and calm, with a pale edge.',
     shape: '#102422', shape2: '#0B1A19', edge: 'rgba(200,250,230,.55)',
     sky: 'linear-gradient(175deg,#16302E 0%,#3F8C7E 60%,#BFE0D2 100%)'},
-  {id: 'black', label: 'Ink', note: 'Near black, with a soft white edge.', deluxe: true,
+  {id: 'black', label: 'Ink', note: 'Near black, with a soft white edge.',
     shape: '#0E0E12', shape2: '#08080B', edge: 'rgba(235,230,220,.45)',
     sky: 'linear-gradient(175deg,#141418 0%,#2C2A32 60%,#55505A 100%)'},
-  {id: 'sky', label: 'Night sky', note: 'The real sky over you, with the stars, Moon and planets where they are now.', deluxe: true,
+  {id: 'sky', label: 'Night sky', note: 'The real sky over you, with the stars, Moon and planets where they are now.',
     shape: '#101A3A', shape2: '#0A1128', edge: 'rgba(255,222,130,.55)',
     sky: 'linear-gradient(175deg,#03050F 0%,#0A1330 55%,#22304E 100%)'},
 ];
@@ -46,19 +49,17 @@ export function shelfFinishInfo(id){
   return BY_ID[id] || BY_ID.walnut;
 }
 
-// ST3 point 4, kept by PS1: if Deluxe is later turned off, a saved Deluxe
-// colour falls back to Sundown on display (the saved value stays) --
-// hasDeluxe() is passed in rather than imported, so the pure gating rule
-// (what a given saved value + entitlement displays as) stays testable
-// without pulling in deluxe.js's own S dependency.
-export function displayShelfFinish(savedId, hasDeluxeNow){
+// FR1 (docs/51_FREE.md): a saved colour this account hasn't found falls
+// back to Sundown on display (the saved value stays). `found` is
+// S.roomsFound, passed in so the rule stays pure.
+export function displayShelfFinish(savedId, found){
   const info = shelfFinishInfo(savedId);
-  return (info.deluxe && !hasDeluxeNow) ? 'walnut' : info.id;
+  return roomsHad(found).has(info.id) ? info.id : 'walnut';
 }
 
 // PS1: a friend's crate is drawn in the room colour they published
-// (profiles.shelf_finish, migration 027), shown as published -- their
-// Deluxe is theirs, not this device's. Nothing published, or an id this
+// (profiles.shelf_finish, migration 027), shown as published -- what
+// they've found is theirs, not this device's. Nothing published, or an id this
 // build doesn't know, reads as Sundown.
 export function friendRoomColour(published){
   return shelfFinishInfo(published).id;

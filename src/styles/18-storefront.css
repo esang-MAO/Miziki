@@ -721,7 +721,7 @@ button.pressing-chip{cursor:pointer}
 
 /* docs/design/shelf-turntables/Turntable.dc.html, all twelve models (ST2
    shipped Standard only; ST4 added the rest, found by listening --
-   src/history/achievements.js -- or, for Console/Linear, by Deluxe).
+   src/history/achievements.js; docs/51_FREE.md took Deluxe out).
    Drawn at the design's own 200x112 ratio, percentages relative to the
    .tt box itself (set to 100%x100% of .shelf-unit-tt-holder above, which
    is already sized/positioned in the unit's own percentage space). Every
@@ -925,7 +925,8 @@ button.pressing-chip{cursor:pointer}
 
 /* docs/design/shelf-turntables/ShelfFinish.dc.html, ST3, reworked by PS1
    (docs/50_PROFILE_SIDES.md) into the Room colour sheet: live preview,
-   five swatches, the selected colour's own note, and the Deluxe caption.
+   the found swatches, the selected colour's own note and when it was
+   found (FR1, docs/51_FREE.md).
    Each swatch is a small flat room: the colour's own sky (PS6),
    with a shelf and a record in the colour's shapes and lit edge (the chip
    carries its own data-finish, so it reads the same tokens as the shelf).
@@ -954,10 +955,11 @@ button.pressing-chip{cursor:pointer}
 .shelf-finish-sw.selected .shelf-finish-chip{box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 2px var(--ring)}
 .shelf-finish-sw-label{font-size:var(--fs-body);color:var(--muted)}
 .shelf-finish-sw.selected .shelf-finish-sw-label{color:var(--paper)}
-.shelf-finish-sw-tag{font-family:var(--data);font-size:10px;color:#14110F;background:var(--stock-card);padding:1px 5px;border-radius:4px;margin-top:-2px}
 .shelf-finish-current{display:flex;flex-direction:column;gap:4px;margin-top:var(--sp-4)}
 .shelf-finish-current-name{font-size:var(--fs-row);color:var(--paper)}
 .shelf-finish-current-note{font-size:var(--fs-caption);color:var(--muted)}
+/* FR1 (docs/51_FREE.md): when a found room colour turned up. */
+.shelf-finish-current-found{font-size:var(--fs-caption);color:var(--muted);font-style:italic}
 .shelf-finish-caption{border-top:1px solid var(--line);padding-top:var(--sp-4);margin-top:var(--sp-4)}
 
 /* ST4 (docs/32_SHELF_AND_TURNTABLES.md): Edit crate › Turntable sheet --

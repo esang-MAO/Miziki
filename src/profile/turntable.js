@@ -17,17 +17,17 @@ import { el } from '../util/dom.js';
 import { RPM_33 } from '../record-art/format.js';
 
 export const TURNTABLE_LINEUP = [
-  {id: 'standard', label: 'Standard', note: 'The everyday deck.', deluxe: false},
-  {id: 'console', label: 'Console', note: 'Wood plinth, silver trim, smoked lid up.', deluxe: true},
-  {id: 'linear', label: 'Linear', note: 'A silver slab; the arm tracks straight across.', deluxe: true},
-  {id: 'deck', label: 'Deck', note: 'Direct drive, strobe dots, a target light.', deluxe: false},
-  {id: 'clear', label: 'Clear', note: 'Acrylic on cone feet, belt and motor in view.', deluxe: false},
-  {id: 'broadcast', label: 'Broadcast', note: 'A heavy radio-station table, long arm.', deluxe: false},
-  {id: 'upright', label: 'Upright', note: 'The record stands on edge, like a clock.', deluxe: false},
-  {id: 'radiogram', label: 'Radiogram', note: 'A cabinet with a radio dial and a lid that lifts.', deluxe: false},
-  {id: 'slate', label: 'Slate', note: 'Stone plinth, heavy platter, motor apart.', deluxe: false},
-  {id: 'lathe', label: 'Lathe', note: 'A cutting lathe with its microscope. Rare.', deluxe: false},
-  {id: 'horn', label: 'Horn', note: 'A wind-up gramophone, brass horn. Rare.', deluxe: false},
+  {id: 'standard', label: 'Standard', note: 'The everyday deck.'},
+  {id: 'console', label: 'Console', note: 'Wood plinth, silver trim, smoked lid up.'},
+  {id: 'linear', label: 'Linear', note: 'A silver slab; the arm tracks straight across.'},
+  {id: 'deck', label: 'Deck', note: 'Direct drive, strobe dots, a target light.'},
+  {id: 'clear', label: 'Clear', note: 'Acrylic on cone feet, belt and motor in view.'},
+  {id: 'broadcast', label: 'Broadcast', note: 'A heavy radio-station table, long arm.'},
+  {id: 'upright', label: 'Upright', note: 'The record stands on edge, like a clock.'},
+  {id: 'radiogram', label: 'Radiogram', note: 'A cabinet with a radio dial and a lid that lifts.'},
+  {id: 'slate', label: 'Slate', note: 'Stone plinth, heavy platter, motor apart.'},
+  {id: 'lathe', label: 'Lathe', note: 'A cutting lathe with its microscope. Rare.'},
+  {id: 'horn', label: 'Horn', note: 'A wind-up gramophone, brass horn. Rare.'},
 ];
 const BY_ID = Object.fromEntries(TURNTABLE_LINEUP.map(m => [m.id, m]));
 export const TURNTABLE_IDS = TURNTABLE_LINEUP.map(m => m.id);
@@ -39,30 +39,23 @@ export function turntableModelLabel(model){
   return turntableInfo(model).label;
 }
 
-// ST4 point 3: "Deluxe (hasDeluxe()): Console and Linear count as had
-// without being in the found list. If they're also earned, they're
-// recorded as found [too]." -- these two are reachable purely by paying
-// for Deluxe, with no listening milestone required. Derived from the
-// lineup's own `deluxe` flag rather than listed again by hand.
-const DELUXE_COUNTS_AS_HAD = TURNTABLE_LINEUP.filter(m => m.deluxe).map(m => m.id);
-
-// Every id this account currently has: whatever's in the found map, plus
-// Console/Linear while Deluxe is on, regardless of whether they've also
-// been separately earned. Standard is always in `found` (state.js's own
-// default), so it never needs a special case here.
-export function turntablesHad(found, hasDeluxeNow){
+// Every id this account currently has: whatever's in the found map.
+// Standard is always in `found` (state.js's own default), and is added
+// here too so an empty or partial map still has it. FR1
+// (docs/51_FREE.md): Console and Linear no longer come with Deluxe --
+// there is no Deluxe -- so they're had only once earned, like the rest.
+export function turntablesHad(found){
   const had = new Set(Object.keys(found || {}));
-  if(hasDeluxeNow) DELUXE_COUNTS_AS_HAD.forEach(id => had.add(id));
+  had.add('standard');
   return had;
 }
 
 // The id a saved `S.turntable` should actually display/draw as: falls
-// back to Standard the same way displayShelfFinish() does for a finish
-// that's no longer available (Deluxe turned back off after Console/Linear
-// was selected purely via the Deluxe carve-out, or a stale value from a
-// build that had fewer models) -- the saved id itself is left untouched.
-export function displayTurntable(savedId, found, hasDeluxeNow){
-  return turntablesHad(found, hasDeluxeNow).has(savedId) ? savedId : 'standard';
+// back to Standard the same way displayShelfFinish() does for a colour
+// that isn't found (or a stale value from a build that had fewer models)
+// -- the saved id itself is left untouched.
+export function displayTurntable(savedId, found){
+  return turntablesHad(found).has(savedId) ? savedId : 'standard';
 }
 
 // Per-model static parts (everything except the one spinning disc, which

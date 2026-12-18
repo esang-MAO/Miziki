@@ -39,6 +39,8 @@ const KNOWN_PREF_KEYS = new Set([
   'mono', 'balance', 'deviceVolume',
   'zoetropesEnabled',
   'largerText',
+  // FR1 (docs/51_FREE.md): retired -- never written or applied any more,
+  // but kept known so an old synced value is dropped, not echoed back.
   'deluxe',
   'shelfFinish',
   'shelfWood',
@@ -96,7 +98,6 @@ export function serializePrefs(S){
     mono: S.mono, balance: S.balance, deviceVolume: S.deviceVolume,
     zoetropesEnabled: S.zoetropesEnabled,
     largerText: S.largerText,
-    deluxe: S.deluxe,
     shelfFinish: S.shelfFinish,
     shelfWood: S.shelfWood,
     turntable: S.turntable,
@@ -263,14 +264,11 @@ export function parsePrefs(raw){
   // TY5 (docs/22_TYPE.md): a saved object without this loads as off, the
   // stated default — the same "missing means the default" shape as above.
   if(typeof p.largerText === 'boolean') out.largerText = p.largerText;
-  // ST1 (docs/32_SHELF_AND_TURNTABLES.md): a saved object without this
-  // loads as off, the stated default — the same "missing means the
-  // default" shape as above. A local `?deluxe=` URL switch applies after
-  // this (main.js), so it always wins over whatever was saved/synced.
-  if(typeof p.deluxe === 'boolean') out.deluxe = p.deluxe;
+  // FR1 (docs/51_FREE.md): Deluxe is gone; an old saved `deluxe` is
+  // ignored (see KNOWN_PREF_KEYS above).
   // ST3: a saved object without this (every device before this PR) loads
-  // as 'walnut', the stated default. Deluxe gating (whether a saved Teak/
-  // Ash/Black ash actually displays) is applied at display time, not
+  // as 'walnut', the stated default. Found gating (whether a saved Ember/
+  // Sea glass/Ink/Night sky actually displays) is applied at display time, not
   // here -- the raw saved value round-trips either way.
   if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
     || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky') out.shelfFinish = p.shelfFinish;
@@ -280,7 +278,7 @@ export function parsePrefs(raw){
   // default. The eleven ids (BD8, docs/38_BEFORE_THE_DOMAIN.md, removed
   // Suitcase) are duplicated here rather than imported from
   // src/profile/turntable.js (this module stays a leaf, same reasoning as
-  // mono/balance's clamps above) -- found/Deluxe gating is applied at
+  // mono/balance's clamps above) -- found gating is applied at
   // display time (turntable.js's displayTurntable()), not here. A saved
   // 'suitcase' from before this PR simply falls through to the default,
   // same as any other unknown value.
