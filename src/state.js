@@ -631,8 +631,13 @@ S.backupUpdatedAt = {
   albumEdge:{}, albumLookPref:{}, albumFormat:{}, albumBackCover:{}, albumLinerNote:{}, albumKeptFor:{}, prefs:{},
   playlistDefs:{}, playlistOrder:{},
   trackMarks:{},   // BM4 (docs/46_BOOKMARKS.md): one stamp per identity key
+  // SO2 (docs/52_SOCIAL_OFF.md): one stamp per albumKey for your rating,
+  // sleeve note and note anchor (the values live in MizikiSocial's own
+  // state), and one whole-list stamp for the records in rotation
+  albumRating:{}, albumSleeveNote:{}, albumNoteAnchor:{},
   profileName:0,
   picture:0,   // step 07, B4 — the profile picture / public avatar
+  pins:0,
 };
 // RF17: add-wins playlist membership, {['playlistName\u0000localId']:
 // {added: {seq,at}|null, removed: {seq,at}|null}} — see

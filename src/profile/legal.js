@@ -26,7 +26,7 @@ const LAST_UPDATED = 'December 15, 2026';
 const PRIVACY_LAST_UPDATED = 'December 18, 2026';
 
 // SO1: shown at the top of the privacy policy while the social side is off.
-export const SOCIAL_OFF_POLICY = 'Social features are switched off for now. While they’re off, nothing about you is shared with other people: your crate, ratings and notes, room colour, turntable, what you’re spinning and your listening rhythm stay off the server. Signing in only keeps your email, your handle and your private backup with your account. The parts of this page about sharing apply once social features come back.';
+export const SOCIAL_OFF_POLICY = 'Social features are switched off for now. While they’re off, nothing about you is shared with other people: your crate, room colour, turntable, what you’re spinning and your listening rhythm stay off the server. Signing in only keeps your email, your handle and your private backup with your account, and your ratings, sleeve notes and pinned records go only into that backup. The parts of this page about sharing apply once social features come back.';
 
 function section(body, heading, paragraphs){
   if(heading) body.appendChild(el('h2', null, heading));
@@ -69,7 +69,7 @@ export function renderPrivacyPolicyScreen(host){
     'Your room colour and turntable — the cosmetic room colour and turntable model you’ve picked for your profile, published so a friend sees your crate in the same colour and turntable you see it in.',
     'Social activity you choose to share — your crate, ratings and notes, what you’re currently spinning, and your listening rhythm (a one-line verdict and the percentage of your plays in each part of the day — never your individual plays or the times you played them). Sharing “now spinning” and listening rhythm is off by default — you turn each on yourself in the Privacy screen. Listening rhythm also needs at least 20 counted plays before there’s anything to show. A “Don’t share this session” switch in the player lets you skip sharing “now spinning” for one listening session without changing the setting itself. A shared “now spinning” tag like “at golden hour” says roughly what time of day it is where you are, which implies an approximate time zone; a shared listening rhythm says which part of the day you tend to listen in, which implies something about your daily routine. Neither ever reveals exact times, a location, or individual plays.',
     'Milestones (hitting a rare pressing) show on your own disc, share card and crate — never on a friend’s feed. Anything that is posted to the feed (a record added, pinned, or reviewed) is removed automatically after 45 days.',
-    'Your private listening backup — play counts, session counts, achievements and your Collection, sealed/broken-record state, the text of any track edits you’ve made (never the audio itself), playlists, and your app settings. This is private to your account.',
+    'Your private listening backup — play counts, session counts, achievements and your Collection, sealed/broken-record state, the text of any track edits you’ve made (never the audio itself), playlists, your own ratings, sleeve notes and pinned records, and your app settings. This is private to your account.',
     'Uploaded custom covers and your profile picture — a resized copy (with photo metadata like location stripped out) is stored so it can appear on your other devices. Custom covers are private to your account; your profile picture is public, since it doubles as your account’s avatar once you’re signed in.',
   ]);
 

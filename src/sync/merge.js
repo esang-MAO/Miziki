@@ -488,6 +488,11 @@ export function mergeRows(rows){
       // (stamp, no value) drops out; a track whose last mark was removed
       // keeps {at: null}, which reads as no marks either way.
       trackMarks: mergeKeyedLastWriteWins(rows, 'trackMarks'),
+      // SO2 (docs/52_SOCIAL_OFF.md): rating, sleeve note and note anchor,
+      // keyed by albumKey -- same per-key shape as albumKeptFor above.
+      albumRating: mergeKeyedLastWriteWins(rows, 'albumRating'),
+      albumSleeveNote: mergeKeyedLastWriteWins(rows, 'albumSleeveNote'),
+      albumNoteAnchor: mergeKeyedLastWriteWins(rows, 'albumNoteAnchor'),
       prefs: mergeKeyedLastWriteWins(rows, 'prefs'),
       playlistDefs: mergeKeyedLastWriteWins(rows, 'playlistDefs'),
       playlistOrder: mergeKeyedLastWriteWins(rows, 'playlistOrder'),
@@ -498,6 +503,9 @@ export function mergeRows(rows){
       // step 07, B4: the profile picture / public avatar — last write
       // wins per field, the same shape as profileName right above it
       picture: lastWriteWins(rows, 'picture'),
+      // SO2: the records in rotation, one whole-list stamp (undefined when
+      // no device has ever sent one)
+      pins: lastWriteWins(rows, 'pins'),
     },
   };
 }

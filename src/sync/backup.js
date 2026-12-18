@@ -174,6 +174,27 @@ async function nextBackupPushSeq(){
   return S.backupPushSeq;
 }
 
+/* ================= SO2: ratings, sleeve notes and pins ================= */
+// They live in MizikiSocial's own state (src/miziki-social.js), which works
+// signed out and stays import-free, so the backup reads them through
+// backupItems() and stamps them here when that module reports a local edit.
+const SOCIAL_FIELD_STAMPS = { rating: 'albumRating', note: 'albumSleeveNote', anchor: 'albumNoteAnchor' };
+function socialBackupItems(){
+  const soc = getSocial();
+  const b = soc && soc.backupItems ? soc.backupItems() : null;
+  if(!b) return {};
+  return { albumRating: b.ratings, albumSleeveNote: b.notes, albumNoteAnchor: b.anchors, pins: b.pins };
+}
+export function noteSocialEdit(evt){
+  if(!evt) return;
+  if(evt.field === 'pins') touchBackupField('pins');
+  else if(SOCIAL_FIELD_STAMPS[evt.field] && evt.albumId != null) touchBackupKey(SOCIAL_FIELD_STAMPS[evt.field], evt.albumId);
+  else return;
+  meta.put('backupUpdatedAt', S.backupUpdatedAt).catch(() => {});
+  meta.put('backupSeq', S.backupSeq).catch(() => {});
+  scheduleBackupSync();
+}
+
 /* ================= building this device's own snapshot ================= */
 function buildLocalState(){
   return {
@@ -204,6 +225,9 @@ function buildLocalState(){
     // BM4 (docs/46_BOOKMARKS.md): marks in long tracks, keyed by track
     // identity -- same per-key last-write-wins shape as albumKeptFor.
     trackMarks: S.trackMarks,
+    // SO2 (docs/52_SOCIAL_OFF.md): rating, sleeve note, note anchor and
+    // pins, read from MizikiSocial's own state (see socialBackupItems()).
+    ...socialBackupItems(),
     // D2 (docs/DESKTOP_LAYOUT.md): theme is device-only by that doc's own
     // default -- stripped here, not in serializePrefs itself, since it's
     // still a perfectly normal local pref (saveMeta()'s own
@@ -796,6 +820,18 @@ async function applyMerged(merged, ownLocal, client, uid){
   // rebuild only if that track's marks actually changed.
   S.trackMarks = cleanTrackMarks(merged.itemWrites.trackMarks);
   meta.put('trackMarks', S.trackMarks).catch(() => {});
+  // SO2 (docs/52_SOCIAL_OFF.md): already complete across every device, so
+  // MizikiSocial takes each map wholesale, the same as albumKeptFor above.
+  // pins is undefined until some device has sent a list, and then left alone.
+  const soc = getSocial();
+  if(soc && soc.adoptFromBackup){
+    soc.adoptFromBackup({
+      ratings: merged.itemWrites.albumRating || {},
+      notes: merged.itemWrites.albumSleeveNote || {},
+      anchors: merged.itemWrites.albumNoteAnchor || {},
+      pins: merged.lastWrite.pins,
+    });
+  }
   applyPrefsPatch(merged.itemWrites.prefs);
   applyLastWriteField('profileName', merged.lastWrite.profileName, v => { if(typeof v === 'string') S.profile.name = v; });
   // step 07, B4 — the picture itself is fetched lazily by
@@ -1192,6 +1228,8 @@ function releaseSyncQueue(){
 export function initBackupSync(){
   const soc = getSocial();
   if(!soc || !soc.on) return;
+  // SO2: a rating, note, note anchor or pin changed on this device
+  soc.on('localEdit', noteSocialEdit);
   soc.on('status', s => {
     if(s.auth === 'ready'){
       getClient().auth.getUser().then(({ data }) => {
@@ -1292,6 +1330,11 @@ export function collectLocalDownloadData(){
       albumLookPref: local.albumLookPref,
       albumFormat: local.albumFormat,   // AU9 (docs/16_AUDIO.md §5)
       trackMarks: local.trackMarks,     // BM4 (docs/46_BOOKMARKS.md)
+      // SO2 (docs/52_SOCIAL_OFF.md)
+      albumRating: local.albumRating,
+      albumSleeveNote: local.albumSleeveNote,
+      albumNoteAnchor: local.albumNoteAnchor,
+      pins: local.pins,
       prefs: local.prefs,
       profileName: local.profileName,
       trackPlayCounts: local.trackPlayCounts,

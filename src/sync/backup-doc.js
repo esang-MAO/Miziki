@@ -53,6 +53,10 @@
        see CLAUDE.md's step-03 note)
      overlaysRaw: [{id, fields, editedAt, reverted, revertedAt, cover}, ...],
      picture: {hash, updatedAt} | null,  (step 07/B4 — the profile picture)
+     albumRating, albumSleeveNote, albumNoteAnchor: {[albumKey]: value},
+     pins: [albumKey...],  (SO2, docs/52_SOCIAL_OFF.md — from
+       MizikiSocial.backupItems(); stamped as updatedAt.albumRating etc.
+       and updatedAt.pins)
      updatedAt: {albumOrder, albumSort, albumDisplay, trackDisplay,
        albumEdge, albumLookPref, prefs, playlistDefs, playlistOrder: {key:
        {seq, at}}; profileName, picture: {seq, at}}  (RF17 — per-key maps
@@ -252,6 +256,16 @@ function lw(updatedAt, field, value, deviceId){
   return { seq, at, deviceId: deviceId || null, value };
 }
 
+// SO2: pins saved before SO2 have no stamp yet. An unstamped empty list is
+// left out of the doc altogether, so a phone that has never pinned anything
+// can't win a tie against one that has and clear its pins on the merge.
+function pinsWrite(updatedAt, pins, deviceId){
+  if(!Array.isArray(pins)) return {};
+  const stamped = !!(updatedAt && updatedAt.pins);
+  if(!stamped && !pins.length) return {};
+  return { pins: lw(updatedAt, 'pins', pins.slice(), deviceId) };
+}
+
 // step 07, B4: the per-track cover-image claim, kept apart from
 // convertOverlays()'s text-field entries on purpose — a cover change and
 // a tag change are independent edits with their own timestamps (B2's own
@@ -389,6 +403,15 @@ export function toDoc(localState){
       // trackIdentityKey() -- same per-key last-write-wins shape as
       // albumKeptFor above, never part of the social payload.
       trackMarks: itemWriteEntries(s.trackMarks, trackMarkStamps(s.trackMarks, updatedAt.trackMarks), s.deviceId),
+      // SO2 (docs/52_SOCIAL_OFF.md): your own star rating, sleeve note and
+      // the place on the record a note is pinned to, keyed by albumKey()
+      // -- the same per-key last-write-wins shape as albumKeptFor above, so
+      // a rating on one phone and a note on another both survive. They used
+      // to travel only with the published crate; the backup carries them
+      // whether or not the social side is on.
+      albumRating: itemWriteEntries(s.albumRating, updatedAt.albumRating, s.deviceId),
+      albumSleeveNote: itemWriteEntries(s.albumSleeveNote, updatedAt.albumSleeveNote, s.deviceId),
+      albumNoteAnchor: itemWriteEntries(s.albumNoteAnchor, updatedAt.albumNoteAnchor, s.deviceId),
       prefs: itemWriteEntries(s.prefs, updatedAt.prefs, s.deviceId),
       playlistDefs: playlistParts.playlistDefs,
       playlistOrder: playlistParts.playlistOrder,
@@ -399,6 +422,9 @@ export function toDoc(localState){
       profileName: lw(updatedAt, 'profileName', s.profileName || '', s.deviceId),
       // step 07, B4
       picture: lw(updatedAt, 'picture', s.picture || null, s.deviceId),
+      // SO2: the records in rotation, in rank order -- one whole-list stamp,
+      // since a reorder is one choice about the whole list.
+      ...pinsWrite(updatedAt, s.pins, s.deviceId),
     },
 
     overlays: convertOverlays(s.overlaysRaw, idToKey),
@@ -684,7 +710,7 @@ export function validateDoc(doc){
   if(!isStringArray(sealed.broken || [])) return false;
 
   const itemWrites = doc.itemWrites || {};
-  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'trackMarks', 'prefs', 'playlistDefs', 'playlistOrder'];
+  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'trackMarks', 'albumRating', 'albumSleeveNote', 'albumNoteAnchor', 'prefs', 'playlistDefs', 'playlistOrder'];
   if(!itemWriteFields.every(f => isItemWritesArray(itemWrites[f] || []))) return false;
 
   const playlistMembership = doc.playlistMembership || [];
@@ -697,6 +723,7 @@ export function validateDoc(doc){
   const lastWrite = doc.lastWrite || {};
   if(lastWrite.profileName !== undefined && !isStampLike(lastWrite.profileName)) return false;
   if(lastWrite.picture !== undefined && !isStampLike(lastWrite.picture)) return false;
+  if(lastWrite.pins !== undefined && !(isStampLike(lastWrite.pins) && isStringArray(lastWrite.pins.value))) return false;
 
   const overlays = doc.overlays || [];
   if(!Array.isArray(overlays)) return false;
