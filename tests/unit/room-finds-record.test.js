@@ -10,7 +10,7 @@ mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
   namedExports: { restoreThumbs: async () => {}, thumbURL: {}, persistable(rec){ return rec; } },
 });
 
-const { checkRoomFinds } = await import('../../src/history/sessions.js');
+const { checkRoomFinds, checkWeatherFind } = await import('../../src/history/sessions.js');
 const { S } = await import('../../src/state.js');
 
 const HOUR = 3600 * 1000;
@@ -33,4 +33,32 @@ test('no album title: the find is kept without one', () => {
   const end = day + 14 * HOUR;
   checkRoomFinds({ startedAt: end - HOUR }, end);
   assert.deepEqual(S.roomsFound.black, { foundAt: end, how: 'focus' });
+});
+
+// WX1 (docs/53_WEATHER.md): checkWeatherFind() records the Weather room
+// when a whole record finishes in rain or snow, keeping the moment the
+// record ended and the album.
+test('WX1: rain where you are finds the Weather room, with the album', async () => {
+  S.roomsFound = {};
+  const asked = [];
+  const ask = async opts => { asked.push(opts); return { status: 'ok', kind: 'storm', isDay: false, at: 5 }; };
+  assert.equal(await checkWeatherFind(1000, 'Kind of Blue', ask), true);
+  assert.deepEqual(S.roomsFound.weather, { foundAt: 1000, how: 'rain', album: 'Kind of Blue' });
+  assert.deepEqual(asked, [{ maxAgeMs: 15 * 60 * 1000 }], 'an answer up to 15 minutes old will do');
+  // once found, it isn't asked again
+  assert.equal(await checkWeatherFind(2000, 'Other', ask), false);
+  assert.equal(asked.length, 1);
+  assert.equal(S.roomsFound.weather.album, 'Kind of Blue');
+});
+
+test('WX1: snow finds it as snow; clear sky, no location or no answer find nothing', async () => {
+  S.roomsFound = {};
+  assert.equal(await checkWeatherFind(1, '', async () => ({ status: 'ok', kind: 'snow', isDay: true })), true);
+  assert.deepEqual(S.roomsFound.weather, { foundAt: 1, how: 'snow' });
+  for(const answer of [{ status: 'ok', kind: 'clear' }, { status: 'ok', kind: 'fog' }, { status: 'nolocation' },
+    { status: 'offline' }, { status: 'error' }]){
+    S.roomsFound = {};
+    assert.equal(await checkWeatherFind(1, 'X', async () => answer), false, JSON.stringify(answer));
+    assert.equal('weather' in S.roomsFound, false);
+  }
 });

@@ -80,6 +80,13 @@ test('the room note names the colour, the record and the moment', () => {
     'It turned up as Night Lights played through solar midnight.');
   assert.equal(room('black', { how: 'focus' }).body,
     'It turned up as a record played through in Focus.');
+  // WX1 (docs/53_WEATHER.md)
+  assert.deepEqual(room('weather', { how: 'rain', album: 'Kind of Blue' }), {
+    title: 'A new room colour: Weather',
+    body: 'It turned up as Kind of Blue finished in the rain.',
+  });
+  assert.equal(room('weather', { how: 'snow', album: 'Nocturnes' }).body,
+    'It turned up as Nocturnes finished in the snow.');
 });
 
 test('the turntable and metal notes say what was found and how', () => {

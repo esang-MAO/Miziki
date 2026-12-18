@@ -8,6 +8,10 @@
 //   Sea glass (ash)   a whole record that finishes within an hour of sunrise
 //   Night sky (sky)   a whole record still playing at solar midnight
 //   Ink (black)       a whole record played in Focus, every track
+//   Weather (weather) a whole record that finishes while it's raining or
+//                     snowing where you are (docs/53_WEATHER.md, WX1) --
+//                     weatherFindFor() below, since the weather is only
+//                     known once src/weather/weather.js has answered
 //
 // Sundown (walnut) and Midnight (oak) are everyone's from the start.
 
@@ -47,13 +51,22 @@ export function roomFindsFor({startedAt, endedAt, sun, focusWhole}){
   return out;
 }
 
+// WX1 (docs/53_WEATHER.md): -> [{id, how}] for the weather a whole record
+// finished in (src/weather/weather.js's kinds). Rain and a thunderstorm
+// find it 'rain', snow finds it 'snow'; anything else finds nothing.
+export function weatherFindFor(kind){
+  if(kind === 'rain' || kind === 'storm') return [{id: 'weather', how: 'rain'}];
+  if(kind === 'snow') return [{id: 'weather', how: 'snow'}];
+  return [];
+}
+
 // Every room colour this account has: the two everyone starts with, plus
 // every found one.
 export function roomsHad(found){
   return new Set([...ROOMS_FROM_THE_START, ...Object.keys(found || {})]);
 }
 
-const HOW_WORDS = {sunset: 'at sundown', sunrise: 'at sunrise', midnight: 'past solar midnight', focus: 'in Focus'};
+const HOW_WORDS = {sunset: 'at sundown', sunrise: 'at sunrise', midnight: 'past solar midnight', focus: 'in Focus', rain: 'in the rain', snow: 'in the snow'};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // The picker's line under the current colour ("Found Dec 18, at sundown").

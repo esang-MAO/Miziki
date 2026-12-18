@@ -8,6 +8,7 @@ import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish } from './shelf-finish.js';
 import { roomsHad, foundLine } from './room-finds.js';
+import { WEATHER_CREDIT } from '../weather/weather.js';
 import { SHELF_WOODS, shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
 import { shelfUnitRenderProps, pushShelfChoice } from './storefront.js';
@@ -97,6 +98,8 @@ function renderShelfFinishSheet(){
   // FR1: when this colour was found, and how. None for Sundown/Midnight.
   const line = foundLine((S.roomsFound || {})[cur.id]);
   if(line) currentInfo.appendChild(el('span', 'shelf-finish-current-found', line));
+  // WX1 (docs/53_WEATHER.md): the credit Open-Meteo asks for.
+  if(cur.id === 'weather') currentInfo.appendChild(el('span', 'shelf-finish-current-credit', WEATHER_CREDIT));
   body.appendChild(currentInfo);
 
   body.appendChild(el('h2', 'p-label shelf-finish-heading', 'Shelf'));

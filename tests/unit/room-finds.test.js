@@ -1,7 +1,7 @@
 // docs/51_FREE.md, FR1: room colours found by listening.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { roomFindsFor, roomsHad, foundLine, ROOMS_FROM_THE_START } from '../../src/profile/room-finds.js';
+import { roomFindsFor, roomsHad, foundLine, weatherFindFor, ROOMS_FROM_THE_START } from '../../src/profile/room-finds.js';
 
 const MIN = 60 * 1000, HOUR = 60 * MIN;
 // A day in Columbia, MD in December, roughly: sunrise 7:20, noon 12:10,
@@ -74,4 +74,19 @@ test('foundLine: the date and the moment, and nothing for kept or starting colou
   assert.equal(foundLine(undefined, now), '');
   const lastYear = new Date(2025, 2, 4, 6).getTime();
   assert.equal(foundLine({ foundAt: lastYear, how: 'sunrise' }, now), 'Found Mar 4, 2025, at sunrise.');
+});
+
+// WX1 (docs/53_WEATHER.md): the Weather room.
+
+test('WX1: Weather is found in rain, a thunderstorm or snow, and nothing else', () => {
+  assert.deepEqual(weatherFindFor('rain'), [{ id: 'weather', how: 'rain' }]);
+  assert.deepEqual(weatherFindFor('storm'), [{ id: 'weather', how: 'rain' }]);
+  assert.deepEqual(weatherFindFor('snow'), [{ id: 'weather', how: 'snow' }]);
+  ['clear', 'cloudy', 'fog', undefined, 'hail'].forEach(k => assert.deepEqual(weatherFindFor(k), [], String(k)));
+});
+
+test('WX1: the found line says it was in the rain or the snow', () => {
+  const at = new Date(2026, 11, 18, 21, 0).getTime();
+  assert.equal(foundLine({ foundAt: at, how: 'rain' }, at), 'Found Dec 18, in the rain.');
+  assert.equal(foundLine({ foundAt: at, how: 'snow' }, at), 'Found Dec 18, in the snow.');
 });

@@ -271,7 +271,7 @@ export function parsePrefs(raw){
   // Sea glass/Ink/Night sky actually displays) is applied at display time, not
   // here -- the raw saved value round-trips either way.
   if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
-    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky') out.shelfFinish = p.shelfFinish;
+    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky' || p.shelfFinish === 'weather') out.shelfFinish = p.shelfFinish;
   // PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, the same check.
   if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') out.shelfWood = p.shelfWood;
   // ST4: a saved object without this loads as 'standard', the stated

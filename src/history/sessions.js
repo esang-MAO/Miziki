@@ -37,7 +37,8 @@ import { splitSides, sideBoundaryAt } from '../shell/ceremony-timing.js';
 // history/played.js's own incrementTrackPlay() for why realDayPosition(),
 // not currentDayPosition(), is the one this file uses too.
 import { realDayPosition } from '../sundown/solar.js';
-import { roomFindsFor, roomsHad } from '../profile/room-finds.js';
+import { roomFindsFor, roomsHad, weatherFindFor } from '../profile/room-finds.js';
+import { currentWeather } from '../weather/weather.js';
 import { shelfFinishInfo } from '../profile/shelf-finish.js';
 
 const FOUR_HOURS = 4 * 3600 * 1000;
@@ -306,6 +307,7 @@ export function sessionTrackComplete(t){
     if(S.zoetropesEnabled) checkZoetropeUnlock(albumId);
     checkTurntableWholeRecordUnlocks(t, albumId, realDayPosition().phase);
     checkRoomFinds(rec, Date.now(), t && t.album);
+    checkWeatherFind(Date.now(), t && t.album);
     MizikiSocial.listeningChanged();
     // the album metal (if any) is a pure function of the count that just
     // changed — re-render the platter if this album is still what's showing
@@ -452,6 +454,23 @@ export function checkRoomFinds(rec, now = Date.now(), album = ''){
   });
   if(changed) persistRoomsFound();
   return changed;
+}
+
+// WX1 (docs/53_WEATHER.md): the Weather room turns up when a whole record
+// finishes while it's raining or snowing where you are. Only until it's
+// found, and only with location on (currentWeather() sends nothing
+// otherwise): one weather check per whole record, answered from the
+// device's last answer when that is under 15 minutes old. Never throws;
+// resolves to whether it found the room.
+export async function checkWeatherFind(endedAt = Date.now(), album = '', ask = currentWeather){
+  if(S.roomsFound.weather) return false;
+  const w = await ask({maxAgeMs: 15 * 60 * 1000});
+  if(!w || w.status !== 'ok' || S.roomsFound.weather) return false;
+  const [find] = weatherFindFor(w.kind);
+  if(!find) return false;
+  S.roomsFound.weather = album ? {foundAt: endedAt, how: find.how, album: String(album).slice(0, 200)} : {foundAt: endedAt, how: find.how};
+  persistRoomsFound();
+  return true;
 }
 
 // FR1 decision 9: nobody loses anything. A room colour or turntable that

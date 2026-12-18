@@ -5,8 +5,9 @@ import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish, friendRoomColour }
 // PS1 (docs/50_PROFILE_SIDES.md, decision 5): the ids stay, the names are
 // the room colours.
 // PS10 added Night sky. FR1 (docs/51_FREE.md): no colour is bought.
-test('SHELF_FINISHES: six colours, none of them flagged for a paid tier', () => {
-  assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink', 'Night sky']);
+// WX1 (docs/53_WEATHER.md) added Weather.
+test('SHELF_FINISHES: seven colours, none of them flagged for a paid tier', () => {
+  assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink', 'Night sky', 'Weather']);
   SHELF_FINISHES.forEach(f => assert.equal('deluxe' in f, false, f.id));
 });
 
@@ -28,6 +29,8 @@ test('displayShelfFinish: Sundown and Midnight always display as saved', () => {
 test('displayShelfFinish: a found colour displays as saved', () => {
   assert.equal(displayShelfFinish('teak', { teak: { foundAt: 1, how: 'sunset' } }), 'teak');
   assert.equal(displayShelfFinish('sky', { sky: { foundAt: 1, how: 'kept' } }), 'sky');
+  assert.equal(displayShelfFinish('weather', { weather: { foundAt: 1, how: 'rain' } }), 'weather');
+  assert.equal(displayShelfFinish('weather', {}), 'walnut');
 });
 
 // FR1: a saved colour this account hasn't found falls back to Sundown on

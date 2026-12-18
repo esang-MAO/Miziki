@@ -77,6 +77,12 @@ export function createSides({ scroller = () => null } = {}){
       import('./night-sky.js').then(m => m.startNightSky(h))
         .catch(() => {}); // the stand-in sky from the CSS stays
     }
+    // WX1 (docs/53_WEATHER.md): the Weather room draws the weather where
+    // you are, loaded only then.
+    if(finish === 'weather'){
+      import('./weather-room.js').then(m => m.startWeatherRoom(h))
+        .catch(() => {}); // the stand-in sky from the CSS stays
+    }
     sideA.setAttribute('data-side-name', 'a');
     sideB.setAttribute('data-side-name', 'b');
     h.appendChild(sideA);
