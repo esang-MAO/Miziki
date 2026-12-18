@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { toDoc, fromDocs, resolveIdentityKey, SCHEMA_VERSION, canonicalStringify, validateDoc } from '../../src/sync/backup-doc.js';
+import { toDoc, fromDocs, resolveIdentityKey, SCHEMA_VERSION, canonicalStringify, validateDoc, toWire, fromWire } from '../../src/sync/backup-doc.js';
 import { mergeRows } from '../../src/sync/merge.js';
 import { trackIdentityKey } from '../../src/record-art/tiers.js';
 
@@ -237,6 +237,32 @@ test('GS2: playedThrough unions by the entry\'s own id across devices', () => {
     e1: entry({ id:'e1' }),
     e2: entry({ id:'e2', albumId:'al2', side:'B' }),
   });
+});
+
+// A real played-through id is albumId\u0000at\u0000side, and Postgres
+// refuses \u0000 anywhere in jsonb (error 22P05), so one finished side
+// used to fail every backup upload from then on.
+test('backup doc: a played-through id with NUL separators never reaches the wire, and comes back exact', () => {
+  const id = 'al1\u0000' + 1734550000000 + '\u0000A';
+  const id2 = 'al2\u0000' + 1734550001000 + '\u0000B';
+  const a = baseLocal('a', { playedThrough: { [id]: entry({ id }) } });
+  const b = toDoc(baseLocal('b', { playedThrough: { [id2]: entry({ id: id2, albumId:'al2', side:'B' }) } }));
+  const wire = JSON.stringify(toDoc(a)) + JSON.stringify(b);
+  assert.ok(!wire.includes('\\u0000'), 'no NUL escape in what gets uploaded');
+  assert.ok(validateDoc(b), 'the escaped doc still validates');
+  const result = fromDocs(a, [JSON.parse(JSON.stringify(b))]);
+  assert.deepEqual(result.totals.playedThrough, {
+    [id]: entry({ id }),
+    [id2]: entry({ id: id2, albumId:'al2', side:'B' }),
+  });
+});
+
+test('backup doc: toWire/fromWire round-trip NUL and the escape character itself, in keys and values', () => {
+  const doc = { 'k\u0000\u001f': ['a\u0000b', 'c\u001f0d', { 'x\u001f1': 'y\u0000' }], n: 3, z: null, t: true };
+  const wire = toWire(doc);
+  assert.ok(!JSON.stringify(wire).includes('\\u0000'));
+  assert.deepEqual(fromWire(wire), doc);
+  assert.deepEqual(toWire({ plain: ['text'] }), { plain: ['text'] }, 'ordinary text is untouched');
 });
 
 test('GS2: repeated/duplicate syncs never duplicate a playedThrough entry (collisions are effectively impossible, but the union is id-keyed either way)', () => {

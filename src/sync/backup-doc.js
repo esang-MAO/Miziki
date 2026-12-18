@@ -286,6 +286,35 @@ function convertCovers(overlaysRaw, idToKey){
   return out;
 }
 
+// Postgres refuses a NUL character (\u0000) anywhere in jsonb, and the
+// backup doc is stored as jsonb, so one NUL fails the whole upload (error
+// 22P05, "unsupported Unicode escape sequence"). Some local ids use NUL as
+// a separator, the played-through log's albumId\u0000at\u0000side above
+// all. toWire() escapes every key and string in the doc on the way out
+// (\u001f becomes \u001f1, then NUL becomes \u001f0), and fromWire()
+// turns them back, so the round trip is exact.
+const WIRE_ESC = '\u001f';
+function escWire(str){
+  return str.indexOf('\u0000') < 0 && str.indexOf(WIRE_ESC) < 0 ? str
+    : str.replace(/\u001f/g, WIRE_ESC + '1').replace(/\u0000/g, WIRE_ESC + '0');
+}
+function unescWire(str){
+  return str.indexOf(WIRE_ESC) < 0 ? str
+    : str.replace(/\u001f([01])/g, (_m, d) => d === '0' ? '\u0000' : WIRE_ESC);
+}
+function mapStrings(value, fn){
+  if(typeof value === 'string') return fn(value);
+  if(Array.isArray(value)) return value.map(v => mapStrings(v, fn));
+  if(value && typeof value === 'object'){
+    const out = {};
+    Object.keys(value).forEach(k => { out[fn(k)] = mapStrings(value[k], fn); });
+    return out;
+  }
+  return value;
+}
+export function toWire(doc){ return mapStrings(doc, escWire); }
+export function fromWire(doc){ return mapStrings(doc, unescWire); }
+
 export function toDoc(localState){
   const s = localState || {};
   const idToKey = buildIdentityLookup(s.tracks);
@@ -295,7 +324,7 @@ export function toDoc(localState){
     playlistDefs: updatedAt.playlistDefs, playlistOrder: updatedAt.playlistOrder, deviceId: s.deviceId,
   });
 
-  return {
+  return toWire({
     schemaVersion: SCHEMA_VERSION,
     deviceId: s.deviceId,
     historyClearedAt: s.historyClearedAt || 0,
@@ -432,7 +461,7 @@ export function toDoc(localState){
 
     overlays: convertOverlays(s.overlaysRaw, idToKey),
     covers: convertCovers(s.overlaysRaw, idToKey),
-  };
+  });
 }
 
 // RF17: a v1/v2 row's old whole-blob lastWrite entries, exploded into this
@@ -548,7 +577,7 @@ export function fromDocs(ownLocal, remoteRows){
     usable.push(upconverted);
   });
 
-  const merged = mergeRows([ownDoc, ...usable]);
+  const merged = fromWire(mergeRows([ownDoc, ...usable]));
   return Object.assign(
     { schemaVersion: SCHEMA_VERSION, newerVersionSeen, ownReset: (ownDoc.historyClearedAt || 0) < merged.historyClearedAt },
     merged,
