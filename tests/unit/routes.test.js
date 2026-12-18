@@ -17,6 +17,13 @@ mock.module(new URL('../../src/profile/screens.js', import.meta.url).href, {
 mock.module(new URL('../../src/social/screens/home.js', import.meta.url).href, {
   namedExports: { renderHome(){} },
 });
+// SO1 (docs/52_SOCIAL_OFF.md): routes.js asks social-on.js whether Home
+// is a route at all. These tests are about routing, so social reads as on
+// unless a test turns it off.
+let socialOnForTest = true;
+mock.module(new URL('../../src/social/social-on.js', import.meta.url).href, {
+  namedExports: { socialFeaturesOn(){ return socialOnForTest; } },
+});
 mock.module(new URL('../../src/shell/header.js', import.meta.url).href, {
   namedExports: { updateHeaderActionsAvailability(){}, isSearchFieldOpen(){ return false; }, isAddMenuOpen(){ return false; } },
 });
@@ -124,6 +131,16 @@ test('showRoute: a normal route just toggles the matching .route element', () =>
   showRoute('profile');
   assert.equal(routeEls['route-profile'].classList.contains('on'), true);
   assert.equal(routeEls['route-library'].classList.contains('on'), false);
+});
+
+test('showRoute("home") lands on Library while the social side is off (SO1)', () => {
+  showRoute('profile');
+  socialOnForTest = false;
+  try{
+    showRoute('home');
+    assert.equal(routeEls['route-library'].classList.contains('on'), true);
+    assert.equal(routeEls['route-home'].classList.contains('on'), false);
+  } finally { socialOnForTest = true; }
 });
 
 // RF26 (docs/12_REFINE.md): Sundown and the old Character tab are both

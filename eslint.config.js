@@ -162,6 +162,7 @@ module.exports = [
       'src/social/screens/home.js',
       'src/social/demo.js',
       'src/social/sticker.js',
+      'src/social/social-on.js',
       'src/sync/backup.js',
       'src/profile/account.js',
       'src/profile/privacy.js',

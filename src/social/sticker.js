@@ -13,6 +13,7 @@ import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { friendsStickerText } from '../share/sticker-text.js';
 import { isAfterSunset } from '../sundown/day.js';
 import { currentDayPosition } from '../sundown/solar.js';
+import { socialFeaturesOn } from './social-on.js';
 
 // CR3 (docs/25_FROM_SCRATCH.md) sticker palette: the existing round butter
 // sticker, reusing .crate-sticker/.crate-sticker-friends (10-crate.css) --
@@ -31,6 +32,8 @@ import { currentDayPosition } from '../sundown/solar.js';
 // same way everywhere this sticker can appear, not only inside the
 // gatefold.
 export function stickerBadge(releaseId, owners, {inline} = {}){
+  // SO1 (docs/52_SOCIAL_OFF.md): no friend stickers while social is off.
+  if(!socialFeaturesOn()) return null;
   const text = friendsStickerText(owners);
   if(!text) return null;
   const night = isAfterSunset(currentDayPosition().phase);

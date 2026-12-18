@@ -13,6 +13,7 @@
 import { el } from '../util/dom.js';
 import { storeSwitch, timeAgoShort } from './storefront.js';
 import { getBackupStatus, collectDownloadData, pushOrClearListeningRhythm } from '../sync/backup.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 function backupStatusLine(){
   const st = getBackupStatus();
@@ -43,7 +44,16 @@ function visibilityPicker(body, current){
   return list;
 }
 
+// SO1 (docs/52_SOCIAL_OFF.md): what stands in for the whole social
+// section while the social side is off, signed in or not.
+export const SOCIAL_OFF_PRIVACY_NOTE = 'Sharing with friends is off for now, so nothing about you is shared with anyone. Your crate stays on this phone and in your backup.';
+
 function renderSocialSection(body, status){
+  if(!socialFeaturesOn()){
+    body.appendChild(el('h2', null, 'Friends'));
+    body.appendChild(el('p','note', SOCIAL_OFF_PRIVACY_NOTE));
+    return;
+  }
   const auth = status.auth;
   if(auth !== 'ready'){
     body.appendChild(el('p','note', 'Sign in with the Sign in button on Profile to set your crate’s visibility, control sharing, and manage follow requests and blocked accounts.'));
@@ -177,7 +187,8 @@ export function renderPrivacyScreen(body){
     dlBtn.disabled = false; dlBtn.textContent = 'Download my data';
   });
   body.appendChild(dlBtn);
-  body.appendChild(el('p','note','One JSON file with everything Miziki holds about you: local stats, settings, playlists and edits, plus your account and social data if you’re signed in. No audio or images.'));
+  body.appendChild(el('p','note','One JSON file with everything Miziki holds about you: local stats, settings, playlists and edits, plus your account '
+    + (socialFeaturesOn() ? 'and social data' : 'data') + ' if you’re signed in. No audio or images.'));
 
   renderSocialSection(body, status);
 }

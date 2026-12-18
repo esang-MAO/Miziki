@@ -39,6 +39,7 @@ import { findNote } from './find-note.js';
 import { albumTracks } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { renderRecordSide } from './record-side.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 // Shared card-building primitives (frame 01/04 of the social spec) — each
 // is used both here, in "my own storefront," and in the friend-store
@@ -388,8 +389,13 @@ export function renderStorefrontSection(body){
   // the 'records' menu on the profile"): the shelves cube grid is now the
   // one crate-browsing entry point here -- see storeShelvesSection()'s own
   // header for what replaced the old records-preview-grid section.
+  // SO1 (docs/52_SOCIAL_OFF.md): with the social side off nothing is
+  // published, so the server has no crate to show -- a signed-in profile
+  // is the same local room as everyone else's, minus the sign-in card.
   if(!soc.enabled){
     renderLocalStorefront(host);
+  } else if(!socialFeaturesOn()){
+    renderLocalStorefront(host, soc.auth === 'ready' ? null : soc.auth);
   } else if(soc.auth === 'ready'){
     loadAndRenderStorefront(host);
   } else {
@@ -468,11 +474,10 @@ function renderLocalStorefront(host, cta){
 
   if(cta){
     const needsProfile = cta === 'needsProfile';
+    const copy = signInCardCopy(needsProfile, socialFeaturesOn());
     const card = el('div','store-open-card');
-    card.appendChild(el('h3', null, needsProfile ? 'Finish setting up your crate' : 'Add social features'));
-    card.appendChild(el('p', null, needsProfile
-      ? 'Pick a handle to start your crate — friends will find you there.'
-      : 'Sign in to pin staff picks, see what friends are spinning, and share your crate.'));
+    card.appendChild(el('h3', null, copy.title));
+    card.appendChild(el('p', null, copy.body));
     const btn = el('button','cta', needsProfile ? 'Finish setup' : 'Sign in');
     btn.addEventListener('click', beginSocialSignIn);
     card.appendChild(btn);
@@ -483,6 +488,17 @@ function renderLocalStorefront(host, cta){
   // once per Profile-tab visit from screens.js's renderProfileHome) now
   // builds its replacement (a Privacy navRow + one muted line) right after
   // this same !soc.enabled state, so there's no empty gap left behind.
+}
+
+// The profile's sign-in card. SO1 (docs/52_SOCIAL_OFF.md): while the
+// social side is off, signing in is for backup, so the card says that.
+export function signInCardCopy(needsProfile, social){
+  if(social) return needsProfile
+    ? { title: 'Finish setting up your crate', body: 'Pick a handle to start your crate — friends will find you there.' }
+    : { title: 'Add social features', body: 'Sign in to pin staff picks, see what friends are spinning, and share your crate.' };
+  return needsProfile
+    ? { title: 'Finish signing in', body: 'Pick a handle to finish signing in and start backing up your crate.' }
+    : { title: 'Back up your crate', body: 'Sign in with your email to keep your listening, finds and settings safe, and to bring them to another phone.' };
 }
 
 async function loadAndRenderStorefront(host){
@@ -519,6 +535,7 @@ export function pushShelfChoice(patch){
   if(typeof MizikiSocial === 'undefined') return;
   const soc = MizikiSocial.status();
   if(!soc.enabled || soc.auth !== 'ready') return;
+  if(!socialFeaturesOn()) return;   // SO1: room choices stay on the device
   MizikiSocial.updateProfile(patch);
 }
 

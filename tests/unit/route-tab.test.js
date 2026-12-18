@@ -22,6 +22,11 @@ mock.module(new URL('../../src/profile/screens.js', import.meta.url).href, {
 mock.module(new URL('../../src/social/screens/home.js', import.meta.url).href, {
   namedExports: { renderHome(){} },
 });
+// SO1 (docs/52_SOCIAL_OFF.md): routes.js asks social-on.js whether Home
+// is a route at all. These tests are about routing, so social reads as on.
+mock.module(new URL('../../src/social/social-on.js', import.meta.url).href, {
+  namedExports: { socialFeaturesOn(){ return true; } },
+});
 mock.module(new URL('../../src/shell/header.js', import.meta.url).href, {
   namedExports: { updateHeaderActionsAvailability(){}, isSearchFieldOpen(){ return false; }, isAddMenuOpen(){ return false; } },
 });

@@ -139,6 +139,11 @@ const RESERVED_HANDLES = new Set([
 
 const X = {
   enabled: false, sb: null, adapter: null, timing: { ...DEFAULT_TIMING },
+  // SO1 (docs/52_SOCIAL_OFF.md): false while the social side is switched
+  // off for launch -- sign-in, the account itself and backup still work,
+  // but nothing is published and every friend read answers "off" without
+  // calling the server. Set once by init()'s own socialOn option.
+  socialOn: true,
   userId: null, profile: null, libraryReady: false,
   // Starts as a fresh (not null) state rather than waiting for init()'s
   // own async loadState() to resolve — pins/ratings/notes are documented
@@ -155,7 +160,7 @@ const X = {
   // overwrites this with the real persisted state once it resolves.
   state: freshState(),         // persisted (see freshState)
   st: {                        // observable status
-    enabled: false, auth: 'signedOut', sync: 'idle', pendingRemovals: 0,
+    enabled: false, socialOn: true, auth: 'signedOut', sync: 'idle', pendingRemovals: 0,
     skipped: { noArtist: 0, collisions: 0 }, lastSyncedAt: null, lastError: null
   },
   syncing: false, again: false, syncTimer: null, backoffIdx: 0, saveTimer: null,
@@ -198,6 +203,11 @@ function wrapErr(e) {
   return { ok: false, error: { code: net ? 'offline' : (auth ? 'auth' : String(code)), message, retryable: net } };
 }
 const fail = (code, message) => ({ ok: false, error: { code, message, retryable: false } });
+// SO1: what every friend read and write answers while the social side is
+// switched off -- an ordinary failed result, never a throw, and never a
+// server call.
+const socialOff = () => fail('social_off', 'Sharing with friends is off for now.');
+const whenSocialOn = fn => (...args) => (X.socialOn ? fn(...args) : Promise.resolve(socialOff()));
 async function guarded(fn) {
   if (!X.enabled) return fail('disabled', 'Social features are not configured.');
   try { return await fn(); } catch (e) { return wrapErr(e); }
@@ -251,6 +261,8 @@ async function loadState() {
 async function init(opts) {
   opts = opts || {};
   if (X.inited) return { ok: true, status: status() };
+  X.socialOn = opts.socialOn !== false;
+  setStatus({ socialOn: X.socialOn });
   X.timing = { ...DEFAULT_TIMING, ...(opts.timing || {}) };
   X.adapter = opts.adapter || (opts.env ? mizikiAdapter(opts.env) : null);
   if (!X.adapter) return fail('no_adapter', 'init needs an adapter or env.');
@@ -419,7 +431,15 @@ const createProfile = ({ handle, displayName }) => guarded(async () => {
   scheduleSync(300);
   return { ok: true, profile: data };
 });
+const PRIVATE_PROFILE_FIELDS = ['displayName', 'handle'];
 const updateProfile = patch => guarded(async () => {
+  // SO1: while off, only the account's own name fields are written; the
+  // rest (visibility, shelf choices, digging list, listening rhythm, bio)
+  // only matter to friends, so they stay on the device.
+  if (!X.socialOn) {
+    patch = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => PRIVATE_PROFILE_FIELDS.includes(k)));
+    if (!Object.keys(patch).length) return { ok: true, profile: X.profile, skipped: true };
+  }
   const allowed = {};
   if ('displayName' in patch) allowed.display_name = patch.displayName ? cps(String(patch.displayName).trim()).slice(0, 50).join('') : null;
   if ('bio' in patch) allowed.bio = patch.bio ? cps(String(patch.bio).trim()).slice(0, 280).join('') : null;
@@ -467,7 +487,7 @@ const updateProfile = patch => guarded(async () => {
 // {verdict, shares} object -- routed through updateProfile() so it gets
 // the exact same validated, single-column write every other profile
 // field already does, not a second write path of its own.
-const setListeningRhythm = payload => updateProfile({ listeningRhythm: payload });
+const setListeningRhythm = payload => (X.socialOn ? updateProfile({ listeningRhythm: payload }) : Promise.resolve(socialOff()));
 // Reads someone else's (or, trivially, your own) shared value through
 // the new get_listening_rhythm() RPC (007_rhythm.sql) -- never a direct
 // `.from('profiles').select('listening_rhythm')`, since profiles_select
@@ -812,7 +832,7 @@ async function pushStats(albums, items, quiet) {
 }
 
 function scheduleSync(delay) {
-  if (!X.enabled || !X.userId) return;
+  if (!X.enabled || !X.socialOn || !X.userId) return;
   clearTimeout(X.syncTimer);
   X.syncTimer = setTimeout(() => { syncNow(); }, delay == null ? X.timing.syncDebounce : delay);
 }
@@ -821,6 +841,7 @@ function scheduleSync(delay) {
 async function syncNow(opts) {
   opts = opts || {};
   if (!X.enabled) return fail('disabled', 'Social features are not configured.');
+  if (!X.socialOn) return socialOff();       // SO1: the crate isn't published while off
   if (!X.userId || !X.profile) return fail('not_ready', 'Sign in and create a profile first.');
   if (!X.state.settings.syncEnabled) return fail('paused', 'Sync is paused.');
   if (!X.libraryReady) return fail('library_not_ready', 'Library has not finished loading.');
@@ -904,7 +925,7 @@ function _spinKey(albumId, trackTitle) { return albumId + '|' + (trackTitle || '
     import-free by design (see its own repo-layout entry) and can't reach
     sundown/solar.js itself to recompute it. */
 function nowSpinning(albumId, trackTitle, phase) {
-  if (!X.enabled || !X.userId || !X.profile || !X.state.settings.shareNowSpinning) return;
+  if (!X.enabled || !X.socialOn || !X.userId || !X.profile || !X.state.settings.shareNowSpinning) return;
   clearTimeout(X.spin.pauseTimer);
   clearTimeout(X.spin.timer);
   X.spin.timer = setTimeout(() => publishSpin(albumId, trackTitle, phase), X.timing.spinDebounce);
@@ -1293,6 +1314,7 @@ function mizikiAdapter(env) {
 // or init() hasn't resolved yet), the same "behaves exactly as before"
 // fallback every other public method here already guards with.
 function getClient(){ return X.enabled ? X.sb : null; }
+function gateAll(fns){ return Object.fromEntries(Object.entries(fns).map(([k, fn]) => [k, whenSocialOn(fn)])); }
 
 root.MizikiSocial = {
   init, status, on, getClient,
@@ -1304,17 +1326,22 @@ root.MizikiSocial = {
   // auth + profile
   sendCode, verifyCode, signOut, signOutEverywhere, deleteAccount,
   getMyProfile, checkHandle, createProfile, updateProfile,
-  setListeningRhythm, getListeningRhythm,
+  setListeningRhythm,
   // local social metadata
   setRating, setNote, setNoteAnchor, setVisibility, pin, unpin, movePin, getPins, getAlbumSocial, getSettings, setSetting,
   // sync
   syncNow, confirmRemovals,
-  // people
-  searchProfiles, follow, unfollow, respondToRequest, removeFollower, listRequests, listFollowing, listFollowers,
-  block, unblock, listBlocked, report,
-  // reading
-  loadProfile, crate, inCommon, creditFriends, artistConnections, homeFeed, addToDigging, removeFromDigging, listDigging, diggingOf, nowSpinningForFriends,
-  friendsStickerCounts, friendsStickerDetail, friendsStickerCountsByKeys, getCountInStickers, setCountInStickers,
+  // people, and reading other people's crates -- SO1: each answers
+  // socialOff() without a server call while the social side is off.
+  // artistConnections stays open: it's MusicBrainz data, not friends'.
+  ...gateAll({
+    searchProfiles, follow, unfollow, respondToRequest, removeFollower, listRequests, listFollowing, listFollowers,
+    block, unblock, listBlocked, report,
+    loadProfile, crate, inCommon, creditFriends, homeFeed, addToDigging, removeFromDigging, listDigging, diggingOf, nowSpinningForFriends,
+    friendsStickerCounts, friendsStickerDetail, friendsStickerCountsByKeys, getCountInStickers, setCountInStickers,
+    getListeningRhythm
+  }),
+  artistConnections,
   // helpers (also used by tests / UI)
   releaseKey, labelColor, sha256hex, mizikiAdapter,
   _internals: { X, buildItems, normAlbum, normArtist, cleanNote }

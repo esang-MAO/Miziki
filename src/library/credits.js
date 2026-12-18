@@ -21,6 +21,7 @@ import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName, formatSpeedText, RPM_45 } from '../record-art/format.js';
 import { persistAlbumLinerNote } from '../history/sessions.js';
 import { emptyNote } from '../ui/parts.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 const COMMENT_JUNK_RE = /^(ripped|encoded|exact audio copy|eac|cuetools|from musicbrainz)/i;
 const CREDIT_ROLE_BUCKETS = [['composers','Composer'],['lyricists','Lyricist'],['producers','Producer'],
@@ -406,6 +407,7 @@ export function personEntryFor(name){ return peopleIndex.get(normKey(name)); }
 // view has moved on just writes into a now-detached node, harmlessly.
 function appendCreditFriendsLine(section, name, role){
   if(typeof MizikiSocial === 'undefined' || !MizikiSocial.status || MizikiSocial.status().auth !== 'ready') return;
+  if(!socialFeaturesOn()) return;   // SO1 (docs/52_SOCIAL_OFF.md)
   const holder = el('div','credit-friends');
   section.appendChild(holder);
   MizikiSocial.creditFriends(normKey(name), role).then(res => {
