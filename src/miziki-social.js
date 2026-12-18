@@ -559,7 +559,7 @@ function setRating(albumId, value) {
   markClear(albumId, 'rating', value == null && e.rating != null);
   e.rating = value == null ? null : value;
   markDirty(albumId, 'rating');
-  tidy(albumId); touched(); return true;
+  tidy(albumId); touched(); localEdit('rating', albumId); return true;
 }
 function setNote(albumId, text) {
   const e = entry(albumId);
@@ -567,7 +567,7 @@ function setNote(albumId, text) {
   markClear(albumId, 'note', cleaned == null && e.note != null);
   e.note = cleaned;
   markDirty(albumId, 'note');
-  tidy(albumId); touched(); return true;
+  tidy(albumId); touched(); localEdit('note', albumId); return true;
 }
 // GS11 follow-up (GS12, docs/30_GROOVES_AND_SHELF.md): "a note pinned to a
 // place on the record" -- {side, track} or null, same RF3-shaped local
@@ -586,7 +586,7 @@ function setNoteAnchor(albumId, anchor) {
   markClear(albumId, 'anchor', clean == null && e.anchor != null);
   e.anchor = clean;
   markDirty(albumId, 'anchor');
-  tidy(albumId); touched(); return true;
+  tidy(albumId); touched(); localEdit('anchor', albumId); return true;
 }
 function setVisibility(albumId, vis) {
   if (vis != null && !['private', 'friends', 'public'].includes(vis)) return false;
@@ -599,21 +599,90 @@ function pin(albumId) {
   const p = X.state.pins;
   if (p.includes(albumId)) return true;
   if (p.length >= MAX_PINS) return false;
-  p.push(albumId); touched(); return true;
+  p.push(albumId); touched(); localEdit('pins'); return true;
 }
 function unpin(albumId) {
   const i = X.state.pins.indexOf(albumId);
   if (i < 0) return false;
-  X.state.pins.splice(i, 1); touched(); return true;
+  X.state.pins.splice(i, 1); touched(); localEdit('pins'); return true;
 }
 function movePin(albumId, toIndex) {
   const p = X.state.pins, i = p.indexOf(albumId);
   if (i < 0) return false;
   p.splice(i, 1);
   p.splice(Math.max(0, Math.min(p.length, toIndex | 0)), 0, albumId);
-  touched(); return true;
+  touched(); localEdit('pins'); return true;
 }
 const getPins = () => X.state.pins.slice();
+
+/* SO2 (docs/52_SOCIAL_OFF.md): ratings, sleeve notes, note anchors and pins
+   travel between devices in the account backup (src/sync/backup.js), which
+   runs whether or not the social side is on. This module stays import-free,
+   so the backup engine stamps its own per-album write times: localEdit()
+   tells it which album and field this device just changed, backupItems()
+   hands it the current values (keyed by the same albumKey() id the backup
+   uses everywhere else), and adoptFromBackup() takes the merged result
+   back in. Sharing visibility (vis) is social-only and never backed up. */
+function localEdit(field, albumId) { emit('localEdit', { field, albumId: albumId == null ? null : albumId }); }
+function backupItems() {
+  const ratings = {}, notes = {}, anchors = {};
+  Object.keys(X.state.items).forEach(id => {
+    const e = X.state.items[id];
+    if (e.rating != null) ratings[id] = e.rating;
+    if (e.note != null) notes[id] = e.note;
+    if (e.anchor != null) anchors[id] = { side: e.anchor.side, track: e.anchor.track };
+  });
+  return { ratings, notes, anchors, pins: X.state.pins.slice() };
+}
+// Another device's doc is only trusted as far as its shape: a value that
+// setRating()/setNote()/setNoteAnchor() themselves would refuse is read as
+// no value. Same rules, so a backed-up value always looks like a local one.
+function cleanRating(v) { const n = Math.round(Number(v)); return (v != null && n >= 1 && n <= 5) ? n : null; }
+function cleanAnchor(a) {
+  if (!a || typeof a !== 'object') return null;
+  const side = String(a.side || '').slice(0, 8);
+  const track = Math.round(Number(a.track));
+  return (side && track >= 1 && track <= 200) ? { side, track } : null;
+}
+const sameAnchor = (a, b) => (a == null && b == null) || (!!a && !!b && a.side === b.side && a.track === b.track);
+// `merged` is the backup's merged maps, each already complete across every
+// device (this one's own doc included), so an album missing from a map has
+// no value anywhere. A field that changes is marked dirty (and pendingClear
+// for a clear), the same as a local edit, so that once the social side is
+// back on, the crate's next push carries it rather than a stale server
+// copy. No localEdit here: adopting a merged value isn't a new edit.
+function adoptFromBackup(merged) {
+  if (!merged) return false;
+  let changed = false;
+  const fields = [
+    ['rating', merged.ratings, cleanRating, (a, b) => a === b],
+    ['note', merged.notes, cleanNote, (a, b) => a === b],
+    ['anchor', merged.anchors, cleanAnchor, sameAnchor],
+  ];
+  for (const [field, map, clean, same] of fields) {
+    if (!map || typeof map !== 'object') continue;
+    const ids = new Set(Object.keys(map));
+    Object.keys(X.state.items).forEach(id => { if (X.state.items[id][field] != null) ids.add(id); });
+    ids.forEach(id => {
+      const next = Object.prototype.hasOwnProperty.call(map, id) ? clean(map[id]) : null;
+      const cur = X.state.items[id] ? X.state.items[id][field] : null;
+      if (same(cur == null ? null : cur, next)) return;
+      const e = entry(id);
+      markClear(id, field, next == null && e[field] != null);
+      e[field] = next;
+      markDirty(id, field);
+      tidy(id);
+      changed = true;
+    });
+  }
+  if (Array.isArray(merged.pins)) {
+    const pins = [];
+    merged.pins.forEach(id => { if (typeof id === 'string' && id && !pins.includes(id) && pins.length < MAX_PINS) pins.push(id); });
+    if (pins.join('\u0000') !== X.state.pins.join('\u0000')) { X.state.pins = pins; changed = true; }
+  }
+  if (changed) persistSoon();
+  return changed;
+}
 function getAlbumSocial(albumId) {
   const e = X.state.items[albumId] || {};
   const i = X.state.pins.indexOf(albumId);
@@ -1329,6 +1398,8 @@ root.MizikiSocial = {
   setListeningRhythm,
   // local social metadata
   setRating, setNote, setNoteAnchor, setVisibility, pin, unpin, movePin, getPins, getAlbumSocial, getSettings, setSetting,
+  // SO2 (docs/52_SOCIAL_OFF.md): the account backup's side of the above
+  backupItems, adoptFromBackup,
   // sync
   syncNow, confirmRemovals,
   // people, and reading other people's crates -- SO1: each answers

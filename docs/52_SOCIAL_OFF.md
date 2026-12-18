@@ -47,11 +47,28 @@ Dev-only `?social=demo` (src/social/demo.js) replaces MizikiSocial's methods wit
 
 ---
 
+## SO2: ratings, sleeve notes and pins in the backup
+
+From Ken (Dec 18), asked whether they should go into the backup: "Add them to backup."
+
+- What's carried: your star rating, sleeve note and the place on the record a note is pinned to, per album, and the records in rotation in their order. Sharing visibility is social-only and isn't.
+- The values stay where they were, in MizikiSocial's own state (`src/miziki-social.js`), and keep working signed out. That module stays import-free, so:
+  - `setRating()`, `setNote()`, `setNoteAnchor()`, `pin()`, `unpin()` and `movePin()` emit `localEdit` with the field and album.
+  - `src/sync/backup.js`'s `noteSocialEdit()` answers it by stamping `albumRating`/`albumSleeveNote`/`albumNoteAnchor` per albumKey, or `pins` for the whole list, then saves the stamps and schedules a backup push.
+  - `buildLocalState()` reads the values through `MizikiSocial.backupItems()`, and `applyMerged()` hands the merged result back through `MizikiSocial.adoptFromBackup()`.
+- Merge rules (`src/sync/merge.js`): rating, note and anchor are last write wins per album, like `albumKeptFor`, so a rating on one phone and a note on another both survive. Pins are one last-write-wins list. Values saved before SO2 have no stamp and lose to any real edit; an unstamped empty pin list isn't sent at all, so a phone that never pinned anything can't clear another phone's pins.
+- `adoptFromBackup()` checks each incoming value with the same rules the setters use, and marks what it changes dirty, so the crate's first push after the social side comes back carries the backed-up value rather than the stale server copy.
+- Download my data includes them. The privacy policy lists them in the backup and, while social is off, says they go only into it.
+- No Supabase migration: they ride inside the existing `library_backup` doc.
+- Tests: `tests/unit/backup-social-items.test.js`.
+
+---
+
 ## What changes for someone already signed in
 
 - Their account, handle and backup carry on.
 - Their crate, follows and everything they shared stay on the server as they were, just no longer updated or shown.
-- Ratings, sleeve notes and pins stay on each device. They used to travel between devices with the published crate, which is off, and the backup doesn't carry them. Bringing them into the backup is a separate step if wanted.
+- Ratings, sleeve notes and pins used to travel between devices with the published crate, which is off. Since SO2 they travel in the private backup instead (below).
 
 ---
 
