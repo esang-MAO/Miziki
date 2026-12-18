@@ -71,6 +71,7 @@
 <link rel="stylesheet" href="/src/styles/32-house-sleeve.css">
 <link rel="stylesheet" href="/src/styles/33-lyrics.css">
 <link rel="stylesheet" href="/src/styles/34-weather.css">
+<link rel="stylesheet" href="/src/styles/35-library-room.css">
 </head>
 <body id="app">
 <!-- NV1: the sky gradient, as a real position:fixed layer instead of
@@ -321,6 +322,12 @@
           <div class="lib-tools-row2">
             <span class="k">Play in full player</span>
             <button id="playFullToggle" class="switch" role="switch" aria-checked="false" aria-label="Play in full player"><span class="switch-track"><i></i></span></button>
+          </div>
+          <!-- docs/54_LIBRARY_ROOM.md: your room colour's sky behind the
+               library (src/library/room-colour.js), on by default. -->
+          <div class="lib-tools-row2">
+            <span class="k">Room colour<em>Your room’s sky behind the library</em></span>
+            <button id="libRoomToggle" class="switch" role="switch" aria-checked="true" aria-label="Room colour in the library"><span class="switch-track"><i></i></span></button>
           </div>
 
           <p class="lib-tools-caption">Maintain</p>

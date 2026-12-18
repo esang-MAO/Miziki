@@ -552,32 +552,21 @@ test('mutedGradientStops: every anchor clears 4.5:1 (muted) / 3:1 (muted-2), bot
   }
 });
 
-// FS1 (docs/25_FROM_SCRATCH.md): "warm neutrals ... not blue-grey" retires
-// the old cool pair -- every phase but Golden/Twilight (their own slightly
-// warmer pair, unchanged) and Dawn (its own lighter pair, for contrast
-// against Dawn's own lighter sky) now reads the same base warm pair as the
-// static --muted/--muted-2 tokens.
-test('mutedGradientStops: dark theme is warm during Golden/Twilight, warmer base everywhere else, lighter still at Dawn', () => {
-  const [goldenMuted] = mutedGradientStops(pos('golden'), 'dark');
-  const [twilightMuted] = mutedGradientStops(pos('twilight'), 'dark');
-  const [nightMuted] = mutedGradientStops(pos('night', 0, 1), 'dark');
-  const [middayMuted] = mutedGradientStops(pos('midday'), 'dark');
-  const [dawnMuted] = mutedGradientStops(pos('dawn'), 'dark');
-  assert.deepEqual(goldenMuted, 'rgb(169,156,143)');   // the warm pair (#A99C8F)
-  assert.deepEqual(twilightMuted, 'rgb(169,156,143)');
-  assert.deepEqual(nightMuted, 'rgb(171,162,152)');    // the base warm pair (#ABA298)
-  assert.deepEqual(middayMuted, 'rgb(171,162,152)');
-  assert.deepEqual(dawnMuted, 'rgb(201,191,180)');     // Dawn's own lighter pair (#C9BFB4)
+// LR2 (docs/54_LIBRARY_ROOM.md): secondary text is --paper's own colour
+// now -- white in dark in every phase (the old warm, base and Dawn pairs
+// are gone), the ink in light.
+test('mutedGradientStops: dark theme is --paper white in every phase', () => {
+  for(const phase of ['golden', 'twilight', 'midday', 'dawn']){
+    assert.deepEqual(mutedGradientStops(pos(phase), 'dark'), ['rgb(239,233,223)', 'rgb(239,233,223)'], phase);
+  }
+  assert.deepEqual(mutedGradientStops(pos('night', 0, 1), 'dark'), ['rgb(239,233,223)', 'rgb(239,233,223)']);
 });
 
-test('mutedGradientStops: light theme keeps one pair regardless of phase', () => {
+test('mutedGradientStops: light theme keeps one pair regardless of phase, the ink', () => {
   const golden = mutedGradientStops(pos('golden'), 'light');
   const night = mutedGradientStops(pos('night', 0, 1), 'light');
   assert.deepEqual(golden, night);
-  // TY1 (docs/22_TYPE.md, audit point 4): --muted-2's light floor was
-  // raised #6E7A80 -> #5E6A70. AC4 (docs/39_ACCESSIBILITY.md, decision 1):
-  // both tokens' light defaults moved again, to #655C53 / #555F65.
-  assert.deepEqual(golden, ['rgb(101,92,83)', 'rgb(85,95,101)']);
+  assert.deepEqual(golden, ['rgb(38,32,44)', 'rgb(38,32,44)']);
 });
 
 test('mutedGradientStops: blended values stay >=4.5:1 (muted) / >=3:1 (muted-2) too, sampled every 10 minutes across a full day', async () => {

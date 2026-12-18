@@ -69,7 +69,7 @@
   border:1px solid var(--cream);border-radius:8px;background:color-mix(in srgb,var(--cream) 6%,transparent)}
 .hdr-search-field svg{width:16px;height:16px;flex:0 0 auto;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.8}
 .hdr-search-field input{flex:1;min-width:0;background:none;border:0;color:var(--paper);font-size:var(--fs-row);font-family:var(--body)}
-.hdr-search-field input::placeholder{color:var(--muted)}
+.hdr-search-field input::placeholder{color:var(--muted);opacity:.65} /* LR2 (docs/54_LIBRARY_ROOM.md): a hint, not typed text */
 .hdr-search-clear{flex:0 0 auto;width:22px;height:22px;color:var(--muted);display:grid;place-content:center}
 /* TY2 (docs/22_TYPE.md): a button -- Archivo, sentence case, no tracking. */
 .hdr-cancel{flex:0 0 auto;font-family:var(--body);font-size:var(--fs-row);font-weight:500;color:var(--paper)}

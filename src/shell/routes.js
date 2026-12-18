@@ -11,6 +11,7 @@ import { forceCloseLayer, recordRoute } from './nav-stack.js';
 import { saveScrollPosition, restoreScrollPosition } from './scroll-memory.js';
 import { updateLibBodyInset } from '../library/view.js';
 import { clearPulledAlbum } from '../crate/pick.js';
+import { setLibraryRoomOnScreen } from '../library/room-colour.js';
 // RF26 (docs/12_REFINE.md): a real circular pair with sundown-sheet.js now
 // — that module imports selectSundownView/lastSundownView back from here,
 // the same peer-import shape as audio/engine.js and player/transport.js
@@ -123,6 +124,9 @@ export function showRoute(name){
   document.querySelectorAll('.tabbar-btn').forEach(b => b.setAttribute('aria-selected', String(b.dataset.route === name)));
   document.querySelectorAll('.route').forEach(p => p.classList.toggle('on', p.id === 'route-' + name));
   $('#appHeader').classList.toggle('no-border', name === 'library');
+  // Room colour in the library (docs/54_LIBRARY_ROOM.md): the room's sky
+  // shows behind the library only while the library is on screen.
+  setLibraryRoomOnScreen(name === 'library');
   // UN12 (docs/36_UNIFORMITY.md point 12): Profile's one header -- the
   // "{username}'s crate" plate and Settings gear, shown only on this
   // route (profile/screens.js's renderProfile() narrows it further to

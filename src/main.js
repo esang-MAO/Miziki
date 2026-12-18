@@ -35,6 +35,7 @@ import { drawSun, frame } from './player/clock.js';
 import { DB } from './storage/idb.js';
 import { storage, tracks } from './storage/repo.js';
 import { restoreMeta } from './storage/meta.js';
+import { applyLibraryRoom } from './library/room-colour.js';
 import { restoreResume } from './player/resume.js';
 import { renderMarks } from './player/marks-ui.js';
 import { updateChromeInset } from './shell/mini-player.js';
@@ -211,6 +212,7 @@ async function restoreLibrary(){
   await loadOverlaysBatch(newTracks);
   for(const t of newTracks) S.tracks.push(t);
   await restoreMeta();
+  applyLibraryRoom();   // docs/54_LIBRARY_ROOM.md: the saved room and switch
   await restoreSessions();
   await restoreSealedAlbums();
   rebuildPeopleIndex();

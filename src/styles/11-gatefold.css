@@ -45,7 +45,7 @@
    everywhere, so --accent-text (the only other accent-derived token this
    file reads) is the only accent-family one that varies by theme at all. */
 .gf-right, .gf-face, .gf-flat-tracks{
-  --paper:#EFE9DF; --muted:#ABA298; --line:rgba(239,233,223,.14);
+  --paper:#EFE9DF; --muted:#EFE9DF; --line:rgba(239,233,223,.14);
   --panel:rgba(12,10,9,.55); --accent-text:#E9A24A;
 }
 /* TY3 (docs/22_TYPE.md): a button -- Archivo, sentence case. */
@@ -395,6 +395,9 @@
   border:1px solid var(--line);border-radius:4px;padding:9px 11px;font-family:var(--body);
   font-size:var(--fs-row);color:var(--paper);resize:none;min-height:44px}
 .gf-left .gf-note-input::placeholder, .picture-sleeve-body .gf-note-input::placeholder{color:var(--muted)}
+/* LR2 (docs/54_LIBRARY_ROOM.md): --muted is the same colour as typed text
+   now, so a placeholder fades to read as a hint. */
+.gf-left .gf-note-input::placeholder, .picture-sleeve-body .gf-note-input::placeholder{opacity:.65}
 /* GS12 (docs/30_GROOVES_AND_SHELF.md): "optionally pin it to a side and
    track" -- a plain select, same visual family as .gf-note-input. */
 .gf-left .gf-note-anchor-select, .picture-sleeve-body .gf-note-anchor-select{width:100%;box-sizing:border-box;

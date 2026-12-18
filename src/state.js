@@ -487,6 +487,9 @@ S.sealedRecords = true;
 // Part 2 §1: the gatefold-to-player hand-off, on by default — off keeps a
 // gatefold track tap entirely in the mini player, no flight, no sheet
 S.playInFullPlayer = true;
+// docs/54_LIBRARY_ROOM.md: your room colour's sky behind the library, on by
+// default; Library tools' Room colour switch turns it off
+S.libraryRoomColour = true;
 // pos stays null until first resolved — see renderCrate()'s cold-start
 // anchor logic (last-played album wins once, crateAnchor from then on).
 // pendingJumpKey (CR10, docs/13_CRATE.md point 3): a bin/letter/genre/decade

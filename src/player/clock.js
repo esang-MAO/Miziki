@@ -750,9 +750,12 @@ export function skyGradientStops(dayPos, theme, seasonWeights){
 // AC4 (docs/39_ACCESSIBILITY.md): --muted-2's dark default moved
 // #9A9187 -> #9D948B (decision 1) to clear 3:1 on --sky1's lightest
 // phase -- this pair mirrors that default, so it moves the same way.
-const MUTED_BASE = [[171,162,152],[157,148,139]];   // --muted #ABA298 / --muted-2 #9D948B
-const MUTED_WARM = [[169,156,143],[141,131,122]];   // --muted #A99C8F / --muted-2 #8D837A
-const MUTED_DAWN = [[201,191,180],[214,204,192]];   // #C9BFB4 / #D6CCC0
+// LR2 (docs/54_LIBRARY_ROOM.md): secondary text is --paper's own white now,
+// in every phase, so the three pairs are the same white. They stay three
+// names so the phase table below keeps its shape.
+const MUTED_BASE = [[239,233,223],[239,233,223]];   // --muted / --muted-2 #EFE9DF (was #ABA298 / #9D948B)
+const MUTED_WARM = [[239,233,223],[239,233,223]];   // was #A99C8F / #8D837A
+const MUTED_DAWN = [[239,233,223],[239,233,223]];   // was #C9BFB4 / #D6CCC0
 const MUTED_ANCHORS_DARK = {
   night: MUTED_BASE, morning: MUTED_BASE, midday: MUTED_BASE,
   afternoon: MUTED_BASE, golden: MUTED_WARM, twilight: MUTED_WARM, dusk: MUTED_BASE,
@@ -768,7 +771,8 @@ const MUTED_ANCHORS_DARK = {
 // moved to the nearest passing shade -- --muted #6B6258 -> #655C53,
 // --muted-2 #5E6A70 -> #555F65 -- so this pair, which mirrors them, moves
 // the same way.
-const MUTED_LIGHT = toStops([[101,92,83],[85,95,101]]); // --muted #655C53 / --muted-2 #555F65
+// LR2 (docs/54_LIBRARY_ROOM.md): light's pair is --paper's ink now.
+const MUTED_LIGHT = toStops([[38,32,44],[38,32,44]]); // --muted / --muted-2 #26202C (was #655C53 / #555F65)
 
 // TY5 (docs/22_TYPE.md): Nychthemeron and this function move tone only --
 // neither this function nor drawSun() (its one caller) ever writes
