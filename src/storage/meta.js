@@ -194,7 +194,9 @@ function applyPrefs(p){
   // ST3: no UI side effect here either -- the profile screen/shelf unit
   // read S.shelfFinish fresh every time they render.
   if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
-    || p.shelfFinish === 'ash' || p.shelfFinish === 'black') S.shelfFinish = p.shelfFinish;
+    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky') S.shelfFinish = p.shelfFinish;
+  // PS10: the shelf wood, same posture.
+  if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') S.shelfWood = p.shelfWood;
   // ST4: same no-UI-side-effect posture as shelfFinish just above -- the
   // shelf unit reads S.turntable fresh via displayTurntable() every render.
   // Eleven ids (BD8 removed Suitcase; a saved 'suitcase' just falls out).

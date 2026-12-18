@@ -34,6 +34,7 @@ import { hasDeluxe } from '../deluxe.js';
 import { RPM_33 } from '../record-art/format.js';
 import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
+import { shelfWoodInfo } from './shelf-wood.js';
 import { profileSides, mountSideControl } from './sides.js';
 import { renderRecordSide } from './record-side.js';
 
@@ -327,7 +328,7 @@ export function renderStorefrontSection(body){
   const host = el('div','store-host');
   sideA.appendChild(host);
   recordHost = el('div','profile-side profile-side--b');
-  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, hasDeluxe())));
+  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, hasDeluxe()), shelfWoodInfo(S.shelfWood).id));
   mountSideControl();
   // everything a storefront needs for staff picks, ratings, notes and the
   // crate preview already lives on this device (Step A's local engine never

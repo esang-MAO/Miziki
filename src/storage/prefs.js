@@ -41,6 +41,7 @@ const KNOWN_PREF_KEYS = new Set([
   'largerText',
   'deluxe',
   'shelfFinish',
+  'shelfWood',
   'turntable',
   'lastLaunchAt',
 ]);
@@ -97,6 +98,7 @@ export function serializePrefs(S){
     largerText: S.largerText,
     deluxe: S.deluxe,
     shelfFinish: S.shelfFinish,
+    shelfWood: S.shelfWood,
     turntable: S.turntable,
     // LA1 (docs/36A_LIBRARY_AND_LAUNCH.md): when the full launch dig last
     // played -- a perfectly ordinary local pref like theme/deviceVolume
@@ -271,7 +273,9 @@ export function parsePrefs(raw){
   // Ash/Black ash actually displays) is applied at display time, not
   // here -- the raw saved value round-trips either way.
   if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
-    || p.shelfFinish === 'ash' || p.shelfFinish === 'black') out.shelfFinish = p.shelfFinish;
+    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky') out.shelfFinish = p.shelfFinish;
+  // PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, the same check.
+  if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') out.shelfWood = p.shelfWood;
   // ST4: a saved object without this loads as 'standard', the stated
   // default. The eleven ids (BD8, docs/38_BEFORE_THE_DOMAIN.md, removed
   // Suitcase) are duplicated here rather than imported from

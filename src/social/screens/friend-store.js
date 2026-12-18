@@ -20,6 +20,7 @@ import { pressingDisc, recordsCountLine } from '../../profile/records.js';
 // shape loadFriendCrate() already had before this PR.
 import { renderShelfUnit, shelfUnitCubes, SHELF_UNIT_CUBES } from '../../profile/shelf-unit.js';
 import { friendRoomColour } from '../../profile/shelf-finish.js';
+import { friendShelfWood } from '../../profile/shelf-wood.js';
 // CR11 point 1-2 / CC6: the pressing is derived locally from the shared
 // artist+album key (selectVariantForAlbum), never a new server column —
 // see that function's own comment in tiers.js.
@@ -613,7 +614,7 @@ function friendSideB(full){
 
 function renderFriendStoreContent(body, full){
   const holder = friendSides.holder(friendSideA(body, full), friendSideB(full),
-    friendRoomColour(full.profile.shelf_finish));
+    friendRoomColour(full.profile.shelf_finish), friendShelfWood(full.profile.shelf_wood));
   body.appendChild(holder);
   const host = $('#socialNavSides');
   if(host){ host.innerHTML = ''; host.appendChild(friendSides.control()); }
