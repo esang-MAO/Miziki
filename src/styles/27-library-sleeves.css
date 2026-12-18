@@ -195,6 +195,17 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
   padding:2px var(--sp-1)}
 .connected-buy{flex:0 0 auto;min-height:44px;display:flex;align-items:center;font-family:var(--body);
   font-size:var(--fs-body);font-weight:500;color:var(--paper);text-decoration:none}
+/* The Artists / Albums / Labelmates switch (a .seg, 05-parts.css), an
+   artist row's tap target, and the captions over one artist's records or
+   a label's group. */
+.connected-views{margin:0 0 var(--sp-2)}
+.connected-person{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:var(--sp-3);
+  background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.connected-person:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:var(--radius-control)}
+.connected-face{width:44px;height:44px}
+.connected-caption{margin:var(--sp-3) 0 var(--sp-1)}
+.connected-views + .connected-caption{margin-top:0}
+.connected-label{font-weight:500;color:var(--paper)}
 
 /* ---- Playlists: LB3 (docs/36A_LIBRARY_AND_LAUNCH.md, decisions 3/5) ----
    Header row ("{n} playlists" / "New playlist") above a grid of mosaic-

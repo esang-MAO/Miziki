@@ -9,7 +9,7 @@ function fakeS(overrides = {}){
     shuffle: false, repeat: 'off', auto: true, sleevePullEnabled: true, librarySort: 'artist',
     bgAudio: false, launchIntro: true,
     libraryLayout: 'crate', crateGroup: 'az', crateAnchor: 'some-anchor', albumSides: false,
-    sealedRecords: true, playInFullPlayer: true, libraryRoomColour: true,
+    sealedRecords: true, playInFullPlayer: true, libraryRoomColour: true, connectedView: 'albums',
     shareStyle: 'night', shareFormatByCard: { nowPlaying: 'story', crate: 'square' },
     theme: 'auto',
     charDrift: 'subtle',
@@ -43,7 +43,7 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     shuffle: S.shuffle, repeat: S.repeat, auto: S.auto, sleevePullEnabled: S.sleevePullEnabled, librarySort: S.librarySort,
     bgAudio: S.bgAudio, launchIntro: S.launchIntro,
     libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, albumSides: S.albumSides,
-    sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer, libraryRoomColour: S.libraryRoomColour,
+    sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer, libraryRoomColour: S.libraryRoomColour, connectedView: S.connectedView,
     shareStyle: S.shareStyle, shareFormatByCard: S.shareFormatByCard,
     theme: S.theme,
     charDrift: S.charDrift,
@@ -752,4 +752,14 @@ test('LR3 (docs/54_LIBRARY_ROOM.md): the library Room colour switch is saved and
   assert.equal('libraryRoomColour' in parsePrefs(raw), false);
   delete raw.libraryRoomColour;
   assert.equal('libraryRoomColour' in parsePrefs(raw), false);
+});
+
+test('docs/20_CONNECTED.md: the Connected shelf view is saved and read back; anything else is left out', () => {
+  for(const v of ['albums', 'artists', 'labelmates'])
+    assert.equal(parsePrefs(serializePrefs(fakeS({ connectedView: v }))).connectedView, v);
+  const raw = serializePrefs(fakeS());
+  raw.connectedView = 'people';
+  assert.equal('connectedView' in parsePrefs(raw), false);
+  delete raw.connectedView;
+  assert.equal('connectedView' in parsePrefs(raw), false);
 });

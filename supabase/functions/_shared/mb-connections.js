@@ -40,7 +40,10 @@ export function roleFor(rel){
   return null;
 }
 
-const ROLE_ORDER = { member: 0, band: 1, collab: 2 };
+// The shelf's order: the closest links first. 'bandmate' is someone this
+// artist shared a band with, 'featured' someone credited alongside them
+// on their tracks, 'labelmate' another artist on their label.
+export const ROLE_ORDER = { member: 0, band: 1, collab: 2, bandmate: 3, featured: 4, labelmate: 5 };
 
 // The related artists worth a release-group lookup, deduped (someone can
 // be both a member and a collaborator — the closer role wins), members
@@ -94,12 +97,186 @@ export function releaseGroupsFrom(lookupJson, cap = 4){
     .slice(0, cap);
 }
 
+const smallint = n => Number.isInteger(n) && n > 0 ? Math.min(n, 32767) : null;
+
 // One related artist's lookup (inc=release-groups+url-rels) → the rows
-// artist_connections stores for it.
-export function connectionRows(artistMbid, via, viaLookupJson, perArtist = 4){
+// artist_connections stores for it. `via` can carry `shared` (tracks the
+// two are credited on together) and, for a labelmate, the label it came
+// from; `onTracks` maps a release group to how many of its tracks credit
+// the page's artist (onTracksByReleaseGroup()).
+export function connectionRows(artistMbid, via, viaLookupJson, perArtist = 3, onTracks = null){
   const buy = buyUrlFrom(urlsFrom(viaLookupJson));
+  const label = via.label || null;
   return releaseGroupsFrom(viaLookupJson, perArtist).map(rg => ({
     artist_mbid: artistMbid, ...rg,
-    via_mbid: via.mbid, via_name: String(via.name).slice(0, 300), role: via.role, buy_url: buy
+    via_mbid: via.mbid, via_name: String(via.name).slice(0, 300), role: via.role, buy_url: buy,
+    shared: smallint(via.shared),
+    on_tracks: smallint(onTracks ? onTracks.get(rg.release_group_mbid) : null),
+    label_name: label ? String(label.name).slice(0, 300) : null,
+    label_rank: label ? label.rank : null,
+    label_big: label ? !!label.big : null,
+    label_genre: label && label.big && label.genre ? String(label.genre).slice(0, 100) : null
   }));
+}
+
+// ---------------- bandmates, featured artists, labelmates ----------------
+
+// MusicBrainz's "Various Artists" — credited on compilations, never a
+// person anyone shares a band or a label with.
+export const VARIOUS_ARTISTS = '89ad4ac3-39f7-470e-963a-56509c546377';
+// MusicBrainz's "[no label]" — on self-released records.
+export const NO_LABEL = '157afde4-4bf5-4039-8ad2-5a15acc85176';
+// A label with albums from more than this many different artists is a
+// big one, where only artists sharing one of the page artist's genres
+// count as labelmates.
+export const BIG_LABEL_ARTISTS = 20;
+
+// An artist's main genres from a lookup with inc=genres: the most-voted
+// first, lower case.
+export function genresOf(lookupJson, n = 3){
+  return ((lookupJson && lookupJson.genres) || [])
+    .filter(g => g && g.name && (g.count || 0) > 0)
+    .sort((a, b) => (b.count || 0) - (a.count || 0) || String(a.name).localeCompare(String(b.name)))
+    .slice(0, n)
+    .map(g => String(g.name).toLowerCase());
+}
+
+// Whether a looked-up artist (inc=genres) shares one of `genres`. Their
+// own top five count, so a rapper whose first genre is "west coast hip
+// hop" still matches a page artist whose first is "hip hop".
+export function sharesGenre(lookupJson, genres){
+  if(!genres || !genres.length) return false;
+  const want = new Set(genres);
+  return genresOf(lookupJson, 5).some(g => want.has(g));
+}
+
+// A band's lookup (inc=artist-rels) → the band's members, minus the page
+// artist themselves: this artist's bandmates.
+export function bandmatesFrom(bandLookupJson, selfMbid){
+  const byId = new Map();
+  ((bandLookupJson && bandLookupJson.relations) || []).forEach(rel => {
+    if(roleFor(rel) !== 'member' || rel.artist.id === selfMbid) return;
+    byId.set(rel.artist.id, { mbid: rel.artist.id, name: rel.artist.name, role: 'bandmate' });
+  });
+  return [...byId.values()];
+}
+
+function creditIds(credit){
+  return ((credit) || []).map(c => c && c.artist && c.artist.id ? { mbid: c.artist.id, name: c.artist.name } : null).filter(Boolean);
+}
+
+// A browse of the page artist's recordings (inc=artist-credits) → who is
+// credited alongside them, and on how many recordings. Each recording
+// counts once per artist.
+export function coCreditsFrom(recordingsJson, selfMbid){
+  const out = new Map();
+  ((recordingsJson && recordingsJson.recordings) || []).forEach(rec => {
+    const seen = new Set();
+    creditIds(rec && rec['artist-credit']).forEach(a => {
+      if(a.mbid === selfMbid || a.mbid === VARIOUS_ARTISTS || seen.has(a.mbid)) return;
+      seen.add(a.mbid);
+      const prev = out.get(a.mbid);
+      if(prev) prev.count++;
+      else out.set(a.mbid, { mbid: a.mbid, name: a.name, count: 1 });
+    });
+  });
+  return out;
+}
+
+// The related artists the shelf shows: the closest links first (members,
+// bands, collaborations, then bandmates by tracks together), at most
+// `closeCap` of them, then featured artists (two or more tracks together,
+// most first) up to `max` in all. Everyone carries `shared`.
+export function pickRelated(close, bandmates, coCredits, { max = 6, closeCap = 4, minShared = 2 } = {}){
+  const sharedOf = id => (coCredits && coCredits.get(id) ? coCredits.get(id).count : 0);
+  const seen = new Set();
+  const picked = [];
+  (close || []).forEach(r => { if(!seen.has(r.mbid)){ seen.add(r.mbid); picked.push({ ...r, shared: sharedOf(r.mbid) }); } });
+  (bandmates || [])
+    .filter(b => !seen.has(b.mbid))
+    .map(b => ({ ...b, shared: sharedOf(b.mbid) }))
+    .sort((a, b) => b.shared - a.shared || a.name.localeCompare(b.name))
+    .forEach(b => { if(!seen.has(b.mbid)){ seen.add(b.mbid); picked.push(b); } });
+  const closeOut = picked.slice(0, closeCap);
+  const closeIds = new Set(closeOut.map(r => r.mbid));
+  const featured = [...((coCredits && coCredits.values()) || [])]
+    .filter(c => c.count >= minShared && !seen.has(c.mbid) && !closeIds.has(c.mbid))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    .map(c => ({ mbid: c.mbid, name: c.name, role: 'featured', shared: c.count }));
+  return [...closeOut, ...featured.slice(0, Math.max(0, max - closeOut.length))];
+}
+
+// A browse of releases the page artist appears on as a track artist
+// (track_artist=, inc=recordings+artist-credits+release-groups) → for
+// each release group, how many of its tracks credit them. Editions of one
+// album can differ, so the most any edition has wins.
+export function onTracksByReleaseGroup(releasesJson, selfMbid){
+  const out = new Map();
+  ((releasesJson && releasesJson.releases) || []).forEach(rel => {
+    const rg = rel && rel['release-group'] && rel['release-group'].id;
+    if(!rg) return;
+    let n = 0;
+    ((rel.media) || []).forEach(m => ((m && m.tracks) || []).forEach(t => {
+      const credits = [...creditIds(t && t['artist-credit']), ...creditIds(t && t.recording && t.recording['artist-credit'])];
+      if(credits.some(a => a.mbid === selfMbid)) n++;
+    }));
+    if(n > (out.get(rg) || 0)) out.set(rg, n);
+  });
+  return out;
+}
+
+const SKIP_LABEL_TYPES = new Set(['distributor', 'holding']);
+
+// A browse of the page artist's own albums (inc=labels+release-groups) →
+// their main labels: the one on the most of their albums, and for a joint
+// deal a second that's on at least half of them too. Each album counts
+// once per label however many editions it has; "[no label]",
+// distributors and parent companies don't count.
+export function mainLabelsFrom(releasesJson, max = 2){
+  const albums = new Map(); // release group id → Set of label ids
+  const names = new Map();
+  ((releasesJson && releasesJson.releases) || []).forEach(rel => {
+    const rg = (rel && rel['release-group'] && rel['release-group'].id) || (rel && rel.id);
+    if(!rg) return;
+    if(!albums.has(rg)) albums.set(rg, new Set());
+    ((rel['label-info']) || []).forEach(li => {
+      const l = li && li.label;
+      if(!l || !l.id || l.id === NO_LABEL) return;
+      if(l.type && SKIP_LABEL_TYPES.has(String(l.type).toLowerCase())) return;
+      albums.get(rg).add(l.id);
+      names.set(l.id, l.name);
+    });
+  });
+  const counts = new Map();
+  albums.forEach(ids => ids.forEach(id => counts.set(id, (counts.get(id) || 0) + 1)));
+  const ranked = [...counts.entries()]
+    .map(([mbid, n]) => ({ mbid, name: names.get(mbid), albums: n }))
+    .sort((a, b) => b.albums - a.albums || String(a.name).localeCompare(String(b.name)));
+  if(!ranked.length) return [];
+  const half = albums.size / 2;
+  return [ranked[0], ...ranked.slice(1).filter(l => l.albums >= half)].slice(0, max);
+}
+
+// A browse of a label's albums (inc=artist-credits) → how many different
+// artists it has (to tell a big label from a small one) and its other
+// artists, most albums first, minus anyone in `exclude`.
+export function labelArtistsFrom(releasesJson, exclude){
+  const albumsBy = new Map();
+  ((releasesJson && releasesJson.releases) || []).forEach(rel => {
+    const seen = new Set();
+    creditIds(rel && rel['artist-credit']).forEach(a => {
+      if(a.mbid === VARIOUS_ARTISTS || seen.has(a.mbid)) return;
+      seen.add(a.mbid);
+      const prev = albumsBy.get(a.mbid);
+      if(prev) prev.albums++;
+      else albumsBy.set(a.mbid, { mbid: a.mbid, name: a.name, albums: 1 });
+    });
+  });
+  const skip = exclude || new Set();
+  return {
+    artistCount: albumsBy.size,
+    candidates: [...albumsBy.values()]
+      .filter(a => !skip.has(a.mbid))
+      .sort((a, b) => b.albums - a.albums || a.name.localeCompare(b.name))
+  };
 }

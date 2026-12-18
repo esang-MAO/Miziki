@@ -490,6 +490,9 @@ S.playInFullPlayer = true;
 // docs/54_LIBRARY_ROOM.md: your room colour's sky behind the library, on by
 // default; Library tools' Room colour switch turns it off
 S.libraryRoomColour = true;
+// docs/20_CONNECTED.md: which view the artist page's Connected shelf opens
+// in — 'albums' (the default), 'artists' or 'labelmates'
+S.connectedView = 'albums';
 // pos stays null until first resolved — see renderCrate()'s cold-start
 // anchor logic (last-played album wins once, crateAnchor from then on).
 // pendingJumpKey (CR10, docs/13_CRATE.md point 3): a bin/letter/genre/decade

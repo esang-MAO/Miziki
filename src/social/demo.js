@@ -165,7 +165,11 @@ export function installSocialDemo(){
     {release_group_mbid:'demo-rg2', title:'Second Wind', year:2004, via_mbid:'demo-a1', via_name:'Demo Member One', role:'member', buy_url:'https://example.com/'},
     {release_group_mbid:'demo-rg3', title:'Ventilation Shaft', year:2000, via_mbid:'demo-a2', via_name:'Demo Member Two', role:'member', buy_url:null},
     {release_group_mbid:'demo-rg4', title:'The Side Project', year:2000, via_mbid:'demo-a3', via_name:'Demo Collective', role:'collab', buy_url:'https://example.com/'},
-    {release_group_mbid:'demo-rg5', title:'An Unusually Long Album Title That Has To Truncate Cleanly', year:null, via_mbid:'demo-a4', via_name:'Demo Earlier Band', role:'band', buy_url:null}
+    {release_group_mbid:'demo-rg5', title:'An Unusually Long Album Title That Has To Truncate Cleanly', year:null, via_mbid:'demo-a4', via_name:'Demo Earlier Band', role:'band', buy_url:null},
+    {release_group_mbid:'demo-rg6', title:'Shared Hallway', year:2006, via_mbid:'demo-a5', via_name:'Demo Bandmate', role:'bandmate', buy_url:null, shared:5, on_tracks:2},
+    {release_group_mbid:'demo-rg7', title:'Guest List', year:2009, via_mbid:'demo-a6', via_name:'Demo Featured Singer', role:'featured', buy_url:'https://example.com/', shared:3, on_tracks:1},
+    {release_group_mbid:'demo-rg8', title:'Same Imprint', year:2011, via_mbid:'demo-a7', via_name:'Demo Labelmate', role:'labelmate', buy_url:null, label_name:'Demo Small Label', label_rank:0, label_big:false},
+    {release_group_mbid:'demo-rg9', title:'Big House Debut', year:2013, via_mbid:'demo-a8', via_name:'Demo Big-Label Artist', role:'labelmate', buy_url:null, label_name:'Demo Major Label', label_rank:1, label_big:true, label_genre:'indie rock'}
   ]});
   MizikiSocial.addToDigging = async (releaseId, sourceUserId) => {
     const f = friendById(sourceUserId);
