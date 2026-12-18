@@ -46,7 +46,7 @@ Proposed by Claude (Dec 18) on the mockup; Ken confirms them by merging this pla
 
 - Delete `src/deluxe.js`, `S.deluxe`, the URL switch in main.js and `deluxe` in prefs. Keep `'deluxe'` in `KNOWN_PREF_KEYS` as a retired key, so an old saved value is dropped rather than echoed back.
 - New `src/profile/room-finds.js` (pure): `roomFindsFor({startedAt, endedAt, sun, focusWhole})` returns the colours one whole record finds, `roomsHad(found)` returns Sundown, Midnight and every found id, and `foundLine(entry)` gives the picker's line.
-- `S.roomsFound` = `{id: {foundAt, how}}`, `how` one of `sunset`, `sunrise`, `midnight`, `focus`, `kept`. Saved in meta, backed up and merged exactly like `turntablesFound` (union by id, earliest `foundAt` wins).
+- `S.roomsFound` = `{id: {foundAt, how, album?}}` (`album` from FR2), `how` one of `sunset`, `sunrise`, `midnight`, `focus`, `kept`. Saved in meta, backed up and merged exactly like `turntablesFound` (union by id, earliest `foundAt` wins).
 - `sessionTrackComplete()` notes on the session when a track finishes with Focus off; when the whole record finishes, it calls `roomFindsFor()` and records each new find.
 - `displayShelfFinish(saved, found)` and `displayTurntable(saved, found)` lose the Deluxe argument. `SHELF_FINISHES` and `TURNTABLE_LINEUP` lose their `deluxe` flags.
 - The room colour sheet shows only `roomsHad()`, saves every pick at once, and shows the found line under the current colour. The DELUXE tag and its CSS go from both sheets.
@@ -55,7 +55,11 @@ Proposed by Claude (Dec 18) on the mockup; Ken confirms them by merging this pla
 
 ## FR2: the note when a colour turns up
 
-The next time your own profile opens after a colour is found, one quiet note sits above side A: "A new room colour: Ember", with the record and moment it came from, and **Try it** (switches the room) and **Not now** (leaves it in the picker). It shows once per colour on each device (a device-only list of colours already noted). No note for `kept` colours or for colours that arrive from another device's backup older than this device's first launch.
+The next time your own profile opens after a colour is found, one quiet note sits above side A: "A new room colour: Ember", with the record and moment it came from ("It turned up as Kind of Blue finished, just as the sun went down."), and **Try it** (switches the room) and **Not now** (leaves it in the picker). It shows once per colour on each device (a device-only list of colours already noted). No note for `kept` colours, or for finds older than the first time this device showed the profile with FR2 (a device-only stamp), so colours found before FR2 or carried in from another device's older backup stay quiet.
+
+- `checkRoomFinds()` keeps the album's title with a new find (`album` on the `roomsFound` entry), so the note can name it.
+- New `src/profile/room-note.js`: `pendingRoomNote()` (pure: the oldest unnoted find), `roomNoteText()`, `roomNote()` (the element) and `markRoomNoted()`. The two device-only keys are `miziki.roomsNoted` and `miziki.roomNotesSince` in localStorage, never in prefs or backup.
+- `renderStorefrontSection()` puts the note above the room on side A. **Try it** saves the colour the way the Room colour sheet does.
 
 ## FR3: the tip jar, website only
 

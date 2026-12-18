@@ -35,6 +35,8 @@ import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
 import { shelfWoodInfo } from './shelf-wood.js';
 import { profileSides, mountSideControl } from './sides.js';
+import { roomNote } from './room-note.js';
+import { queueSave } from '../storage/meta.js';
 import { renderRecordSide } from './record-side.js';
 
 // Shared card-building primitives (frame 01/04 of the social spec) — each
@@ -324,6 +326,16 @@ export function renderStorefrontSection(body){
   // on desktop the two sides stand side by side instead (23-desktop.css),
   // replacing the old .profile-desktop-grid wall-left, shelf-right grid.
   const sideA = el('div','profile-side profile-side--a');
+  // FR2 (docs/51_FREE.md): a newly found room colour gets one quiet note
+  // above the room. Try it switches the room the same way the Room colour
+  // sheet does.
+  const note = roomNote(S.roomsFound, {onTry: id => {
+    S.shelfFinish = id;
+    queueSave();
+    pushShelfChoice({shelfFinish: id});
+    renderProfile();
+  }});
+  if(note) sideA.appendChild(note);
   const host = el('div','store-host');
   sideA.appendChild(host);
   recordHost = el('div','profile-side profile-side--b');
