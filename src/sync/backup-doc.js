@@ -340,6 +340,9 @@ export function toDoc(localState){
     // as a bare scalar rather than a per-album map.
     turntablesFound: s.turntablesFound || {},
     turntableProgress: s.turntableProgress || {},
+    // FR1 (docs/51_FREE.md): the same union-by-key/earliest-wins shape as
+    // turntablesFound just above.
+    roomsFound: s.roomsFound || {},
     firstEverPlayedAt: s.firstEverPlayedAt || null,
 
     sealed: { sealed: s.sealedIds || [], broken: s.brokenSealIds || [] },

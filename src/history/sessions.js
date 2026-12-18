@@ -37,6 +37,8 @@ import { splitSides, sideBoundaryAt } from '../shell/ceremony-timing.js';
 // history/played.js's own incrementTrackPlay() for why realDayPosition(),
 // not currentDayPosition(), is the one this file uses too.
 import { realDayPosition } from '../sundown/solar.js';
+import { roomFindsFor, roomsHad } from '../profile/room-finds.js';
+import { shelfFinishInfo } from '../profile/shelf-finish.js';
 
 const FOUR_HOURS = 4 * 3600 * 1000;
 
@@ -137,6 +139,7 @@ export async function persistZoetropeDayProgress(){ await meta.put('zoetropeDayP
 // shapes and persist-on-every-change posture as rareUnlocked/zoetrope*
 // above. See checkTurntableUnlocks() below.
 export async function persistTurntablesFound(){ await meta.put('turntablesFound', S.turntablesFound); }
+export async function persistRoomsFound(){ await meta.put('roomsFound', S.roomsFound); }
 export async function persistTurntableProgress(){ await meta.put('turntableProgress', S.turntableProgress); }
 // ST4: the Slate turntable's own "365 days since your first play ever"
 // milestone — written once, same posture as persistAlbumFirstPlayed above.
@@ -234,6 +237,10 @@ export function sessionTrackComplete(t){
   if(rec.expectedOrder[nextIdx] !== t.id) return null;
   rec.tracksCompleted.push(t.id);
   rec.lastActivityAt = Date.now();
+  // FR1 (docs/51_FREE.md): Ink needs Focus on as every track finishes.
+  // Focus itself resets on relaunch, so a record resumed after a restart
+  // simply counts as not in Focus from then on.
+  if(!S.focus) rec.unfocused = true;
   const completedCount = rec.tracksCompleted.length;
   const wholeDone = completedCount >= rec.expectedOrder.length;
 
@@ -298,6 +305,7 @@ export function sessionTrackComplete(t){
     // zero progress lost. rareUnlock above is unaffected either way.
     if(S.zoetropesEnabled) checkZoetropeUnlock(albumId);
     checkTurntableWholeRecordUnlocks(t, albumId, realDayPosition().phase);
+    checkRoomFinds(rec);
     MizikiSocial.listeningChanged();
     // the album metal (if any) is a pure function of the count that just
     // changed — re-render the platter if this album is still what's showing
@@ -427,6 +435,39 @@ function checkTurntableWholeRecordUnlocks(t, albumId, phase){
   }
   if(!S.turntablesFound.lathe && Object.keys(S.rareUnlocked).length > 0) markTurntableFound('lathe', phase);
   if(progressChanged) persistTurntableProgress();
+}
+
+// FR1 (docs/51_FREE.md): room colours found by listening -- one moment at
+// the end of a whole record (src/profile/room-finds.js has the rules).
+// Called only once sessionTrackComplete() knows wholeDone is true. A
+// colour already found keeps its first date.
+export function checkRoomFinds(rec, now = Date.now()){
+  const finds = roomFindsFor({startedAt: rec.startedAt, endedAt: now, sun: S.sun, focusWhole: !rec.unfocused});
+  let changed = false;
+  finds.forEach(({id, how}) => {
+    if(S.roomsFound[id]) return;
+    S.roomsFound[id] = {foundAt: now, how};
+    changed = true;
+  });
+  if(changed) persistRoomsFound();
+  return changed;
+}
+
+// FR1 decision 9: nobody loses anything. A room colour or turntable that
+// is saved but not found (only possible through the old dev-only Deluxe
+// switch) counts as found, marked 'kept' so the picker shows no found
+// line. Runs once restoreSessions() has both the saved prefs (restoreMeta()
+// runs first) and the found maps.
+export function keepSavedPicks(now = Date.now()){
+  const room = shelfFinishInfo(S.shelfFinish).id;
+  if(!roomsHad(S.roomsFound).has(room)){
+    S.roomsFound[room] = {foundAt: now, how: 'kept'};
+    persistRoomsFound();
+  }
+  if(['console', 'linear'].includes(S.turntable) && !S.turntablesFound[S.turntable]){
+    S.turntablesFound[S.turntable] = {foundAt: now, phase: 'kept'};
+    persistTurntablesFound();
+  }
 }
 
 // Console (plays across all three months of one calendar season) and
@@ -575,6 +616,10 @@ export async function restoreSessions(){
   if(turntablesFound) S.turntablesFound = turntablesFound;
   const turntableProgress = await meta.get('turntableProgress');
   if(turntableProgress) S.turntableProgress = turntableProgress;
+  // FR1 (docs/51_FREE.md)
+  const roomsFound = await meta.get('roomsFound');
+  if(roomsFound) S.roomsFound = roomsFound;
+  keepSavedPicks();
   const firstEverPlayedAt = await meta.get('firstEverPlayedAt');
   if(firstEverPlayedAt != null) S.firstEverPlayedAt = firstEverPlayedAt;
   const plays = await meta.get('trackPlayCounts');

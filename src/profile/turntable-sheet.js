@@ -8,7 +8,6 @@ import { $, el } from '../util/dom.js';
 import { S } from '../state.js';
 import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
-import { hasDeluxe } from '../deluxe.js';
 import { TURNTABLE_LINEUP, turntableInfo, turntablesHad, displayTurntable, renderTurntable } from './turntable.js';
 import { shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
@@ -25,9 +24,6 @@ function turntableTile(model, current){
   swatch.appendChild(renderTurntable(model.id, true, null, false));
   btn.appendChild(swatch);
   btn.appendChild(el('span', 'turntable-pick-label', model.label));
-  // UN15 point 5: same DELUXE tag shelf-finish-sheet.js's own swatch already
-  // carries for a Deluxe finish.
-  if(model.deluxe) btn.appendChild(el('span', 'shelf-finish-sw-tag', 'DELUXE'));
   btn.addEventListener('click', () => pickTurntable(model.id));
   return btn;
 }
@@ -43,10 +39,10 @@ function renderTurntableSheet(){
   const body = $('#turntableBody');
   body.innerHTML = '';
 
-  const shown = displayTurntable(S.turntable, S.turntablesFound, hasDeluxe());
+  const shown = displayTurntable(S.turntable, S.turntablesFound);
   // PS1 (docs/50_PROFILE_SIDES.md): the preview and every tile are drawn
   // in your own room colour, so a deck looks here as it will on the shelf.
-  const finish = displayShelfFinish(S.shelfFinish, hasDeluxe());
+  const finish = displayShelfFinish(S.shelfFinish, S.roomsFound);
   const previewWrap = el('div', 'shelf-finish-preview');
   previewWrap.setAttribute('data-wood', shelfWoodInfo(S.shelfWood).id); // PS10
   previewWrap.appendChild(renderShelfUnit(Object.assign({model: shown, finish, onTapAlbum: () => {}}, shelfUnitRenderProps())));
@@ -60,7 +56,7 @@ function renderTurntableSheet(){
   currentInfo.appendChild(el('span', 'shelf-finish-current-note', cur.note));
   body.appendChild(currentInfo);
 
-  const had = turntablesHad(S.turntablesFound, hasDeluxe());
+  const had = turntablesHad(S.turntablesFound);
   const group = el('div', 'turntable-pick-grid');
   group.setAttribute('data-finish', finish);
   group.setAttribute('role', 'radiogroup');

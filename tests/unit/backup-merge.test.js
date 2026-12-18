@@ -524,20 +524,21 @@ test('RF17: an unrelated, later change to one field never clobbers an earlier ch
   assert.deepEqual(merged.itemWrites.albumSort, { 'Album X': 'manual' });
 });
 
-// ST1 (docs/32_SHELF_AND_TURNTABLES.md): S.deluxe rides inside prefs with
-// no carve-out of its own, so it merges via the same per-key last-write-wins
-// rule RF17 established above — last write wins, by timestamp.
-test('ST1: deluxe (inside prefs) merges last write wins, by timestamp', () => {
+// FR1 (docs/51_FREE.md): room colours found on any device are found on
+// all of them -- union by id, the earliest find wins, same as turntablesFound.
+test('FR1: roomsFound unions across devices, earliest foundAt wins', () => {
   const a = toDoc(baseLocal('a', {
-    prefs: { deluxe: true },
-    updatedAt: { prefs: { deluxe: { seq: 1, at: 100 } } },
+    roomsFound: { teak: { foundAt: 300, how: 'sunset' }, black: { foundAt: 100, how: 'focus' } },
   }));
   const b = toDoc(baseLocal('b', {
-    prefs: { deluxe: false },
-    updatedAt: { prefs: { deluxe: { seq: 2, at: 500 } } },
+    roomsFound: { teak: { foundAt: 200, how: 'sunset' }, sky: { foundAt: 400, how: 'midnight' } },
   }));
   const merged = mergeRows([a, b]);
-  assert.deepEqual(merged.itemWrites.prefs, { deluxe: false });
+  assert.deepEqual(merged.totals.roomsFound, {
+    teak: { foundAt: 200, how: 'sunset' },
+    black: { foundAt: 100, how: 'focus' },
+    sky: { foundAt: 400, how: 'midnight' },
+  });
 });
 
 // AU9 (docs/16_AUDIO.md §5): the personal per-album format override —

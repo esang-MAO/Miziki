@@ -1,5 +1,5 @@
 // CC4 (docs/34_CARE_AND_CONTROL.md): guards Miziki's "every turntable
-// stays earnable without Deluxe" rule in code, with no UI to click
+// stays earnable by listening" rule in code, with no UI to click
 // through. Two checks:
 //   1. every non-Standard model in TURNTABLE_LINEUP has a real
 //      `markTurntableFound('id', ...)` call somewhere in src/history --
@@ -61,11 +61,10 @@ test('every non-Standard, non-deferred turntable has a markTurntableFound() call
   assert.deepEqual(missing, [], 'turntable(s) with no earning rule and not flagged as a known gap: ' + missing.join(', '));
 });
 
-test('KNOWN_UNEARNABLE only names ids that are real, non-Deluxe lineup entries', () => {
+test('KNOWN_UNEARNABLE only names ids that are real lineup entries', () => {
   const byId = Object.fromEntries(TURNTABLE_LINEUP.map(m => [m.id, m]));
   for(const id of KNOWN_UNEARNABLE){
     assert.ok(byId[id], id + ' is not in TURNTABLE_LINEUP');
-    assert.equal(byId[id].deluxe, false, id + ' is Deluxe-gated, so it is not actually unearnable -- remove it from KNOWN_UNEARNABLE');
   }
 });
 

@@ -27,7 +27,6 @@ function fakeS(overrides = {}){
     largerText: false,
     seasonalSky: true,
     showWear: true,
-    deluxe: false,
     shelfFinish: 'walnut',
     shelfWood: 'oak',
     turntable: 'standard',
@@ -61,7 +60,6 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     largerText: S.largerText,
     seasonalSky: S.seasonalSky,
     showWear: S.showWear,
-    deluxe: S.deluxe,
     shelfFinish: S.shelfFinish,
     shelfWood: S.shelfWood,
     turntable: S.turntable,
@@ -591,12 +589,10 @@ test('old saved data: no zoetropesEnabled field at all leaves it out, so the def
   assert.equal('zoetropesEnabled' in parsed, false);
 });
 
-// ST1 (docs/32_SHELF_AND_TURNTABLES.md): the Deluxe entitlement rides
-// inside prefs with no device-only carve-out — same three-test shape as
-// every other boolean toggle in this file.
-test('round trip: deluxe survives a non-default value', () => {
-  const parsed = parsePrefs(serializePrefs(fakeS({ deluxe: true })));
-  assert.equal(parsed.deluxe, true);
+// FR1 (docs/51_FREE.md): Deluxe is gone. Nothing writes it any more, and
+// an old saved value is ignored rather than applied.
+test('deluxe is no longer saved', () => {
+  assert.equal('deluxe' in serializePrefs(fakeS()), false);
 });
 
 // LA1 (docs/36A_LIBRARY_AND_LAUNCH.md): lastLaunchAt round-trip, old-data
@@ -621,16 +617,15 @@ test('bad values are ignored: a non-numeric lastLaunchAt', () => {
   assert.equal('lastLaunchAt' in parsed, false);
 });
 
-test('old saved data: no deluxe field at all leaves it out, so the default (off) stays in place', () => {
-  const raw = serializePrefs(fakeS());
-  delete raw.deluxe;
-  const parsed = parsePrefs(raw);
-  assert.equal('deluxe' in parsed, false);
+test('an old synced deluxe value is dropped, not echoed back', () => {
+  rememberUnknownPrefsKeys({ deluxe: true });
+  assert.equal('deluxe' in serializePrefs(fakeS()), false);
+  rememberUnknownPrefsKeys({});
 });
 
-test('bad value: a non-boolean deluxe is dropped, so the default stays in place', () => {
+test('old saved data: a deluxe field from before is ignored', () => {
   const raw = serializePrefs(fakeS());
-  raw.deluxe = 'yes';
+  raw.deluxe = true;
   const parsed = parsePrefs(raw);
   assert.equal('deluxe' in parsed, false);
 });

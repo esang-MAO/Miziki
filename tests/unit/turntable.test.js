@@ -17,42 +17,41 @@ test('turntableModelLabel reads the label off the lineup', () => {
   assert.equal(turntableModelLabel('jukebox'), 'Standard');
 });
 
-test('turntablesHad: Standard is always had, nothing else without a found entry or Deluxe', () => {
-  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' } }, false);
+test('turntablesHad: Standard is always had, nothing else without a found entry', () => {
+  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' } });
   assert.ok(had.has('standard'));
   assert.equal(had.size, 1);
+  assert.ok(turntablesHad({}).has('standard'));
 });
 
-// ST4 point 3: Console/Linear count as had purely from Deluxe, with no
-// found-list entry required.
-test('turntablesHad: Deluxe adds Console and Linear without a found entry', () => {
-  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' } }, true);
-  assert.ok(had.has('console'));
-  assert.ok(had.has('linear'));
-  assert.ok(!had.has('deck'));
+// FR1 (docs/51_FREE.md): Console and Linear are had only once earned.
+test('turntablesHad: Console and Linear need a found entry like the rest', () => {
+  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' } });
+  assert.ok(!had.has('console'));
+  assert.ok(!had.has('linear'));
+  assert.ok(turntablesHad({ linear: { foundAt: 2, phase: 'dawn' } }).has('linear'));
 });
 
-test('turntablesHad: a separately-earned model counts as had regardless of Deluxe', () => {
-  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' }, deck: { foundAt: 2, phase: 'dawn' } }, false);
+test('turntablesHad: an earned model counts as had', () => {
+  const had = turntablesHad({ standard: { foundAt: 1, phase: 'night' }, deck: { foundAt: 2, phase: 'dawn' } });
   assert.ok(had.has('deck'));
 });
 
 test('displayTurntable: a model you have displays as saved', () => {
   const found = { standard: { foundAt: 1, phase: 'night' }, deck: { foundAt: 2, phase: 'dawn' } };
-  assert.equal(displayTurntable('deck', found, false), 'deck');
+  assert.equal(displayTurntable('deck', found), 'deck');
 });
 
 // Same fallback rule as displayShelfFinish (ST3): a stale/unavailable
 // saved value falls back to the one model you always have, without
 // changing the saved value itself.
-test('displayTurntable: a model you no longer have falls back to standard', () => {
+test('displayTurntable: a model you don\'t have falls back to standard', () => {
   const found = { standard: { foundAt: 1, phase: 'night' } };
-  assert.equal(displayTurntable('console', found, false), 'standard');
+  assert.equal(displayTurntable('console', found), 'standard');
 });
 
-test('displayTurntable: Console/Linear display while Deluxe is on, even unfound', () => {
-  const found = { standard: { foundAt: 1, phase: 'night' } };
-  assert.equal(displayTurntable('console', found, true), 'console');
+test('TURNTABLE_LINEUP: no model is flagged for a paid tier', () => {
+  TURNTABLE_LINEUP.forEach(m => assert.equal('deluxe' in m, false, m.id));
 });
 
 // The live tonearm: armPose() places the headshell for each state.

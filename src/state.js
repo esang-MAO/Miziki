@@ -193,6 +193,12 @@ export const S = {
   // of-sets shape zoetropeDayProgress above already has, so a single
   // unionDaySets() merge (src/sync/merge.js) covers all of them at once.
   turntablesFound:{standard:{foundAt:0, phase:'night'}}, turntableProgress:{},
+  // FR1 (docs/51_FREE.md): room colours found by listening --
+  // {id: {foundAt, how}}, how one of 'sunset' | 'sunrise' | 'midnight' |
+  // 'focus' | 'kept' (src/profile/room-finds.js). Same union-by-id/
+  // earliest-wins shape as turntablesFound. Sundown and Midnight are
+  // everyone's from the start and never appear here.
+  roomsFound:{},
   // "Include an option in the settings to turn off zoetropes earned." A
   // saved boolean, same persisted-setting shape as paperLabelOnLossy
   // (docs/13_CRATE.md CR7) — default true (every
@@ -541,20 +547,13 @@ S.paperLabelOnLossy = false;
 // `prefs` with no device-only carve-out — it should follow the account.
 S.largerText = false;
 
-// ST1 (docs/32_SHELF_AND_TURNTABLES.md): the Deluxe entitlement. No
-// purchase exists yet — set only by main.js's dev-only `?deluxe=` URL
-// switch (src/deluxe.js). Follows the account like `theme`'s opposite:
-// it's not a device preference, so unlike `theme` it rides inside `prefs`
-// with no device-only carve-out.
-S.deluxe = false;
-
 // ST3 (docs/32_SHELF_AND_TURNTABLES.md): the profile shelf's wood finish,
 // the room colour since PS1 (docs/50_PROFILE_SIDES.md) under the same ids:
 // walnut (Sundown) and oak (Midnight) ship with Miziki; teak (Ember), ash
-// (Sea glass) and black (Ink) need Deluxe
-// (src/profile/shelf-finish.js's displayShelfFinish() is the one place
-// that gating is applied for display -- the saved value itself is kept
-// regardless, so it's ready the moment Deluxe comes back on). Follows the
+// (Sea glass), black (Ink) and sky (Night sky) are found by listening
+// (S.roomsFound, docs/51_FREE.md; src/profile/shelf-finish.js's
+// displayShelfFinish() is the one place that gating is applied for
+// display -- the saved value itself is kept regardless). Follows the
 // account, so it rides inside `prefs` with no device-only carve-out.
 S.shelfFinish = 'walnut';
 
@@ -563,7 +562,7 @@ S.shelfFinish = 'walnut';
 // Follows the account like shelfFinish above, so it rides inside `prefs`
 // with no device-only carve-out. displayTurntable() (turntable.js) is the
 // one place that falls back to Standard when this id isn't actually
-// available (not found, and not covered by Deluxe) -- the saved value
+// available (not found) -- the saved value
 // itself is kept regardless, ready the moment it's available again.
 S.turntable = 'standard';
 // PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, one of

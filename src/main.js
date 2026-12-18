@@ -34,8 +34,7 @@ import { scheduleDriftRecompute } from './audio/engine.js';
 import { drawSun, frame } from './player/clock.js';
 import { DB } from './storage/idb.js';
 import { storage, tracks } from './storage/repo.js';
-import { restoreMeta, queueSave } from './storage/meta.js';
-import { applyDeluxeUrlSwitch } from './deluxe.js';
+import { restoreMeta } from './storage/meta.js';
 import { restoreResume } from './player/resume.js';
 import { renderMarks } from './player/marks-ui.js';
 import { updateChromeInset } from './shell/mini-player.js';
@@ -151,7 +150,7 @@ else runLaunchSequence();
 // BD14 (docs/38_BEFORE_THE_DOMAIN.md): registered after the launch
 // sequence starts, never awaited -- this never delays first paint or
 // playback. import.meta.env.DEV is only true under `npm run dev` (same
-// guard as the deluxe/social-demo checks above): `vite dev` serves
+// guard as the social-demo check below): `vite dev` serves
 // unbundled source, not the built dist/sw.js this depends on. Scope is
 // the build's own base (import.meta.env.BASE_URL), so miziki.app ('/')
 // and a Cloudflare preview ('/') both register correctly.
@@ -212,17 +211,6 @@ async function restoreLibrary(){
   await loadOverlaysBatch(newTracks);
   for(const t of newTracks) S.tracks.push(t);
   await restoreMeta();
-  // ST1 (docs/32_SHELF_AND_TURNTABLES.md): a dev-only URL switch, applied
-  // after the saved value restores so it always wins; queueSave() persists
-  // the override like any other setting change. LI1 (docs/35_LEAD_IN.md):
-  // import.meta.env.DEV is only true under `npm run dev` -- the literal
-  // `import.meta.env.DEV &&` here lets both the production and Cloudflare
-  // preview builds constant-fold the whole call away as dead code (so
-  // `?deluxe=1` can no longer grant Deluxe on a live URL, and the call
-  // doesn't even ship in the bundle); applyDeluxeUrlSwitch()'s own isDev
-  // parameter is the same guard again, so it stays safe to call from
-  // anywhere even if this call site ever stopped doing it first.
-  if(import.meta.env.DEV && applyDeluxeUrlSwitch(location.search, import.meta.env.DEV)) queueSave();
   await restoreSessions();
   await restoreSealedAlbums();
   rebuildPeopleIndex();
@@ -319,8 +307,8 @@ async function restoreLibrary(){
   // updateHomeTabVisibility() for the actual
   // show/hide logic (wired to MizikiSocial's own 'status' event, so no
   // separate call is needed here).
-  // LI1 (docs/35_LEAD_IN.md): import.meta.env.DEV gates this the same way
-  // as the Deluxe switch above -- previously ?social=demo worked on any
+  // LI1 (docs/35_LEAD_IN.md): import.meta.env.DEV gates this --
+  // previously ?social=demo worked on any
   // build (including the live miziki.app URL and Cloudflare previews) as
   // long as the query param was present. Checked first so the dynamic
   // import below is unreachable, and Vite's build drops src/social/demo.js
