@@ -1,6 +1,7 @@
 import { $ } from '../util/dom.js';
 import { renderProfile } from '../profile/screens.js';
 import { resetProfileSide } from '../profile/sides.js';
+import { startFindNoteVisit } from '../profile/find-note.js';
 import { renderHome } from '../social/screens/home.js';
 import { updateHeaderActionsAvailability, isSearchFieldOpen, isAddMenuOpen } from './header.js';
 // GF is read-only here (see refactor rule 7) — not reassigned, only read.
@@ -135,7 +136,8 @@ export function showRoute(name){
     $('#libToolsToggle').setAttribute('aria-expanded', 'false');
     // PS3 (docs/50_PROFILE_SIDES.md decision 3): every visit opens on side
     // A, the room; a re-render within the visit keeps the side.
-    if(isNewRoute) resetProfileSide();
+    // FR2b (docs/51_FREE.md): and each visit may show one find note.
+    if(isNewRoute){ resetProfileSide(); startFindNoteVisit(); }
     renderProfile();
   }
   if(name === 'home') renderHome();

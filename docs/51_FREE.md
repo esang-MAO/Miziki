@@ -58,8 +58,22 @@ Proposed by Claude (Dec 18) on the mockup; Ken confirms them by merging this pla
 The next time your own profile opens after a colour is found, one quiet note sits above side A: "A new room colour: Ember", with the record and moment it came from ("It turned up as Kind of Blue finished, just as the sun went down."), and **Try it** (switches the room) and **Not now** (leaves it in the picker). It shows once per colour on each device (a device-only list of colours already noted). No note for `kept` colours, or for finds older than the first time this device showed the profile with FR2 (a device-only stamp), so colours found before FR2 or carried in from another device's older backup stay quiet.
 
 - `checkRoomFinds()` keeps the album's title with a new find (`album` on the `roomsFound` entry), so the note can name it.
-- New `src/profile/room-note.js`: `pendingRoomNote()` (pure: the oldest unnoted find), `roomNoteText()`, `roomNote()` (the element) and `markRoomNoted()`. The two device-only keys are `miziki.roomsNoted` and `miziki.roomNotesSince` in localStorage, never in prefs or backup.
+- New `src/profile/room-note.js` (renamed `find-note.js` in FR2b): the oldest unnoted find, its text, the element, and marking a find noted. The two device-only keys are `miziki.roomsNoted` and `miziki.roomNotesSince` in localStorage, never in prefs or backup.
 - `renderStorefrontSection()` puts the note above the room on side A. **Try it** saves the colour the way the Room colour sheet does.
+
+## FR2b: the same note for turntables and record metals
+
+Ken (2026-12-18): "A quiet note should also pop up when a user unlocks a turntable or when a record goes bronze, silver, gold, etc". The same note, in the same place, now also covers:
+
+- **A turntable:** "A new turntable: Console", with how it was found ("It turned up after a season of listening, with records played in all three of its months."), and **Try it** (puts it on the shelf, as the Turntable sheet does) or **Not now**. Standard, `kept` turntables, and Upright and Horn (which can't be found yet) get no note.
+- **A record's metal:** "Kind of Blue went gold", with a small disc in that metal and "It reached 18 whole plays, and its record now spins in gold." **Play it** starts the record from the top; **Not now** closes the note. A record no longer in the library gets a plain **OK** instead. Bronze, silver, gold and platinum each get one note; a record that jumps a step gets the note for where it landed only (achievements keep the current metal). A rare pressing isn't a metal and gets none.
+
+All three kinds share one queue, oldest find first, and the same device-only stamp, so anything found before the note existed stays quiet. Once a note is answered, the next one waits for the next visit to Profile, so a long night never stacks them up.
+
+- `src/profile/room-note.js` becomes `src/profile/find-note.js`: `findCandidates()` and `pendingFindNote()` (pure), `findNoteText()`, `findNote()` (the element), `markFindNoted()` and `startFindNoteVisit()`. Room colours are still noted by their bare id, so FR2's device list carries over; turntables are `turntable:<id>` and metals `metal:<albumId>:<tier>`. The `.room-note` CSS becomes `.find-note`, with `.find-note-head` and `.find-note-disc` for the metal note.
+- `renderStorefrontSection()` passes the found rooms, turntables and achievements, and the Try it, Play it and disc callbacks (the disc is `records.js`'s `metalDisc()`).
+- `showRoute('profile')` calls `startFindNoteVisit()` on each new visit, beside `resetProfileSide()`.
+- No Supabase change.
 
 ## FR3: the tip jar, website only
 
