@@ -35,7 +35,8 @@ import { wearStage } from '../record-art/wear.js';
 import { stickerBadge } from '../social/sticker.js';
 import { shelfWoodInfo } from './shelf-wood.js';
 import { profileSides, mountSideControl } from './sides.js';
-import { roomNote } from './room-note.js';
+import { findNote } from './find-note.js';
+import { albumTracks } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { renderRecordSide } from './record-side.js';
 
@@ -305,6 +306,14 @@ export function renderStoreError(host, error, retry){
   host.appendChild(wrap);
 }
 
+// FR2b: a record's tracks in its own order, by the album key a metal is
+// kept under -- empty once the record has left the library.
+function foundRecordTracks(albumId){
+  const sample = S.tracks.find(t => albumKey(t) === albumId);
+  if(!sample) return [];
+  return albumTracks(sample.tags.album).filter(i => albumKey(S.tracks[i]) === albumId);
+}
+
 export function renderStorefrontSection(body){
   const soc = (typeof MizikiSocial === 'undefined') ? {enabled:false} : MizikiSocial.status();
   // UN12 (docs/36_UNIFORMITY.md point 12): "the profile has one header" --
@@ -326,15 +335,34 @@ export function renderStorefrontSection(body){
   // on desktop the two sides stand side by side instead (23-desktop.css),
   // replacing the old .profile-desktop-grid wall-left, shelf-right grid.
   const sideA = el('div','profile-side profile-side--a');
-  // FR2 (docs/51_FREE.md): a newly found room colour gets one quiet note
-  // above the room. Try it switches the room the same way the Room colour
-  // sheet does.
-  const note = roomNote(S.roomsFound, {onTry: id => {
-    S.shelfFinish = id;
-    queueSave();
-    pushShelfChoice({shelfFinish: id});
-    renderProfile();
-  }});
+  // FR2 (docs/51_FREE.md): a newly found room colour, turntable (FR2b) or
+  // record metal (FR2b) gets one quiet note above the room. Try it
+  // switches the room or the turntable the same way their sheets do; Play
+  // it starts the record from the top.
+  const note = findNote({rooms: S.roomsFound, turntables: S.turntablesFound, achievements: S.achievements}, {
+    onTryRoom: id => {
+      S.shelfFinish = id;
+      queueSave();
+      pushShelfChoice({shelfFinish: id});
+      renderProfile();
+    },
+    onTryTurntable: id => {
+      S.turntable = id;
+      queueSave();
+      pushShelfChoice({turntable: id});
+      renderProfile();
+    },
+    canPlay: albumId => foundRecordTracks(albumId).length > 0,
+    // player/queue.js is loaded on the tap, not up front, so the profile
+    // doesn't pull the whole player in just to draw the note.
+    onPlay: async albumId => {
+      const idx = foundRecordTracks(albumId);
+      if(!idx.length) return;
+      const { setQueue } = await import('../player/queue.js');
+      setQueue(idx, 0, true);
+    },
+    discBg: metalDisc,
+  });
   if(note) sideA.appendChild(note);
   const host = el('div','store-host');
   sideA.appendChild(host);

@@ -441,7 +441,7 @@ function checkTurntableWholeRecordUnlocks(t, albumId, phase){
 // the end of a whole record (src/profile/room-finds.js has the rules).
 // Called only once sessionTrackComplete() knows wholeDone is true. A
 // colour already found keeps its first date. FR2: the album's title is
-// kept with the find for the note on the profile (src/profile/room-note.js).
+// kept with the find for the note on the profile (src/profile/find-note.js).
 export function checkRoomFinds(rec, now = Date.now(), album = ''){
   const finds = roomFindsFor({startedAt: rec.startedAt, endedAt: now, sun: S.sun, focusWhole: !rec.unfocused});
   let changed = false;

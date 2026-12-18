@@ -982,12 +982,17 @@ button.pressing-chip{cursor:pointer}
 .turntable-pick-label{font-size:var(--fs-body);color:var(--muted)}
 .turntable-pick-tile.selected .turntable-pick-label{color:var(--paper)}
 
-/* FR2 (docs/51_FREE.md): the note when a room colour turns up, above the
-   room on side A. Same card surface as the sheets' tiles; two equal
-   buttons. */
-.room-note{margin:var(--sp-2) 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);
+/* FR2 (docs/51_FREE.md): the note when a room colour, turntable or record
+   metal (FR2b) turns up, above the room on side A. Same card surface as
+   the sheets' tiles; two equal buttons. */
+.find-note{margin:var(--sp-2) 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--line);
   border-radius:var(--radius-card);background:var(--field);text-shadow:none}
-.room-note b{display:block;font-size:var(--fs-row);font-weight:600;margin-bottom:2px}
-.room-note p{margin:0 0 var(--sp-3);font-size:var(--fs-caption);color:var(--muted);line-height:1.45}
-.room-note-row{display:flex;gap:var(--sp-2)}
-.room-note-row .p-btn{flex:1}
+.find-note b{display:block;font-size:var(--fs-row);font-weight:600;margin-bottom:2px}
+.find-note p{margin:0 0 var(--sp-3);font-size:var(--fs-caption);color:var(--muted);line-height:1.45}
+/* FR2b: a metal note leads with a small disc in that metal. */
+.find-note-head{display:flex;gap:var(--sp-3);align-items:center;margin-bottom:var(--sp-3)}
+.find-note-head p{margin:0}
+.find-note-disc{flex:none;width:44px;height:44px;border-radius:50%;background:var(--line);
+  box-shadow:0 1px 3px rgba(0,0,0,.45)}
+.find-note-row{display:flex;gap:var(--sp-2)}
+.find-note-row .p-btn{flex:1}
