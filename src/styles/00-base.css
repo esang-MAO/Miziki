@@ -9,7 +9,9 @@
   --on-dark:#EFE9DF;
   /* FS1 (docs/25_FROM_SCRATCH.md): warm neutrals -- muted text comes from
      the warm black/paper family, not blue-grey. #94A0A6 -> #ABA298. */
-  --muted:#ABA298;
+  /* LR2 (docs/54_LIBRARY_ROOM.md): secondary text is the same white as
+     --paper now, in place of the warm grey, all over the app. */
+  --muted:#EFE9DF;
   /* RF14 (docs/12_REFINE.md, point 1): tertiary text, new -- see
      player/clock.js's mutedGradientStops() for the per-phase blend that
      overrides this default via inline style while the app is running;
@@ -23,7 +25,7 @@
      AC4 (docs/39_ACCESSIBILITY.md, decision 1): #9A9187 only cleared the
      14px floor by a margin too thin to be confident of -- nudged to
      #9D948B, same hue. */
-  --muted-2:#9D948B;
+  --muted-2:#EFE9DF; /* LR2: was #9D948B */
   --line:rgba(239,233,223,.14);
   /* UN1 (docs/36_UNIFORMITY.md): solid rings/dots that sit on the theme
      background (a selected card's outline, a flip dot, a progress

@@ -9,7 +9,7 @@ function fakeS(overrides = {}){
     shuffle: false, repeat: 'off', auto: true, sleevePullEnabled: true, librarySort: 'artist',
     bgAudio: false, launchIntro: true,
     libraryLayout: 'crate', crateGroup: 'az', crateAnchor: 'some-anchor', albumSides: false,
-    sealedRecords: true, playInFullPlayer: true,
+    sealedRecords: true, playInFullPlayer: true, libraryRoomColour: true,
     shareStyle: 'night', shareFormatByCard: { nowPlaying: 'story', crate: 'square' },
     theme: 'auto',
     charDrift: 'subtle',
@@ -43,7 +43,7 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     shuffle: S.shuffle, repeat: S.repeat, auto: S.auto, sleevePullEnabled: S.sleevePullEnabled, librarySort: S.librarySort,
     bgAudio: S.bgAudio, launchIntro: S.launchIntro,
     libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, albumSides: S.albumSides,
-    sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer,
+    sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer, libraryRoomColour: S.libraryRoomColour,
     shareStyle: S.shareStyle, shareFormatByCard: S.shareFormatByCard,
     theme: S.theme,
     charDrift: S.charDrift,
@@ -742,4 +742,14 @@ test('WX2: liveSky round-trips; missing or not a boolean leaves the default (off
   delete raw.liveSky;
   assert.equal('liveSky' in parsePrefs(raw), false);
   assert.equal('liveSky' in parsePrefs({ liveSky: 'on' }), false);
+});
+
+test('LR3 (docs/54_LIBRARY_ROOM.md): the library Room colour switch is saved and read back, off included; anything else is left out', () => {
+  assert.equal(parsePrefs(serializePrefs(fakeS({ libraryRoomColour: false }))).libraryRoomColour, false);
+  assert.equal(parsePrefs(serializePrefs(fakeS({ libraryRoomColour: true }))).libraryRoomColour, true);
+  const raw = serializePrefs(fakeS());
+  raw.libraryRoomColour = 'yes';
+  assert.equal('libraryRoomColour' in parsePrefs(raw), false);
+  delete raw.libraryRoomColour;
+  assert.equal('libraryRoomColour' in parsePrefs(raw), false);
 });

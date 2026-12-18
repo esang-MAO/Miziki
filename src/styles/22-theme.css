@@ -41,7 +41,9 @@
   /* AC4 (docs/39_ACCESSIBILITY.md, decision 1): nudged to the nearest
      passing shade -- #6B6258 only cleared ~4.22:1 against --sky3, just
      under the 4.5:1 floor. Same hue, under 3% lightness change. */
-  --muted:#655C53;
+  /* LR2 (docs/54_LIBRARY_ROOM.md): secondary text is the same ink as
+     --paper now, in place of the grey, all over the app. */
+  --muted:#26202C;
   /* RF14 (docs/12_REFINE.md, point 1): light "keeps one pair" -- no
      warm/cool split. CR8 kept the pairing but moved onto the new warmer
      ink family -- see tests/unit/contrast.test.js for the clearance
@@ -50,7 +52,7 @@
      floor" reason dark's --muted-2 was raised. AC4 (docs/39_
      ACCESSIBILITY.md, decision 1): #5E6A70 only cleared ~3.93:1 against
      --sky3 -- nudged to #555F65, same hue. */
-  --muted-2:#555F65;
+  --muted-2:#26202C; /* LR2: was #555F65 */
   --line:rgba(21,35,43,.16);
   /* UN1 (docs/36_UNIFORMITY.md): light's own ring/dot -- dark ink at the
      same opacities 00-base.css's dark values use.
@@ -104,8 +106,8 @@
     --sky1:#F6F1E7; --sky2:#ECE5D8; --sky3:#E0D8C7;
     --paper:#26202C;
     --cream:#FFFDF8;
-    --muted:#655C53;
-    --muted-2:#555F65;
+    --muted:#26202C;   /* LR2 */
+    --muted-2:#26202C; /* LR2 */
     --line:rgba(21,35,43,.16);
     --ring:rgba(38,32,44,.55);
     --dot:rgba(38,32,44,.28);
@@ -141,10 +143,8 @@
   --sky1:#1D2F38; --sky2:#101A20; --sky3:#07080C;
   --paper:#EFE9DF;
   --cream:#EFE9DF;
-  --muted:#ABA298;
-  /* AC4 (docs/39_ACCESSIBILITY.md, decision 1): same nudge as 00-base.css's
-     bare :root -- #9A9187 -> #9D948B, same hue. */
-  --muted-2:#9D948B;
+  --muted:#EFE9DF;   /* LR2 (docs/54_LIBRARY_ROOM.md): white, as 00-base.css */
+  --muted-2:#EFE9DF;
   --line:rgba(239,233,223,.14);
   /* AC4 (docs/39_ACCESSIBILITY.md, decision 3): same raise as 00-base.css's
      bare :root -- .32 -> .40, same colour. */

@@ -1,0 +1,30 @@
+/* ================= room colour in the library (docs/54_LIBRARY_ROOM.md) ==
+   src/library/room-colour.js puts one .lib-room layer at the top of <body>,
+   right after .sky-bg, while the Library route is on screen and Library
+   tools' Room colour switch is on. It carries the same data-finish the
+   profile's room does, so [data-finish]'s --room-sky (18-storefront.css)
+   and the Weather room's skies (34-weather.css) paint it unchanged.
+
+   Dark: the room's sky with the profile's side-B fall over it (the room at
+   the top, the page's own deep blue-black from about 40% down), and the
+   phase dim on top, the same as the room on side A. A daytime Weather sky
+   is the one bright room, so it gets a further .45 of the page's
+   blue-black. White text (--paper) stays at 5.4:1 or better over every
+   room this way.
+
+   Light: the room's sky at .35 over the light page, a wash that keeps
+   black text (--paper in light) at 5.4:1 or better, Night sky and a clear
+   night's Weather sky included. */
+.lib-room{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(rgba(16,26,32,var(--lib-deepen,0)),rgba(16,26,32,var(--lib-deepen,0))),
+    linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),
+    linear-gradient(175deg,rgba(16,26,32,0) 0%,rgba(16,26,32,.55) 40%,#101A20 100%),
+    var(--room-sky)}
+.lib-room[hidden]{display:none}
+/* the Weather room's moving layers (rain, snow, cloud) stay on the profile */
+.lib-room > .wx{display:none}
+.lib-room[data-finish="weather"][data-wx-day="1"]{--lib-deepen:.45}
+/* outdoors: no indoor phase dim, the same as .profile-sides */
+.lib-room[data-finish="sky"],.lib-room[data-weather]{--room-dim:transparent}
+:root[data-theme="light"] .lib-room{background:var(--room-sky);opacity:.35}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .lib-room{background:var(--room-sky);opacity:.35}}

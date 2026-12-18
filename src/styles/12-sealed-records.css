@@ -89,7 +89,7 @@
    its own controls sit in that strip. */
 .sealed-front{position:fixed;inset:0;z-index:41;display:none;
   background:linear-gradient(170deg,#1D2F38 0%,#101A20 62%,#07080C 100%);
-  color:#EFE9DF; --paper:#EFE9DF; --muted:#ABA298;
+  color:#EFE9DF; --paper:#EFE9DF; --muted:#EFE9DF;
   /* FT1 (docs/41_FIT.md): one fluid geometry instead of fixed tops. The
      cover starts under the close row (--sf-top, notch included) and is as
      big as the width allows, but never so big that the title block

@@ -18,6 +18,7 @@ import { openEditSheet } from '../library/edit.js';
 import { openLibraryToolsPanel, isLibraryToolsPanelOpen } from '../shell/header.js';
 import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
 import { isGatefoldOpen } from '../gatefold/view.js';
+import { applyLibraryRoom } from '../library/room-colour.js';
 
 export function wireLibraryView(){
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', ()=>{
@@ -81,6 +82,13 @@ export function wireLibraryView(){
     S.playInFullPlayer = !S.playInFullPlayer;
     $('#playFullToggle').setAttribute('aria-checked', String(S.playInFullPlayer));
     queueSave();
+  });
+  // docs/54_LIBRARY_ROOM.md: the room colour behind the library
+  $('#libRoomToggle').addEventListener('click', ()=>{
+    S.libraryRoomColour = !S.libraryRoomColour;
+    $('#libRoomToggle').setAttribute('aria-checked', String(S.libraryRoomColour));
+    queueSave();
+    applyLibraryRoom();
   });
 
   // Library tools disclosure panel (S1 §5)

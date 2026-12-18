@@ -155,6 +155,10 @@ function applyPrefs(p){
     S.playInFullPlayer = p.playInFullPlayer;
     const b = $('#playFullToggle'); if(b) b.setAttribute('aria-checked', String(S.playInFullPlayer));
   }
+  if(typeof p.libraryRoomColour === 'boolean'){
+    S.libraryRoomColour = p.libraryRoomColour;
+    const b = $('#libRoomToggle'); if(b) b.setAttribute('aria-checked', String(S.libraryRoomColour));
+  }
   if(p.shareStyle === 'night' || p.shareStyle === 'cover' || p.shareStyle === 'paper') S.shareStyle = p.shareStyle;
   // SH1 (docs/18_SHARE.md): merge onto the existing object, never replace
   // it wholesale -- the same "keep the object identity, merge the
