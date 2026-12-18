@@ -80,6 +80,12 @@ optional account features (sign-in, backup, social).
   library) when you tap "Look up on LRCLIB" on a song with no lyrics,
   and Open-Meteo for the weather, as above. The LRCLIB tap sends that one song's artist, title, album and length, and
   nothing about you; the lyrics that come back stay on your device.
+  When you open an artist's page while signed in, and that artist isn't
+  already in Miziki's shared cache, Miziki's server looks the artist's
+  name up on MusicBrainz (musicbrainz.org, a free music encyclopedia) to
+  find related artists' records. Your phone doesn't contact MusicBrainz,
+  and only the artist's name is sent: never who you are or what you
+  listen to.
 
 ## Who can see what
 
