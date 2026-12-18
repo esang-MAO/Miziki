@@ -20,6 +20,13 @@
 // sky is drawn: src/profile/night-sky.js paints the actual stars, Moon and
 // planets over the user's location into --room-sky on the profile.
 
+// WX1 (docs/53_WEATHER.md): a seventh, Weather ('weather', found when a
+// whole record finishes in rain or snow), needs migration 032 to widen
+// profiles.shelf_finish before the social side comes back. Its sky here is
+// the stand-in for the swatch and for when there's no weather to show
+// (location off, or no answer yet): src/profile/weather-room.js draws the
+// weather where the user is over it.
+
 import { roomsHad } from './room-finds.js';
 
 export const SHELF_FINISHES = [
@@ -41,6 +48,9 @@ export const SHELF_FINISHES = [
   {id: 'sky', label: 'Night sky', note: 'The real sky over you, with the stars, Moon and planets where they are now.',
     shape: '#101A3A', shape2: '#0A1128', edge: 'rgba(255,222,130,.55)',
     sky: 'linear-gradient(175deg,#03050F 0%,#0A1330 55%,#22304E 100%)'},
+  {id: 'weather', label: 'Weather', note: 'The weather where you are, right now: sun, cloud, rain, storm, snow or fog.',
+    shape: '#1C2630', shape2: '#121A22', edge: 'rgba(230,238,245,.5)',
+    sky: 'linear-gradient(175deg,#3E78B8 0%,#7FB0DC 60%,#D6E6F0 100%)'},
 ];
 
 const BY_ID = Object.fromEntries(SHELF_FINISHES.map(f => [f.id, f]));

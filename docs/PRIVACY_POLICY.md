@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: December 15, 2026**
+**Last updated: December 18, 2026**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -60,9 +60,14 @@ optional account features (sign-in, backup, social).
   ever — not even when signed in.
 - **Embedded cover art** inside your music files — it stays with the
   file and is never uploaded.
-- **Your location.** Used only on your own device, for Sundown's sunset
-  calculation. It never leaves the device and is never sent to Miziki or
-  anyone else. If you choose the
+- **Your location.** Used on your own device for Sundown's sunset
+  calculation, and never sent to Miziki. The one exception is the weather
+  for the Weather room: with location on, Miziki sends your location
+  rounded to about 10 km to Open-Meteo (open-meteo.com, a free weather
+  service), once when a whole record finishes until you find the Weather
+  room, and at most once an hour while that room is showing. Nothing else
+  about you goes with it, and nothing is sent with location off. If you
+  choose the
   Nychthemeron appearance (light by day, dark by night), the only thing
   kept from this is today's sunrise and sunset *times* — never your
   coordinates — so the app can pick the right look before the page even
@@ -70,9 +75,9 @@ optional account features (sign-in, backup, social).
 - **Contacts, analytics, advertising identifiers, or tracking of any
   kind.** Miziki makes no requests to any third party at all, other than
   your own Supabase project (the service that stores the account data
-  above) when you've signed in, and LRCLIB (lrclib.net, a free lyrics
-  library) when you tap "Look up on LRCLIB" on a song with no lyrics.
-  That tap sends that one song's artist, title, album and length, and
+  above) when you've signed in, LRCLIB (lrclib.net, a free lyrics
+  library) when you tap "Look up on LRCLIB" on a song with no lyrics,
+  and Open-Meteo for the weather, as above. The LRCLIB tap sends that one song's artist, title, album and length, and
   nothing about you; the lyrics that come back stay on your device.
 
 ## Who can see what

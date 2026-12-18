@@ -25,6 +25,8 @@ const MOMENT = {
   sunrise: album => `It turned up as ${album} finished, just as the sun came up.`,
   midnight: album => `It turned up as ${album} played through solar midnight.`,
   focus: album => `It turned up as ${album} played through in Focus.`,
+  rain: album => `It turned up as ${album} finished in the rain.`,
+  snow: album => `It turned up as ${album} finished in the snow.`,
 };
 
 // How each turntable is found (history/sessions.js, ST4). Standard comes

@@ -632,8 +632,8 @@ test('old saved data: a deluxe field from before is ignored', () => {
 
 // ST3 (docs/32_SHELF_AND_TURNTABLES.md): the shelf finish -- same
 // three-test shape as every other saved enum in this file (theme, pace).
-test('round trip: shelfFinish survives each of its six valid values', () => {
-  for(const v of ['walnut', 'oak', 'teak', 'ash', 'black', 'sky']){
+test('round trip: shelfFinish survives each of its seven valid values (WX1 added weather)', () => {
+  for(const v of ['walnut', 'oak', 'teak', 'ash', 'black', 'sky', 'weather']){
     const parsed = parsePrefs(serializePrefs(fakeS({ shelfFinish: v })));
     assert.equal(parsed.shelfFinish, v);
   }

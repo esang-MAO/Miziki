@@ -518,6 +518,10 @@ button.pressing-chip{cursor:pointer}
 [data-finish="sky"]{--room-shape:#101A3A;--room-shape-2:#0A1128;--room-edge:rgba(255,222,130,.55);
   --room-sky:linear-gradient(175deg,#03050F 0%,#0A1330 55%,#22304E 100%)}
 .profile-sides[data-finish="sky"]{--room-dim:transparent}
+/* WX1 (docs/53_WEATHER.md): Weather. This --room-sky is the stand-in;
+   34-weather.css draws the weather where you are over it. */
+[data-finish="weather"]{--room-shape:#1C2630;--room-shape-2:#121A22;--room-edge:rgba(230,238,245,.5);
+  --room-sky:linear-gradient(175deg,#3E78B8 0%,#7FB0DC 60%,#D6E6F0 100%)}
 
 .shelf-unit-floor-shadow{position:absolute;left:1.754%;right:1.754%;bottom:0;border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 70%)}

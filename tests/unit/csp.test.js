@@ -13,8 +13,14 @@ const directive = (name) => {
 };
 const SUPABASE = 'https://yeyeprzdlbyacisfftjp.supabase.co';
 
-test('LY4: connect-src is the app, blob:, the Supabase project and LRCLIB, nothing else', () => {
-  assert.deepEqual(directive('connect-src'), ["'self'", 'blob:', SUPABASE, 'https://lrclib.net']);
+// WX1 (docs/53_WEATHER.md) adds Open-Meteo, for the Weather room.
+test('LY4/WX1: connect-src is the app, blob:, the Supabase project, LRCLIB and Open-Meteo, nothing else', () => {
+  assert.deepEqual(directive('connect-src'), ["'self'", 'blob:', SUPABASE, 'https://lrclib.net', 'https://api.open-meteo.com']);
+});
+
+test('WX1: Open-Meteo is only in connect-src', () => {
+  const others = csp.split(';').map(s => s.trim()).filter(s => !s.startsWith('connect-src '));
+  assert.equal(others.some(s => s.includes('open-meteo')), false);
 });
 
 test('LY4: LRCLIB is only in connect-src', () => {
