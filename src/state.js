@@ -566,6 +566,10 @@ S.shelfFinish = 'walnut';
 // available (not found, and not covered by Deluxe) -- the saved value
 // itself is kept regardless, ready the moment it's available again.
 S.turntable = 'standard';
+// PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, one of
+// src/profile/shelf-wood.js's SHELF_WOOD_IDS, default 'oak'. Follows the
+// account in `prefs` like shelfFinish.
+S.shelfWood = 'oak';
 
 /* ================= account backup (step 06, B3) =================
    Local state the merge logic (src/sync/merge.js, src/sync/backup-doc.js,

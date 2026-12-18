@@ -247,6 +247,22 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    // nothing there; the friend/stranger/blocked visibility gating itself is
    // the Postgres-level get_listening_rhythm tests further down this file
    const g=await M.getListeningRhythm(UID2); assert.equal(g.ok,true,JSON.stringify(g)); assert.equal(g.rhythm,null); });
+
+ // PS10 (docs/50_PROFILE_SIDES.md, migration 031): the Night sky room
+ // colour and the shelf wood are published on the profile row like
+ // shelf_finish/turntable (027), through updateProfile()'s column grants.
+ await t('PS10: updateProfile publishes the Night sky room colour and a shelf wood',async()=>{
+   const r=await M.updateProfile({shelfFinish:'sky',shelfWood:'walnut'});
+   assert.equal(r.ok,true,JSON.stringify(r));
+   assert.equal(psql(`select shelf_finish||'|'||shelf_wood from profiles where id='${UID}'`),'sky|walnut'); });
+ await t('PS10: an unknown shelf wood is refused by the database',async()=>{
+   const r=await M.updateProfile({shelfWood:'mahogany'});
+   assert.equal(r.ok,false,JSON.stringify(r));
+   assert.equal(psql(`select shelf_wood from profiles where id='${UID}'`),'walnut'); });
+ await t('PS10: shelf wood can be cleared back to null (reads as oak in the app)',async()=>{
+   const r=await M.updateProfile({shelfFinish:null,shelfWood:null});
+   assert.equal(r.ok,true,JSON.stringify(r));
+   assert.equal(psql(`select coalesce(shelf_wood,'none') from profiles where id='${UID}'`),'none'); });
  // ---------------------------------------------------------------------
  // B1 (step 05): library_backup, reserved handles, account deletion, and
  // the Oct 12 Security Advisor fixes (005_backup.sql). Raw SQL throughout

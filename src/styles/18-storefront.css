@@ -511,6 +511,13 @@ button.pressing-chip{cursor:pointer}
   --room-sky:linear-gradient(175deg,#16302E 0%,#3F8C7E 60%,#BFE0D2 100%)}
 [data-finish="black"]{--room-shape:#0E0E12;--room-shape-2:#08080B;--room-edge:rgba(235,230,220,.45);
   --room-sky:linear-gradient(175deg,#141418 0%,#2C2A32 60%,#55505A 100%)}
+/* PS10: Night sky. This --room-sky is the stand-in for the swatch and the
+   moment before src/profile/night-sky.js paints the real sky over it (an
+   inline --room-sky on the holder). That sky already is night or day as it
+   is outside, so the phase dim (--room-dim) stays off. */
+[data-finish="sky"]{--room-shape:#101A3A;--room-shape-2:#0A1128;--room-edge:rgba(255,222,130,.55);
+  --room-sky:linear-gradient(175deg,#03050F 0%,#0A1330 55%,#22304E 100%)}
+.profile-sides[data-finish="sky"]{--room-dim:transparent}
 
 .shelf-unit-floor-shadow{position:absolute;left:1.754%;right:1.754%;bottom:0;border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 70%)}
@@ -578,9 +585,18 @@ button.pressing-chip{cursor:pointer}
    standing in the room rather than a shape cut out of it. The room colour
    stays in the sky behind it (PS6). The picture ledge's rail on the wall
    (.store-wall-rail) is the same shelving. */
-.shelf-unit,.store-wall{--shelf-hi:#C99A5E;--shelf-base:#B8894F;--shelf-lo:#9F7340;--shelf-top:#D7AE73;
+.shelf-unit,.store-wall,.shelf-wood-chip{--shelf-hi:#C99A5E;--shelf-base:#B8894F;--shelf-lo:#9F7340;--shelf-top:#D7AE73;
   --shelf-back:#6E4C24;--shelf-plinth:#5E401E;
   --shelf-grain:rgba(96,60,24,.24);--shelf-grain-2:rgba(240,200,140,.22)}
+/* PS10: the shelf wood is a choice, oak (above) by default, set as
+   data-wood on the profile's sides holder and the sheets' previews, and
+   matched to src/profile/shelf-wood.js's SHELF_WOODS by a unit test. */
+[data-wood="maple"] .shelf-unit,[data-wood="maple"] .store-wall,.shelf-wood-chip[data-wood="maple"]{--shelf-hi:#E2C08F;--shelf-base:#D4AE7A;--shelf-lo:#C29A63;--shelf-top:#E9CB9C;
+  --shelf-back:#8A6A44;--shelf-plinth:#6E5233;
+  --shelf-grain:rgba(130,90,40,.18);--shelf-grain-2:rgba(255,245,225,.2)}
+[data-wood="walnut"] .shelf-unit,[data-wood="walnut"] .store-wall,.shelf-wood-chip[data-wood="walnut"]{--shelf-hi:#7A5236;--shelf-base:#6A4630;--shelf-lo:#563826;--shelf-top:#8A6242;
+  --shelf-back:#3A2616;--shelf-plinth:#2A1A0F;
+  --shelf-grain:rgba(28,14,6,.35);--shelf-grain-2:rgba(160,110,70,.18)}
 .shelf-unit-topcap{position:absolute;left:0;right:0;
   background:repeating-linear-gradient(179.5deg,var(--shelf-grain) 0px,var(--shelf-grain) 1px,transparent 1px,transparent 6px),
     linear-gradient(180deg,var(--shelf-lo) 0%,var(--shelf-top) 100%);
@@ -918,7 +934,15 @@ button.pressing-chip{cursor:pointer}
 .shelf-finish-preview{display:flex;justify-content:center;padding:var(--sp-3) 0;
   border-radius:12px;background:var(--room-sky)}
 .shelf-finish-preview .shelf-unit{max-width:180px}
-.shelf-finish-swatches{display:flex;justify-content:space-between;margin-top:var(--sp-4)}
+.shelf-finish-swatches{display:grid;grid-template-columns:repeat(3,1fr);row-gap:var(--sp-3);margin-top:var(--sp-4)}
+/* PS10: six room colours sit in two rows of three; the shelf woods below
+   them are one row of three, each chip a square of that wood's grain. */
+.shelf-finish-heading{margin-top:var(--sp-5)}
+.shelf-wood-chip{display:block;width:44px;height:44px;border-radius:12px;
+  background:repeating-linear-gradient(89deg,var(--shelf-grain) 0px,var(--shelf-grain) 1px,transparent 1px,transparent 7px),
+    linear-gradient(180deg,var(--shelf-top) 0%,var(--shelf-base) 55%,var(--shelf-lo) 100%);
+  box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 1px rgba(239,233,223,.18)}
+.shelf-finish-sw.selected .shelf-wood-chip{box-shadow:0 2px 6px rgba(0,0,0,.45),0 0 0 2px var(--ring)}
 .shelf-finish-sw{display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:0;min-height:44px}
 .shelf-finish-chip{position:relative;display:block;width:44px;height:44px;border-radius:12px;overflow:hidden;
   background:var(--room-sky);

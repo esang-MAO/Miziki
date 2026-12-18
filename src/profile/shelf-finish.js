@@ -12,6 +12,12 @@
 // D together"), the colour is the sky behind the room, and the room's
 // pieces are dark shapes against it with one lit edge. Sundown's sky is
 // the sketch's dusk, purple to amber.
+//
+// PS10: a sixth, Night sky ('sky', Deluxe like the other three added
+// colours), needed migration 031 to widen profiles.shelf_finish. Its sky
+// here is only the stand-in for the swatch and the moment before the real
+// sky is drawn: src/profile/night-sky.js paints the actual stars, Moon and
+// planets over the user's location into --room-sky on the profile.
 
 export const SHELF_FINISHES = [
   {id: 'walnut', label: 'Sundown', note: 'A dusk sky, purple to amber. The default.', deluxe: false,
@@ -29,6 +35,9 @@ export const SHELF_FINISHES = [
   {id: 'black', label: 'Ink', note: 'Near black, with a soft white edge.', deluxe: true,
     shape: '#0E0E12', shape2: '#08080B', edge: 'rgba(235,230,220,.45)',
     sky: 'linear-gradient(175deg,#141418 0%,#2C2A32 60%,#55505A 100%)'},
+  {id: 'sky', label: 'Night sky', note: 'The real sky over you, with the stars, Moon and planets where they are now.', deluxe: true,
+    shape: '#101A3A', shape2: '#0A1128', edge: 'rgba(255,222,130,.55)',
+    sky: 'linear-gradient(175deg,#03050F 0%,#0A1330 55%,#22304E 100%)'},
 ];
 
 const BY_ID = Object.fromEntries(SHELF_FINISHES.map(f => [f.id, f]));

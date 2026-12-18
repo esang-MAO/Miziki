@@ -436,6 +436,8 @@ const updateProfile = patch => guarded(async () => {
   // duplicate them; an invalid id just surfaces as a normal failed write.
   if ('shelfFinish' in patch) allowed.shelf_finish = patch.shelfFinish || null;
   if ('turntable' in patch) allowed.turntable = patch.turntable || null;
+  // PS10: the shelf wood, migration 031, same posture.
+  if ('shelfWood' in patch) allowed.shelf_wood = patch.shelfWood || null;
   if ('listeningRhythm' in patch) {
     const lr = patch.listeningRhythm;
     if (lr !== null && (typeof lr !== 'object' || typeof lr.verdict !== 'string' || typeof lr.shares !== 'object' || lr.shares === null)) {

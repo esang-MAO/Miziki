@@ -65,10 +65,18 @@ export function createSides({ scroller = () => null } = {}){
   // (displayShelfFinish(), or friendRoomColour() for a friend), which
   // gives the holder its --room-* tokens and the soft wash over the sky
   // behind side A (decision 6).
-  function holder(sideA, sideB, finish){
+  // PS10: `wood` is the shelf wood id (shelf-wood.js), set as data-wood
+  // so the shelf and the wall's rail inside take its colours; the Night
+  // sky room ('sky') starts the live sky (night-sky.js), loaded only then.
+  function holder(sideA, sideB, finish, wood){
     const h = el('div', 'profile-sides');
     h.setAttribute('data-side', side);
     if(finish) h.setAttribute('data-finish', finish);
+    if(wood) h.setAttribute('data-wood', wood);
+    if(finish === 'sky'){
+      import('./night-sky.js').then(m => m.startNightSky(h))
+        .catch(() => {}); // the stand-in sky from the CSS stays
+    }
     sideA.setAttribute('data-side-name', 'a');
     sideB.setAttribute('data-side-name', 'b');
     h.appendChild(sideA);
@@ -104,7 +112,7 @@ const own = createSides();
 export function profileSide(){ return own.side(); }
 export function resetProfileSide(){ own.reset(); }
 export function setProfileSide(next, opts){ own.set(next, opts); }
-export function profileSides(sideA, sideB, finish){ return own.holder(sideA, sideB, finish); }
+export function profileSides(sideA, sideB, finish, wood){ return own.holder(sideA, sideB, finish, wood); }
 export function sideControl(){ return own.control(); }
 
 // Fills #hdrProfileSides (miziki.html, between the name plate and the

@@ -10,6 +10,7 @@ import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 import { hasDeluxe } from '../deluxe.js';
 import { TURNTABLE_LINEUP, turntableInfo, turntablesHad, displayTurntable, renderTurntable } from './turntable.js';
+import { shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
 import { shelfUnitRenderProps, pushShelfChoice } from './storefront.js';
@@ -47,6 +48,7 @@ function renderTurntableSheet(){
   // in your own room colour, so a deck looks here as it will on the shelf.
   const finish = displayShelfFinish(S.shelfFinish, hasDeluxe());
   const previewWrap = el('div', 'shelf-finish-preview');
+  previewWrap.setAttribute('data-wood', shelfWoodInfo(S.shelfWood).id); // PS10
   previewWrap.appendChild(renderShelfUnit(Object.assign({model: shown, finish, onTapAlbum: () => {}}, shelfUnitRenderProps())));
   body.appendChild(previewWrap);
 

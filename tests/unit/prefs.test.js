@@ -29,6 +29,7 @@ function fakeS(overrides = {}){
     showWear: true,
     deluxe: false,
     shelfFinish: 'walnut',
+    shelfWood: 'oak',
     turntable: 'standard',
     lastLaunchAt: 1234567890,
   }, overrides);
@@ -62,6 +63,7 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     showWear: S.showWear,
     deluxe: S.deluxe,
     shelfFinish: S.shelfFinish,
+    shelfWood: S.shelfWood,
     turntable: S.turntable,
     lastLaunchAt: S.lastLaunchAt,
   });
@@ -635,8 +637,8 @@ test('bad value: a non-boolean deluxe is dropped, so the default stays in place'
 
 // ST3 (docs/32_SHELF_AND_TURNTABLES.md): the shelf finish -- same
 // three-test shape as every other saved enum in this file (theme, pace).
-test('round trip: shelfFinish survives each of its five valid values', () => {
-  for(const v of ['walnut', 'oak', 'teak', 'ash', 'black']){
+test('round trip: shelfFinish survives each of its six valid values', () => {
+  for(const v of ['walnut', 'oak', 'teak', 'ash', 'black', 'sky']){
     const parsed = parsePrefs(serializePrefs(fakeS({ shelfFinish: v })));
     assert.equal(parsed.shelfFinish, v);
   }
@@ -654,6 +656,29 @@ test('bad value: an unrecognized shelfFinish is dropped, so the default stays in
   raw.shelfFinish = 'mahogany';
   const parsed = parsePrefs(raw);
   assert.equal('shelfFinish' in parsed, false);
+});
+
+// PS10 (docs/50_PROFILE_SIDES.md): the shelf wood -- same three-test shape
+// as shelfFinish above.
+test('round trip: shelfWood survives each of its three valid values', () => {
+  for(const v of ['maple', 'oak', 'walnut']){
+    const parsed = parsePrefs(serializePrefs(fakeS({ shelfWood: v })));
+    assert.equal(parsed.shelfWood, v);
+  }
+});
+
+test('old saved data: no shelfWood field at all leaves it out, so the default (oak) stays in place', () => {
+  const raw = serializePrefs(fakeS({ shelfWood: 'maple' }));
+  delete raw.shelfWood;
+  const parsed = parsePrefs(raw);
+  assert.equal('shelfWood' in parsed, false);
+});
+
+test('bad value: an unrecognized shelfWood is dropped, so the default stays in place', () => {
+  const raw = serializePrefs(fakeS({ shelfWood: 'maple' }));
+  raw.shelfWood = 'mahogany';
+  const parsed = parsePrefs(raw);
+  assert.equal('shelfWood' in parsed, false);
 });
 
 // ST4 (docs/32_SHELF_AND_TURNTABLES.md): the selected turntable -- same

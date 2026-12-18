@@ -4,12 +4,13 @@ import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish, friendRoomColour }
 
 // PS1 (docs/50_PROFILE_SIDES.md, decision 5): the ids stay, the names are
 // the room colours.
-test('SHELF_FINISHES: Sundown and Midnight are free, Ember, Sea glass and Ink are Deluxe', () => {
+// PS10 added Night sky, Deluxe like the other three.
+test('SHELF_FINISHES: Sundown and Midnight are free, Ember, Sea glass, Ink and Night sky are Deluxe', () => {
   const free = SHELF_FINISHES.filter(f => !f.deluxe).map(f => f.id);
   const deluxe = SHELF_FINISHES.filter(f => f.deluxe).map(f => f.id);
   assert.deepEqual(free, ['walnut', 'oak']);
-  assert.deepEqual(deluxe, ['teak', 'ash', 'black']);
-  assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink']);
+  assert.deepEqual(deluxe, ['teak', 'ash', 'black', 'sky']);
+  assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink', 'Night sky']);
 });
 
 test('every room colour has a shape, a darker shape, an edge light and a sky', () => {

@@ -123,7 +123,7 @@ const DECK = /(?:^|,)\s*(?:\.tt\b|\.tt-)/;
 
 test('PS9: the shelving is one neutral colour in every room', () => {
   const all = rules();
-  const tokens = all.find(([s]) => s === '.shelf-unit,.store-wall');
+  const tokens = all.find(([s]) => s === '.shelf-unit,.store-wall,.shelf-wood-chip');
   assert.ok(tokens, 'the shelving tokens are set on the shelf unit and the wall');
   ['--shelf-hi', '--shelf-base', '--shelf-lo', '--shelf-top', '--shelf-back', '--shelf-plinth']
     .forEach(t => assert.match(prop(tokens[1], t) || '', /^#[0-9A-F]{6}$/i, t));
