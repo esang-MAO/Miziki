@@ -64,6 +64,14 @@
   font-family:var(--body); font-size:var(--fs-body); font-weight:500; color:var(--paper);
   background:none; border:0; padding:var(--sp-2) 0; min-height:44px; display:flex; align-items:center;
 }
+/* LN1 (docs/55_LIBRARY_NAV.md): the back link names the page it returns to
+   ("‹ A Tribe Called Quest"), so a long name ends with "…" instead of
+   squeezing the title and ⋯ beside it. */
+.p-back-link,
+.crumb-back{
+  display:block; line-height:28px; max-width:55%; flex:0 1 auto;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left;
+}
 .p-back-title{
   flex:1; text-align:center; font-family:var(--display); font-weight:600; font-size:var(--fs-title);
   letter-spacing:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin:0;

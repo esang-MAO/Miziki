@@ -90,7 +90,7 @@ mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, 
 });
 
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { openLayer(){}, closeLayer(){} },
+  namedExports: { openLayer(){}, closeLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){}, afterLayersClosed(_ids, fn){ fn(); }, pageDepth(){ return 0; }, },
 });
 mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, {
   namedExports: { renderSharedRhythmCard(host){ host.appendChild(el('div', 'rhythm-card')); } },

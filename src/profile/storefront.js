@@ -26,6 +26,7 @@ import { showRoute } from '../shell/routes.js';
 import { openPlayer } from '../shell/player-overlay.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
+import { libClear } from '../library/trail.js';
 import { renderShelfUnit, shelfUnitCubes, CUBE_CAPACITY, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
 import { liveSkyOn } from './room-finds.js';
@@ -1123,6 +1124,7 @@ export function storeShelvesSection(items, pinIds, onTapAlbum, opts = {}){
 
 function shelfAlbumTap(albumId, onTapAlbum){
   if(onTapAlbum) return onTapAlbum(albumId);
+  libClear(); // LN1: the crate starts a fresh trail
   S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
   S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
   S.crate.pendingJumpAlbum = albumId;
@@ -1335,6 +1337,7 @@ export function renderPressingCard(ownedIds, opts = {}){
       if(def.band === 'scarce') chip.appendChild(el('span','pressing-chip-dot'));
       if(interactive){
         chip.addEventListener('click', ()=>{
+          libClear(); // LN1: the crate starts a fresh trail
           S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
           S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
           S.crate.pendingJumpVariant = id;

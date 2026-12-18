@@ -535,7 +535,9 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
 // underline every credit name uses.
 function gatefoldCreditLink(name){
   const b = el('button','gf-credit-link', name);
-  b.addEventListener('click', () => { forceCloseLayer('gatefold'); openPersonOrArtist(name); });
+  // LN1: openPersonOrArtist() closes the gatefold itself, then opens the
+  // page once that close has left history.
+  b.addEventListener('click', () => openPersonOrArtist(name));
   return b;
 }
 

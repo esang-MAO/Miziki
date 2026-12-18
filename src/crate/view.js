@@ -32,7 +32,7 @@ import {
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
 } from './model.js';
 import { resolveLastPlayedAlbum } from '../launch/intro.js';
-import { renderTracks } from '../library/view.js';
+import { libGo } from '../library/trail.js';
 import { openGatefold } from '../gatefold/view.js';
 import { openSealedFront } from '../gatefold/sealed-front.js';
 import { makeOrigin } from '../gatefold/exits.js';
@@ -148,16 +148,23 @@ function crateOrigin(){
 // makeOrigin()) names where the record was opened from, for the gatefold's
 // back button and, from GX3, its next/previous. With none given, the record
 // came from the crate itself: crateOrigin().
+// LN1: what tapping the artist's name on the crate card does, handed in by
+// wiring/library-view.js (library/credits.js's openPersonOrArtist()) so
+// this module doesn't import credits.js and close an import cycle.
+let onArtist = null;
+export function onCrateArtist(fn){ onArtist = fn; }
+
 export function openCrateAlbum(item, opts){
   opts = { ...opts, origin: (opts && opts.origin) || crateOrigin() };
-  const v = S.view;
   // PK3 decision 15: opening another record takes the tag off the pulled
   // one; opening the pulled record itself keeps it for the way back.
   if(!isPulledAlbum(item.albumId)) clearPulledAlbum();
   if(item.kind === 'loose'){
-    v.mode = 'crateLoose'; v.crateLooseArtist = item.artist; v.crateLooseIdx = item.idx.slice();
-    v.group = null; v.playlist = null; v.person = null; v.artistAlbum = null;
-    renderTracks();
+    // LN1: a library page, so Back returns to this spot in the crate.
+    libGo(w => {
+      w.mode = 'crateLoose'; w.crateLooseArtist = item.artist; w.crateLooseIdx = item.idx.slice();
+      w.group = null; w.playlist = null; w.person = null; w.artistAlbum = null;
+    });
     return;
   }
   // GF8 (docs/29_GATEFOLD.md): a sealed record opens its sealed front
@@ -210,7 +217,15 @@ function buildCrateCatalogCard(item, sealed){
   // FT4: artist and catalog line share a wrapper so the docked phone row
   // can run them as one line ending in "…"; stacked as before elsewhere.
   const lines = el('div','crate-info-lines');
-  lines.appendChild(el('p','crate-info-sub', item.artist));
+  // LN1 (docs/55_LIBRARY_NAV.md): the artist's name opens their page.
+  const sub = el('p','crate-info-sub');
+  if(item.artist && onArtist){
+    const link = el('button','gf-credit-link crate-artist-link', item.artist);
+    link.type = 'button';
+    link.addEventListener('click', e => { e.stopPropagation(); onArtist(item.artist); });
+    sub.appendChild(link);
+  } else sub.textContent = item.artist;
+  lines.appendChild(sub);
   lines.appendChild(el('p','crate-info-meta', catalogLineFor(item)));
   text.appendChild(lines);
   const played = playedLineFor(item);

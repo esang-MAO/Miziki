@@ -133,7 +133,7 @@ mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, 
 // "stop the chain at the door" reasoning as the rest of this file's mocks;
 // nav-stack.js's own behavior is covered by tests/unit/nav-stack.test.js.
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){} },
+  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){}, afterLayersClosed(_ids, fn){ fn(); }, pageDepth(){ return 0; }, },
 });
 // CEREMONY PR 3: player/queue.js and shell/start-sequence.js import
 // shell/runout.js, whose real chain reaches library/view.js — stop it here.
