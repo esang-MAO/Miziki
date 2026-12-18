@@ -2,6 +2,12 @@
 // mb-connections: fills the connected-crate cache (docs/20_CONNECTED.md)
 //
 // POST { name: "A Tribe Called Quest" }  (signed-in users only)
+//
+// One lookup makes up to about 25 MusicBrainz calls, a little over a
+// second apart (search, the artist, their bands, their recordings, the
+// albums they guest on, their labels, then each related artist), so the
+// first open of an artist takes around half a minute. After that the
+// cache answers for 30 days.
 //   → { status, artist, items }  — the same shape artist_connections()
 //     (migration 023) returns, so the client treats both alike.
 //
@@ -19,14 +25,30 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import {
   normName, pickArtist, relatedFrom, urlsFrom, connectionRows,
+  genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated,
+  onTracksByReleaseGroup, mainLabelsFrom, labelArtistsFrom, BIG_LABEL_ARTISTS,
 } from "../_shared/mb-connections.js";
 
 const MB = "https://musicbrainz.org/ws/2";
 const FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 // MusicBrainz asks for no more than one request per second per client.
 const GAP_MS = 1100;
+// Relationships read from the artist's own page: members, bands, collabs.
 const RELATED_CAP = 4;
-const PER_ARTIST_CAP = 4;
+// Bands whose members are looked up as bandmates.
+const BAND_CAP = 2;
+// Related artists on the shelf in all, and how many of them can be close
+// links (member, band, collab, bandmate) before featured artists get room.
+const SHOWN_CAP = 6;
+const CLOSE_CAP = 4;
+const PER_ARTIST_CAP = 3;
+// Labelmates: up to two labels, this many artists from each, and at most
+// this many lookups for them in all (a big label's candidates are looked
+// up to check their genres, and some don't match).
+const LABELMATES_SMALL = 4;
+const LABELMATES_BIG = 3;
+const BIG_LABEL_TRIES = 6;
+const LABEL_LOOKUP_BUDGET = 8;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -92,23 +114,70 @@ Deno.serve(async (req) => {
       return json({ status: "nomatch", artist: null, items: [] });
     }
 
-    const main = await mb(`/artist/${hit.mbid}?inc=artist-rels+url-rels`, ua);
-    const related = relatedFrom(main, RELATED_CAP);
+    const self = hit.mbid;
+    const main = await mb(`/artist/${self}?inc=artist-rels+url-rels+genres`, ua);
+    const close = relatedFrom(main, RELATED_CAP);
+    const genres = genresOf(main, 3);
+
+    // Bandmates: the other members of the bands this artist was in.
+    const bandmates = [];
+    for (const band of close.filter((r) => r.role === "band").slice(0, BAND_CAP)) {
+      bandmates.push(...bandmatesFrom(await mb(`/artist/${band.mbid}?inc=artist-rels`, ua), self));
+    }
+    // Who's credited alongside them on their tracks: ranks the bandmates
+    // and finds the featured artists.
+    const recordings = await mb(`/recording?artist=${self}&inc=artist-credits&limit=100`, ua);
+    const related = pickRelated(close, bandmates, coCreditsFrom(recordings, self), { max: SHOWN_CAP, closeCap: CLOSE_CAP });
+    // Other artists' albums this artist is on, and on how many tracks.
+    const guestOn = await mb(`/release?track_artist=${self}&type=album|ep&status=official&inc=recordings+artist-credits+release-groups&limit=100`, ua);
+    const onTracks = onTracksByReleaseGroup(guestOn, self);
+
     const rows = [];
+    const seen = new Set([self, ...related.map((r) => r.mbid)]);
     for (const via of related) {
       const viaLookup = await mb(`/artist/${via.mbid}?inc=release-groups+url-rels`, ua);
-      rows.push(...connectionRows(hit.mbid, via, viaLookup, PER_ARTIST_CAP));
+      rows.push(...connectionRows(self, via, viaLookup, PER_ARTIST_CAP, onTracks));
+    }
+
+    // Labelmates: the label on most of their albums (and a joint-deal
+    // partner), smaller label first. On a big label, only artists who
+    // share one of this artist's genres.
+    const own = await mb(`/release?artist=${self}&type=album&status=official&inc=labels+release-groups&limit=100`, ua);
+    const labels = [];
+    for (const l of mainLabelsFrom(own, 2)) {
+      const info = labelArtistsFrom(await mb(`/release?label=${l.mbid}&type=album&status=official&inc=artist-credits&limit=100`, ua), seen);
+      labels.push({ ...l, artistCount: info.artistCount, candidates: info.candidates });
+    }
+    labels.sort((a, b) => a.artistCount - b.artistCount);
+    let budget = LABEL_LOOKUP_BUDGET;
+    labels.forEach((l, rank) => { l.rank = rank; l.big = l.artistCount > BIG_LABEL_ARTISTS; l.genre = genres[0] || null; });
+    for (const l of labels) {
+      if (l.big && !genres.length) continue;
+      let kept = 0, tries = 0;
+      for (const c of l.candidates) {
+        if (kept >= (l.big ? LABELMATES_BIG : LABELMATES_SMALL) || budget <= 0 || (l.big && tries >= BIG_LABEL_TRIES)) break;
+        if (seen.has(c.mbid)) continue;
+        budget--; tries++;
+        const viaLookup = await mb(`/artist/${c.mbid}?inc=release-groups+url-rels+genres`, ua);
+        if (l.big && !sharesGenre(viaLookup, genres)) continue;
+        const via = { mbid: c.mbid, name: c.name, role: "labelmate", label: { name: l.name, rank: l.rank, big: l.big, genre: l.genre } };
+        const theirs = connectionRows(self, via, viaLookup, PER_ARTIST_CAP, onTracks);
+        if (!theirs.length) continue;
+        seen.add(c.mbid);
+        rows.push(...theirs);
+        kept++;
+      }
     }
 
     // Replace this artist's whole connection set, then stamp the artist row.
-    const del = await db.from("artist_connections").delete().eq("artist_mbid", hit.mbid);
+    const del = await db.from("artist_connections").delete().eq("artist_mbid", self);
     if (del.error) throw del.error;
     if (rows.length) {
       const ins = await db.from("artist_connections").upsert(rows);
       if (ins.error) throw ins.error;
     }
     const up = await db.from("mb_artists").upsert({
-      name_norm: key, mbid: hit.mbid, name: hit.name, urls: urlsFrom(main), fetched_at: new Date().toISOString(),
+      name_norm: key, mbid: self, name: hit.name, urls: urlsFrom(main), fetched_at: new Date().toISOString(),
     });
     if (up.error) throw up.error;
 

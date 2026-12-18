@@ -867,6 +867,35 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(asUser(FUID_A, `select count(*) from feed_events where actor_id='${FUID_A}' and release_id='${relId}' and type='unlock'`), '0',
      'the repair path must not bring back a kind of row the feed no longer carries'); });
 
+ // docs/20_CONNECTED.md, migration 033: bandmates, featured artists and
+ // labelmates -- the new roles and columns go in, come back out of
+ // artist_connections() closest links first, and stay read-only to clients.
+ await t('Connected 033: new roles stored and returned closest first, with tracks together, track counts and labels',()=>{
+   const A='c0330000-0000-4000-8000-000000000001';
+   psql(`insert into mb_artists(name_norm,mbid,name) values ('connected 033 test','${A}','Test Artist')`);
+   psql(`insert into artist_connections(artist_mbid,release_group_mbid,title,year,via_mbid,via_name,role,shared,on_tracks,label_name,label_rank,label_big,label_genre) values
+     ('${A}',gen_random_uuid(),'L big',2013,gen_random_uuid(),'Big Mate','labelmate',null,null,'Major',1,true,'hip hop'),
+     ('${A}',gen_random_uuid(),'L small',2011,gen_random_uuid(),'Small Mate','labelmate',null,null,'Imprint',0,false,null),
+     ('${A}',gen_random_uuid(),'F',2012,gen_random_uuid(),'Guest','featured',3,1,null,null,null,null),
+     ('${A}',gen_random_uuid(),'B lo',2010,gen_random_uuid(),'Lower','bandmate',2,null,null,null,null,null),
+     ('${A}',gen_random_uuid(),'B hi',2011,gen_random_uuid(),'Higher','bandmate',9,2,null,null,null,null),
+     ('${A}',gen_random_uuid(),'M',2009,gen_random_uuid(),'Member','member',null,null,null,null,null,null)`);
+   const got = JSON.parse(psql(`set role anon; select artist_connections('connected 033 test')`).split('\n').pop());
+   assert.deepEqual(got.items.map(i=>i.title), ['M','B hi','B lo','F','L small','L big']);
+   const hi = got.items[1];
+   assert.deepEqual([hi.shared, hi.on_tracks], [9, 2]);
+   const big = got.items[5];
+   assert.deepEqual([big.label_name, big.label_rank, big.label_big, big.label_genre], ['Major', 1, true, 'hip hop']);
+   let threw=false;
+   try{ psql(`insert into artist_connections(artist_mbid,release_group_mbid,title,via_mbid,via_name,role) values ('${A}',gen_random_uuid(),'x',gen_random_uuid(),'x','friend')`); }
+   catch(e){ threw = /artist_connections_role_check/.test(e.message); }
+   assert.ok(threw, 'expected an unknown role to be refused');
+   threw=false;
+   try{ psql(`set role anon; update artist_connections set shared=1 where artist_mbid='${A}'`); }
+   catch(e){ threw = /permission denied/.test(e.message); }
+   assert.ok(threw, 'expected anon to be refused writes');
+   psql(`delete from artist_connections where artist_mbid='${A}'; delete from mb_artists where name_norm='connected 033 test'`); });
+
  // RF5 (docs/12_REFINE.md, point 1 -- migrations ledger, migration
  // 012_migrations_log.sql): private.schema_migrations backfilled 1-11 plus
  // its own version 12, and never reachable through the Data API roles.

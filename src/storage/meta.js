@@ -159,6 +159,7 @@ function applyPrefs(p){
     S.libraryRoomColour = p.libraryRoomColour;
     const b = $('#libRoomToggle'); if(b) b.setAttribute('aria-checked', String(S.libraryRoomColour));
   }
+  if(p.connectedView === 'albums' || p.connectedView === 'artists' || p.connectedView === 'labelmates') S.connectedView = p.connectedView;
   if(p.shareStyle === 'night' || p.shareStyle === 'cover' || p.shareStyle === 'paper') S.shareStyle = p.shareStyle;
   // SH1 (docs/18_SHARE.md): merge onto the existing object, never replace
   // it wholesale -- the same "keep the object identity, merge the
