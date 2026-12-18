@@ -5,6 +5,7 @@ import {
   normName, pickArtist, roleFor, relatedFrom, urlsFrom, releaseGroupsFrom, connectionRows,
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated, onTracksByReleaseGroup,
   mainLabelsFrom, labelArtistsFrom, VARIOUS_ARTISTS, NO_LABEL,
+  BUSY_RETRIES, BUSY_WAIT_MAX_MS, busyWaitMs, FRESH_DAYS, PARTIAL_REFRESH_DAYS, fetchedAtFor,
 } from '../../supabase/functions/_shared/mb-connections.js';
 
 // connected.js's only wide import is credits.js (DOM, queue, routes...);
@@ -278,3 +279,26 @@ test('albumSubText adds the page artist\u2019s track count only when they are on
   assert.equal(albumSubText({ year: null, on_tracks: 0 }, 'Ab-Soul'), '');
 });
 
+
+test('busyWaitMs honors Retry-After, else backs off 2s, 4s, 8s, within 1s..10s', () => {
+  assert.equal(BUSY_RETRIES, 3);
+  assert.equal(busyWaitMs(null, 0), 2000);
+  assert.equal(busyWaitMs(null, 1), 4000);
+  assert.equal(busyWaitMs(undefined, 2), 8000);
+  assert.equal(busyWaitMs('', 3), BUSY_WAIT_MAX_MS, 'a blank header backs off, capped');
+  assert.equal(busyWaitMs('3', 0), 3000, 'Retry-After in seconds wins');
+  assert.equal(busyWaitMs('0', 2), 1000, 'never a hot loop');
+  assert.equal(busyWaitMs('120', 0), BUSY_WAIT_MAX_MS, 'a long Retry-After is capped');
+  assert.equal(busyWaitMs('Wed, 21 Oct 2015 07:28:00 GMT', 1), 4000, 'a date header falls back to the backoff');
+});
+
+test('fetchedAtFor: a full lookup is stamped now, a partial one goes stale the next day', () => {
+  const now = Date.parse('2026-12-18T20:00:00Z');
+  assert.equal(fetchedAtFor(false, now), '2026-12-18T20:00:00.000Z');
+  const partial = Date.parse(fetchedAtFor(true, now));
+  const day = 24 * 60 * 60 * 1000;
+  assert.equal(now - partial, (FRESH_DAYS - PARTIAL_REFRESH_DAYS) * day);
+  // Still fresh for the rest of today (the 30-day window), stale after one day.
+  assert.ok(now - partial < FRESH_DAYS * day);
+  assert.ok(now + PARTIAL_REFRESH_DAYS * day - partial >= FRESH_DAYS * day);
+});

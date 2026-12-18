@@ -280,3 +280,33 @@ export function labelArtistsFrom(releasesJson, exclude){
       .sort((a, b) => b.albums - a.albums || a.name.localeCompare(b.name))
   };
 }
+
+// ---------------- when MusicBrainz is busy ----------------
+
+// MusicBrainz answers 503 when too many requests reach it from one
+// address, and edge function servers are shared with other apps that call
+// it too. A busy answer is retried this many times before the call gives up.
+export const BUSY_RETRIES = 3;
+export const BUSY_WAIT_MAX_MS = 10000;
+
+// How long to wait before retry number `attempt` (0 for the first retry):
+// the Retry-After seconds MusicBrainz sent, if any, or 2s, 4s, 8s, never
+// more than BUSY_WAIT_MAX_MS.
+export function busyWaitMs(retryAfter, attempt){
+  const secs = Number(retryAfter);
+  const ms = retryAfter != null && String(retryAfter).trim() !== '' && Number.isFinite(secs) && secs >= 0
+    ? secs * 1000
+    : 2000 * 2 ** attempt;
+  return Math.min(Math.max(ms, 1000), BUSY_WAIT_MAX_MS);
+}
+
+// A lookup that had to skip some of its steps (MusicBrainz stayed busy, or
+// time ran out) is still saved, but stamped as if fetched this many days
+// before the 30-day freshness window ends, so it's fetched again the next
+// day instead of a month later.
+export const FRESH_DAYS = 30;
+export const PARTIAL_REFRESH_DAYS = 1;
+export function fetchedAtFor(partial, nowMs){
+  const back = partial ? (FRESH_DAYS - PARTIAL_REFRESH_DAYS) * 24 * 60 * 60 * 1000 : 0;
+  return new Date(nowMs - back).toISOString();
+}

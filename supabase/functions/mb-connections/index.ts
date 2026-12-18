@@ -8,6 +8,12 @@
 // albums they guest on, their labels, then each related artist), so the
 // first open of an artist takes around half a minute. After that the
 // cache answers for 30 days.
+//
+// When MusicBrainz is busy (503), a call waits and tries again, up to 3
+// times. If the search or the artist's own page still can't be read, the
+// lookup fails and the app keeps what it had. Any later step that can't be
+// read is skipped: the rest is saved and the artist is looked up again
+// the next day.
 //   → { status, artist, items }  — the same shape artist_connections()
 //     (migration 023) returns, so the client treats both alike.
 //
@@ -27,10 +33,11 @@ import {
   normName, pickArtist, relatedFrom, urlsFrom, connectionRows,
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated,
   onTracksByReleaseGroup, mainLabelsFrom, labelArtistsFrom, BIG_LABEL_ARTISTS,
+  BUSY_RETRIES, busyWaitMs, FRESH_DAYS, fetchedAtFor,
 } from "../_shared/mb-connections.js";
 
 const MB = "https://musicbrainz.org/ws/2";
-const FRESH_MS = 30 * 24 * 60 * 60 * 1000;
+const FRESH_MS = FRESH_DAYS * 24 * 60 * 60 * 1000;
 // MusicBrainz asks for no more than one request per second per client.
 const GAP_MS = 1100;
 // Relationships read from the artist's own page: members, bands, collabs.
@@ -49,6 +56,10 @@ const LABELMATES_SMALL = 4;
 const LABELMATES_BIG = 3;
 const BIG_LABEL_TRIES = 6;
 const LABEL_LOOKUP_BUDGET = 8;
+// Past this long, the optional steps (bandmates, featured artists, albums,
+// labelmates) are skipped and what's been found so far is saved, well
+// inside the platform's own time limit for a request.
+const TIME_BUDGET_MS = 90000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -60,16 +71,32 @@ const json = (body: unknown, status = 200) =>
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let lastCall = 0;
-async function mb(path: string, ua: string) {
-  const wait = lastCall + GAP_MS - Date.now();
-  if (wait > 0) await sleep(wait);
-  lastCall = Date.now();
-  const res = await fetch(MB + path + (path.includes("?") ? "&" : "?") + "fmt=json", {
-    headers: { "User-Agent": ua, Accept: "application/json" },
-  });
-  if (res.status === 503) throw new Error("musicbrainz busy");
-  if (!res.ok) throw new Error("musicbrainz " + res.status);
-  return await res.json();
+// One MusicBrainz call, one per GAP_MS at most. A busy answer (503) is
+// retried up to BUSY_RETRIES times, waiting as MusicBrainz asks, but never
+// past `deadline`.
+async function mb(path: string, ua: string, deadline: number) {
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastCall + GAP_MS - Date.now();
+    if (wait > 0) await sleep(wait);
+    lastCall = Date.now();
+    const res = await fetch(MB + path + (path.includes("?") ? "&" : "?") + "fmt=json", {
+      headers: { "User-Agent": ua, Accept: "application/json" },
+    });
+    if (res.status === 503) {
+      await res.body?.cancel();
+      const pause = busyWaitMs(res.headers.get("Retry-After"), attempt);
+      if (attempt < BUSY_RETRIES && Date.now() + pause < deadline) {
+        await sleep(pause);
+        continue;
+      }
+      throw new Error("musicbrainz busy");
+    }
+    if (!res.ok) {
+      await res.body?.cancel();
+      throw new Error("musicbrainz " + res.status);
+    }
+    return await res.json();
+  }
 }
 
 Deno.serve(async (req) => {
@@ -106,8 +133,24 @@ Deno.serve(async (req) => {
     return json(data);
   }
 
+  // The search and the artist's own page are needed for anything at all;
+  // every later step is optional, and a step MusicBrainz won't answer (or
+  // one past the time budget) is skipped, the rest is saved, and the
+  // artist is marked to be looked up again the next day.
+  const deadline = Date.now() + TIME_BUDGET_MS;
+  let partial = false;
+  const need = (path: string) => mb(path, ua, deadline);
+  const opt = async (path: string) => {
+    if (Date.now() >= deadline) { partial = true; return null; }
+    try { return await mb(path, ua, deadline); } catch (e) {
+      partial = true;
+      console.warn("mb-connections skipped a step for", key, String(e));
+      return null;
+    }
+  };
+
   try {
-    const search = await mb(`/artist?query=${encodeURIComponent('artist:"' + name.replace(/"/g, "") + '"')}&limit=5`, ua);
+    const search = await need(`/artist?query=${encodeURIComponent('artist:"' + name.replace(/"/g, "") + '"')}&limit=5`, ua);
     const hit = pickArtist(search, name);
     if (!hit) {
       await db.from("mb_artists").upsert({ name_norm: key, mbid: null, name: null, urls: [], fetched_at: new Date().toISOString() });
@@ -115,37 +158,37 @@ Deno.serve(async (req) => {
     }
 
     const self = hit.mbid;
-    const main = await mb(`/artist/${self}?inc=artist-rels+url-rels+genres`, ua);
+    const main = await need(`/artist/${self}?inc=artist-rels+url-rels+genres`);
     const close = relatedFrom(main, RELATED_CAP);
     const genres = genresOf(main, 3);
 
     // Bandmates: the other members of the bands this artist was in.
     const bandmates = [];
     for (const band of close.filter((r) => r.role === "band").slice(0, BAND_CAP)) {
-      bandmates.push(...bandmatesFrom(await mb(`/artist/${band.mbid}?inc=artist-rels`, ua), self));
+      bandmates.push(...bandmatesFrom(await opt(`/artist/${band.mbid}?inc=artist-rels`), self));
     }
     // Who's credited alongside them on their tracks: ranks the bandmates
     // and finds the featured artists.
-    const recordings = await mb(`/recording?artist=${self}&inc=artist-credits&limit=100`, ua);
+    const recordings = await opt(`/recording?artist=${self}&inc=artist-credits&limit=100`);
     const related = pickRelated(close, bandmates, coCreditsFrom(recordings, self), { max: SHOWN_CAP, closeCap: CLOSE_CAP });
     // Other artists' albums this artist is on, and on how many tracks.
-    const guestOn = await mb(`/release?track_artist=${self}&type=album|ep&status=official&inc=recordings+artist-credits+release-groups&limit=100`, ua);
+    const guestOn = await opt(`/release?track_artist=${self}&type=album|ep&status=official&inc=recordings+artist-credits+release-groups&limit=100`);
     const onTracks = onTracksByReleaseGroup(guestOn, self);
 
     const rows = [];
     const seen = new Set([self, ...related.map((r) => r.mbid)]);
     for (const via of related) {
-      const viaLookup = await mb(`/artist/${via.mbid}?inc=release-groups+url-rels`, ua);
+      const viaLookup = await opt(`/artist/${via.mbid}?inc=release-groups+url-rels`);
       rows.push(...connectionRows(self, via, viaLookup, PER_ARTIST_CAP, onTracks));
     }
 
     // Labelmates: the label on most of their albums (and a joint-deal
     // partner), smaller label first. On a big label, only artists who
     // share one of this artist's genres.
-    const own = await mb(`/release?artist=${self}&type=album&status=official&inc=labels+release-groups&limit=100`, ua);
+    const own = await opt(`/release?artist=${self}&type=album&status=official&inc=labels+release-groups&limit=100`);
     const labels = [];
     for (const l of mainLabelsFrom(own, 2)) {
-      const info = labelArtistsFrom(await mb(`/release?label=${l.mbid}&type=album&status=official&inc=artist-credits&limit=100`, ua), seen);
+      const info = labelArtistsFrom(await opt(`/release?label=${l.mbid}&type=album&status=official&inc=artist-credits&limit=100`), seen);
       labels.push({ ...l, artistCount: info.artistCount, candidates: info.candidates });
     }
     labels.sort((a, b) => a.artistCount - b.artistCount);
@@ -158,7 +201,8 @@ Deno.serve(async (req) => {
         if (kept >= (l.big ? LABELMATES_BIG : LABELMATES_SMALL) || budget <= 0 || (l.big && tries >= BIG_LABEL_TRIES)) break;
         if (seen.has(c.mbid)) continue;
         budget--; tries++;
-        const viaLookup = await mb(`/artist/${c.mbid}?inc=release-groups+url-rels+genres`, ua);
+        const viaLookup = await opt(`/artist/${c.mbid}?inc=release-groups+url-rels+genres`);
+        if (!viaLookup) continue;
         if (l.big && !sharesGenre(viaLookup, genres)) continue;
         const via = { mbid: c.mbid, name: c.name, role: "labelmate", label: { name: l.name, rank: l.rank, big: l.big, genre: l.genre } };
         const theirs = connectionRows(self, via, viaLookup, PER_ARTIST_CAP, onTracks);
@@ -170,14 +214,23 @@ Deno.serve(async (req) => {
     }
 
     // Replace this artist's whole connection set, then stamp the artist row.
-    const del = await db.from("artist_connections").delete().eq("artist_mbid", self);
-    if (del.error) throw del.error;
-    if (rows.length) {
-      const ins = await db.from("artist_connections").upsert(rows);
-      if (ins.error) throw ins.error;
+    // A partial lookup doesn't replace a fuller set saved earlier; it only
+    // marks the artist to be tried again tomorrow.
+    let replace = true;
+    if (partial) {
+      const { count } = await db.from("artist_connections").select("artist_mbid", { count: "exact", head: true }).eq("artist_mbid", self);
+      replace = rows.length >= (count || 0);
+    }
+    if (replace) {
+      const del = await db.from("artist_connections").delete().eq("artist_mbid", self);
+      if (del.error) throw del.error;
+      if (rows.length) {
+        const ins = await db.from("artist_connections").upsert(rows);
+        if (ins.error) throw ins.error;
+      }
     }
     const up = await db.from("mb_artists").upsert({
-      name_norm: key, mbid: self, name: hit.name, urls: urlsFrom(main), fetched_at: new Date().toISOString(),
+      name_norm: key, mbid: self, name: hit.name, urls: urlsFrom(main), fetched_at: fetchedAtFor(partial, Date.now()),
     });
     if (up.error) throw up.error;
 
