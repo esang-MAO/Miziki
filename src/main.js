@@ -6,7 +6,7 @@
 // ordering a separate classic <script src="src/miziki-social.js"> tag
 // ahead of this module's <script> tag in miziki.html used to guarantee.
 import './miziki-social.js';
-import { S, current, SOCIAL_SUPABASE_URL, SOCIAL_SUPABASE_ANON_KEY } from './state.js';
+import { S, current, SOCIAL_SUPABASE_URL, SOCIAL_SUPABASE_ANON_KEY, SOCIAL_ON } from './state.js';
 import { $ } from './util/dom.js';
 import { trackTier, albumKey } from './record-art/tiers.js';
 import { albumMetalFor } from './record-art/metals.js';
@@ -249,7 +249,7 @@ async function restoreLibrary(){
   const supabaseLib = (SOCIAL_SUPABASE_URL && SOCIAL_SUPABASE_ANON_KEY)
     ? await import('@supabase/supabase-js')
     : undefined;
-  await MizikiSocial.init({ url: SOCIAL_SUPABASE_URL, anonKey: SOCIAL_SUPABASE_ANON_KEY,
+  await MizikiSocial.init({ url: SOCIAL_SUPABASE_URL, anonKey: SOCIAL_SUPABASE_ANON_KEY, socialOn: SOCIAL_ON,
     env: { S, DB, albumKey, trackTier, albumMetalFor, albumCreditPairs,
       // AU11 (docs/16_AUDIO.md §5): the record's own *automatic* format
       // (never S.albumFormat's personal override -- "friends see the

@@ -20,6 +20,7 @@ import { beginSocialSignIn } from '../../profile/settings.js';
 // out from under whoever was on it.
 import { showRoute } from '../../shell/routes.js';
 import { stickerBadge } from '../sticker.js';
+import { socialFeaturesOn } from '../social-on.js';
 import { emptyNote } from '../../ui/parts.js';
 
 // RF7 (docs/12_REFINE.md) asks for "one card (what friends' crates are,
@@ -70,7 +71,9 @@ function renderHomeSignInCard(host, authState){
 export function updateHomeTabVisibility(){
   const btn = $('#homeTabBtn');
   if(!btn) return;
-  const signedIn = MizikiSocial.status().auth === 'ready';
+  // SO1 (docs/52_SOCIAL_OFF.md): hidden while the social side is off,
+  // signed in or not.
+  const signedIn = MizikiSocial.status().auth === 'ready' && socialFeaturesOn();
   btn.style.display = signedIn ? '' : 'none';
   // the tab just vanished out from under whoever was looking at it (a
   // sign-out while Home itself was the route on screen) -- land back on

@@ -8,6 +8,7 @@
 import { S } from '../state.js';
 import { el } from '../util/dom.js';
 import { navRow } from '../ui/parts.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 // takes the caller's own renderProfile (screens.js, settings.js both
 // already import it for their own navigation) rather than importing it
@@ -30,7 +31,9 @@ export function wirePrivacyLink(host, renderProfile){
   const goToPrivacy = ()=>{ S.profileView.screen = 'privacy'; renderProfile(); };
   if(!soc.enabled){
     host.appendChild(navRow({ label: 'Privacy', onClick: goToPrivacy }));
-    host.appendChild(el('p','note','Sign in from Home to add friends and sharing.'));
+    host.appendChild(el('p','note', socialFeaturesOn()
+      ? 'Sign in from Home to add friends and sharing.'
+      : 'Sign in on Profile to back up your crate.'));
     return;
   }
   const btn = el('button','cta ghost profile-share','Privacy');

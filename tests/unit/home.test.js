@@ -162,6 +162,14 @@ test('updateHomeTabVisibility: hides the tab signed out, shows it once ready', (
   assert.equal(homeTabBtn.style.display, '');
 });
 
+test('updateHomeTabVisibility: stays hidden when signed in while the social side is off (SO1)', () => {
+  resetHome({ social: { status(){ return { auth: 'ready', socialOn: false }; } } });
+  homeTabBtn.setAttribute('aria-selected', 'true');
+  updateHomeTabVisibility();
+  assert.equal(homeTabBtn.style.display, 'none');
+  assert.equal(lastShowRouteCall, 'library');
+});
+
 test('updateHomeTabVisibility: needsProfile stays hidden, same as signedOut', () => {
   resetHome({ social: { status(){ return { auth: 'needsProfile' }; } } });
   updateHomeTabVisibility();

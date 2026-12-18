@@ -18,8 +18,15 @@
    this one screen to be the sole exception to how the rest of the app
    builds its DOM. */
 import { el } from '../util/dom.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 const LAST_UPDATED = 'December 15, 2026';
+// SO1 (docs/52_SOCIAL_OFF.md): the privacy policy gained its "social
+// features are off" paragraph; the terms didn't change.
+const PRIVACY_LAST_UPDATED = 'December 18, 2026';
+
+// SO1: shown at the top of the privacy policy while the social side is off.
+export const SOCIAL_OFF_POLICY = 'Social features are switched off for now. While they’re off, nothing about you is shared with other people: your crate, ratings and notes, room colour, turntable, what you’re spinning and your listening rhythm stay off the server. Signing in only keeps your email, your handle and your private backup with your account. The parts of this page about sharing apply once social features come back.';
 
 function section(body, heading, paragraphs){
   if(heading) body.appendChild(el('h2', null, heading));
@@ -32,8 +39,8 @@ function bulletList(body, items){
   body.appendChild(ul);
 }
 
-function lastUpdatedNote(body){
-  body.appendChild(el('p','note','Last updated: ' + LAST_UPDATED));
+function lastUpdatedNote(body, date){
+  body.appendChild(el('p','note','Last updated: ' + (date || LAST_UPDATED)));
 }
 
 // FS14 (docs/25_FROM_SCRATCH.md): "legal text at a 34em measure, Archivo
@@ -48,11 +55,12 @@ function legalBody(body){
 
 export function renderPrivacyPolicyScreen(host){
   const body = legalBody(host);
-  lastUpdatedNote(body);
+  lastUpdatedNote(body, PRIVACY_LAST_UPDATED);
   body.appendChild(el('p', null,
     'Miziki is a local-first music player. Your music never leaves your device. '
     + 'This page explains what the app does collect, once you turn on the optional '
     + 'account features (sign-in, backup, social).'));
+  if(!socialFeaturesOn()) body.appendChild(el('p', null, SOCIAL_OFF_POLICY));
 
   section(body, 'What’s collected', []);
   bulletList(body, [

@@ -3,6 +3,7 @@ import { renderProfile } from '../profile/screens.js';
 import { resetProfileSide } from '../profile/sides.js';
 import { startFindNoteVisit } from '../profile/find-note.js';
 import { renderHome } from '../social/screens/home.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 import { updateHeaderActionsAvailability, isSearchFieldOpen, isAddMenuOpen } from './header.js';
 // GF is read-only here (see refactor rule 7) — not reassigned, only read.
 import { GF } from '../gatefold/view.js';
@@ -90,6 +91,9 @@ export function showRoute(name){
   // close — this function no longer needs to.
   if(name === 'sundown'){ openSundownSheet('day'); return; }
   if(name === 'character'){ openSundownSheet('sound'); return; }
+  // SO1 (docs/52_SOCIAL_OFF.md): Home isn't a route while the social side
+  // is off -- a stale saved tab or old link lands on Library instead.
+  if(name === 'home' && !socialFeaturesOn()) name = 'library';
   // re-tapping the tab already on screen must never fight the scroll
   // position the user is already at
   const isNewRoute = currentRouteName !== name;

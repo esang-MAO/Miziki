@@ -3,6 +3,7 @@ import { el, $ } from '../util/dom.js';
 import { timeAgoShort } from './storefront.js';
 import { renderProfile } from './screens.js';
 import { renderHome, clearHomeFeedCache } from '../social/screens/home.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 import { wirePrivacyLink } from './privacy-link.js';
 import { legalLinksRow } from './legal-links.js';
 import { getBackupStatus, listBackupDevices, removeBackupDevice, dismissStaleDeviceNotice } from '../sync/backup.js';
@@ -146,8 +147,14 @@ function renderSocialAuthCode(title, body){
 }
 
 function renderSocialAuthHandle(title, body){
-  title.textContent = 'Create your crate';
-  body.appendChild(el('p','note','Your handle is how friends find you — it’s also your crate name.'));
+  // SO1 (docs/52_SOCIAL_OFF.md): while the social side is off, the handle
+  // only keeps the account's name for later, and this is the last step --
+  // there's no crate visibility to pick.
+  const social = socialFeaturesOn();
+  title.textContent = social ? 'Create your crate' : 'Pick a handle';
+  body.appendChild(el('p','note', social
+    ? 'Your handle is how friends find you — it’s also your crate name.'
+    : 'It’s the name on your account. Nobody else sees it for now.'));
   const { row, input } = socialField('Handle', socialAuth.handle,
     {type:'text', placeholder:'yourname', maxLength:24, autocapitalize:'none', autocorrect:'off'});
   body.appendChild(row);
@@ -173,7 +180,7 @@ function renderSocialAuthHandle(title, body){
           : r.reason === 'reserved' ? 'That handle is reserved.' : 'That handle is taken.');
     }, 350);
   });
-  body.appendChild(socialPrimaryStack(socialAuth.busy ? 'Checking…' : 'Continue', async ()=>{
+  body.appendChild(socialPrimaryStack(socialAuth.busy ? 'Checking…' : (social ? 'Continue' : 'Finish'), async ()=>{
     const h = input.value.trim().toLowerCase();
     socialAuth.busy = true; socialAuth.error = null; renderSocialAuth();
     const avail = await MizikiSocial.checkHandle(h);
@@ -187,6 +194,7 @@ function renderSocialAuthHandle(title, body){
       renderSocialAuth(); return;
     }
     socialAuth.handle = h; socialAuth.displayName = nameInput.value.trim(); socialAuth.busy = false;
+    if(!social){ await finishSocialAuth(); return; }
     socialAuth.step = 'visibility';
     renderSocialAuth();
   }, socialAuth.busy));
@@ -213,21 +221,25 @@ function renderSocialAuthVisibility(title, body){
   });
   body.appendChild(list);
   if(socialAuth.error) body.appendChild(el('p','note', socialAuth.error));
-  body.appendChild(socialPrimaryStack(socialAuth.busy ? 'Opening your crate…' : 'Finish', async ()=>{
-    socialAuth.busy = true; socialAuth.error = null; renderSocialAuth();
-    const created = await MizikiSocial.createProfile({handle: socialAuth.handle, displayName: socialAuth.displayName});
-    if(!created.ok){
-      socialAuth.busy = false; socialAuth.error = created.error.message; socialAuth.step = 'handle';
-      renderSocialAuth(); return;
-    }
-    if(socialAuth.visibility !== 'friends'){
-      const updated = await MizikiSocial.updateProfile({visibility: socialAuth.visibility});
-      if(!updated.ok){ socialAuth.busy = false; socialAuth.error = updated.error.message; renderSocialAuth(); return; }
-    }
-    socialAuth.busy = false;
-    closeLayer('social-auth');
-    refreshSocialEntryHost();
-  }, socialAuth.busy));
+  body.appendChild(socialPrimaryStack(socialAuth.busy ? 'Opening your crate…' : 'Finish', finishSocialAuth, socialAuth.busy));
+}
+
+// Creates the profile from the handle step's answers (and the visibility
+// step's, when it's shown) and closes the sheet.
+async function finishSocialAuth(){
+  socialAuth.busy = true; socialAuth.error = null; renderSocialAuth();
+  const created = await MizikiSocial.createProfile({handle: socialAuth.handle, displayName: socialAuth.displayName});
+  if(!created.ok){
+    socialAuth.busy = false; socialAuth.error = created.error.message; socialAuth.step = 'handle';
+    renderSocialAuth(); return;
+  }
+  if(socialFeaturesOn() && socialAuth.visibility !== 'friends'){
+    const updated = await MizikiSocial.updateProfile({visibility: socialAuth.visibility});
+    if(!updated.ok){ socialAuth.busy = false; socialAuth.error = updated.error.message; renderSocialAuth(); return; }
+  }
+  socialAuth.busy = false;
+  closeLayer('social-auth');
+  refreshSocialEntryHost();
 }
 
 function socialSyncStatusLine(status){
@@ -388,8 +400,11 @@ export function renderSocialSettingsScreen(body){
     banner.appendChild(btn);
     body.appendChild(banner);
   }
-  body.appendChild(el('p','note', socialSyncStatusLine(status)));
-  if(status.skipped && (status.skipped.collisions > 0 || status.skipped.noArtist > 0)){
+  // SO1 (docs/52_SOCIAL_OFF.md): crate sync, and so its status line, is
+  // off with the rest of the social side; backup has its own line below.
+  const social = socialFeaturesOn();
+  if(social) body.appendChild(el('p','note', socialSyncStatusLine(status)));
+  if(social && status.skipped && (status.skipped.collisions > 0 || status.skipped.noArtist > 0)){
     if(status.skipped.collisions > 0) body.appendChild(el('p','note',
       status.skipped.collisions + ' album' + (status.skipped.collisions === 1 ? '' : 's') + ' share a title with another in your library, so only one of each made it to your crate.'));
     if(status.skipped.noArtist > 0) body.appendChild(el('p','note',
@@ -410,6 +425,7 @@ export function renderSocialSettingsScreen(body){
     });
     // QC3 point 5: only shown once there's a signed-in profile to have
     // followers/following at all -- hidden entirely when signed out.
+    if(!social) return;   // SO1: no followers while social is off
     renderFollowRow(body, 'Followers', () => MizikiSocial.listFollowers());
     renderFollowRow(body, 'Following', () => MizikiSocial.listFollowing());
   });

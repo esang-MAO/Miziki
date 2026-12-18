@@ -44,6 +44,7 @@ import { maxSeqAcross } from './merge.js';
 // applyMerged()'s own note below for why those two stay out).
 import { deleteCrateArtTiers, buildCrateTier } from '../crate/tiers.js';
 import { prepareCoverUpload, prepareAvatarUpload, sha256Hex } from './images.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 // sundown/rhythm.js is a leaf (no imports at all) -- the same safe-to-
 // import-directly shape as crate/tiers.js above, for the exact same reason.
 import {
@@ -519,7 +520,10 @@ async function flushPendingImages(client, uid){
     const { blob, hash } = await prepareAvatarUpload(prof.pictureBlob);
     if(hash === prof.pictureHash && await uploadOne(client, uid, 'avatars', hash, blob)){
       const { data } = client.storage.from('avatars').getPublicUrl(uid + '/avatar-' + hash + '.jpg');
-      if(data && data.publicUrl) await client.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', uid);
+      // SO1 (docs/52_SOCIAL_OFF.md): the picture itself is backed up either
+      // way (restore reads it by hash), but its address only goes on the
+      // public profile while the social side is on.
+      if(data && data.publicUrl && socialFeaturesOn()) await client.from('profiles').update({ avatar_url: data.publicUrl }).eq('id', uid);
     }
   }
   await cleanupOrphanedImages(client, uid, overlaysNow, prof);

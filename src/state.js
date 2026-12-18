@@ -11,6 +11,12 @@
    or this repo at all. */
 export const SOCIAL_SUPABASE_URL = 'https://yeyeprzdlbyacisfftjp.supabase.co';
 export const SOCIAL_SUPABASE_ANON_KEY = 'sb_publishable_g7Ywv3lxDfwqxuAyCUSojg_wXd9Csnv';
+// SO1 (docs/52_SOCIAL_OFF.md): the social side is switched off for
+// launch. Sign-in and account backup keep working; friends, the Home
+// tab, stickers, the digging list and everything published about your
+// crate are hidden and stay off the server. Flip to true to bring it
+// back (see that doc's "Bringing it back" first).
+export const SOCIAL_ON = false;
 
 export const S = {
   ctx:null, nodes:null, source:null, gen:0,
