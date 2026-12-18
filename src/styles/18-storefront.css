@@ -628,7 +628,7 @@ button.pressing-chip{cursor:pointer}
 .shelf-unit-frame{position:absolute;inset:0}
 .shelf-unit-row{position:absolute;left:0;right:0;display:flex;gap:2.924%;padding:0 4.09%;box-sizing:border-box}
 
-.shelf-cell{position:relative;flex:1 1 0;height:100%;overflow:hidden;background:var(--shelf-back)}
+.shelf-cell{position:relative;flex:1 1 0;height:100%;overflow:hidden;background:var(--shelf-back);--cube-spines:9}
 .shelf-cell-recs{position:absolute;left:5.921%;right:5.921%;bottom:3.333%;top:6.667%;display:flex;align-items:flex-end;gap:1px}
 .shelf-cell-strip{position:absolute;left:0;right:0;bottom:0;height:6%;
   background:linear-gradient(180deg,var(--shelf-back) 0%,var(--shelf-top) 100%)}
@@ -646,17 +646,29 @@ button.pressing-chip{cursor:pointer}
    format (12in/10in/7in) by cubeSpine(); --disc-a is the CLAUDE.md
    warm-black fallback for a spine with neither resolved colour nor a
    pressing to draw from. */
-/* CO5 (docs/37_COLOUR.md, recommendation 6): a spine no longer has a
-   fixed width -- it now carries a printed label, so it shares the row's
-   width equally with however many spines are in the cube (up to the new
-   CUBE_CAPACITY of 7, shelf-unit.js), the same flex:1 pattern
-   .shelf-cell-recs' children already use via its own display:flex. */
-.shelf-cell .sp{display:block;position:relative;flex:1 1 0;min-width:0;border:0;padding:0;border-radius:1px 1px 0 0;
-  box-shadow:inset -1px 0 0 rgba(0,0,0,.35),0 1px 0 rgba(0,0,0,.3);
+/* Shelf spines (docs/37_COLOUR.md, Ken 2026-12-18: "Nine to a cube"):
+   every spine is one fixed width, a ninth of the cube less the 1px gaps,
+   so a cube that isn't full no longer stretches its few spines into wide
+   blocks. --cube-spines (set on .shelf-cell above) must match shelf-unit.js's CUBE_CAPACITY (a test
+   holds the two in step). CO5 had each spine take an equal flex share of
+   however many were in the cube. The lit left edge and the inset right
+   edge make it read as the edge of a card sleeve. */
+.shelf-cell .sp{display:block;position:relative;flex:0 0 calc((100% - (var(--cube-spines) - 1) * 1px) / var(--cube-spines));min-width:0;border:0;padding:0;border-radius:1px 1px 0 0;
+  box-shadow:inset 1px 0 0 rgba(255,248,235,.28),inset -1px 0 0 rgba(0,0,0,.4),0 1px 0 rgba(0,0,0,.3);
   height:88%;overflow:hidden;
   background:linear-gradient(to bottom,
     color-mix(in srgb, var(--spine-color, var(--disc-a)) 62%, black) 0 7px,
     var(--spine-color, var(--disc-a)) 7px 100%)}
+/* Shelf spines: a soft round across the board and faint paper grain,
+   under the art sliver and the printed label, so the spine reads as card
+   rather than a flat bar of colour. */
+.shelf-cell .sp::before{content:'';position:absolute;inset:7px 0 0 0;pointer-events:none;
+  background:linear-gradient(90deg,rgba(255,248,235,.14) 0,rgba(255,248,235,0) 35%,rgba(0,0,0,0) 70%,rgba(0,0,0,.16) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='90' height='90' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:100% 100%,90px 90px;mix-blend-mode:soft-light;opacity:.9}
+/* Shelf spines: in a cube that isn't full, the last record leans on its
+   neighbour, its top against the neighbour's and its foot slid out. */
+.shelf-cell--part .sp.sp--lean{transform-origin:0 0;transform:translateY(1.4%) rotate(-9deg)}
 /* CO5 point 3 (art sliver, option A): a thin strip of the album's own
    cover along one edge of the spine -- the sliver's own width is a
    fraction of the spine's rendered width, not a fixed px, since spines
@@ -674,6 +686,7 @@ button.pressing-chip{cursor:pointer}
   font-family:var(--display);font-size:var(--fs-caption);font-weight:700;letter-spacing:var(--track-caps);
   text-transform:uppercase;color:var(--on-dark);
   writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap}
+.shelf-cell .sp-label{z-index:1}
 .sp--light-ink .sp-label{color:#26202C}
 .sp-artist{opacity:.72}
 /* Worn spines (profile room, idea 5; docs/design mock "Worn spines"): the
@@ -685,7 +698,7 @@ button.pressing-chip{cursor:pointer}
 .shelf-cell .sp--wear-light{filter:saturate(.9)}
 .shelf-cell .sp--wear-worn{filter:saturate(.75) brightness(1.06);transform:translateY(-1px)}
 .shelf-cell .sp--wear-loved{filter:saturate(.55) brightness(1.12);transform:translateY(-2px);
-  box-shadow:inset -1px 0 0 rgba(0,0,0,.35),0 1px 0 rgba(0,0,0,.3),3px 0 4px rgba(0,0,0,.55)}
+  box-shadow:inset 1px 0 0 rgba(255,248,235,.28),inset -1px 0 0 rgba(0,0,0,.4),0 1px 0 rgba(0,0,0,.3),3px 0 4px rgba(0,0,0,.55)}
 .sp-wear{position:absolute;inset:0;pointer-events:none;border-radius:inherit;opacity:.35;
   background:
     linear-gradient(180deg,rgba(255,250,240,.55) 0,rgba(255,250,240,0) 4px),
@@ -711,8 +724,14 @@ button.pressing-chip{cursor:pointer}
    its own whole cube now (shelfUnitCubes()) -- this modifier lets that
    one cover fill the square instead of sitting at the shared-row width
    above, same inset frame the cell already keeps for spines. */
-.shelf-cell--face .shelf-cell-recs{align-items:stretch}
-.shelf-cell--face .shelf-face{width:100%;height:100%}
+/* Shelf spines: the pinned cover stands on a small ledge of the shelf
+   wood, leaning back a touch, with its shadow on the back of the cube. */
+.shelf-cell--face .shelf-cell-recs{align-items:flex-end;justify-content:center}
+.shelf-cell--face .shelf-face{width:78%;height:82%;margin-bottom:6%;transform:perspective(260px) rotateX(5deg);transform-origin:50% 100%;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.18),0 -4px 14px rgba(0,0,0,.5),10px -2px 16px rgba(0,0,0,.35)}
+.shelf-face-ledge{position:absolute;left:12%;right:12%;bottom:3.333%;height:7%;border-radius:1px;pointer-events:none;
+  background:linear-gradient(180deg,var(--shelf-hi) 0%,var(--shelf-base) 55%,var(--shelf-lo) 100%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 3px 4px rgba(0,0,0,.45)}
 .shelf-cell-empty{display:flex;align-items:center;justify-content:center}
 .shelf-cell-note{position:absolute;right:10.53%;top:26.67%;transform:rotate(4deg);background:var(--stock-card);color:#26202C;
   padding:4px 10px 5px;box-shadow:0 1px 3px rgba(0,0,0,.45);font-family:var(--body);font-weight:600;font-size:var(--fs-caption);line-height:1}

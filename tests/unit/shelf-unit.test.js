@@ -1,16 +1,27 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shelfUnitCubes, shelfUnitRows, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect, SHELF_UNIT_CUBES } from '../../src/profile/shelf-unit.js';
+import { readFileSync } from 'node:fs';
+import { shelfUnitCubes, shelfUnitRows, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect, SHELF_UNIT_CUBES, CUBE_CAPACITY } from '../../src/profile/shelf-unit.js';
 
 function item(id){ return {id, name: id, artist: 'A'}; }
 
-// CO5 (docs/37_COLOUR.md, recommendation 6): "seven spines a cube" -- was
-// 10, dropped once a spine also carries a printed label needing real
-// width.
-test('shelfUnitCubes: packs plain spines seven to a cube', () => {
+// Shelf spines (docs/37_COLOUR.md, Ken 2026-12-18: "Nine to a cube"): was
+// 7 (CO5), and 10 before that.
+test('shelfUnitCubes: packs plain spines nine to a cube', () => {
   const items = Array.from({length: 23}, (_, i) => item('t' + i));
   const cubes = shelfUnitCubes(items, []);
-  assert.deepEqual(cubes.map(c => c.length), [7, 7, 7, 2]);
+  assert.deepEqual(cubes.map(c => c.length), [9, 9, 5]);
+  assert.equal(CUBE_CAPACITY, 9);
+});
+
+// The fixed spine width in 18-storefront.css divides the cube by
+// --cube-spines, so it has to match the JS capacity.
+test('18-storefront.css: --cube-spines matches CUBE_CAPACITY', () => {
+  const css = readFileSync(new URL('../../src/styles/18-storefront.css', import.meta.url), 'utf8');
+  const m = css.match(/\.shelf-cell\{[^}]*--cube-spines:(\d+)[;}]/);
+  assert.ok(m, '--cube-spines is set on .shelf-cell');
+  assert.equal(Number(m[1]), CUBE_CAPACITY);
+  assert.match(css, /\.shelf-cell \.sp\{[^}]*flex:0 0 calc\(\(100% - \(var\(--cube-spines\) - 1\) \* 1px\) \/ var\(--cube-spines\)\)/);
 });
 
 // Wall & Labels follow-up (Ken, 2026-11-08): "each record being put in its
@@ -104,7 +115,8 @@ test('dedupeCrateItems: distinct albums each keep their own item', () => {
 function keyed(id, bayKey){ return {id, name: id, artist: 'A', bayKey}; }
 
 test('shelfBays: splits every cube into bays of six, the last one short', () => {
-  const items = Array.from({length: 100}, (_, i) => item('t' + i));
+  // 130 records at nine a cube are 15 cubes: two full bays and three over.
+  const items = Array.from({length: 130}, (_, i) => item('t' + i));
   const bays = shelfBays(shelfUnitCubes(items, []));
   assert.deepEqual(bays.map(b => b.length), [SHELF_UNIT_CUBES, SHELF_UNIT_CUBES, 3]);
 });

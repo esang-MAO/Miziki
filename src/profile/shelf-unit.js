@@ -24,11 +24,13 @@ import { abbreviateSpineLabel, spineLabelBudgetPx } from './spine-label.js';
 
 export const SHELF_UNIT_CUBES = 6;
 export const SHELF_UNIT_COLS = 2;
-// CO5 (docs/37_COLOUR.md, recommendation 6): "seven spines a cube" --
-// dropped from 10 now that a spine also carries a printed label, which
-// needs real width to stay legible (18-storefront.css's own .shelf-cell
-// .sp went from a fixed 11px to an equal flex share of the cell).
-const CUBE_CAPACITY = 7;
+// CO5 (docs/37_COLOUR.md, recommendation 6) took this from 10 to 7 once a
+// spine carried a printed label. Shelf spines (docs/37_COLOUR.md, "Shelf
+// spines", Ken 2026-12-18: "Nine to a cube") makes it 9: every spine is
+// now one fixed width, a ninth of the cube (18-storefront.css's
+// --cube-spines, which must match), about 14px, still enough for the
+// 12px label. A cube that isn't full no longer stretches its few spines.
+export const CUBE_CAPACITY = 9;
 
 // UN15 point 3 ("rows that grow"): the unit no longer pads a short crate
 // out to a fixed 6-cube/3-row box -- it renders 1-3 rows, however many the
@@ -299,10 +301,24 @@ function shelfCell(cubeEntries, onTapAlbum, stickers){
   // shares one with spines) -- the modifier lets it fill the whole square
   // instead of sitting at its old fixed spine-row width.
   const isFaceCube = cubeEntries.length === 1 && cubeEntries[0].isFace;
-  const cell = el('div', isFaceCube ? 'shelf-cell shelf-cell--face' : 'shelf-cell');
+  // Shelf spines: a cube of spines that isn't full (--part) leaves its
+  // spines at their one width, and its last record leans on its
+  // neighbour with its foot slid out (.sp--lean), as on a real shelf.
+  const spineCount = cubeEntries.filter(e => !e.isFace).length;
+  const isPart = !isFaceCube && spineCount > 0 && spineCount < CUBE_CAPACITY;
+  const cell = el('div', 'shelf-cell' + (isFaceCube ? ' shelf-cell--face' : '') + (isPart ? ' shelf-cell--part' : ''));
   const recs = el('div', 'shelf-cell-recs');
-  cubeEntries.forEach(({item, isFace}) => recs.appendChild(isFace ? cubeFace(item, onTapAlbum, stickers) : cubeSpine(item, onTapAlbum)));
+  let lastSpine = null;
+  cubeEntries.forEach(({item, isFace}) => {
+    const node = isFace ? cubeFace(item, onTapAlbum, stickers) : cubeSpine(item, onTapAlbum);
+    if(!isFace) lastSpine = node;
+    recs.appendChild(node);
+  });
+  if(isPart && spineCount > 1) lastSpine.classList.add('sp--lean');
   cell.appendChild(recs);
+  // Shelf spines: the pinned cover stands on a small ledge of the shelf
+  // wood, leaning back a little (18-storefront.css).
+  if(isFaceCube) cell.appendChild(el('div', 'shelf-face-ledge'));
   cell.appendChild(el('div', 'shelf-cell-strip'));
   cell.appendChild(el('div', 'shelf-cell-depth'));
   return cell;
