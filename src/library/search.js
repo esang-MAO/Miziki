@@ -20,6 +20,7 @@ import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
 import { isFavorite } from './favorites.js';
 import { openPersonOrArtist, personEntryFor, PERSON_ROLE_KEYS } from './credits.js';
+import { libGo } from './trail.js';
 import { queueSave } from '../storage/meta.js';
 import { renderTracks, groupRow, songRow, artistRow, playlistMosaicArt, openAlbumFromLibrary, libraryOrigin } from './view.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
@@ -478,8 +479,9 @@ export function renderSearchResults(host, query){
   // unfiltered library view -- the type filter is this search session's
   // own state, not something that should still be "Playlists" the next
   // time the field opens.
-  const goto = (mode, group) => { S.view.mode = mode; S.view.group = group; S.view.artistAlbum = null; $('#librarySearch').value = ''; resetSearchFilter(); renderTracks(); };
-  const openPlaylist = n => { $('#librarySearch').value = ''; resetSearchFilter(); S.view.mode = 'playlists'; S.view.playlist = n; renderTracks(); };
+  // LN1: each is a library page, so Back returns to the view under the search.
+  const goto = (mode, group) => { $('#librarySearch').value = ''; resetSearchFilter(); libGo(w => { w.mode = mode; w.group = group; w.artistAlbum = null; }); };
+  const openPlaylist = n => { $('#librarySearch').value = ''; resetSearchFilter(); libGo(w => { w.mode = 'playlists'; w.playlist = n; }); };
 
   const filter = getSearchFilter();
   if(filter !== 'all'){

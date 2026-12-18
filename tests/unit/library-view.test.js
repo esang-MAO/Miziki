@@ -222,7 +222,7 @@ mock.module(new URL('../../src/crate/view.js', import.meta.url).href, {
 });
 // the artist page's local shelves (docs/21_ARTIST_PAGE.md)
 mock.module(new URL('../../src/library/artist-shelves.js', import.meta.url).href, {
-  namedExports: { appendMostSpun(){}, appendArtistHistory(){}, appendPressings(){} },
+  namedExports: { appendMostSpun(){}, appendArtistHistory(){}, appendPressings(){}, markShelfOverflow(){} },
 });
 mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
   namedExports: { setPathNote(){} },

@@ -19,9 +19,16 @@ import { openLibraryToolsPanel, isLibraryToolsPanelOpen } from '../shell/header.
 import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
 import { isGatefoldOpen } from '../gatefold/view.js';
 import { applyLibraryRoom } from '../library/room-colour.js';
+import { libClear } from '../library/trail.js';
+import { onCrateArtist } from '../crate/view.js';
+import { openPersonOrArtist } from '../library/credits.js';
 
 export function wireLibraryView(){
+  // LN1: the crate card's artist name opens their page.
+  onCrateArtist(name => openPersonOrArtist(name));
+  // LN1 (docs/55_LIBRARY_NAV.md): a tab starts a fresh trail.
   document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', ()=>{
+    libClear();
     S.view.mode = b.dataset.view; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
     S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
     renderTracks();
@@ -62,6 +69,7 @@ export function wireLibraryView(){
     // GX1 (docs/47_GATEFOLD_EXITS.md): the sidebar stays live over an open
     // record, so jumping the crate from it closes the record first.
     if(isGatefoldOpen()) forceCloseLayer('gatefold');
+    libClear();
     S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
     S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
     S.crate.pendingJumpKey = b.dataset.bin;

@@ -206,3 +206,15 @@ export function appendPressings(host, entries){
   section.appendChild(row);
   host.appendChild(section);
 }
+
+// LN1 (docs/55_LIBRARY_NAV.md): the records shelf is the artist page's one
+// sideways scroller, and only moves when there are more records than fit.
+// A fade at its right edge (.shelf-more, 27-library-sleeves.css) shows
+// there's more, and goes once you reach the end.
+export function markShelfOverflow(shelf){
+  const update = () => {
+    shelf.classList.toggle('shelf-more', shelf.scrollWidth - shelf.clientWidth - shelf.scrollLeft > 4);
+  };
+  shelf.addEventListener('scroll', update, { passive: true });
+  requestAnimationFrame(update);
+}

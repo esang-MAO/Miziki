@@ -40,6 +40,7 @@ import { saveResumeNow } from './resume.js';
 import { renderMarks } from './marks-ui.js';
 import { clearHeldCaption } from './caption-hold.js';
 import { playerSpecLine1, specRateSuffix, specState, specStateLabel } from './track-spec.js';
+import { setTrackBy } from './track-by.js';
 
 // AU2 (docs/16_AUDIO.md §2.2): every ordinary edge -- pause, stop, seek --
 // fades S.nodes.trackGain by this many ms before the source actually
@@ -378,7 +379,7 @@ export function load(i){
   S.pendingShellInfo = updateShellAlbum(t);
   applyDiscVariant(t, S.pendingShellInfo.sameAlbum);
   $('#trackName').textContent = t.tags ? t.tags.title : t.name;
-  $('#trackBy').textContent = t.tags ? t.tags.artist + ' — ' + t.tags.album : '';
+  setTrackBy(t); // LN1: the same text, with the artist as a link
   // AC2 (docs/39_ACCESSIBILITY.md): "now playing" announcement, VoiceOver
   // only -- once per genuinely different track (never re-said for the
   // same track reloading), never for a seek, pause/resume, a Sundown

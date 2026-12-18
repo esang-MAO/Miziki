@@ -26,7 +26,7 @@ import { buildTestJacket, jacketSides, jacketCaption } from '../pressing/test-ja
 import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet } from './credits.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
-import { appendMostSpun, appendArtistHistory, appendPressings } from './artist-shelves.js';
+import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
 import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist } from './model.js';
@@ -52,6 +52,7 @@ import { updateLibTabsForLayout, updateHeaderActionsAvailability, refreshLibrary
 import { letterKeyFor, buildLetterGroups, buildFullAlphabet, buildRailTicks } from '../ui/letter-rail.js';
 import { openLayer, closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
 import { saveScrollPosition, restoreScrollPosition } from '../shell/scroll-memory.js';
+import { libGo, libBack, libClear, libBackLabel, setTrailRender } from './trail.js';
 import { isDesktopShell } from '../util/viewport.js';
 
 // NV6 (docs/11_SMOOTH_NAVIGATION.md): for a library with more rows than fit
@@ -1123,8 +1124,8 @@ function renderPlaylistDetail(host, pl){
   moreBtn.type = 'button';
   moreBtn.setAttribute('aria-label','Playlist options');
   moreBtn.setAttribute('aria-haspopup','menu');
-  const header = backHeader('Playlists', '', moreBtn);
-  header.backBtn.addEventListener('click', ()=>{ S.view.playlist = null; renderTracks(); });
+  const header = backHeader(libBackLabel() || 'Playlists', '', moreBtn);
+  header.backBtn.addEventListener('click', ()=>{ if(libBack()) return; S.view.playlist = null; renderTracks(); });
   moreBtn.addEventListener('click', ()=> openPlaylistMoreMenu(moreBtn, pl));
   host.appendChild(header);
 
@@ -1336,10 +1337,14 @@ function libViewKey(v){
 // the caller (which already knows it's not on the library route) does
 // the route switch itself.
 export function openLibraryCrate(){
+  libClear();
   S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
   S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;
   renderTracks();
 }
+
+// LN1: the trail restores a view by calling renderTracks().
+setTrailRender(() => renderTracks());
 
 export function renderTracks(){
   const host = $('#libBody');
@@ -1529,8 +1534,11 @@ function renderTracksBody(host){
     // returning lands back in the crate at the same position (CRATE spec §4)
     const fromCrate = S.libraryLayout === 'crate'
       && ((v.mode === 'albums' && v.group !== null && !atArtistAlbum) || v.mode === 'crateLoose');
-    const back = el('button','crumb-back', fromCrate ? '‹ Crate' : '‹ Back');
+    // LN1 (docs/55_LIBRARY_NAV.md): names and returns to the page this one
+    // was opened from, when there's a trail; the fixed parent otherwise.
+    const back = el('button','crumb-back', '‹ ' + (libBackLabel() || (fromCrate ? 'Crate' : 'Back')));
     back.addEventListener('click', ()=>{
+      if(libBack()) return;
       if(v.mode === 'person'){
         const r = v.personReturn;
         v.person = null; v.personReturn = null;
@@ -1599,8 +1607,8 @@ function renderTracksBody(host){
     moreBtn.type = 'button';
     moreBtn.setAttribute('aria-label', 'Artist options');
     moreBtn.setAttribute('aria-haspopup', 'menu');
-    const header = backHeader('Artists', '', moreBtn);
-    header.backBtn.addEventListener('click', ()=>{ v.group = null; renderTracks(); });
+    const header = backHeader(libBackLabel() || 'Artists', '', moreBtn);
+    header.backBtn.addEventListener('click', ()=>{ if(libBack()) return; v.group = null; renderTracks(); });
     moreBtn.addEventListener('click', ()=> openArtistMoreMenu(moreBtn));
     host.appendChild(header);
     const artistIdx = allIdx().filter(i => S.tracks[i].tags.artist === v.group);
@@ -1736,8 +1744,8 @@ function renderTracksBody(host){
       const artistsGrid = el('div', 'artists-grid');
       host.appendChild(artistsGrid);
       appendRowsChunked(artistsGrid, artistGroups, ([artist, idx]) => artist === UNTAGGED_KEY
-          ? untaggedArtistsRow(idx, () => { v.mode = 'untaggedSongs'; renderTracks(); })
-          : artistRow(artist, idx, ()=>{ v.group = artist; renderTracks(); }),
+          ? untaggedArtistsRow(idx, () => libGo(w => { w.mode = 'untaggedSongs'; }))
+          : artistRow(artist, idx, () => libGo(w => { w.group = artist; })),
         showArtistsRail ? { labelFor: artistLabelFor, headFor: letterHead } : null);
       if(showArtistsRail) attachLetterRail(host, buildLetterGroups(artistGroups, artistLabelFor));
     } else {
@@ -1827,6 +1835,7 @@ function renderTracksBody(host){
         shelf.appendChild(item);
       });
       host.appendChild(shelf);
+      markShelfOverflow(shelf);
       // the local shelves (docs/21_ARTIST_PAGE.md) — on-device stats only,
       // each omitted until it has something to show
       appendMostSpun(host, entries, (album, aidx, spun) => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, spun)),
@@ -1877,7 +1886,7 @@ function renderTracksBody(host){
           // here is of the tracks currently reconnected; a forgotten track
           // stays in the playlist but isn't counted until it comes back
           const present = pl.items.map(idxOf).filter(i => i >= 0);
-          grid.appendChild(playlistTile(pl, present, ()=>{ v.playlist = n; renderTracks(); }));
+          grid.appendChild(playlistTile(pl, present, () => libGo(w => { w.playlist = n; })));
         });
         host.appendChild(grid);
       }

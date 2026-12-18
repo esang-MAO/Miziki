@@ -25,6 +25,7 @@ import { albumFormatFor, sideLengthsFor } from '../shell/ceremony-timing.js';
 import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
 import { downscaleSteps } from '../util/image-scale.js';
+import { setTrackBy } from '../player/track-by.js';
 
 // Which of an overlay's sparse `fields` land on t.tags (title/artist/
 // album/...) versus t.details (genre/year — CREDITS spec's own liner-
@@ -133,7 +134,7 @@ function recomputeTrack(i){
   if(S.index === i){
     applyDiscVariant(t, true);
     $('#trackName').textContent = t.tags.title;
-    $('#trackBy').textContent = t.tags.artist + ' — ' + t.tags.album;
+    setTrackBy(t);
     const lab = $('#label'), img = $('#labelArt');
     if(t.art){ img.src = t.art; lab.classList.add('has-art'); }
     else { img.removeAttribute('src'); lab.classList.remove('has-art'); }

@@ -27,11 +27,17 @@ import { runStartSequence, interruptStartSequence, isShrinkWrapTarget } from '..
 import { gfHandoffInFlight, interruptGatefoldHandoff } from '../shell/handoff.js';
 import { renderPlayerSidePanel } from '../shell/player-side-panel.js';
 import { showRoute } from '../shell/routes.js';
+import { libClear } from '../library/trail.js';
+import { onTrackByArtist } from '../player/track-by.js';
+import { openPersonOrArtist } from '../library/credits.js';
 import { renderTracks } from '../library/view.js';
 import { closeLayer, closeLayerThen } from '../shell/nav-stack.js';
 import { performPendingFlip, putAwayFromWait } from '../shell/runout.js';
 
 export function wireTransport(){
+  // LN1 (docs/55_LIBRARY_NAV.md): the player's artist name opens their page,
+  // and Back from it reopens the player.
+  onTrackByArtist(name => openPersonOrArtist(name, { reopen: openPlayer }));
   $('#play').addEventListener('click', async ()=>{
     if(!S.playing) bgPrime();
     if(!S.ctx) await ensureContext();
@@ -230,6 +236,7 @@ export function wireTransport(){
   const openLibraryAt = mode => {
     closeLayer('player');
     if(mode){
+      libClear(); // LN1: the library starts a fresh trail
       S.view.mode = mode; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
     }
     showRoute('library');

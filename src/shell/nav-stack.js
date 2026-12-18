@@ -165,7 +165,7 @@ export function openLayer(id, close, opts = {}){
     ? (Array.isArray(opts.container) ? opts.container.filter(Boolean) : [opts.container])
     : [];
   layers.push({ id, close, instantClose: opts.instantClose || close, containers });
-  history.pushState({ navLayer: id }, '');
+  history.pushState({ navLayer: id, navPage: pages.length }, '');
   applyInert();
   if(containers[0]) focusFirstIn(containers[0]);
 }
@@ -279,6 +279,81 @@ function handleKeydown(ev){
   closeLayer(top.id);
 }
 
+// --- library pages (LN1, docs/55_LIBRARY_NAV.md) ----------------------
+// A library page (an artist, a playlist, a person, a crate artist's loose
+// songs) isn't a layer: nothing behind it goes inert, Escape doesn't close
+// it, and it stays put while you visit another tab. But each one is still
+// a step Back should undo, so each gets its own history entry, carrying
+// `navPage`: how many pages deep the library stood once it was opened. A
+// popstate onto any entry pops every page deeper than that entry's
+// `navPage`, running each page's own `back()` (library/trail.js restores
+// the view that page was opened from). Layers and route entries carry
+// `navPage` too, so landing on one of them never pops a page by mistake.
+const pages = [];
+
+function depthOf(state){
+  return state && typeof state.navPage === 'number' ? state.navPage : 0;
+}
+
+// Opens a page: one new history entry. `back` restores whatever was on
+// screen before. Synchronous, like openLayer().
+export function pushPage(back){
+  pages.push({ back });
+  history.pushState({ navRoute: 'library', navPage: pages.length }, '');
+}
+
+// The page's own back button: a plain history step back, so the button and
+// the phone's Back take exactly the same path. handlePagePopstate() below
+// then runs the page's back() once history has actually moved, which also
+// lets a back() that reopens a layer (the player) push that layer's entry
+// in the right place.
+export function popPage(){
+  if(!pages.length) return false;
+  history.back();
+  return true;
+}
+
+// Starting over from a tab: forgets every page without running its back().
+// When the library's deepest page is the entry on screen (a library tab
+// tapped while on a page), their history entries are consumed too, so Back
+// from the tab behaves as it always did. Anywhere else (a layer still
+// open, whose close already queues its own history.go(), or a jump into
+// the crate from another tab) the page entries are simply left behind: a
+// later Back onto one is a harmless no-op, since it never asks for fewer
+// pages than there are.
+export function clearPages(){
+  const n = pages.length;
+  if(n === 0) return;
+  const st = history.state;
+  const onDeepest = layers.length === 0 && st && st.navRoute === 'library' && st.navPage === n && !st.navLayer;
+  pages.length = 0;
+  if(onDeepest) history.go(-n);
+}
+
+// Closes whichever of the layers `ids` are open (and anything above them),
+// then runs `fn` once that close has really moved history, so a page `fn`
+// opens gets its history entry after theirs is gone, never racing it (the
+// same reason closeLayerThen() exists). With none of them open, `fn` runs
+// straight away.
+export function afterLayersClosed(ids, fn){
+  const idx = layers.findIndex(l => ids.includes(l.id));
+  if(idx === -1){ fn(); return; }
+  window.addEventListener('popstate', () => fn(), { once: true });
+  forceCloseLayer(layers[idx].id);
+}
+
+export function pageDepth(){
+  return pages.length;
+}
+
+function handlePagePopstate(ev){
+  const depth = depthOf(ev.state);
+  while(pages.length > depth){
+    const page = pages.pop();
+    try{ page.back(); } catch(_e){ /* a page's own back must not stop the rest */ }
+  }
+}
+
 // --- tab-switch Back exception ---------------------------------------
 // Switching tabs uses replaceState (so the tab bar doesn't pile up history
 // entries a user would have to Back through one at a time) with one
@@ -295,15 +370,12 @@ export function onRouteRestore(cb){
 
 export function recordRoute(route){
   if(layers.length > 0) return; // a layer is on top of the route change; leave its own history entry alone
-  if(lastRoute === null){
-    history.replaceState({ navRoute: route }, '');
-  } else if(lastRoute !== 'library' && route === 'library'){
-    history.replaceState({ navRoute: route }, '');
-  } else if(lastRoute === 'library' && route !== 'library'){
-    history.pushState({ navRoute: route }, '');
-  } else {
-    history.replaceState({ navRoute: route }, '');
-  }
+  // LN1: every route entry also carries how many library pages deep the
+  // library stands, so a Back onto it never mistakes it for the library's
+  // first page.
+  const state = { navRoute: route, navPage: pages.length };
+  if(lastRoute === 'library' && route !== 'library') history.pushState(state, '');
+  else history.replaceState(state, '');
   lastRoute = route;
 }
 
@@ -326,13 +398,19 @@ export function hasOpenLayer(){
 
 export function initNavStack(root){
   appRoot = root || document.getElementById('app') || document.body;
-  history.replaceState({ navRoute: 'library' }, '');
+  history.replaceState({ navRoute: 'library', navPage: 0 }, '');
   lastRoute = 'library';
   window.addEventListener('popstate', (ev) => {
     handlePopstate(ev);
+    handlePagePopstate(ev);
     handleRoutePopstate(ev);
   });
   window.addEventListener('keydown', handleKeydown);
+}
+
+// test-only accessor — never used by app code
+export function _debugPages(){
+  return pages.length;
 }
 
 // test-only accessor — never used by app code

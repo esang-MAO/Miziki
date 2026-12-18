@@ -14,8 +14,9 @@ import { byName, albumTracks } from './model.js';
 import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
 import { showRoute } from '../shell/routes.js';
-import { renderTracks, songRow } from './view.js';
-import { openLayer, forceCloseLayer } from '../shell/nav-stack.js';
+import { songRow } from './view.js';
+import { openLayer, afterLayersClosed } from '../shell/nav-stack.js';
+import { libGo } from './trail.js';
 import { classifyDynamics, albumGainDb, formatGainDb } from '../audio/loudness.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName, formatSpeedText, RPM_45 } from '../record-art/format.js';
@@ -50,19 +51,24 @@ function artistExists(name){
 // which links a related artist's name only when they're in this library
 export function isLibraryArtist(name){ return artistExists(name); }
 
-export function openPersonOrArtist(name){
-  if($('#creditsOverlay').classList.contains('open')) forceCloseLayer('credits');
-  if($('#playerOverlay').classList.contains('open')) forceCloseLayer('player');
-  const v = S.view;
-  if(artistExists(name)){
-    v.mode = 'artists'; v.group = name; v.artistAlbum = null; v.playlist = null; v.picking = false; v.person = null;
-  } else {
-    if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
-    v.mode = 'person'; v.person = name; v.group = null; v.playlist = null; v.picking = false;
-  }
-  $('#librarySearch').value = '';
-  showRoute('library');
-  renderTracks();
+// LN1 (docs/55_LIBRARY_NAV.md): a library page, so Back returns to where
+// the name was tapped. Anything covering the library (the gatefold, the
+// player, the credits sheet) closes first, and the page opens once that
+// close has left history. `opts.reopen` runs when Back comes back here
+// (the player's artist link reopens the player).
+export function openPersonOrArtist(name, opts = {}){
+  afterLayersClosed(['gatefold', 'player', 'credits'], () => {
+    $('#librarySearch').value = '';
+    showRoute('library');
+    libGo(v => {
+      if(artistExists(name)){
+        v.mode = 'artists'; v.group = name; v.artistAlbum = null; v.playlist = null; v.picking = false; v.person = null;
+      } else {
+        if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
+        v.mode = 'person'; v.person = name; v.group = null; v.playlist = null; v.picking = false;
+      }
+    }, { reopen: opts.reopen || null });
+  });
 }
 
 function creditLinkButton(name){

@@ -105,6 +105,11 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
 .artist-credits{padding:0 0 var(--sp-3)}
 .artist-shelf{display:flex;gap:var(--sp-3);overflow-x:auto;overscroll-behavior-x:contain;
   scroll-snap-type:x proximity;padding:var(--sp-4) var(--sp-2) var(--sp-5);-webkit-overflow-scrolling:touch}
+/* LN1 (docs/55_LIBRARY_NAV.md): the page's one sideways scroller says
+   there's more with a fade at its right edge (markShelfOverflow(),
+   library/artist-shelves.js), gone once you reach the end. */
+.artist-shelf.shelf-more{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);
+  mask-image:linear-gradient(90deg,#000 82%,transparent)}
 .shelf-item{flex:0 0 auto;width:128px;display:flex;flex-direction:column;gap:var(--sp-2);scroll-snap-align:start}
 .shelf-caption{display:flex;flex-direction:column;gap:2px;padding:0 2px}
 .shelf-caption b{font-weight:400;font-size:var(--fs-caption);line-height:var(--lh-caption);
@@ -156,8 +161,17 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
 .artist-history-stat span{font-family:var(--data);font-size:var(--fs-caption);line-height:var(--lh-caption);
   letter-spacing:.10em;text-transform:uppercase;color:#5E5440}
 
-.pressings-row{display:flex;gap:var(--sp-4);overflow-x:auto;overscroll-behavior-x:contain;
-  padding:var(--sp-1) 0 var(--sp-2);-webkit-overflow-scrolling:touch}
+/* LN1: an artist's name that opens their page, on the crate card and in
+   the player's artist line: the gatefold credit names' underline, in the
+   colour and type of the line it sits in. */
+.crate-artist-link,
+.by-artist{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;
+  display:inline;cursor:pointer;text-align:inherit;letter-spacing:inherit}
+
+/* LN1: pressings wrap into rows, so the records shelf above is the artist
+   page's only sideways scroller. */
+.pressings-row{display:flex;flex-wrap:wrap;gap:var(--sp-3) var(--sp-4);
+  padding:var(--sp-1) 0 var(--sp-2)}
 .pressing-item{flex:0 0 auto;width:88px;margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
 .pressing-disc{position:relative;width:72px;height:72px;border-radius:50%;box-shadow:var(--sh-2);
   background-size:cover;background-position:center}

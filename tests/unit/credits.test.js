@@ -95,7 +95,7 @@ mock.module(new URL('../../src/social/screens/friend-store.js', import.meta.url)
 // nav-stack.js's own push/pop/popstate behavior is covered by its own
 // tests/unit/nav-stack.test.js.
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){} },
+  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){}, afterLayersClosed(_ids, fn){ fn(); }, pageDepth(){ return 0; }, },
 });
 mock.module(new URL('../../src/shell/start-sequence.js', import.meta.url).href, {
   namedExports: { runStartSequence(){} },
@@ -149,6 +149,11 @@ const {
   // GF7 (docs/29_GATEFOLD.md)
   albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride,
 } = await import('../../src/library/credits.js');
+// LN1 (docs/55_LIBRARY_NAV.md): openPersonOrArtist() opens a page through
+// library/trail.js, which redraws through whatever library/view.js hands
+// it; view.js is stubbed here, so the test hands it the same spy instead.
+const { setTrailRender } = await import('../../src/library/trail.js');
+setTrailRender(() => renderTracksMock());
 const { S } = await import('../../src/state.js');
 const { emptyDetails } = await import('../../src/library/tags/index.js');
 
