@@ -2,7 +2,7 @@
 
 The artist page's **Connected** shelf: records by artists related to the one you're looking at — its members' own records, bands this artist was in, named collaborations — with a link out to buy from that artist. It sits under the artist's own shelf, after Play all / Shuffle / Credits. Design: the "Miziki Artist View" canvas.
 
-**Status: built and switched off.** Everything ships now; nothing talks to MusicBrainz until the steps under *Switching it on* are done. Until then the shelf never appears (`?social=demo` shows it with invented fixture data).
+**Status: built and switched off.** Everything ships now; nothing talks to MusicBrainz until the steps under *Switching it on* are done. Until then the shelf never appears (`?social=demo` shows it with invented fixture data). Dec 18: Ken's MusicBrainz account is active (step 1) and the privacy text (step 5) is in; steps 2 to 4 are on the Supabase side.
 
 ## How it fits together
 
