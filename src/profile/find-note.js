@@ -2,7 +2,8 @@
 // something turns up by listening -- a room colour (FR2), and since FR2b
 // a turntable or a record's metal (bronze, silver, gold, platinum). One
 // note at a time, the oldest unnoted find first, shown once per find on
-// each device. Once a note is answered, the next one waits for the next
+// each device. WX2 (docs/53_WEATHER.md) adds Live sky (a `livesky` entry
+// in the room finds), whose note offers to turn it on. Once a note is answered, the next one waits for the next
 // visit to Profile (startFindNoteVisit(), called by shell/routes.js), so
 // a long night of listening never stacks up a pile of them. Which finds
 // this device has already noted, and when it started noting, are
@@ -10,7 +11,7 @@
 // or backup, so a second device shows its own note once.
 import { el } from '../util/dom.js';
 import { shelfFinishInfo } from './shelf-finish.js';
-import { ROOMS_FROM_THE_START } from './room-finds.js';
+import { ROOMS_FROM_THE_START, LIVE_SKY_ID } from './room-finds.js';
 import { turntableInfo } from './turntable.js';
 import { ALBUM_METAL_THRESHOLDS } from '../record-art/metals.js';
 
@@ -55,6 +56,10 @@ const METAL_PLAYS = Object.fromEntries(ALBUM_METAL_THRESHOLDS.map(m => [m.name, 
 // A rare pressing isn't a metal and gets none.
 export function findCandidates({rooms, turntables, achievements} = {}, since){
   const out = [];
+  const liveSky = (rooms || {})[LIVE_SKY_ID];
+  if(liveSky && liveSky.foundAt >= since){
+    out.push({kind: 'livesky', key: LIVE_SKY_ID, id: LIVE_SKY_ID, at: liveSky.foundAt, entry: liveSky});
+  }
   for(const id of Object.keys(rooms || {})){
     const entry = rooms[id];
     if(!entry || !MOMENT[entry.how] || ROOMS_FROM_THE_START.includes(id) || !(entry.foundAt >= since)) continue;
@@ -84,6 +89,10 @@ export function pendingFindNote(finds, noted, since){
 }
 
 export function findNoteText(c){
+  if(c.kind === 'livesky'){
+    return {title: 'Night sky can show the weather now',
+      body: 'You’ve spent time with both Weather and Night sky, so Night sky can now show the clouds, rain and snow where you are. This is Live sky.'};
+  }
   if(c.kind === 'turntable'){
     return {title: `A new turntable: ${turntableInfo(c.id).label}`, body: `It turned up ${TURNTABLE_HOW[c.id]}`};
   }
@@ -134,10 +143,11 @@ function button(row, cls, label, onClick){
 // Try it for a room colour (`onTryRoom(id)`) or a turntable
 // (`onTryTurntable(id)`); Play it for a record's metal (`onPlay(albumId)`),
 // shown only when `canPlay(albumId)` says the record is still in the
-// library, or else a plain OK. Not now just closes it. Every button marks
-// the find noted first. `discBg(entry)` paints the small disc a metal note
-// shows (profile/records.js's metalDisc()).
-export function findNote(finds, {onTryRoom, onTryTurntable, onPlay, canPlay, discBg, store = globalThis.localStorage, now = Date.now()} = {}){
+// library, or else a plain OK; Turn it on for Live sky (`onLiveSky()`).
+// Not now just closes it. Every button marks the find noted first.
+// `discBg(entry)` paints the small disc a metal note shows
+// (profile/records.js's metalDisc()).
+export function findNote(finds, {onTryRoom, onTryTurntable, onLiveSky, onPlay, canPlay, discBg, store = globalThis.localStorage, now = Date.now()} = {}){
   if(!store || answeredThisVisit) return null;
   const pending = pendingFindNote(finds, readNoted(store), readSince(store, now));
   if(!pending) return null;
@@ -173,6 +183,9 @@ export function findNote(finds, {onTryRoom, onTryTurntable, onPlay, canPlay, dis
     } else {
       button(row, 'p-btn', 'OK', answer(null));
     }
+  } else if(pending.kind === 'livesky'){
+    button(row, 'p-btn p-btn--primary', 'Turn it on', answer(onLiveSky));
+    button(row, 'p-btn', 'Not now', answer(null));
   } else {
     button(row, 'p-btn p-btn--primary', 'Try it', answer(pending.kind === 'turntable' ? onTryTurntable : onTryRoom));
     button(row, 'p-btn', 'Not now', answer(null));

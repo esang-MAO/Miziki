@@ -203,8 +203,16 @@ export const S = {
   // {id: {foundAt, how}}, how one of 'sunset' | 'sunrise' | 'midnight' |
   // 'focus' | 'kept' (src/profile/room-finds.js). Same union-by-id/
   // earliest-wins shape as turntablesFound. Sundown and Midnight are
-  // everyone's from the start and never appear here.
+  // everyone's from the start and never appear here. WX2 (docs/53_WEATHER.md)
+  // adds 'rain' and 'snow' (the Weather room) and Live sky's own entry,
+  // `livesky` with how 'days' (src/profile/room-finds.js).
   roomsFound:{},
+  // WX2: the days a whole record finished with Weather or Night sky as the
+  // room -- {weather: [dayKey, ...], sky: [...]}, kept to three each, the
+  // same union-of-sets shape as turntableProgress. Live sky turns up once
+  // both rooms are found and each has three (room-finds.js's
+  // liveSkyReady()); nothing is added once it has.
+  roomDays:{},
   // "Include an option in the settings to turn off zoetropes earned." A
   // saved boolean, same persisted-setting shape as paperLabelOnLossy
   // (docs/13_CRATE.md CR7) — default true (every
@@ -575,6 +583,11 @@ S.turntable = 'standard';
 // src/profile/shelf-wood.js's SHELF_WOOD_IDS, default 'oak'. Follows the
 // account in `prefs` like shelfFinish.
 S.shelfWood = 'oak';
+// WX2 (docs/53_WEATHER.md): whether the Night sky room shows the weather
+// where you are (Live sky), once Live sky is found (S.roomsFound.livesky).
+// Off until switched on, from its note or the Room colour sheet. Follows
+// the account in `prefs` like shelfFinish.
+S.liveSky = false;
 
 /* ================= account backup (step 06, B3) =================
    Local state the merge logic (src/sync/merge.js, src/sync/backup-doc.js,

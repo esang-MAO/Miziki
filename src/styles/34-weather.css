@@ -11,20 +11,24 @@
    theme. With reduced motion everything holds still and there is no flash.
    The tiles are small SVGs; CSP img-src already allows data:. */
 .profile-sides[data-weather]{--room-dim:transparent}
-.profile-sides[data-weather="clear"][data-wx-day="1"]{--room-sky:radial-gradient(circle at 82% 16%,rgba(255,244,210,.95) 0 18px,rgba(255,236,180,.35) 19px 60px,transparent 120px),linear-gradient(175deg,#2F6DB3 0%,#6EA6DA 58%,#CFE3F1 100%)}
-.profile-sides[data-weather="clear"][data-wx-day="0"]{--room-sky:radial-gradient(circle at 72% 18%,rgba(240,236,220,.9) 0 9px,rgba(240,236,220,.18) 10px 40px,transparent 80px),linear-gradient(175deg,#0B1228 0%,#1A2848 60%,#2E3E5E 100%)}
-.profile-sides[data-weather="cloudy"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#6F86A0 0%,#9FB2C4 60%,#D3DCE3 100%)}
-.profile-sides[data-weather="cloudy"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#121826 0%,#222B3C 60%,#39445A 100%)}
-.profile-sides[data-weather="rain"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#4A5466 0%,#6B7485 60%,#9AA2AE 100%)}
-.profile-sides[data-weather="rain"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#1A1F2B 0%,#2B3140 60%,#4A5163 100%)}
-.profile-sides[data-weather="storm"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#2A2638 0%,#3D3A4E 60%,#5E5A70 100%)}
-.profile-sides[data-weather="storm"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#14121E 0%,#2A2638 60%,#3D3A4E 100%)}
-.profile-sides[data-weather="snow"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#8E98A8 0%,#C3CAD4 60%,#E6E9EE 100%)}
-.profile-sides[data-weather="snow"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#343A4A 0%,#565C6C 60%,#7A8090 100%)}
-.profile-sides[data-weather="fog"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#7D8592 0%,#B4B8BE 55%,#D9D6CF 100%)}
-.profile-sides[data-weather="fog"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#2A2D33 0%,#44474D 55%,#5E6066 100%)}
+.profile-sides[data-finish="weather"][data-weather="clear"][data-wx-day="1"]{--room-sky:radial-gradient(circle at 82% 16%,rgba(255,244,210,.95) 0 18px,rgba(255,236,180,.35) 19px 60px,transparent 120px),linear-gradient(175deg,#2F6DB3 0%,#6EA6DA 58%,#CFE3F1 100%)}
+.profile-sides[data-finish="weather"][data-weather="clear"][data-wx-day="0"]{--room-sky:radial-gradient(circle at 72% 18%,rgba(240,236,220,.9) 0 9px,rgba(240,236,220,.18) 10px 40px,transparent 80px),linear-gradient(175deg,#0B1228 0%,#1A2848 60%,#2E3E5E 100%)}
+.profile-sides[data-finish="weather"][data-weather="cloudy"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#6F86A0 0%,#9FB2C4 60%,#D3DCE3 100%)}
+.profile-sides[data-finish="weather"][data-weather="cloudy"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#121826 0%,#222B3C 60%,#39445A 100%)}
+.profile-sides[data-finish="weather"][data-weather="rain"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#4A5466 0%,#6B7485 60%,#9AA2AE 100%)}
+.profile-sides[data-finish="weather"][data-weather="rain"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#1A1F2B 0%,#2B3140 60%,#4A5163 100%)}
+.profile-sides[data-finish="weather"][data-weather="storm"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#2A2638 0%,#3D3A4E 60%,#5E5A70 100%)}
+.profile-sides[data-finish="weather"][data-weather="storm"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#14121E 0%,#2A2638 60%,#3D3A4E 100%)}
+.profile-sides[data-finish="weather"][data-weather="snow"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#8E98A8 0%,#C3CAD4 60%,#E6E9EE 100%)}
+.profile-sides[data-finish="weather"][data-weather="snow"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#343A4A 0%,#565C6C 60%,#7A8090 100%)}
+.profile-sides[data-finish="weather"][data-weather="fog"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#7D8592 0%,#B4B8BE 55%,#D9D6CF 100%)}
+.profile-sides[data-finish="weather"][data-weather="fog"][data-wx-day="0"]{--room-sky:linear-gradient(175deg,#2A2D33 0%,#44474D 55%,#5E6066 100%)}
 
 .wx{position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden}
+/* WX2: Live sky lays the weather over the Night sky's real sky. The skies
+   above are the Weather room's alone (data-finish="weather"), and a clear
+   sky adds nothing over the stars. */
+.profile-sides[data-live-sky][data-weather="clear"] > .wx{display:none}
 .profile-sides[data-side="b"] > .wx{display:none}
 :root[data-theme="light"] .wx{display:none}
 @media (prefers-color-scheme: light){:root:not([data-theme]) .wx{display:none}}
@@ -58,3 +62,5 @@
 /* The credit Open-Meteo asks for (CC BY 4.0), under the Weather room's
    name in the Room colour sheet. */
 .shelf-finish-current-credit{display:block;margin-top:var(--sp-1);font-size:var(--fs-caption);color:var(--muted)}
+/* WX2: the Live sky switch under Night sky in the Room colour sheet. */
+.shelf-finish-live-sky{margin-top:var(--sp-3);border-top:1px solid var(--line);border-bottom:0}

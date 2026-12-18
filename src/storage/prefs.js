@@ -44,6 +44,7 @@ const KNOWN_PREF_KEYS = new Set([
   'deluxe',
   'shelfFinish',
   'shelfWood',
+  'liveSky',
   'turntable',
   'lastLaunchAt',
 ]);
@@ -100,6 +101,7 @@ export function serializePrefs(S){
     largerText: S.largerText,
     shelfFinish: S.shelfFinish,
     shelfWood: S.shelfWood,
+    liveSky: S.liveSky,
     turntable: S.turntable,
     // LA1 (docs/36A_LIBRARY_AND_LAUNCH.md): when the full launch dig last
     // played -- a perfectly ordinary local pref like theme/deviceVolume
@@ -274,6 +276,8 @@ export function parsePrefs(raw){
     || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky' || p.shelfFinish === 'weather') out.shelfFinish = p.shelfFinish;
   // PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, the same check.
   if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') out.shelfWood = p.shelfWood;
+  // WX2 (docs/53_WEATHER.md): a saved object without this loads as off.
+  if(typeof p.liveSky === 'boolean') out.liveSky = p.liveSky;
   // ST4: a saved object without this loads as 'standard', the stated
   // default. The eleven ids (BD8, docs/38_BEFORE_THE_DOMAIN.md, removed
   // Suitcase) are duplicated here rather than imported from

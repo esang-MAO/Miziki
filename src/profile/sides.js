@@ -68,7 +68,9 @@ export function createSides({ scroller = () => null } = {}){
   // PS10: `wood` is the shelf wood id (shelf-wood.js), set as data-wood
   // so the shelf and the wall's rail inside take its colours; the Night
   // sky room ('sky') starts the live sky (night-sky.js), loaded only then.
-  function holder(sideA, sideB, finish, wood){
+  // WX2 (docs/53_WEATHER.md): `liveSky` (your own profile only, never a
+  // friend's crate) lays the weather where you are over the Night sky.
+  function holder(sideA, sideB, finish, wood, { liveSky = false } = {}){
     const h = el('div', 'profile-sides');
     h.setAttribute('data-side', side);
     if(finish) h.setAttribute('data-finish', finish);
@@ -78,8 +80,10 @@ export function createSides({ scroller = () => null } = {}){
         .catch(() => {}); // the stand-in sky from the CSS stays
     }
     // WX1 (docs/53_WEATHER.md): the Weather room draws the weather where
-    // you are, loaded only then.
-    if(finish === 'weather'){
+    // you are, loaded only then. WX2: so does Live sky, over the Night sky
+    // (the weather's layers only; 34-weather.css keeps the real sky).
+    if(finish === 'weather' || (finish === 'sky' && liveSky)){
+      if(finish === 'sky') h.setAttribute('data-live-sky', '');
       import('./weather-room.js').then(m => m.startWeatherRoom(h))
         .catch(() => {}); // the stand-in sky from the CSS stays
     }
@@ -118,7 +122,7 @@ const own = createSides();
 export function profileSide(){ return own.side(); }
 export function resetProfileSide(){ own.reset(); }
 export function setProfileSide(next, opts){ own.set(next, opts); }
-export function profileSides(sideA, sideB, finish, wood){ return own.holder(sideA, sideB, finish, wood); }
+export function profileSides(sideA, sideB, finish, wood, opts){ return own.holder(sideA, sideB, finish, wood, opts); }
 export function sideControl(){ return own.control(); }
 
 // Fills #hdrProfileSides (miziki.html, between the name plate and the

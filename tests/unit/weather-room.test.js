@@ -58,11 +58,15 @@ test('starting draws the last answer at once, then a fresh one, and keeps the la
   stop1(); stop2();
 });
 
-test('34-weather.css draws all twelve skies, keeps the weather to side A, and holds still with reduced motion', () => {
+test('34-weather.css draws all twelve skies (Weather room only), keeps the weather to side A, and holds still with reduced motion', () => {
   const css = readFileSync(new URL('../../src/styles/34-weather.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
   for(const kind of ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog']){
-    for(const d of ['0', '1']) assert.match(css, new RegExp(`\\.profile-sides\\[data-weather="${kind}"\\]\\[data-wx-day="${d}"\\]\\{--room-sky:`), kind + d);
+    for(const d of ['0', '1']) assert.match(css, new RegExp(`\\.profile-sides\\[data-finish="weather"\\]\\[data-weather="${kind}"\\]\\[data-wx-day="${d}"\\]\\{--room-sky:`), kind + d);
   }
+  // WX2: the skies are the Weather room's alone, so Live sky keeps the
+  // real Night sky under its layers, and a clear sky adds nothing there.
+  assert.doesNotMatch(css, /(^|\})\.profile-sides\[data-weather="[a-z]+"\]\[data-wx-day/);
+  assert.match(css, /\.profile-sides\[data-live-sky\]\[data-weather="clear"\] > \.wx\{display:none\}/);
   assert.match(css, /\.profile-sides\[data-side="b"\] > \.wx\{display:none\}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{\s*\.wx > i\{animation:none\}\s*\.wx-flash\{display:none\}/);
   const html = readFileSync(new URL('../../miziki.html', import.meta.url), 'utf8');

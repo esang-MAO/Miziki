@@ -191,6 +191,8 @@ function applyPrefs(p){
     || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky' || p.shelfFinish === 'weather') S.shelfFinish = p.shelfFinish;
   // PS10: the shelf wood, same posture.
   if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') S.shelfWood = p.shelfWood;
+  // WX2 (docs/53_WEATHER.md): Live sky, same posture.
+  if(typeof p.liveSky === 'boolean') S.liveSky = p.liveSky;
   // ST4: same no-UI-side-effect posture as shelfFinish just above -- the
   // shelf unit reads S.turntable fresh via displayTurntable() every render.
   // Eleven ids (BD8 removed Suitcase; a saved 'suitcase' just falls out).

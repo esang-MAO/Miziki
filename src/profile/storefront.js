@@ -28,6 +28,7 @@ import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { renderTracks } from '../library/view.js';
 import { renderShelfUnit, shelfUnitCubes, dedupeCrateItems, shelfBays, shelfBayLabel, shelfBayAspect } from './shelf-unit.js';
 import { displayShelfFinish } from './shelf-finish.js';
+import { liveSkyOn } from './room-finds.js';
 import { displayTurntable, setTurntableArm } from './turntable.js';
 import { recordSides, recordTracks } from '../pressing/test-pressing.js';
 import { RPM_33 } from '../record-art/format.js';
@@ -336,8 +337,9 @@ export function renderStorefrontSection(body){
   // on desktop the two sides stand side by side instead (23-desktop.css),
   // replacing the old .profile-desktop-grid wall-left, shelf-right grid.
   const sideA = el('div','profile-side profile-side--a');
-  // FR2 (docs/51_FREE.md): a newly found room colour, turntable (FR2b) or
-  // record metal (FR2b) gets one quiet note above the room. Try it
+  // FR2 (docs/51_FREE.md): a newly found room colour, turntable (FR2b),
+  // record metal (FR2b) or Live sky (WX2) gets one quiet note above the
+  // room. Try it
   // switches the room or the turntable the same way their sheets do; Play
   // it starts the record from the top.
   const note = findNote({rooms: S.roomsFound, turntables: S.turntablesFound, achievements: S.achievements}, {
@@ -345,6 +347,15 @@ export function renderStorefrontSection(body){
       S.shelfFinish = id;
       queueSave();
       pushShelfChoice({shelfFinish: id});
+      renderProfile();
+    },
+    // WX2 (docs/53_WEATHER.md): Turn it on switches Live sky on and the
+    // room to Night sky, so it shows straight away.
+    onLiveSky: () => {
+      S.liveSky = true;
+      S.shelfFinish = 'sky';
+      queueSave();
+      pushShelfChoice({shelfFinish: 'sky'});
       renderProfile();
     },
     onTryTurntable: id => {
@@ -368,7 +379,8 @@ export function renderStorefrontSection(body){
   const host = el('div','store-host');
   sideA.appendChild(host);
   recordHost = el('div','profile-side profile-side--b');
-  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, S.roomsFound), shelfWoodInfo(S.shelfWood).id));
+  body.appendChild(profileSides(sideA, recordHost, displayShelfFinish(S.shelfFinish, S.roomsFound), shelfWoodInfo(S.shelfWood).id,
+    {liveSky: liveSkyOn(S.roomsFound, S.liveSky)}));
   mountSideControl();
   // everything a storefront needs for staff picks, ratings, notes and the
   // crate preview already lives on this device (Step A's local engine never

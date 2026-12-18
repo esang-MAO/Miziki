@@ -541,6 +541,26 @@ test('FR1: roomsFound unions across devices, earliest foundAt wins', () => {
   });
 });
 
+// WX2 (docs/53_WEATHER.md): the days counted toward Live sky on any device
+// count on all of them -- the union of each room's days, the same day once.
+test('WX2: roomDays unions each room\'s days across devices', () => {
+  const a = toDoc(baseLocal('a', { roomDays: { weather: ['2026-12-02', '2026-12-01'], sky: ['2026-12-03'] } }));
+  const b = toDoc(baseLocal('b', { roomDays: { weather: ['2026-12-01', '2026-12-04'] } }));
+  const merged = mergeRows([a, b]);
+  assert.deepEqual(merged.totals.roomDays, {
+    weather: ['2026-12-01', '2026-12-02', '2026-12-04'],
+    sky: ['2026-12-03'],
+  });
+});
+
+test('WX2: a doc carries roomDays, and one with a malformed roomDays is refused', () => {
+  const doc = toDoc(baseLocal('a', { roomDays: { sky: ['2026-12-03'] } }));
+  assert.deepEqual(doc.roomDays, { sky: ['2026-12-03'] });
+  assert.equal(validateDoc(doc), true);
+  doc.roomDays = { sky: '2026-12-03' };
+  assert.equal(validateDoc(doc), false);
+});
+
 // AU9 (docs/16_AUDIO.md §5): the personal per-album format override —
 // same per-key last-write-wins shape as albumLookPref/albumSort, just a
 // brand-new field (never existed pre-RF17, so no upconvertToV3 case).

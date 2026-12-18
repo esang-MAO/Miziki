@@ -29,6 +29,7 @@ function fakeS(overrides = {}){
     showWear: true,
     shelfFinish: 'walnut',
     shelfWood: 'oak',
+    liveSky: false,
     turntable: 'standard',
     lastLaunchAt: 1234567890,
   }, overrides);
@@ -62,6 +63,7 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     showWear: S.showWear,
     shelfFinish: S.shelfFinish,
     shelfWood: S.shelfWood,
+    liveSky: S.liveSky,
     turntable: S.turntable,
     lastLaunchAt: S.lastLaunchAt,
   });
@@ -731,4 +733,13 @@ test('old saved data: no largerText field at all leaves it out, so the default (
 test('bad values are ignored: a non-boolean largerText', () => {
   const parsed = parsePrefs({ largerText: 'yes' });
   assert.equal('largerText' in parsed, false);
+});
+
+// WX2 (docs/53_WEATHER.md): Live sky's switch, off until turned on.
+test('WX2: liveSky round-trips; missing or not a boolean leaves the default (off)', () => {
+  assert.equal(parsePrefs(serializePrefs(fakeS({ liveSky: true }))).liveSky, true);
+  const raw = serializePrefs(fakeS());
+  delete raw.liveSky;
+  assert.equal('liveSky' in parsePrefs(raw), false);
+  assert.equal('liveSky' in parsePrefs({ liveSky: 'on' }), false);
 });

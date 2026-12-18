@@ -95,6 +95,16 @@ mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
 mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, {
   namedExports: { renderSharedRhythmCard(host){ host.appendChild(el('div', 'rhythm-card')); } },
 });
+// WX2 (docs/53_WEATHER.md): which holders start the weather, without
+// starting the real timers.
+const weatherStarted = [];
+const skyStarted = [];
+mock.module(new URL('../../src/profile/weather-room.js', import.meta.url).href, {
+  namedExports: { startWeatherRoom(h){ weatherStarted.push(h); return () => {}; } },
+});
+mock.module(new URL('../../src/profile/night-sky.js', import.meta.url).href, {
+  namedExports: { startNightSky(h){ skyStarted.push(h); }, paintNightSky(){} },
+});
 
 const sides = await import('../../src/profile/sides.js');
 const { renderRecordSide } = await import('../../src/profile/record-side.js');
@@ -197,6 +207,24 @@ test('a new holder opens on whatever side is current, and resetProfileSide() mak
   assert.equal(sides.profileSides(el('div'), el('div')).getAttribute('data-side'), 'b', 'a re-render keeps side B');
   sides.resetProfileSide();
   assert.equal(sides.profileSides(el('div'), el('div')).getAttribute('data-side'), 'a', 'a new visit opens on side A');
+});
+
+// WX2 (docs/53_WEATHER.md): Live sky lays the weather over Night sky on
+// your own profile only when it's on; the Weather room always draws it.
+test('WX2: Live sky starts the weather on the Night sky holder only when on', async () => {
+  weatherStarted.length = 0;
+  skyStarted.length = 0;
+  const live = sides.profileSides(el('div'), el('div'), 'sky', 'oak', { liveSky: true });
+  const plain = sides.profileSides(el('div'), el('div'), 'sky', 'oak');
+  const other = sides.profileSides(el('div'), el('div'), 'teak', 'oak', { liveSky: true });
+  const weather = sides.profileSides(el('div'), el('div'), 'weather', 'oak', { liveSky: false });
+  for(let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); // the dynamic imports
+  assert.equal(live.getAttribute('data-live-sky'), '');
+  assert.equal(plain.getAttribute('data-live-sky'), null);
+  assert.equal(other.getAttribute('data-live-sky'), null);
+  assert.equal(weather.getAttribute('data-live-sky'), null);
+  assert.deepEqual(new Set(weatherStarted), new Set([live, weather]));
+  assert.deepEqual(new Set(skyStarted), new Set([live, plain]));
 });
 
 /* ---- the record ---- */

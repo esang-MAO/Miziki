@@ -446,6 +446,8 @@ export function mergeRows(rows){
       turntableProgress: unionDaySets(fresh, 'turntableProgress'),
       // FR1 (docs/51_FREE.md): same shape as turntablesFound.
       roomsFound: unionEarliest(fresh, 'roomsFound', 'foundAt'),
+      // WX2 (docs/53_WEATHER.md): same shape as turntableProgress.
+      roomDays: unionDaySets(fresh, 'roomDays'),
       firstEverPlayedAt: minScalarField(fresh, 'firstEverPlayedAt'),
     },
     sealed: mergeSealed(rows),

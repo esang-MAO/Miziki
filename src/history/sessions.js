@@ -37,9 +37,9 @@ import { splitSides, sideBoundaryAt } from '../shell/ceremony-timing.js';
 // history/played.js's own incrementTrackPlay() for why realDayPosition(),
 // not currentDayPosition(), is the one this file uses too.
 import { realDayPosition } from '../sundown/solar.js';
-import { roomFindsFor, roomsHad, weatherFindFor } from '../profile/room-finds.js';
+import { roomFindsFor, roomsHad, weatherFindFor, liveSkyReady, LIVE_SKY_ROOMS, LIVE_SKY_DAYS, LIVE_SKY_ID } from '../profile/room-finds.js';
 import { currentWeather } from '../weather/weather.js';
-import { shelfFinishInfo } from '../profile/shelf-finish.js';
+import { shelfFinishInfo, displayShelfFinish } from '../profile/shelf-finish.js';
 
 const FOUR_HOURS = 4 * 3600 * 1000;
 
@@ -141,6 +141,7 @@ export async function persistZoetropeDayProgress(){ await meta.put('zoetropeDayP
 // above. See checkTurntableUnlocks() below.
 export async function persistTurntablesFound(){ await meta.put('turntablesFound', S.turntablesFound); }
 export async function persistRoomsFound(){ await meta.put('roomsFound', S.roomsFound); }
+export async function persistRoomDays(){ await meta.put('roomDays', S.roomDays); }
 export async function persistTurntableProgress(){ await meta.put('turntableProgress', S.turntableProgress); }
 // ST4: the Slate turntable's own "365 days since your first play ever"
 // milestone — written once, same posture as persistAlbumFirstPlayed above.
@@ -308,6 +309,7 @@ export function sessionTrackComplete(t){
     checkTurntableWholeRecordUnlocks(t, albumId, realDayPosition().phase);
     checkRoomFinds(rec, Date.now(), t && t.album);
     checkWeatherFind(Date.now(), t && t.album);
+    checkRoomDays(Date.now());
     MizikiSocial.listeningChanged();
     // the album metal (if any) is a pure function of the count that just
     // changed — re-render the platter if this album is still what's showing
@@ -469,6 +471,28 @@ export async function checkWeatherFind(endedAt = Date.now(), album = '', ask = c
   const [find] = weatherFindFor(w.kind);
   if(!find) return false;
   S.roomsFound.weather = album ? {foundAt: endedAt, how: find.how, album: String(album).slice(0, 200)} : {foundAt: endedAt, how: find.how};
+  persistRoomsFound();
+  return true;
+}
+
+// WX2 (docs/53_WEATHER.md): Live sky. Each whole record that finishes
+// with Weather or Night sky as the room (the room as it shows, found
+// gating applied) adds that day to S.roomDays for that room, up to three.
+// Once both rooms are found and each has three days, Live sky is found.
+// Nothing is counted once it has been. Returns whether it found it.
+export function checkRoomDays(now = Date.now()){
+  if(S.roomsFound[LIVE_SKY_ID]) return false;
+  const room = displayShelfFinish(S.shelfFinish, S.roomsFound);
+  if(LIVE_SKY_ROOMS.includes(room)){
+    const days = S.roomDays[room] || (S.roomDays[room] = []);
+    const today = dayKeyFor(now);
+    if(!days.includes(today) && days.length < LIVE_SKY_DAYS){
+      days.push(today);
+      persistRoomDays();
+    }
+  }
+  if(!liveSkyReady(S.roomsFound, S.roomDays)) return false;
+  S.roomsFound[LIVE_SKY_ID] = {foundAt: now, how: 'days'};
   persistRoomsFound();
   return true;
 }
@@ -639,6 +663,9 @@ export async function restoreSessions(){
   // FR1 (docs/51_FREE.md)
   const roomsFound = await meta.get('roomsFound');
   if(roomsFound) S.roomsFound = roomsFound;
+  // WX2 (docs/53_WEATHER.md)
+  const roomDays = await meta.get('roomDays');
+  if(roomDays) S.roomDays = roomDays;
   keepSavedPicks();
   const firstEverPlayedAt = await meta.get('firstEverPlayedAt');
   if(firstEverPlayedAt != null) S.firstEverPlayedAt = firstEverPlayedAt;

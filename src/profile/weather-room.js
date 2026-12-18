@@ -1,6 +1,8 @@
 // docs/53_WEATHER.md, WX1: the Weather room draws the weather where you
 // are. src/profile/sides.js starts it on the profile holder when the room
-// colour is Weather, the way the Night sky room starts night-sky.js.
+// colour is Weather, the way the Night sky room starts night-sky.js, and
+// (WX2) on the Night sky room with Live sky on, where 34-weather.css keeps
+// the real sky and only the layers show.
 // It sets data-weather and data-wx-day on the holder (34-weather.css picks
 // the sky from those two) and puts the moving layers that kind of weather
 // needs in one .wx element. With location off, or before any answer, it
