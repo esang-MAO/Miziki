@@ -14,6 +14,14 @@
 //                     known once src/weather/weather.js has answered
 //
 // Sundown (walnut) and Midnight (oak) are everyone's from the start.
+//
+// WX2 (docs/53_WEATHER.md): Live sky is not a colour but a switch on Night
+// sky. It turns up once both Weather and Night sky are found and whole
+// records have finished with each of them as the room on three different
+// days (S.roomDays, liveSkyReady() below). Its find sits in S.roomsFound
+// beside the colours, as `livesky` with `how: 'days'`, so it is saved,
+// backed up and merged with them; it is never a room colour itself
+// (shelf-finish.js knows no such id, so nothing can show it as one).
 
 export const ROOMS_FROM_THE_START = ['walnut', 'oak'];
 
@@ -58,6 +66,28 @@ export function weatherFindFor(kind){
   if(kind === 'rain' || kind === 'storm') return [{id: 'weather', how: 'rain'}];
   if(kind === 'snow') return [{id: 'weather', how: 'snow'}];
   return [];
+}
+
+// WX2: the two rooms whose days count toward Live sky, the days each
+// needs, and Live sky's own id in S.roomsFound.
+export const LIVE_SKY_ROOMS = ['weather', 'sky'];
+export const LIVE_SKY_DAYS = 3;
+export const LIVE_SKY_ID = 'livesky';
+
+// -> true once Live sky should turn up: both rooms found, each with three
+// different days, and Live sky not already found. `days` is S.roomDays
+// ({weather: [dayKey, ...], sky: [...]}). Pure.
+export function liveSkyReady(found, days){
+  const f = found || {};
+  const d = days || {};
+  if(f[LIVE_SKY_ID]) return false;
+  return LIVE_SKY_ROOMS.every(id => f[id] && new Set(d[id] || []).size >= LIVE_SKY_DAYS);
+}
+
+// -> whether the Night sky room shows the weather: Live sky found and its
+// switch on (S.liveSky). Pure.
+export function liveSkyOn(found, on){
+  return !!(on && (found || {})[LIVE_SKY_ID]);
 }
 
 // Every room colour this account has: the two everyone starts with, plus

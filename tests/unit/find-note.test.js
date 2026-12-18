@@ -185,3 +185,29 @@ test('markFindNoted keeps earlier keys', () => {
   markFindNoted('turntable:deck', store);
   assert.deepEqual(JSON.parse(store.getItem('miziki.roomsNoted')).sort(), ['teak', 'turntable:deck']);
 });
+
+// WX2 (docs/53_WEATHER.md): Live sky gets its own note, offering to turn
+// it on; Not now leaves it off.
+test('WX2: the Live sky note offers Turn it on; Not now leaves it off', () => {
+  startFindNoteVisit();
+  const store = fakeStore({ 'miziki.roomNotesSince': String(T0) });
+  const finds = { rooms: { livesky: { foundAt: T0 + 1, how: 'days' } } };
+  assert.deepEqual(findCandidates(finds, T0).map(c => [c.kind, c.key]), [['livesky', 'livesky']]);
+  assert.deepEqual(findCandidates(finds, T0 + 2), [], 'not from before this device started noting');
+  const calls = [];
+  const note = findNote(finds, { store, onLiveSky: () => calls.push('on'), onTryRoom: () => calls.push('room'), now: T0 + 2 });
+  assert.equal(title(note), 'Night sky can show the weather now');
+  assert.match(words(note).children[1].textContent, /This is Live sky\.$/);
+  const [on, notNow] = buttons(note);
+  assert.equal(on.textContent, 'Turn it on');
+  assert.equal(notNow.textContent, 'Not now');
+  on.listeners.click();
+  assert.deepEqual(calls, ['on']);
+  assert.ok(JSON.parse(store.getItem('miziki.roomsNoted')).includes('livesky'));
+
+  startFindNoteVisit();
+  const store2 = fakeStore({ 'miziki.roomNotesSince': String(T0) });
+  const again = findNote(finds, { store: store2, onLiveSky: () => calls.push('on'), now: T0 + 2 });
+  buttons(again)[1].listeners.click();
+  assert.deepEqual(calls, ['on'], 'Not now turns nothing on');
+});

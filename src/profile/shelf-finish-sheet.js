@@ -7,7 +7,8 @@ import { S } from '../state.js';
 import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish } from './shelf-finish.js';
-import { roomsHad, foundLine } from './room-finds.js';
+import { roomsHad, foundLine, LIVE_SKY_ID } from './room-finds.js';
+import { toggleRow } from '../ui/parts.js';
 import { WEATHER_CREDIT } from '../weather/weather.js';
 import { SHELF_WOODS, shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
@@ -101,6 +102,19 @@ function renderShelfFinishSheet(){
   // WX1 (docs/53_WEATHER.md): the credit Open-Meteo asks for.
   if(cur.id === 'weather') currentInfo.appendChild(el('span', 'shelf-finish-current-credit', WEATHER_CREDIT));
   body.appendChild(currentInfo);
+  // WX2 (docs/53_WEATHER.md): Live sky, a switch on Night sky, offered
+  // only once it's found, with the same credit as Weather.
+  if(cur.id === 'sky' && (S.roomsFound || {})[LIVE_SKY_ID]){
+    const live = toggleRow({
+      label: 'Live sky',
+      desc: 'Clouds, rain and snow over your sky, from the weather where you are.',
+      checked: !!S.liveSky,
+      onChange: on => { S.liveSky = on; queueSave(); },
+    });
+    live.classList.add('shelf-finish-live-sky');
+    live.appendChild(el('span', 'shelf-finish-current-credit', WEATHER_CREDIT));
+    body.appendChild(live);
+  }
 
   body.appendChild(el('h2', 'p-label shelf-finish-heading', 'Shelf'));
   const woods = el('div', 'shelf-finish-swatches');

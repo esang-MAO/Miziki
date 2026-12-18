@@ -65,7 +65,8 @@ optional account features (sign-in, backup, social).
   for the Weather room: with location on, Miziki sends your location
   rounded to about 10 km to Open-Meteo (open-meteo.com, a free weather
   service), once when a whole record finishes until you find the Weather
-  room, and at most once an hour while that room is showing. Nothing else
+  room, and at most once an hour while that room, or Live sky on the
+  Night sky room, is showing. Nothing else
   about you goes with it, and nothing is sent with location off. If you
   choose the
   Nychthemeron appearance (light by day, dark by night), the only thing

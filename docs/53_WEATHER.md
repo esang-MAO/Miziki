@@ -37,7 +37,9 @@ Proposed by Claude on the mockup (Dec 18), which Ken OK'd:
 
 ## WX2: Live sky
 
-- `S.roomDays` (or similar): the days a whole record finished with each of Weather and Night sky as the room, kept to three each. Backed up and merged like the other found maps.
-- Live sky is found (`S.roomsFound` entry or a sibling map, decided in WX2) once both rooms are found and each has three days. A note: "Night sky can show the weather now", with **Turn it on** and **Not now**.
-- A **Live sky** switch under Night sky in the Room colour sheet, shown only once found, with the same credit line. On, the Night sky room lays the weather layers over the real sky.
+- `S.roomDays` = `{weather: [dayKey, ...], sky: [...]}`: the days a whole record finished with each of Weather and Night sky as the room (as it shows, found gating applied), up to three each. Saved in meta, backed up and merged like `turntableProgress` (union of day sets); nothing is added once Live sky is found.
+- `history/sessions.js`'s `checkRoomDays()` runs after each whole record. Once both rooms are found and each has three days (`room-finds.js`'s `liveSkyReady()`), Live sky is found: `S.roomsFound.livesky = {foundAt, how: 'days'}`, beside the colours so it's saved, backed up and merged with them. `shelf-finish.js` knows no such colour, so it is never shown as one.
+- A note (`find-note.js`, kind `livesky`): "Night sky can show the weather now", with **Turn it on** (switches Live sky on and the room to Night sky, so it shows at once) and **Not now**.
+- `S.liveSky` (prefs, off by default): a **Live sky** switch under Night sky in the Room colour sheet, shown only once found, with the same credit line. On, `sides.js` starts `weather-room.js` on the Night sky holder too (`data-live-sky`, your own profile only). `34-weather.css`'s weather skies now apply to the Weather room only, so the real sky stays and only the clouds, rain, snow, flash and fog are drawn over it; a clear sky adds nothing.
+- Weather requests: at most hourly while the Weather room or Live sky is showing; the privacy policy says so.
 - No Supabase change: a visitor would see their own sky and weather, as Night sky works now.

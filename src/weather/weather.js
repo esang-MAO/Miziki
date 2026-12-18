@@ -2,8 +2,9 @@
    currentWeather() asks Open-Meteo (open-meteo.com, free for a free app,
    CC BY 4.0, credited in the Room colour sheet) what the weather is right
    now where the user is. It is the Weather room's only source: the room
-   draws it (src/profile/weather-room.js) and finding the room reads it
-   (history/sessions.js's checkWeatherFind()).
+   draws it (src/profile/weather-room.js), as does Live sky over the Night
+   sky room (WX2), and finding the room reads it (history/sessions.js's
+   checkWeatherFind()).
 
    What leaves the device is one GET to https://api.open-meteo.com/v1/forecast
    with a latitude and longitude rounded to one decimal place (about 10 km)

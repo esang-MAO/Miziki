@@ -357,6 +357,9 @@ export function toDoc(localState){
     // FR1 (docs/51_FREE.md): the same union-by-key/earliest-wins shape as
     // turntablesFound just above.
     roomsFound: s.roomsFound || {},
+    // WX2 (docs/53_WEATHER.md): {weather|sky: [dayKey,...]}, the same
+    // union-of-sets shape as turntableProgress.
+    roomDays: s.roomDays || {},
     firstEverPlayedAt: s.firstEverPlayedAt || null,
 
     sealed: { sealed: s.sealedIds || [], broken: s.brokenSealIds || [] },
@@ -703,6 +706,8 @@ export function validateDoc(doc){
   // (like achievements/collection) gets no shape check, same precedent;
   // firstEverPlayedAt is a bare nullable timestamp.
   if(doc.turntableProgress !== undefined && !isAlbumDaySetMap(doc.turntableProgress)) return false;
+  // WX2 (docs/53_WEATHER.md): roomDays is the same shape again.
+  if(doc.roomDays !== undefined && !isAlbumDaySetMap(doc.roomDays)) return false;
   if(doc.firstEverPlayedAt != null && !isNonNegInt(doc.firstEverPlayedAt)) return false;
 
   const sealed = doc.sealed || {};
