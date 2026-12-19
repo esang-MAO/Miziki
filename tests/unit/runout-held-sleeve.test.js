@@ -86,7 +86,7 @@ mock.module(new URL('../../src/shell/put-away.js', import.meta.url).href, {
     shouldPutAway(){ return shouldPutAwayReturn; },
     putAwayInstant: putAwayInstantMock,
     runPutAwaySequence(){ return Promise.resolve(); },
-    startSpinDown(){}, clearSpinDown(){},
+    startSpinDown(){}, clearSpinDown(){}, startSpinUp(){}, clearSpinUp(){},
   },
 });
 mock.module(new URL('../../src/shell/start-sequence.js', import.meta.url).href, {

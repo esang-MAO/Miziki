@@ -3,14 +3,31 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHANGE_TIMELINE, GROOVE, FLIP, changeLandsAt, grooveThumpTimes, splitSides, sideTurn,
+  CHANGE_TIMELINE, GROOVE, FLIP, changeLandsAt, grooveThumpTimes, splitSides, sideTurn, spinUpShare,
   sideLengthsFor, albumFormatFor, discGroupsFor, sideBoundaryAt, isLastSideEnd,
 } from '../../src/shell/ceremony-timing.js';
 
-test('the change timeline: new sleeve arrives at 1200 ms over 700 ms, landing at 1900 ms', () => {
+test('the change timeline: new sleeve arrives at 1200 ms over 600 ms, landing at 1800 ms', () => {
   assert.equal(CHANGE_TIMELINE.arriveStart, 1200);
-  assert.equal(CHANGE_TIMELINE.arriveMs, 700);
-  assert.equal(changeLandsAt(), 1900);
+  assert.equal(CHANGE_TIMELINE.arriveMs, 600);
+  assert.equal(changeLandsAt(), 1800);
+});
+
+// RC1 (docs/57_RECORD_CHANGE.md): the landing after the new sleeve parks
+test('the landing: slide out, a short drop inside the sleeve\'s exit, then about half a second of spin-up', () => {
+  const t = CHANGE_TIMELINE;
+  assert.equal(t.slideOutMs, 700);
+  assert.ok(t.dropMs < t.sleeveLeaveMs, 'the record is down before the sleeve is gone');
+  assert.ok(t.spinUpMs >= 500 && t.spinUpMs <= 700);
+});
+
+test('spinUpShare: from a stop to full speed, easing at both ends', () => {
+  assert.equal(spinUpShare(0), 0);
+  assert.equal(spinUpShare(1), 1);
+  assert.equal(spinUpShare(0.5), 0.5);
+  assert.ok(spinUpShare(0.1) < 0.1, 'slow off the stop');
+  assert.ok(spinUpShare(0.9) > 0.9, 'gentle into full speed');
+  assert.equal(spinUpShare(-1), 0); assert.equal(spinUpShare(2), 1);
 });
 
 test('the change phases run in order, and the outgoing sleeve overlaps the arrival', () => {

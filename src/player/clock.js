@@ -18,6 +18,7 @@ import { easeOutCubic, REDUCED } from '../util/motion.js';
 import { effectiveTheme, syncNychthemeronTheme } from '../ui/theme.js';
 import { renderDialView } from '../sundown/dial-view.js';
 import { RPM_33 } from '../record-art/format.js';
+import { spinUpShare } from '../shell/ceremony-timing.js';
 import { zoetropeRingAngleDeg } from '../record-art/zoetrope-motion.js';
 import { syncLyrics } from '../lyrics/view.js';
 import { heldCaption } from './caption-hold.js';
@@ -150,8 +151,15 @@ export function frame(now){
     let spin;
     // the run-out groove keeps the platter turning with no track playing (CEREMONY §2/§3)
     // GS6: the platter's own rate, not the (possibly pitch-kept-at-1) audio rate.
-    if(S.playing || (S.runout && S.runout.turning)) spin = S.platterRate;
-    else if(S.spinDown){
+    if(S.playing || (S.runout && S.runout.turning)){ spin = S.platterRate; S.spinUp = null; }
+    else if(S.spinUp){
+      // RC1 (docs/57_RECORD_CHANGE.md): up to speed before the music
+      // starts; held at full speed until play() runs, and given up a
+      // moment after if it never does
+      const p = (now - S.spinUp.start) / S.spinUp.ms;
+      spin = S.platterRate * spinUpShare(p);
+      if(p > 4) S.spinUp = null;
+    } else if(S.spinDown){
       const p = clamp((now - S.spinDown.start) / S.spinDown.ms, 0, 1);
       spin = S.spinDown.from * (1 - easeOutCubic(p));
       if(p >= 1) S.spinDown = null;

@@ -289,6 +289,9 @@ export const S = {
   // true once a put-away sequence completes (or is snapped to its end) —
   // not persisted; on reload the app restores the last track as it does today
   platterEmpty:false, spinDown:null,
+  // RC1 (docs/57_RECORD_CHANGE.md): {start, ms} while the platter comes up
+  // to speed before the music starts (player/clock.js's frame())
+  spinUp:null,
   runout:null,   // CEREMONY §2/§3: the run-out groove or side flip in flight (shell/runout.js) — runtime only, never saved
   testPressing:null,   // TP1 (docs/44_TEST_PRESSINGS.md): {name, idx} while a playlist plays as one record (pressing/test-pressing.js) — runtime only, never saved
   // metadata editing (see spec)

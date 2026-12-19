@@ -9,7 +9,7 @@ import { releaseSeed, playCrinkleBurst } from '../audio/surface-noise.js';
 import { hapticTick } from '../ui/haptic.js';
 import { SLEEVE_ANIM, renderMiniPlayer } from './mini-player.js';
 import { play } from '../player/transport.js';
-import { clearSpinDown, startSpinDown } from './put-away.js';
+import { clearSpinDown, startSpinDown, startSpinUp, clearSpinUp } from './put-away.js';
 import { cancelRunout, interruptRunout } from './runout.js';
 import { CHANGE_TIMELINE } from './ceremony-timing.js';
 import { wearStage } from '../record-art/wear.js';
@@ -42,7 +42,16 @@ export function applySleeveWear(el, albumId){
 { const m = $('.mini-mark'); if(m) m.appendChild(wordmarkEl()); }
 { const r = document.querySelector('.slipmat-rest span'); if(r) r.appendChild(wordmarkEl()); }
 
-const STAGE_CLASSES =['sleeve-arriving','sleeve-exiting','disc-emerging','returning','changing','putaway-in','putaway-slide','putaway-out'];
+const STAGE_CLASSES =['sleeve-arriving','sleeve-exiting','disc-emerging','returning','changing','putaway-in','putaway-slide','putaway-out',
+  // RC1 (docs/57_RECORD_CHANGE.md): the change's landing and the spin-up
+  'sleeve-parking','sleeve-parked','disc-parked','disc-sliding-out','sleeve-leaving','disc-dropping','spinning-up'];
+// RC1: the landing's own durations, from CHANGE_TIMELINE, for the CSS
+{ const root = document.documentElement && document.documentElement.style;
+  if(root && root.setProperty){
+    root.setProperty('--slide-out-duration', CHANGE_TIMELINE.slideOutMs + 'ms');
+    root.setProperty('--sleeve-leave-duration', CHANGE_TIMELINE.sleeveLeaveMs + 'ms');
+    root.setProperty('--drop-duration', CHANGE_TIMELINE.dropMs + 'ms');
+  } }
 
 // BD14b: builds the no-art face for whichever sleeve element needs one --
 // shared by sleeveArtFor() (the incoming/current sleeve, has the real
@@ -312,6 +321,7 @@ export async function runStartSequence(t, info, startAudio){
   S.platterEmpty = false;   // a pull is starting, so the sleeve no longer covers an empty platter
   cancelRunout();           // a new record cancels a groove or flip still running
   clearSpinDown();
+  clearSpinUp();
 
   // clear any in-flight ceremony's visuals immediately — a fresh sequence
   // (or a "nothing to show" one) always takes the stage back over from
@@ -378,6 +388,38 @@ export async function runStartSequence(t, info, startAudio){
   $('#sleeve').style.display = 'flex';
   if(sealedForPeel) attachSleeveWrap(t);
   void stage.offsetWidth;              // force a reflow so this restarts cleanly if triggered back-to-back
+
+  // RC1 (docs/57_RECORD_CHANGE.md): a change parks the new sleeve beside
+  // the platter and slides the record out of it. A sealed record still
+  // arrives over the platter, where its shrink-wrap can be peeled.
+  if(swapping && !sealedForPeel){
+    stage.classList.add('sleeve-parking');
+    await waitAnimEnd($('#sleeve'), CHANGE_TIMELINE.arriveMs);
+    if(cancelled()) return;
+    hideOutgoingSleeve();
+    // the new record waits under the parked sleeve, in the same frame the
+    // sleeve's arrival ends, so nothing shows between the two
+    stage.classList.add('sleeve-parked', 'disc-parked');
+    stage.classList.remove('sleeve-parking', 'changing');
+    discBox.classList.remove('disc-hidden');
+
+    await Promise.race([bufferReady, sleep(SLEEVE_ANIM.holdCapMs)]);
+    if(cancelled()) return;
+
+    stage.classList.add('disc-sliding-out');
+    stage.classList.remove('disc-parked');
+    await waitAnimEnd(discBox, CHANGE_TIMELINE.slideOutMs);
+    if(cancelled()) return;
+    const sleeveGone = waitAnimEnd($('#sleeve'), CHANGE_TIMELINE.sleeveLeaveMs);
+    stage.classList.add('sleeve-leaving', 'disc-dropping');
+    stage.classList.remove('sleeve-parked', 'disc-sliding-out');
+    await waitAnimEnd(discBox, CHANGE_TIMELINE.dropMs);
+    if(cancelled()) return;
+    stage.classList.remove('disc-dropping');
+    await spinUpThenStart(stage, cancelled, startAudio, sleeveGone);
+    return;
+  }
+
   stage.classList.add('sleeve-arriving');
   await waitAnimEnd($('#sleeve'), swapping ? CHANGE_TIMELINE.arriveMs : SLEEVE_ANIM.arriveMs);
   if(cancelled()) return;
@@ -404,6 +446,25 @@ export async function runStartSequence(t, info, startAudio){
   stage.classList.remove('sleeve-exiting','disc-emerging');
   $('#sleeve').style.display = 'none';
 
+  await spinUpThenStart(stage, cancelled, startAudio, null);
+}
+
+// RC1 (docs/57_RECORD_CHANGE.md): the record is on the spindle; the
+// platter comes up to speed over CHANGE_TIMELINE.spinUpMs, then the music
+// starts. `sleeveGone`, when given, is the leaving sleeve's own animation,
+// waited for before the sleeve is hidden.
+async function spinUpThenStart(stage, cancelled, startAudio, sleeveGone){
+  stage.classList.add('spinning-up');
+  startSpinUp(CHANGE_TIMELINE.spinUpMs);
+  await sleep(CHANGE_TIMELINE.spinUpMs);
+  if(cancelled()) return;
+  if(sleeveGone){
+    await sleeveGone;
+    if(cancelled()) return;
+    stage.classList.remove('sleeve-leaving');
+    $('#sleeve').style.display = 'none';
+  }
+  stage.classList.remove('spinning-up');
   startAudio();
 }
 
@@ -423,9 +484,13 @@ export function interruptStartSequence(){
   // presence is what marks that window as "active" (SEALED spec §6)
   const wasActive = wasPutAway || stage.classList.contains('sleeve-arriving') || stage.classList.contains('sleeve-exiting') ||
     stage.classList.contains('disc-emerging') || stage.classList.contains('returning') ||
-    stage.classList.contains('changing') || !!$('#sleeveWrap');
+    stage.classList.contains('changing') || !!$('#sleeveWrap') ||
+    // RC1: the change's landing and the spin-up before the music
+    ['sleeve-parking','sleeve-parked','disc-parked','disc-sliding-out','sleeve-leaving','disc-dropping','spinning-up']
+      .some(c => stage.classList.contains(c));
   stage.classList.remove(...STAGE_CLASSES);
   clearSpinDown();
+  clearSpinUp();
   $('#sleeve').style.display = 'none';
   hideOutgoingSleeve();
   // a tap during the peel snaps straight to the end state: wrap gone, no

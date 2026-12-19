@@ -193,6 +193,57 @@ export function updateShellAlbum(t){
   if(t.tags.album === 'Unknown Album' && !isTestPressing(S.index)) return {type:'none', sameAlbum};
   if(S.shuffle || REDUCED || prevId === newId) return {type:'none', sameAlbum};
   if(prevId === null) return {type:'pull', sameAlbum};
+  // RC2 (docs/57_RECORD_CHANGE.md): with the full player closed there's
+  // no ceremony, so the mini-player shows a short one of its own. Purely
+  // visual -- nothing waits on it, and the music starts as it always has.
+  if(!S.playerOpen && S.sleevePullEnabled && typeof document !== 'undefined' && !document.hidden) runMiniChange(prevHasArt ? prevArt : null);
   return {type:'swap', outgoingArt:prevArt, outgoingHasArt:prevHasArt,
     outgoingArtist:prevArtist, outgoingAlbumTitle:prevAlbumTitle, outgoingJacket:prevJacket, sameAlbum};
+}
+
+/* RC2 (docs/57_RECORD_CHANGE.md): the mini-player's record change. The
+   old record's sleeve comes over it, the sleeve drops away with the
+   record inside, and the new record rises into place. A stand-in
+   (.mini-change) carries the old record, so whatever renderMiniPlayer()
+   has already drawn for the new one stays as it is underneath. */
+export const MINI_CHANGE = { collectMs: 260, dropMs: 320, riseMs: 340 };
+let miniChangeAnims = [];
+export function runMiniChange(oldArt){
+  let ind = null;
+  try{ ind = $('#miniIndicator'); }catch(_e){} // no page to draw on (a test) -- nothing to show
+  if(!ind || typeof ind.animate !== 'function' || typeof document.createElement !== 'function') return;
+  miniChangeAnims.forEach(a => { try{ a.cancel(); }catch(_e){} }); // an earlier change still running gives way
+  miniChangeAnims = [];
+  const prior = ind.querySelector('.mini-change');
+  if(prior) prior.remove();
+
+  const ghost = document.createElement('span');
+  ghost.className = 'mini-change';
+  ghost.setAttribute('aria-hidden', 'true');
+  const disc = document.createElement('span');
+  disc.className = 'mini-change-disc';
+  const sleeve = document.createElement('span');
+  sleeve.className = 'mini-change-sleeve';
+  if(oldArt){
+    const label = document.createElement('img'); label.alt = ''; label.src = oldArt; disc.appendChild(label);
+    const art = document.createElement('img'); art.alt = ''; art.src = oldArt; sleeve.appendChild(art);
+  }
+  ghost.appendChild(disc); ghost.appendChild(sleeve);
+  ind.appendChild(ghost);
+  ind.classList.add('mini-changing');
+
+  const { collectMs, dropMs, riseMs } = MINI_CHANGE;
+  const run = (el, kf, opts) => { const a = el.animate(kf, Object.assign({ fill: 'forwards' }, opts)); miniChangeAnims.push(a); return a; };
+  run(sleeve, [{ transform: 'translateX(-45%)', opacity: 0 }, { transform: 'translateX(0)', opacity: 1 }], { duration: collectMs, easing: 'ease-out' });
+  run(ghost, [{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(130%)', opacity: 0 }],
+    { duration: dropMs, delay: collectMs, easing: 'ease-in' });
+  // transform only, so the indicator's own record/sleeve opacity (playing or not) stands
+  const rise = [{ transform: 'translateY(110%)' }, { transform: 'translateY(0)' }];
+  const opts = { duration: riseMs, delay: collectMs + dropMs, easing: 'ease-out', fill: 'backwards' };
+  const parts = [$('#miniSquare'), $('#miniDisc')].filter(Boolean);
+  parts.forEach(p => { const a = p.animate(rise, opts); miniChangeAnims.push(a); });
+  const last = miniChangeAnims[miniChangeAnims.length - 1];
+  const done = () => { ghost.remove(); ind.classList.remove('mini-changing'); };
+  if(last && last.finished) last.finished.then(done, done);
+  else setTimeout(done, collectMs + dropMs + riseMs + 50);
 }
