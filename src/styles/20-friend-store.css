@@ -126,7 +126,9 @@
    text rule -- box-shadow rings never went through that audit since it
    only matched the `color:` property. */
 .share-style-chip[aria-pressed="true"] .share-style-swatch{box-shadow:0 0 0 2px var(--ring),inset 0 0 0 1px rgba(255,255,255,.15)}
-.share-style-swatch.style-night{background:linear-gradient(160deg,#1D2F38,#07080C)}
+/* SR1 (docs/56_SHARE_ROOM.md): Room's swatch is the user's own room sky,
+   set inline by openShareSheet(); this is Sundown, the default */
+.share-style-swatch.style-room{background:linear-gradient(175deg,#3B3150 0%,#B4604E 58%,#E9A24A 100%)}
 .share-style-swatch.style-cover{background:linear-gradient(160deg,#C77B3C,#4A1E12)}
 .share-style-swatch.style-paper{background:#EDE6D6}
 /* UN4 (docs/36_UNIFORMITY.md point 8): the real .p-btn--primary fill
@@ -143,6 +145,10 @@
    inside it -- see .share-more-toggle below. */
 .share-actions-row{display:flex;gap:var(--sp-2);margin-top:var(--sp-2)}
 .share-actions-row .cta{flex:1;text-align:center;box-sizing:border-box}
+.share-video-note{margin:10px 0 0;font-size:var(--fs-caption);color:var(--muted);text-align:center}
+#shareMediaSeg,#shareLengthSeg{margin-top:var(--sp-2)}
+/* .seg and .share-primary set their own display, so [hidden] needs saying */
+#shareMediaSeg[hidden],#shareLengthSeg[hidden],#shareMakeVideo[hidden],.share-video-note[hidden]{display:none}
 .share-more-toggle{display:block;width:100%;text-align:center;margin-top:var(--sp-3);
   background:none;border:0;color:var(--muted);font-family:var(--body);font-size:var(--fs-body);
   text-decoration:underline;text-underline-offset:2px}

@@ -17,6 +17,14 @@ import {
   clampTiltDb, clampGraphicBandDb, clampPreampDb,
 } from '../audio/eq.js';
 
+// SR1 (docs/56_SHARE_ROOM.md): the share styles are Room, Cover and Paper.
+// Room replaced Night, so a saved 'night' reads as Room. Anything else is
+// not a style (null).
+export function shareStyleFrom(v){
+  if(v === 'night') return 'room';
+  return v === 'room' || v === 'cover' || v === 'paper' ? v : null;
+}
+
 // every key serializePrefs itself writes below — the whitelist
 // rememberUnknownPrefsKeys() (RF17, docs/12_REFINE.md) checks a remote
 // prefs object's own keys against, so only genuinely-unrecognized keys
@@ -148,7 +156,7 @@ export function parsePrefs(raw){
   if(typeof p.playInFullPlayer === 'boolean') out.playInFullPlayer = p.playInFullPlayer;
   if(typeof p.libraryRoomColour === 'boolean') out.libraryRoomColour = p.libraryRoomColour;
   if(p.connectedView === 'albums' || p.connectedView === 'artists' || p.connectedView === 'labelmates') out.connectedView = p.connectedView;
-  if(p.shareStyle === 'night' || p.shareStyle === 'cover' || p.shareStyle === 'paper') out.shareStyle = p.shareStyle;
+  { const st = shareStyleFrom(p.shareStyle); if(st) out.shareStyle = st; }
   // SH1 (docs/18_SHARE.md): one format default per card, not one for the
   // whole app -- each card's own saved choice is checked individually, so
   // a malformed or missing entry for one card never drops the others.

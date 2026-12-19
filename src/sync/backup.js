@@ -31,7 +31,7 @@
    awaited by playback code. */
 import { S, touchBackupField, touchBackupKey } from '../state.js';
 import { meta, overlays as overlaysRepo, artwork as artworkRepo, profile as profileRepo } from '../storage/repo.js';
-import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys } from '../storage/prefs.js';
+import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys, shareStyleFrom } from '../storage/prefs.js';
 import { trackIdentityKey, albumKey } from '../record-art/tiers.js';
 import { idxOf } from '../library/model.js';
 import { toDoc, fromDocs, resolveIdentityKey, SCHEMA_VERSION, canonicalStringify } from './backup-doc.js';
@@ -941,7 +941,7 @@ function applyPrefsPatch(rawPrefs){
   // now. The ones with real UI/audio consequences stay this device's own
   // until the user actually changes them here, same as the B2 table's
   // "last write wins, per field" rule for prefs as a whole doc.
-  if(parsed.shareStyle) S.shareStyle = parsed.shareStyle;
+  if(shareStyleFrom(parsed.shareStyle)) S.shareStyle = shareStyleFrom(parsed.shareStyle);
   if(parsed.shareFormatByCard) Object.assign(S.shareFormatByCard, parsed.shareFormatByCard);
   if(parsed.librarySort) S.librarySort = parsed.librarySort;
   if(parsed.crateAnchor) S.crateAnchor = parsed.crateAnchor;

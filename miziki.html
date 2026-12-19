@@ -1714,10 +1714,23 @@
       <button data-format="story" aria-pressed="false">Story 9:16</button>
       <button data-format="square" aria-pressed="true">Square 1:1</button>
     </div>
+    <!-- SR2 (docs/56_SHARE_ROOM.md): Picture or Video (the Now Playing card
+         with its record turning), and the video's length. Shown only on
+         Now Playing in a browser that can record a canvas
+         (canRecordSpinVideo(), src/share/spin-video.js). -->
+    <div class="seg" id="shareMediaSeg" hidden>
+      <button data-media="picture" aria-pressed="true">Picture</button>
+      <button data-media="video" aria-pressed="false">Video</button>
+    </div>
+    <div class="seg" id="shareLengthSeg" hidden>
+      <button data-seconds="5" aria-pressed="true">5 sec</button>
+      <button data-seconds="10" aria-pressed="false">10 sec</button>
+      <button data-seconds="15" aria-pressed="false">15 sec</button>
+    </div>
     <div id="shareMoreBody" hidden>
       <p class="share-section-label">Style</p>
       <div class="share-style-row" id="shareStyleRow">
-        <button class="share-style-chip" data-style="night" aria-pressed="true"><span class="share-style-swatch style-night"></span>Night</button>
+        <button class="share-style-chip" data-style="room" aria-pressed="true"><span class="share-style-swatch style-room"></span>Room</button>
         <button class="share-style-chip" data-style="cover" aria-pressed="false"><span class="share-style-swatch style-cover"></span>Cover</button>
         <button class="share-style-chip" data-style="paper" aria-pressed="false"><span class="share-style-swatch style-paper"></span>Paper</button>
       </div>
@@ -1730,6 +1743,8 @@
          plus a secondary (#shareCopy, or #shareSave when Share is
          primary), with "More options" as a plain text link under them,
          not a third button in the row. -->
+    <button class="cta share-primary" id="shareMakeVideo" hidden>Make a 5-second video</button>
+    <p class="share-video-note" id="shareVideoNote" role="status" hidden></p>
     <button class="cta share-primary" id="shareShareBtn" style="display:none">Share…</button>
     <div class="share-actions-row">
       <button class="cta ghost" id="shareSave">Save image</button>

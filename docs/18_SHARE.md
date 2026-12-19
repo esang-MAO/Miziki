@@ -2,6 +2,8 @@
 
 **Goal:** stop fitting everything into one card. Today the crate card holds six sections in one square and the wording collides; the Now Playing card lives in the player's `···` overflow where nobody finds it. This doc splits sharing into five cards, each with one job, and puts a visible Share action back in the player. Every card is composed off-screen (never a screenshot), same as before.
 
+**Since Dec 19, 2026:** both cards were redrawn at full size in the room colour, Room replaced Night as the default style, and Now Playing can go out as a spinning video: [56_SHARE_ROOM.md](56_SHARE_ROOM.md).
+
 **Mockups and exact values:** `docs/design/share/README.md` (SH1–SH6) and the canvas files beside it ("Miziki Share Cards"). Where this doc and that README disagree on a value, the README wins.
 
 ## Where this came from (Oct 26)

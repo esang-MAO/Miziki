@@ -10,7 +10,7 @@ function fakeS(overrides = {}){
     bgAudio: false, launchIntro: true,
     libraryLayout: 'crate', crateGroup: 'az', crateAnchor: 'some-anchor', albumSides: false,
     sealedRecords: true, playInFullPlayer: true, libraryRoomColour: true, connectedView: 'albums',
-    shareStyle: 'night', shareFormatByCard: { nowPlaying: 'story', crate: 'square' },
+    shareStyle: 'room', shareFormatByCard: { nowPlaying: 'story', crate: 'square' },
     theme: 'auto',
     charDrift: 'subtle',
     slipmatCustom: false, slipmatWordmark: true, slipmatDim: true,
@@ -762,4 +762,12 @@ test('docs/20_CONNECTED.md: the Connected shelf view is saved and read back; any
   assert.equal('connectedView' in parsePrefs(raw), false);
   delete raw.connectedView;
   assert.equal('connectedView' in parsePrefs(raw), false);
+});
+
+// SR1 (docs/56_SHARE_ROOM.md): Room replaced Night as the default share
+// style, so a share style saved as Night loads as Room
+test('old saved data: a Night share style loads as Room; an unknown one is left out', () => {
+  assert.equal(parsePrefs({ shareStyle: 'night' }).shareStyle, 'room');
+  assert.equal(parsePrefs({ shareStyle: 'paper' }).shareStyle, 'paper');
+  assert.equal('shareStyle' in parsePrefs({ shareStyle: 'neon' }), false);
 });

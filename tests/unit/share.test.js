@@ -55,15 +55,15 @@ test('SHARE_FORMATS: every format\'s safe zone is a sane band inside the canvas'
   }
 });
 
-const STYLES = ['night', 'cover', 'paper'];
+const STYLES = ['room', 'cover', 'paper'];
 const FORMATS = Object.keys(SHARE_FORMATS);
 
 test('resolveShareStyle x SHARE_FORMATS: every one of the six style/format pairs resolves to a valid combination', async () => {
   assert.equal(STYLES.length * FORMATS.length, 6);
   for(const style of STYLES){
     // 'cover' needs art; without a real DOM Image constructor the lookup
-    // inside resolveShareStyle rejects and it falls through to Night by
-    // design (see its own "falls through to Night below" comment) — still
+    // inside resolveShareStyle rejects and it falls through to Room by
+    // design (see its own "falls through to Room below" comment) — still
     // a valid kit, just not the Cover-specific one, so this never throws.
     const kit = await resolveShareStyle(style, style === 'cover' ? 'fake-art-url.png' : null);
     for(const format of FORMATS){
@@ -75,16 +75,28 @@ test('resolveShareStyle x SHARE_FORMATS: every one of the six style/format pairs
       assert.ok(typeof kit.chipBorder === 'string', `${style}/${format}: kit needs a chip border colour`);
       assert.ok(typeof kit.chipBg === 'string', `${style}/${format}: kit needs a chip background colour`);
       assert.equal(typeof kit.paintBg, 'function', `${style}/${format}: kit needs a paintBg painter`);
+      // SR1 (docs/56_SHARE_ROOM.md): every kit has a shelf to stand the
+      // record on and a hairline for the footer
+      assert.equal(typeof kit.ledge, 'function', `${style}/${format}: kit needs a ledge painter`);
+      assert.ok(typeof kit.hairline === 'string' && kit.hairline.length > 0, `${style}/${format}: kit needs a hairline colour`);
     }
   }
 });
 
-test('resolveShareStyle: Paper and Night each resolve to their own named kit; Cover without art falls back to Night', async () => {
+test('resolveShareStyle: Paper and Room each resolve to their own named kit; Cover without art, and Night, fall back to Room', async () => {
   assert.equal((await resolveShareStyle('paper', null)).name, 'paper');
-  assert.equal((await resolveShareStyle('night', null)).name, 'night');
-  assert.equal((await resolveShareStyle('cover', null)).name, 'night');
+  assert.equal((await resolveShareStyle('room', null)).name, 'room');
+  // SR1: Room replaced Night, so a saved 'night' draws as Room
+  assert.equal((await resolveShareStyle('night', null)).name, 'room');
+  assert.equal((await resolveShareStyle('cover', null)).name, 'room');
   // an unrecognized style name is treated the same as no style at all
-  assert.equal((await resolveShareStyle('not-a-real-style', null)).name, 'night');
+  assert.equal((await resolveShareStyle('not-a-real-style', null)).name, 'room');
+});
+
+test('resolveShareStyle: Room takes the room it is given, and Sundown with none', async () => {
+  assert.equal((await resolveShareStyle('room', null, { id: 'ash' })).room, 'ash');
+  assert.equal((await resolveShareStyle('room', null, null)).room, 'walnut');
+  assert.equal((await resolveShareStyle('room', null, { id: 'no-such-room' })).room, 'walnut');
 });
 
 /* ===================== CO6 (docs/37_COLOUR.md) =====================
@@ -173,8 +185,9 @@ test('sortPressingsNewestFirst: a missing discoveredAt sorts as the oldest, and 
   assert.deepEqual(input.map(r => r.albumId), ['a', 'b'], 'the original array order is untouched');
 });
 
-test('tileCountFor: 3x4 (12 tiles) for Story, 3x2 (6 tiles) for Square', () => {
-  assert.equal(tileCountFor('story'), 12);
+test('tileCountFor: 3x3 (9 tiles) for Story, 3x2 (6 tiles) for Square', () => {
+  // SR1 (docs/56_SHARE_ROOM.md): three shelves on a story at the new sizes
+  assert.equal(tileCountFor('story'), 9);
   assert.equal(tileCountFor('square'), 6);
 });
 
@@ -187,7 +200,7 @@ test('tileCountFor: an unrecognized format falls back to Square\'s own tile coun
 test('tileCountFor: maxRows caps the tile count below the format\'s own row count', () => {
   assert.equal(tileCountFor('story', 2), 6);
   assert.equal(tileCountFor('square', 1), 3);
-  assert.equal(tileCountFor('story', 99), 12, 'a roomy maxRows never exceeds the format\'s own cap');
+  assert.equal(tileCountFor('story', 99), 9, 'a roomy maxRows never exceeds the format\'s own cap');
   assert.equal(tileCountFor('square', 0), 0);
 });
 
@@ -363,7 +376,7 @@ mock.module(new URL('../../src/sundown/solar.js', import.meta.url).href, {
   namedExports: { currentDayPosition(){ return { phase:'midday' }; } },
 });
 mock.module(new URL('../../src/share/now-playing-card.js', import.meta.url).href, {
-  namedExports: { composePlayerShareImage: async () => ({ width:1, height:1 }) },
+  namedExports: { composePlayerShareImage: async () => ({ width:1, height:1 }), composeSpinScene: async () => null, formatStickerText: () => null },
 });
 mock.module(new URL('../../src/share/pressings-card.js', import.meta.url).href, {
   namedExports: { composePressingsShareImage: async () => ({ width:1, height:1 }) },
@@ -401,7 +414,7 @@ function makeChip(dataset){
   const attrs = {};
   return { dataset, setAttribute(k, v){ attrs[k] = v; }, getAttribute(k){ return attrs[k]; }, _attrs: attrs };
 }
-const fakeStyleChips = [makeChip({ style:'night' }), makeChip({ style:'cover' }), makeChip({ style:'paper' })];
+const fakeStyleChips = [makeChip({ style:'room' }), makeChip({ style:'cover' }), makeChip({ style:'paper' })];
 const fakeFormatChips = [makeChip({ format:'story' }), makeChip({ format:'square' })];
 globalThis.document = {
   querySelector(sel){
