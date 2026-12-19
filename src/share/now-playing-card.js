@@ -1,11 +1,13 @@
 import { albumKey, trackIdentityKey, selectVariant, albumPressingTrack, pressingKey } from '../record-art/tiers.js';
 import { albumMetalFor, trackMetalFor } from '../record-art/metals.js';
+import { getVariantDef } from '../record-art/tiers.js';
 import {
   SHARE_FORMATS, shareFitText, shareFitLines, loadImageEl, drawCover,
-  roundRectPath, resolveShareStyle, nightSkyKit, drawDiagonalWordmark,
-  fillShareDisc, drawSunIcon, drawShareFooter,
+  roundRectPath, resolveShareStyle, drawDiagonalWordmark,
+  fillShareDisc, fillVariantSwatch, drawSunIcon, drawShareFooter,
 } from './styles.js';
 import { spinPhaseWording } from '../sundown/spin-wording.js';
+import { RPM_45 } from '../record-art/format.js';
 
 // SH3 (docs/18_SHARE.md): the track-specific lookups fillShareDisc() itself
 // used to do are now this card's own job — the moved function (styles.js)
@@ -37,132 +39,204 @@ function discInfoFor(t, look){
 }
 
 // FS8 (docs/25_FROM_SCRATCH.md point 2): "one line 'Spun at dusk · Vinyl ·
-// FLAC 16/44.1'" — sentence case, not the removed uppercase chip row.
-// Each part is omitted outright when its data is missing, same "no chip
-// for nothing" rule the old chip list followed.
-function spinSummaryLine(t, mode, phase, includePhase){
-  const parts = [];
+// FLAC 16/44.1'" — sentence case. SR1 splits it in two so the card can
+// draw "Spun at dusk" in the accent and the rest in the softer colour.
+// Each part is omitted outright when its data is missing.
+export function spinSummaryParts(t, mode, phase, includePhase){
   const wording = includePhase !== false ? spinPhaseWording(phase) : null;
-  if(wording) parts.push('Spun ' + wording);
-  if(mode) parts.push(mode === 'vinyl' ? 'Vinyl' : 'Pure');
-  if(t.meta && t.meta.codec){
+  const rest = [];
+  if(mode) rest.push(mode === 'vinyl' ? 'Vinyl' : 'Pure');
+  if(t && t.meta && t.meta.codec){
     const rateB = [t.meta.rate ? (t.meta.rate/1000).toFixed(1) : null, t.meta.bits].filter(Boolean).join('/');
-    parts.push(rateB ? (t.meta.codec + ' ' + rateB) : t.meta.codec);
+    rest.push(rateB ? (t.meta.codec + ' ' + rateB) : t.meta.codec);
   }
-  return parts.join(' · ');
+  return { spun: wording ? 'Spun ' + wording : '', rest: rest.join(' · ') };
 }
 
-/* ---- Now Playing card (composePlayerShareImage) — the record peeking from
-   behind its sleeve (fillShareDisc), kicker + title (auto-shrink to 2
-   lines) + artist + album·year, one spin-summary line with a sun icon,
-   brand footer. `opts`: {style, format, data}, data gathered by the
-   caller (sheet.js's own gatherNowPlayingData()) from current()/S.pos/
-   resolveLook() — the composer itself touches nothing but its
-   arguments. FS8 (docs/25_FROM_SCRATCH.md point 2): no progress bar, no
-   clock, no spec-chip row, no slogan line — removed outright, not
-   hidden behind a flag. ---- */
+// SR1: the sticker on the jacket, from S.recordFormat: '12″ · 33⅓', '7″ · 45'
+export function formatStickerText(recordFormat){
+  if(!recordFormat || !recordFormat.size) return null;
+  const size = String(recordFormat.size).replace(/"/g, '\u2033');
+  return size + ' · ' + (recordFormat.speed === RPM_45 ? '45' : '33\u2153');
+}
+
+// SR1: the pressing line under the album ("WOAD & MADDER PRESSING"), or
+// null when the record has no pressing of its own to name -- plain black
+// Jet is every record's starting pressing, not one it found.
+export function pressingLineText(variantId){
+  if(!variantId || variantId === 'jet') return null;
+  const def = getVariantDef(variantId);
+  return def && def.name && def !== getVariantDef('jet') ? def.name.toUpperCase() + ' PRESSING' : null;
+}
+
+// SR1 (docs/56_SHARE_ROOM.md): where the jacket and the record sit. The
+// record stands on the shelf ledge in front of its jacket, over the
+// jacket's right third; a rare pressing (its own art is the label)
+// stands alone. Pure, so the layout is testable.
+export function nowPlayingLayout(format, rare){
+  const story = format === 'story';
+  const w = 1080, left = 96, right = w - 96;
+  const side = story ? 600 : 470;
+  const jx = left, jy = story ? 240 : 80;
+  const ledgeY = jy + side;
+  let r, cx;
+  if(rare){
+    r = story ? 300 : 235; cx = w / 2;
+  } else {
+    r = Math.round(side * (story ? 0.4 : 0.42)); cx = jx + Math.round(side * 0.68) + r;
+  }
+  return { story, w, left, right, side, jx, jy, ledgeY, ledgeThick: story ? 30 : 24,
+    cx, cy: ledgeY - r, r, textTop: ledgeY + (story ? 285 : 150), footerLineY: story ? 1598 : 960 };
+}
+
+function shadowed(ctx, blur, dy, alpha, draw){
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,' + alpha + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
+  draw(); ctx.restore();
+}
+
+// the record's drop shadow on the ledge and jacket -- its own call so the
+// spinning video (share/spin-video.js) can draw it under a turning record
+export function drawDiscShadow(ctx, cx, cy, r){
+  shadowed(ctx, 46, 18, .6, () => { ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI*2); ctx.fillStyle = '#111'; ctx.fill(); });
+}
+
+// the "12″ · 33⅓" sticker on the jacket's top-right corner
+function drawFormatSticker(ctx, x, y, text, story){
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(-0.03);
+  const px = story ? 30 : 24;
+  // the bundled mono has no "⅓"; the browser fills that one glyph in
+  // from the next mono face it has
+  ctx.font = '500 ' + px + 'px "IBM Plex Mono", ui-monospace, Menlo, monospace';
+  const sw = ctx.measureText(text).width + 40, sh = story ? 54 : 44;
+  shadowed(ctx, 10, 3, .35, () => { ctx.fillStyle = '#EFE6D2'; ctx.fillRect(-sw, 0, sw, sh); });
+  ctx.fillStyle = '#2A2418'; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+  ctx.fillText(text, -sw + 20, sh/2 + 1);
+  ctx.restore();
+}
+
+/* ---- Now Playing card (composePlayerShareImage). SR1 (docs/
+   56_SHARE_ROOM.md) redrew it to FS8's frame 05 at full size, in the
+   room colour: the jacket with the record standing in front of it on the
+   room's shelf, then left-aligned title, artist, album · year, the
+   pressing, the spin line, and the shared footer. `opts`: {style,
+   format, data, withDisc, scene}. `data` is gathered by sheet.js's
+   gatherNowPlayingData() -- the composer touches nothing but its
+   arguments. `withDisc: false` leaves the record off (the spinning video
+   draws it per frame) and `scene`, when given, gets {cx, cy, r, disc}. ---- */
 export async function composePlayerShareImage(opts){
-  const style = opts.style || 'night', format = opts.format || 'story';
-  const dim = SHARE_FORMATS[format] || SHARE_FORMATS.story;
+  const style = opts.style || 'room', format = opts.format === 'square' ? 'square' : 'story';
+  const dim = SHARE_FORMATS[format];
   const w = dim.w, h = dim.h;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  if('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   try{ await document.fonts.ready; }catch(_e){} // Font Loading API unavailable/rejects -- expected, not logged
   const data = opts.data;
   if(!data || !data.track) return canvas;
   const t = data.track;
-
-  // FS8 point 2: "the sky of the phase it was spun in" — only the Night
-  // style gets the phase tint; Cover (dominant art color) and Paper stay
-  // exactly what the user picked.
-  const kit = style === 'night' ? nightSkyKit(data.phase) : await resolveShareStyle(style, t.art || null);
-  kit.paintBg(ctx, w, h);
-
-  const pad = Math.round(w*0.06);
-  let y = dim.safeTop;
   const look = data.look;
+  const rare = look === 'rare';
+  const L = nowPlayingLayout(format, rare);
+  const disc = discInfoFor(t, look);
 
-  if(look === 'rare'){
-    // full disc, standing alone — a jacket would duplicate the art already
-    // suspended inside it (see the normal branch's own comment below)
-    const r = Math.round(w * (format === 'story' ? 0.27 : 0.23));
-    const cx = w/2, cy = y + r;
-    await fillShareDisc(ctx, discInfoFor(t, look), cx, cy, r, false);
-    y = cy + r + Math.round(h*0.05);
-  } else {
-    // the disc sits behind an album-art square, offset so roughly half of
-    // it peeks out to the left — same geometry the original player-share
-    // composition used, just placed per the format's own layout now
-    const side = Math.round(w * (format === 'story' ? 0.52 : format === 'square' ? 0.46 : 0.48));
-    const squareLeft = Math.round((w - side)/2 + side*0.22);
-    const squareTop = y;
-    const discCx = squareLeft, discCy = squareTop + side/2, r = side/2;
-    await fillShareDisc(ctx, discInfoFor(t, look), discCx, discCy, r, true);
+  const kit = await resolveShareStyle(style, t.art || null, data.room || null);
+  kit.paintBg(ctx, w, h, L.ledgeY);
+  if(kit.ledge) kit.ledge(ctx, 0, L.ledgeY, w, L.ledgeThick);
+
+  if(!rare){
+    shadowed(ctx, 60, 22, .6, () => { roundRectPath(ctx, L.jx, L.jy, L.side, L.side, 6); ctx.fillStyle = '#000'; ctx.fill(); });
+    let drewArt = false;
     if(t.art){
       try{
         const img = await loadImageEl(t.art);
-        ctx.save(); roundRectPath(ctx, squareLeft, squareTop, side, side, 6); ctx.clip();
-        drawCover(ctx, img, squareLeft, squareTop, side, side);
+        ctx.save(); roundRectPath(ctx, L.jx, L.jy, L.side, L.side, 6); ctx.clip();
+        drawCover(ctx, img, L.jx, L.jy, L.side, L.side);
         ctx.restore();
-      }catch(_e){ await drawDiagonalWordmark(ctx, squareLeft, squareTop, side); }
-    } else {
-      await drawDiagonalWordmark(ctx, squareLeft, squareTop, side);
+        drewArt = true;
+      }catch(_e){} // broken art -- the wordmark jacket below stands in
     }
-    y = squareTop + side + Math.round(h*0.06);
+    if(!drewArt) await drawDiagonalWordmark(ctx, L.jx, L.jy, L.side);
+    if(data.formatText) drawFormatSticker(ctx, L.jx + L.side - 26, L.jy + 26, data.formatText, L.story);
   }
 
-  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  if(opts.scene) Object.assign(opts.scene, { cx: L.cx, cy: L.cy, r: L.r, disc });
+  if(opts.withDisc !== false){
+    drawDiscShadow(ctx, L.cx, L.cy, L.r);
+    await fillShareDisc(ctx, disc, L.cx, L.cy, L.r, false);
+  }
 
-  const titleMax = w - pad*2;
+  // the words, left-aligned on the dark room
+  const left = L.left, maxW = L.right - L.left;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  let y = L.textTop;
   const title = t.tags ? t.tags.title : (t.name || '');
-  const artist = t.tags ? t.tags.artist : '';
-  const albumYearText = [t.tags ? t.tags.album : '', data.year || null].filter(Boolean).join(' · ');
+  const fit = shareFitLines(ctx, title, maxW, L.story ? 2 : 1, L.story ? 112 : 84, '700', 'Antonio, sans-serif');
+  ctx.font = '700 ' + fit.fontSize + 'px Antonio, sans-serif'; ctx.fillStyle = kit.ink;
+  fit.lines.forEach((line, k) => { if(k) y += Math.round(fit.fontSize * 1.02); ctx.fillText(line, left, y); });
 
-  // FS8 point 2: title Antonio 56, artist Archivo 20/500, Album · Year
-  // Archivo 16 muted — literal px, not a fraction of w (every format
-  // shares the same 1080 canvas width).
-  const { lines: titleLines, fontSize: titleSize } = shareFitLines(ctx, title, titleMax, 2, 56, '700', 'Antonio, sans-serif');
-  ctx.font = '700 ' + titleSize + 'px Antonio, sans-serif';
-  titleLines.forEach(line => {
-    y += Math.round(titleSize*1.08);
-    ctx.fillStyle = kit.ink;
-    if('letterSpacing' in ctx) ctx.letterSpacing = '-.01em';
-    ctx.fillText(line, w/2, y);
+  y += L.story ? 62 : 50;
+  ctx.font = '500 ' + (L.story ? 40 : 32) + 'px Archivo, sans-serif'; ctx.fillStyle = kit.ink;
+  ctx.fillText(shareFitText(ctx, t.tags ? (t.tags.artist || '') : '', maxW), left, y);
+
+  const albumYear = [t.tags ? t.tags.album : '', data.year || null].filter(Boolean).join(' · ');
+  if(albumYear){
+    y += L.story ? 60 : 46;
+    ctx.font = '400 ' + (L.story ? 32 : 26) + 'px Archivo, sans-serif'; ctx.fillStyle = kit.sub;
+    ctx.fillText(shareFitText(ctx, albumYear, maxW), left, y);
+  }
+
+  const pressing = pressingLineText(disc.variant);
+  if(pressing){
+    y += L.story ? 72 : 52;
+    const def = getVariantDef(disc.variant);
+    const chip = L.story ? 40 : 32, px = L.story ? 28 : 23;
+    fillVariantSwatch(ctx, def, left, y - chip + Math.round(chip * 0.18), chip, 6);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '600 ' + px + 'px "IBM Plex Mono", monospace';
+    ctx.fillStyle = def.band === 'scarce' ? kit.accent : kit.ink;
+    if('letterSpacing' in ctx) ctx.letterSpacing = '.06em';
+    ctx.fillText(shareFitText(ctx, pressing, maxW - chip - 18), left + chip + 18, y);
     if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  });
-  y += 34;
-
-  ctx.font = '500 20px Archivo, sans-serif';
-  const artistText = shareFitText(ctx, artist, titleMax);
-  ctx.fillStyle = kit.sub; ctx.fillText(artistText, w/2, y);
-  y += 32;
-
-  if(albumYearText){
-    ctx.font = '400 16px Archivo, sans-serif';
-    const albumText = shareFitText(ctx, albumYearText, titleMax);
-    ctx.fillStyle = kit.sub; ctx.fillText(albumText, w/2, y);
-    y += 44;
-  } else {
-    y += 20;
   }
 
-  const summary = spinSummaryLine(t, data.mode, data.phase, data.includePhase);
-  if(summary){
-    const iconR = 11;
-    ctx.font = '500 20px Archivo, sans-serif';
-    const textW = ctx.measureText(summary).width;
-    const gap = 12;
-    const totalW = iconR*2 + gap + textW;
-    const startX = w/2 - totalW/2;
-    drawSunIcon(ctx, startX + iconR, y - 7, iconR, kit.accent);
-    ctx.textAlign = 'left'; ctx.fillStyle = kit.ink;
-    ctx.fillText(summary, startX + iconR*2 + gap, y);
-    ctx.textAlign = 'center';
+  const { spun, rest } = spinSummaryParts(t, data.mode, data.phase, data.includePhase);
+  if(spun || rest){
+    y += pressing ? (L.story ? 96 : 56) : (L.story ? 130 : 70);
+    const px = L.story ? 32 : 26;
+    let x = left;
+    ctx.font = '500 ' + px + 'px Archivo, sans-serif';
+    if(spun){
+      const iconR = L.story ? 18 : 14;
+      drawSunIcon(ctx, left + iconR, y - iconR * 0.7, iconR, kit.accent);
+      x = left + iconR * 2 + 26;
+      ctx.textAlign = 'left';
+      ctx.fillStyle = kit.accent; ctx.fillText(spun, x, y); x += ctx.measureText(spun).width;
+    }
+    if(rest){
+      const text = spun ? '  ·  ' + rest : rest;
+      ctx.fillStyle = kit.sub; ctx.fillText(shareFitText(ctx, text, L.right - x), x, y);
+    }
   }
 
-  const footerY = dim.safeBottom - Math.round(h*0.05);
-  await drawShareFooter(ctx, kit, w, pad, footerY, data.ownerName || null);
-
+  await drawShareFooter(ctx, kit, { left: L.left, right: L.right, lineY: L.footerLineY, format, ownerName: data.ownerName || null });
   return canvas;
+}
+
+// SR2: the parts the spinning video draws each frame -- the card without
+// its record, the record alone (a 2r+4 square canvas), and where it sits.
+export async function composeSpinScene(opts){
+  const scene = {};
+  const bg = await composePlayerShareImage(Object.assign({}, opts, { withDisc: false, scene }));
+  if(!scene.disc) return null;
+  const size = scene.r * 2 + 4;
+  const disc = document.createElement('canvas');
+  disc.width = size; disc.height = size;
+  const dctx = disc.getContext('2d');
+  dctx.imageSmoothingEnabled = true;
+  await fillShareDisc(dctx, scene.disc, size / 2, size / 2, scene.r, false);
+  return { bg, disc, cx: scene.cx, cy: scene.cy, r: scene.r, drawShadow: drawDiscShadow };
 }

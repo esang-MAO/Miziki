@@ -15,14 +15,14 @@ import {
    by the Records screen: {records (S.collection values, already sorted
    newest-first — see sortPressingsNewestFirst below), ownedIds (the
    merged set of every owned variant id, across all four families),
-   ownerName} — docs/18_SHARE.md, SH4 items 1 and 2. ---- */
+   ownerName, room} — docs/18_SHARE.md, SH4 items 1 and 2. SR1 (docs/
+   56_SHARE_ROOM.md) redrew it at full size in the room colour: a large
+   title on the sky, the family chips beside their names, and the records
+   three to a shelf, like the shelf in the room. ---- */
 
 const GRID_COLS = 3;
-const GRID_ROWS = { story: 4, square: 2 };
-const TILE_W = 296, TILE_ART_H = 192, TILE_TEXT_GAP = 12;
-const TILE_NAME_FONT = 22, TILE_TITLE_FONT = 22;
-const TILE_H = TILE_ART_H + TILE_TEXT_GAP + Math.round(TILE_NAME_FONT*0.95) + TILE_TEXT_GAP + Math.round(TILE_TITLE_FONT*0.95);
-const GRID_COL_GAP = 32, GRID_ROW_GAP = 36;
+// SR1: three shelves on a story, two on a square
+const GRID_ROWS = { story: 3, square: 2 };
 
 // SH4 item 7: the pure decision logic — a plain sort, two row-count
 // mappings and a format function, each testable without touching a
@@ -60,134 +60,138 @@ const PRESSING_FAMILIES = [
   {label:'COLORS', ids:SOLID_IDS}, {label:'EFFECTS', ids:EFFECT_IDS},
   {label:'RARE', ids:RARE_IDS}, {label:'ZOETROPES', ids:ZOETROPE_IDS},
 ];
-const CHIP_SIZE = 32, CHIP_GAP = 10, CHIP_RADIUS = 6;
 
-// one row of found chips per family that has any, a mono-caps label above
-// each row — only the owned chips are ever drawn, never a missing one.
-// Returns the y position just past the last row drawn.
-export function drawPressingChips(ctx, kit, ownedIds, x, y, maxW){
-  let cy = y;
-  PRESSING_FAMILIES.forEach(({label, ids}) => {
-    const owned = ids.filter(id => ownedIds.has(id));
-    if(!owned.length) return;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-    ctx.font = '500 18px "IBM Plex Mono", monospace';
-    ctx.fillStyle = kit.sub;
-    if('letterSpacing' in ctx) ctx.letterSpacing = '.08em';
-    ctx.fillText(label, x, cy + 14);
-    if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-    cy += 32;
-    let cx = x;
-    owned.forEach(id => {
-      if(cx + CHIP_SIZE > x + maxW){ cx = x; cy += CHIP_SIZE + CHIP_GAP; }
-      fillVariantSwatch(ctx, getVariantDef(id), cx, cy, CHIP_SIZE, CHIP_RADIUS);
-      cx += CHIP_SIZE + CHIP_GAP;
-    });
-    cy += CHIP_SIZE + 24;
-  });
-  return cy;
+// the families that have at least one owned pressing, each with only its
+// owned ids, in the chart's own order -- never a missing chip
+export function ownedFamilies(ownedIds){
+  const owned = ownedIds || new Set();
+  return PRESSING_FAMILIES.map(f => ({label: f.label, ids: f.ids.filter(id => owned.has(id))})).filter(f => f.ids.length);
 }
 
-// the tile art box: cover tucked behind-left, pressing disc in front
-// (the reverse z-order of the Now Playing/Record cards' own disc-behind-
-// sleeve geometry — here the disc is what's being shown off) plus the
-// pressing name (accent when the pressing's own band is scarce, per the
-// profile pressing-chart's own "rarer" dot) and the album title below it.
-async function drawTile(ctx, kit, rec, x, y){
-  const coverSide = 160, coverLeft = x, coverTop = y + 16;
+// SR1: every size on the card, at the full 1080-wide export
+export const PRESSINGS_SIZES = {
+  story:  {title: 112, titleY: 330, chip: 36, chipGap: 12, famFont: 22, famRow: 50, famLabelW: 190,
+    art: 190, cover: 152, discR: 91, name: 26, album: 24, rowGap: 30, ledge: 16, footerLineY: 1598, moreFont: 24},
+  square: {title: 80, titleY: 140, chip: 28, chipGap: 9, famFont: 17, famRow: 38, famLabelW: 150,
+    art: 168, cover: 134, discR: 80, name: 22, album: 20, rowGap: 24, ledge: 14, footerLineY: 960, moreFont: 18},
+};
+
+// where the shelves start (just under the chips) and how many fit above
+// the footer, for a card showing `familyCount` rows of chips. Pure.
+export function pressingsShelves(format, familyCount){
+  const fmt = format === 'square' ? 'square' : 'story';
+  const S = PRESSINGS_SIZES[fmt];
+  const chipsTop = S.titleY + (fmt === 'story' ? 44 : 30);
+  const gridTop = chipsTop + familyCount * S.famRow + (fmt === 'story' ? 40 : 28);
+  const rowH = S.art + S.ledge + 22 + S.name + 12 + S.album + S.rowGap;
+  const rowsFit = Math.max(1, Math.floor((S.footerLineY - 40 - gridTop + S.rowGap) / rowH));
+  return { chipsTop, gridTop, rowH, rowsFit: Math.min(rowsFit, GRID_ROWS[fmt]) };
+}
+
+function shadowed(ctx, blur, dy, alpha, draw){
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + alpha + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
+  draw(); ctx.restore();
+}
+
+// one shelf tile: the cover leaning at the back, the pressing standing in
+// front of it on the ledge at `base`, and its name and album under the ledge
+async function drawTile(ctx, kit, S, rec, x, base, maxTextW){
+  const coverTop = base - S.cover;
+  shadowed(ctx, 22, 8, .5, () => { roundRectPath(ctx, x, coverTop, S.cover, S.cover, 5); ctx.fillStyle = '#000'; ctx.fill(); });
+  let drewArt = false;
   if(rec.art){
     try{
       const img = await loadImageEl(rec.art);
-      ctx.save(); roundRectPath(ctx, coverLeft, coverTop, coverSide, coverSide, 6); ctx.clip();
-      drawCover(ctx, img, coverLeft, coverTop, coverSide, coverSide);
+      ctx.save(); roundRectPath(ctx, x, coverTop, S.cover, S.cover, 5); ctx.clip();
+      drawCover(ctx, img, x, coverTop, S.cover, S.cover);
       ctx.restore();
-    }catch(_e){ await drawDiagonalWordmark(ctx, coverLeft, coverTop, coverSide); }
-  } else {
-    await drawDiagonalWordmark(ctx, coverLeft, coverTop, coverSide);
+      drewArt = true;
+    }catch(_e){} // broken art -- the wordmark jacket stands in
   }
+  if(!drewArt) await drawDiagonalWordmark(ctx, x, coverTop, S.cover);
 
-  const discR = 96, discCx = x + 104 + discR, discCy = y + TILE_ART_H/2;
-  await fillShareDisc(ctx, {art: rec.art || null, look: 'variant', variant: rec.variant, metal: null}, discCx, discCy, discR, false);
+  const dcx = x + S.cover * 0.62 + S.discR, dcy = base - S.discR;
+  shadowed(ctx, 26, 10, .55, () => { ctx.beginPath(); ctx.arc(dcx, dcy, S.discR, 0, Math.PI*2); ctx.fillStyle = '#111'; ctx.fill(); });
+  await fillShareDisc(ctx, {art: rec.art || null, look: 'variant', variant: rec.variant, metal: null}, dcx, dcy, S.discR, false);
 
   const def = getVariantDef(rec.variant);
   const scarce = !!(def && def.band === 'scarce');
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-
-  let ty = y + TILE_ART_H + TILE_TEXT_GAP + Math.round(TILE_NAME_FONT*0.95);
-  const pname = (def ? def.name : 'Pressing').toUpperCase();
-  let npx = TILE_NAME_FONT;
-  ctx.font = '600 ' + npx + 'px "IBM Plex Mono", monospace';
-  while(npx > 16 && ctx.measureText(pname).width > TILE_W){ npx -= 1; ctx.font = '600 ' + npx + 'px "IBM Plex Mono", monospace'; }
+  let ny = base + S.ledge + 22 + Math.round(S.name * 0.8);
+  ctx.font = '600 ' + S.name + 'px "IBM Plex Mono", monospace';
   ctx.fillStyle = scarce ? kit.accent : kit.ink;
-  ctx.fillText(shareFitText(ctx, pname, TILE_W), x, ty);
-
-  ty += TILE_TEXT_GAP + Math.round(TILE_TITLE_FONT*0.95);
-  ctx.font = '400 ' + TILE_TITLE_FONT + 'px Archivo, sans-serif';
-  ctx.fillStyle = kit.sub;
-  ctx.fillText(shareFitText(ctx, rec.name || '', TILE_W), x, ty);
+  ctx.fillText(shareFitText(ctx, (def ? def.name : 'Pressing').toUpperCase(), maxTextW), x, ny);
+  ny += 12 + S.album;
+  ctx.font = '400 ' + S.album + 'px Archivo, sans-serif'; ctx.fillStyle = kit.sub;
+  ctx.fillText(shareFitText(ctx, rec.name || '', maxTextW), x, ny);
 }
 
 export async function composePressingsShareImage(opts){
-  const { style = 'night', format = 'story', data } = opts || {};
-  const dim = SHARE_FORMATS[format] || SHARE_FORMATS.story;
+  const { style = 'room', data } = opts || {};
+  const format = opts && opts.format === 'square' ? 'square' : 'story';
+  const dim = SHARE_FORMATS[format];
   const w = dim.w, h = dim.h;
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = true;
+  if('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
   try{ await document.fonts.ready; }catch(_e){} // Font Loading API unavailable/rejects -- expected, not logged
 
-  const kit = await resolveShareStyle(style);
-  kit.paintBg(ctx, w, h);
+  const S = PRESSINGS_SIZES[format];
+  const left = 96, right = w - 96;
+  const fams = ownedFamilies(data && data.ownedIds);
+  const { chipsTop, gridTop, rowH, rowsFit } = pressingsShelves(format, fams.length);
+
+  const kit = await resolveShareStyle(style, null, data && data.room || null);
+  kit.paintBg(ctx, w, h, gridTop + S.art);
   if(!data) return canvas;
 
-  const pad = Math.round(w*0.055);
-  let y = dim.safeTop;
-
+  // the title, on the sky
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  // TY6 (docs/22_TYPE.md): the kicker is Archivo caps --track-caps, not mono.
-  ctx.font = '600 24px Archivo, sans-serif';
-  y += 24;
-  ctx.fillStyle = kit.accent;
-  if('letterSpacing' in ctx) ctx.letterSpacing = '.08em';
-  ctx.fillText('PRESSINGS', pad, y);
-  if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
-  y += 28;
+  ctx.font = '700 ' + S.title + 'px Antonio, sans-serif'; ctx.fillStyle = kit.ink;
+  shadowed(ctx, 24, 4, .35, () => ctx.fillText('PRESSINGS', left, S.titleY));
 
-  y = drawPressingChips(ctx, kit, data.ownedIds || new Set(), pad, y, w - pad*2);
-  y += 24;
+  // QC2: one row of found chips per family, the family's name at its left
+  let y = chipsTop;
+  fams.forEach(f => {
+    ctx.textAlign = 'left';
+    ctx.font = '500 ' + S.famFont + 'px "IBM Plex Mono", monospace'; ctx.fillStyle = kit.ink;
+    if('letterSpacing' in ctx) ctx.letterSpacing = '.08em';
+    ctx.globalAlpha = .82; ctx.fillText(f.label, left, y + S.chip/2 + S.famFont*0.36); ctx.globalAlpha = 1;
+    if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    let x = left + S.famLabelW;
+    for(const id of f.ids){
+      if(x + S.chip > right) break;
+      shadowed(ctx, 8, 3, .35, () => fillVariantSwatch(ctx, getVariantDef(id), x, y, S.chip, 8));
+      x += S.chip + S.chipGap;
+    }
+    y += S.famRow;
+  });
 
+  // the records, three to a shelf, as many shelves as fit above the footer
   const records = data.records || [];
-  const FOOTER_RESERVE = 90;
-  const rowsFit = Math.max(1, Math.floor((dim.safeBottom - FOOTER_RESERVE - y + GRID_ROW_GAP) / (TILE_H + GRID_ROW_GAP)));
-  const maxTiles = tileCountFor(format, rowsFit);
-  const shownCount = Math.min(records.length, maxTiles);
-  const gridW = GRID_COLS*TILE_W + (GRID_COLS-1)*GRID_COL_GAP;
-  const gridLeft = Math.round((w - gridW)/2);
-
-  for(let i = 0; i < shownCount; i++){
-    const col = i % GRID_COLS, row = Math.floor(i / GRID_COLS);
-    const tx = gridLeft + col*(TILE_W + GRID_COL_GAP), ty = y + row*(TILE_H + GRID_ROW_GAP);
-    await drawTile(ctx, kit, records[i], tx, ty);
+  const tileW = Math.floor((right - left) / GRID_COLS);
+  const shown = Math.min(records.length, tileCountFor(format, rowsFit));
+  for(let row = 0; row * GRID_COLS < shown; row++){
+    const base = gridTop + row * rowH + S.art;
+    if(kit.ledge) kit.ledge(ctx, 0, base, w, S.ledge);
+    for(let c = 0; c < GRID_COLS && row * GRID_COLS + c < shown; c++){
+      await drawTile(ctx, kit, S, records[row * GRID_COLS + c], left + c * tileW, base, tileW - 24);
+    }
   }
-  const rowsUsed = Math.ceil(shownCount / GRID_COLS);
-  y += rowsUsed*(TILE_H + GRID_ROW_GAP);
 
+  // "+ N MORE · NEWEST FIRST" beside the title, so the shelves keep their room
   const more = moreCountText(records, format, rowsFit);
   if(more){
-    ctx.textAlign = 'center';
-    // TY6: metadata is Archivo .num, not mono.
-    ctx.font = '500 20px Archivo, sans-serif';
-    ctx.fillStyle = kit.sub;
-    ctx.fillText(more, w/2, y);
-    y += 44;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+    ctx.font = '500 ' + S.moreFont + 'px Archivo, sans-serif'; ctx.fillStyle = kit.ink; ctx.globalAlpha = .8;
+    if('letterSpacing' in ctx) ctx.letterSpacing = '.06em';
+    ctx.fillText(more, right, S.titleY);
+    if('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    ctx.globalAlpha = 1; ctx.textAlign = 'left';
   }
 
-  // FS8 (docs/25_FROM_SCRATCH.md point 1/5): the same shared footer every
-  // card now draws, wordmark bottom-left + "from the crate of NAME"
-  // bottom-right -- voices/palette only, no count ("EARNED BY LISTENING"
-  // dropped along with the old centred wordmark, QC2's "no counts" rule).
-  const footerY = Math.max(y + 10, dim.safeBottom - 30);
-  await drawShareFooter(ctx, kit, w, pad, Math.min(footerY, dim.safeBottom), data.ownerName || null);
-
+  await drawShareFooter(ctx, kit, { left, right, lineY: S.footerLineY, format, ownerName: data.ownerName || null });
   return canvas;
 }

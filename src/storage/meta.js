@@ -1,7 +1,7 @@
 import { S, touchBackupKey } from '../state.js';
 import { $ } from '../util/dom.js';
 import { storage, meta } from './repo.js';
-import { serializePrefs, parsePrefs } from './prefs.js';
+import { serializePrefs, parsePrefs, shareStyleFrom } from './prefs.js';
 import { setMode } from '../audio/mode.js';
 import { applyCharacter, applyLoudnessNorm, applyEQ, applyMonoBalance, applyDeviceVolume, balanceCaptionFor } from '../audio/engine.js';
 import { applyVolume } from '../sundown/location.js';
@@ -160,7 +160,7 @@ function applyPrefs(p){
     const b = $('#libRoomToggle'); if(b) b.setAttribute('aria-checked', String(S.libraryRoomColour));
   }
   if(p.connectedView === 'albums' || p.connectedView === 'artists' || p.connectedView === 'labelmates') S.connectedView = p.connectedView;
-  if(p.shareStyle === 'night' || p.shareStyle === 'cover' || p.shareStyle === 'paper') S.shareStyle = p.shareStyle;
+  { const st = shareStyleFrom(p.shareStyle); if(st) S.shareStyle = st; }
   // SH1 (docs/18_SHARE.md): merge onto the existing object, never replace
   // it wholesale -- the same "keep the object identity, merge the
   // restored keys onto it" shape S.eq's own restore already uses.

@@ -38,8 +38,8 @@ import { wordmarkMarkup } from '../ui/wordmark.js';
 import { shareDominantColor, loadImageEl, artAnchor, artTint, contrastRatio } from '../ui/art-color.js';
 import { deltaE, toLab, fromLab } from '../ui/palette-ref.js';
 export { loadImageEl };
+import { roomShareKit } from './room-kit.js';
 
-export const SHARE_BG = ['#1D2F38', '#101A20', '#07080C'];
 
 // WS4: the share sheet only ever offers Story and Square (#shareFormatSeg,
 // miziki.html) -- portrait never had its own picker chip, so it's dropped
@@ -504,7 +504,7 @@ export function shareTriad(rgb){
 // resolves a style name (+ optional art URL for Cover) into the kit every
 // card draws with: a background painter and a consistent ink/sub/accent/
 // chip palette, so cards never hand-roll per-style colours inline
-export async function resolveShareStyle(style, artURL){
+export async function resolveShareStyle(style, artURL, room){
   if(style === 'cover' && artURL){
     try{
       const img = await loadImageEl(artURL);
@@ -522,6 +522,7 @@ export async function resolveShareStyle(style, artURL){
           return {
             name:'cover', ink: triad.type, sub: 'rgba(' + hexToRgbCss(triad.type) + ',.66)', accent: triad.accent,
             chipBorder: 'rgba(' + hexToRgbCss(triad.type) + ',.4)', chipBg: 'rgba(' + hexToRgbCss(triad.ground) + ',.25)',
+            hairline: 'rgba(' + hexToRgbCss(triad.type) + ',.16)', ledge: plainLedge(triad.type),
             paintBg(ctx, w, h){ ctx.fillStyle = triad.ground; ctx.fillRect(0, 0, w, h); }
           };
         }
@@ -541,6 +542,7 @@ export async function resolveShareStyle(style, artURL){
           sub: useDark ? 'rgba(23,19,16,.66)' : 'rgba(239,233,223,.66)', accent,
           chipBorder: useDark ? 'rgba(23,19,16,.4)' : 'rgba(239,233,223,.4)',
           chipBg: useDark ? 'rgba(0,0,0,.1)' : 'rgba(255,255,255,.08)',
+          hairline: useDark ? 'rgba(23,19,16,.16)' : 'rgba(239,233,223,.16)', ledge: plainLedge(useDark ? '#171310' : '#EFE9DF'),
           paintBg(ctx, w, h){
             const g = ctx.createLinearGradient(0, 0, 0, h);
             g.addColorStop(0, bgTop); g.addColorStop(1, bgBot);
@@ -548,12 +550,13 @@ export async function resolveShareStyle(style, artURL){
           }
         };
       }
-    }catch(_e){ /* falls through to Night below */ }
+    }catch(_e){ /* falls through to Room below */ }
   }
   if(style === 'paper'){
     return {
       name:'paper', ink:'#1C1816', sub:'rgba(28,24,22,.62)', accent:'#9A4B17',
       chipBorder:'rgba(28,24,22,.35)', chipBg:'rgba(28,24,22,.07)',
+      hairline:'rgba(28,24,22,.16)', ledge: plainLedge('#1C1816'),
       paintBg(ctx, w, h){
         ctx.fillStyle = '#EDE6D6'; ctx.fillRect(0, 0, w, h);
         const pat = ctx.createPattern(shareGrainTile(), 'repeat');
@@ -561,44 +564,22 @@ export async function resolveShareStyle(style, artURL){
       }
     };
   }
-  return {
-    name:'night', ink:'#EFE9DF', sub:'#ABA298', accent:'#E9A24A',
-    chipBorder:'rgba(239,233,223,.32)', chipBg:'rgba(255,255,255,.05)',
-    paintBg(ctx, w, h){
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, SHARE_BG[0]); g.addColorStop(0.55, SHARE_BG[1]); g.addColorStop(1, SHARE_BG[2]);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    }
+  // SR1 (docs/56_SHARE_ROOM.md): Room, the card painted in the user's
+  // room colour, is the default and the fallback for anything else
+  // (including 'night', the style it replaced, and Cover with no art)
+  return roomShareKit(room, loadImageEl);
+}
+
+// SR1: a shelf for the Cover and Paper grounds, which have no room of
+// their own: a faint band in the ink colour with a brighter top edge
+function plainLedge(ink){
+  const rgb = hexToRgbCss(ink);
+  return (ctx, x, y, width, thick) => {
+    ctx.fillStyle = 'rgba(' + rgb + ',.08)'; ctx.fillRect(x, y, width, thick);
+    ctx.fillStyle = 'rgba(' + rgb + ',.28)'; ctx.fillRect(x, y, width, Math.max(2, Math.round(thick * 0.12)));
   };
 }
 
-// FS8 (docs/25_FROM_SCRATCH.md): "the sky of the phase it was spun in" --
-// a muted, desaturated per-phase tint for the Now Playing card's Night
-// background (Cover/Paper stay exactly what resolveShareStyle already
-// gives them; this is a separate entry point, only ever called for
-// style === 'night'). The seven hues are profile/rhythm-card.js's own
-// PHASE_COLOR table, duplicated rather than imported -- same call
-// player/clock.js's own comment already makes for this exact table: a
-// few color strings aren't worth pulling rhythm-card.js's whole
-// DOM-touching import chain into this file, which has to stay safe to
-// import directly under Node (see the file-header comment above).
-const PHASE_SKY = {
-  night: '#8E7CC3', dawn: '#E7A7B8', morning: '#9FD8E8', midday: '#EFE9DF',
-  afternoon: '#D9C7A0', golden: '#F2B35C', twilight: '#B86A4A',
-};
-export function nightSkyKit(phase){
-  const base = PHASE_SKY[phase] || PHASE_SKY.midday;
-  const top = hexMix(base, '#07080C', 0.58);
-  return {
-    name:'night', ink:'#EFE9DF', sub:'#ABA298', accent:'#E9A24A',
-    chipBorder:'rgba(239,233,223,.32)', chipBg:'rgba(255,255,255,.05)',
-    paintBg(ctx, w, h){
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, top); g.addColorStop(0.5, SHARE_BG[1]); g.addColorStop(1, SHARE_BG[2]);
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    }
-  };
-}
 
 // FS8: the small sunset glyph next to the Now Playing card's "Spun at
 // dusk" line -- a horizon, a half-sun sitting on it, three short rays.
@@ -621,31 +602,33 @@ export function drawSunIcon(ctx, cx, cy, r, color){
   ctx.restore();
 }
 
-// FS8 (docs/25_FROM_SCRATCH.md point 1): the one footer every share card
-// now draws -- the ring wordmark bottom-left, "from the crate of NAME"
-// bottom-right, both on the same baseline. `baselineY` is the wordmark's
-// own baseline (same convention drawShareWordmark already takes).
-// `ownerName` null/empty draws "from the crate" with no name.
-export async function drawShareFooter(ctx, kit, w, pad, baselineY, ownerName){
-  const wmFontPx = 26;
-  const wmW = wordmarkWidth(ctx, wmFontPx);
-  await drawShareWordmark(ctx, pad + wmW/2, baselineY, wmFontPx, kit.ink, kit.accent);
-
-  const crateFontPx = 14;
-  const prefix = ownerName ? 'from the crate of ' : 'from the crate';
-  ctx.font = '400 ' + crateFontPx + 'px Archivo, sans-serif';
-  const prefixW = ctx.measureText(prefix).width;
-  const nameW = ownerName ? (() => { ctx.font = '600 ' + crateFontPx + 'px Archivo, sans-serif'; return ctx.measureText(ownerName).width; })() : 0;
-  const rightEdge = w - pad;
-  const startX = rightEdge - prefixW - nameW;
-  const baseY = baselineY - Math.round((wmFontPx - crateFontPx) * 0.1);
+// SR1 (docs/56_SHARE_ROOM.md): the footer both cards draw -- a hairline
+// across the card at `lineY`, the ring wordmark at the left and "from
+// ken's crate" at the right, the name brighter than the words around it.
+// Sizes are the design's full export size (FS8's frames are drawn at half).
+export function crateLineParts(ownerName){
+  const name = String(ownerName || '').trim();
+  return name ? ['from ', name, '\u2019s crate'] : ['from the crate', '', ''];
+}
+export async function drawShareFooter(ctx, kit, {left, right, lineY, format, ownerName}){
+  const story = format === 'story';
+  ctx.fillStyle = kit.hairline || kit.chipBorder;
+  ctx.fillRect(left, lineY, right - left, 2);
+  const wmPx = story ? 52 : 40;
+  const base = lineY + (story ? 98 : 72);
+  await drawShareWordmark(ctx, left + wordmarkWidth(ctx, wmPx)/2, base, wmPx, kit.ink, kit.accent);
+  const px = story ? 28 : 22;
+  const [before, name, after] = crateLineParts(ownerName);
+  ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
+  ctx.font = '400 ' + px + 'px Archivo, sans-serif'; ctx.fillStyle = kit.sub;
+  const afterW = after ? ctx.measureText(after).width : 0;
+  if(after) ctx.fillText(after, right, base - 6);
+  ctx.font = '600 ' + px + 'px Archivo, sans-serif'; ctx.fillStyle = kit.ink;
+  const nameW = name ? ctx.measureText(name).width : 0;
+  if(name) ctx.fillText(name, right - afterW, base - 6);
+  ctx.font = '400 ' + px + 'px Archivo, sans-serif'; ctx.fillStyle = kit.sub;
+  ctx.fillText(before, right - afterW - nameW, base - 6);
   ctx.textAlign = 'left';
-  ctx.font = '400 ' + crateFontPx + 'px Archivo, sans-serif'; ctx.fillStyle = kit.sub;
-  ctx.fillText(prefix, startX, baseY);
-  if(ownerName){
-    ctx.font = '600 ' + crateFontPx + 'px Archivo, sans-serif'; ctx.fillStyle = kit.ink;
-    ctx.fillText(ownerName, startX + prefixW, baseY);
-  }
 }
 
 // Small color-math/fallback-jacket helpers used by both card composers

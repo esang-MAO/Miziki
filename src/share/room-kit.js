@@ -1,0 +1,118 @@
+/* SR1 (docs/56_SHARE_ROOM.md): the Room style -- a share card painted in
+   the user's room colour. The room's sky fills the top of the card, the
+   record stands on a shelf ledge in the room's shape colour with its lit
+   edge, and every word sits on the dark room below the ledge, so the text
+   stays readable on the light skies too (Sea glass, a sunny Weather).
+
+   Pure and Node-safe (no DOM at import): the caller hands in `room`,
+   already resolved by share/sheet.js's gatherRoom():
+     {id}                    a SHELF_FINISHES id (displayShelfFinish() applied)
+     {id, sky}               Weather: the CSS gradient for the weather now
+     {id, skyImageURL}       Night sky: the real sky as an SVG data URL
+   Anything missing falls back to the finish's own stand-in sky. */
+import { SHELF_FINISHES, shelfFinishInfo } from '../profile/shelf-finish.js';
+
+// the room below the ledge fades to this at the card's foot
+export const ROOM_FLOOR = '#0E1418';
+export const ROOM_INK = '#EFE9DF';
+export const ROOM_SUB = '#B3AAA0';
+// Ink's lit edge is near white (the same as the words), so the one
+// coloured line keeps Miziki's amber there
+export const ROOM_AMBER = '#E9A24A';
+
+/* WX1's skies (src/styles/34-weather.css, the linear part of each
+   --room-sky), keyed kind-day / kind-night. Duplicated here because a
+   canvas can't read a CSS custom property off an element that isn't on
+   the page; tests/unit/share-room.test.js holds the two in step. */
+export const WEATHER_SKIES = {
+  'clear-day': 'linear-gradient(175deg,#2F6DB3 0%,#6EA6DA 58%,#CFE3F1 100%)',
+  'clear-night': 'linear-gradient(175deg,#0B1228 0%,#1A2848 60%,#2E3E5E 100%)',
+  'cloudy-day': 'linear-gradient(175deg,#6F86A0 0%,#9FB2C4 60%,#D3DCE3 100%)',
+  'cloudy-night': 'linear-gradient(175deg,#121826 0%,#222B3C 60%,#39445A 100%)',
+  'rain-day': 'linear-gradient(175deg,#4A5466 0%,#6B7485 60%,#9AA2AE 100%)',
+  'rain-night': 'linear-gradient(175deg,#1A1F2B 0%,#2B3140 60%,#4A5163 100%)',
+  'storm-day': 'linear-gradient(175deg,#2A2638 0%,#3D3A4E 60%,#5E5A70 100%)',
+  'storm-night': 'linear-gradient(175deg,#14121E 0%,#2A2638 60%,#3D3A4E 100%)',
+  'snow-day': 'linear-gradient(175deg,#8E98A8 0%,#C3CAD4 60%,#E6E9EE 100%)',
+  'snow-night': 'linear-gradient(175deg,#343A4A 0%,#565C6C 60%,#7A8090 100%)',
+  'fog-day': 'linear-gradient(175deg,#7D8592 0%,#B4B8BE 55%,#D9D6CF 100%)',
+  'fog-night': 'linear-gradient(175deg,#2A2D33 0%,#44474D 55%,#5E6066 100%)',
+};
+
+// -> the sky for one weather answer ({kind, isDay}), or null
+export function weatherSky(w){
+  if(!w || !w.kind) return null;
+  return WEATHER_SKIES[w.kind + (w.isDay ? '-day' : '-night')] || null;
+}
+
+// "linear-gradient(175deg,#3B3150 0%,#B4604E 58%,...)" -> [['#3B3150',0],['#B4604E',.58],...]
+export function skyStops(sky){
+  return [...String(sky || '').matchAll(/#([0-9A-Fa-f]{6})\s+(\d+(?:\.\d+)?)%/g)].map(m => ['#' + m[1].toUpperCase(), +m[2] / 100]);
+}
+
+function edgeHex(edge){
+  const m = String(edge).match(/rgba?\(([^)]+)\)/);
+  if(!m) return ROOM_AMBER;
+  return '#' + m[1].split(',').slice(0, 3).map(v => Math.round(parseFloat(v)).toString(16).padStart(2, '0')).join('').toUpperCase();
+}
+
+// the room's one coloured line (spin line, scarce pressings, the
+// wordmark's rings): its lit edge at full strength, amber for Ink
+export function roomAccent(id){
+  const f = shelfFinishInfo(id);
+  return f.id === 'black' ? ROOM_AMBER : edgeHex(f.edge);
+}
+
+// paints `sky` (a CSS gradient string) top to bottom over 0..horizon,
+// with CSS's 175deg lean
+function paintSkyGradient(ctx, w, horizon, sky){
+  const stops = skyStops(sky);
+  const g = ctx.createLinearGradient(w * 0.46, 0, w * 0.54, horizon);
+  stops.forEach(([c, p]) => g.addColorStop(p, c));
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, horizon);
+}
+
+// `loadImage(url)` -> Promise<image>, passed in so this file stays free
+// of the DOM (styles.js hands in its own loadImageEl)
+export async function roomShareKit(room, loadImage){
+  const f = shelfFinishInfo(room && room.id);
+  let skyImage = null;
+  if(f.id === 'sky' && room && room.skyImageURL && loadImage){
+    try{ skyImage = await loadImage(room.skyImageURL); }catch(_e){} // falls back to the stand-in sky below
+  }
+  const sky = (room && room.sky) || f.sky;
+  return {
+    name: 'room', room: f.id,
+    ink: ROOM_INK, sub: ROOM_SUB, accent: roomAccent(f.id),
+    chipBorder: 'rgba(239,233,223,.32)', chipBg: 'rgba(255,255,255,.05)',
+    hairline: 'rgba(239,233,223,.14)',
+    // `horizon`: where the shelf ledge sits; the sky is above it, the
+    // dark room below. Without one (a caller that only wants a ground),
+    // the sky takes the top 45%.
+    paintBg(ctx, w, h, horizon){
+      const hz = Math.round(horizon || h * 0.45);
+      if(skyImage){
+        ctx.fillStyle = '#03050F'; ctx.fillRect(0, 0, w, hz);
+        const s = Math.max(w / skyImage.width, hz / skyImage.height);
+        const dw = skyImage.width * s, dh = skyImage.height * s;
+        // kept to the bottom, so the sky's own horizon sits on the ledge
+        ctx.drawImage(skyImage, (w - dw) / 2, hz - dh, dw, dh);
+      } else {
+        paintSkyGradient(ctx, w, hz, sky);
+      }
+      const g = ctx.createLinearGradient(0, hz, 0, h);
+      g.addColorStop(0, f.shape2); g.addColorStop(1, ROOM_FLOOR);
+      ctx.fillStyle = g; ctx.fillRect(0, hz, w, h - hz);
+    },
+    // a shelf across the card, in the room's shape colour with its lit top edge
+    ledge(ctx, x, y, width, thick){
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = thick * 1.4; ctx.shadowOffsetY = thick * 0.5;
+      ctx.fillStyle = f.shape; ctx.fillRect(x, y, width, thick);
+      ctx.restore();
+      ctx.fillStyle = f.edge; ctx.fillRect(x, y, width, Math.max(2, Math.round(thick * 0.12)));
+    },
+  };
+}
+
+export const ROOM_IDS = SHELF_FINISHES.map(f => f.id);

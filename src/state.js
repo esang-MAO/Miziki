@@ -342,7 +342,7 @@ export const S = {
   // but their keys stay here (and in parsePrefs/serializePrefs) rather
   // than migrating a saved value -- a format choice saved under a
   // now-dead key is just inert, not wrong.
-  shareStyle:'night',
+  shareStyle:'room', // SR1 (docs/56_SHARE_ROOM.md): Room replaced Night
   shareFormatByCard:{nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square'},
   // sleep timer — session-only, never persisted (see SLEEP spec §5).
   // LI3 (docs/35_LEAD_IN.md): `side` is 'side' mode's own side letter

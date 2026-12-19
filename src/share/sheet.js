@@ -2,8 +2,14 @@ import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { resolveLook } from '../record-art/looks.js';
 import { currentDayPosition } from '../sundown/solar.js';
-import { composePlayerShareImage } from './now-playing-card.js';
+import { composePlayerShareImage, composeSpinScene, formatStickerText } from './now-playing-card.js';
 import { composePressingsShareImage } from './pressings-card.js';
+import { canRecordSpinVideo, recordSpinVideo, startSpinPreview, spinVideoFilename } from './spin-video.js';
+import { weatherSky } from './room-kit.js';
+import { displayShelfFinish, shelfFinishInfo } from '../profile/shelf-finish.js';
+import { skyLocation, skySvg } from '../profile/night-sky.js';
+import { lastWeather } from '../weather/weather.js';
+import { RPM_33 } from '../record-art/format.js';
 import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 
@@ -31,7 +37,7 @@ let currentData = null;
 
 export function shareSelectedStyle(rowId){
   const b = document.querySelector('#' + rowId + ' .share-style-chip[aria-pressed="true"]');
-  return b ? b.dataset.style : 'night';
+  return b ? b.dataset.style : 'room';
 }
 export function shareSelectedFormat(segId, fallback){
   const b = document.querySelector('#' + segId + ' [aria-pressed="true"]');
@@ -88,6 +94,25 @@ export function shareFilename(){
 // SH4/SH6 doc entry ("data is gathered by the gatefold", etc.) -- Now
 // Playing is the one exception, since the sheet already reads current()/
 // S.pos live the same way renderPlayerShareCanvas always has.
+// SR1 (docs/56_SHARE_ROOM.md): the room the Room style paints -- the
+// user's room colour as the profile shows it (displayShelfFinish), with
+// the weather or the real night sky it is showing right now.
+export function gatherRoom(){
+  const room = { id: displayShelfFinish(S.shelfFinish, S.roomsFound) };
+  try{
+    if(room.id === 'weather'){
+      const sky = weatherSky(lastWeather());
+      if(sky) room.sky = sky;
+    } else if(room.id === 'sky'){
+      const { lat, lon } = skyLocation();
+      room.skyImageURL = 'data:image/svg+xml,' + encodeURIComponent(skySvg({ lat, lon, date: new Date(), width: 1080, height: 1200 }).svg);
+    }
+  }catch(_e){} // no weather or sky to hand -- the room's stand-in sky
+  return room;
+}
+
+function recordRpm(){ return (S.recordFormat && S.recordFormat.speed) || RPM_33; }
+
 function gatherNowPlayingData(){
   const t = current();
   if(!t) return null;
@@ -97,24 +122,163 @@ function gatherNowPlayingData(){
   // active, the same as every other on-screen Sundown readout.
   return { track: t, look: resolveLook(t), mode: S.mode, year: t.details && t.details.year,
     phase: currentDayPosition().phase, includePhase: S.shareSelectionByCard.nowPlaying.phase !== false,
-    ownerName: S.profile.name || null };
+    ownerName: S.profile.name || null, room: gatherRoom(), formatText: formatStickerText(S.recordFormat) };
 }
 
 async function composeForCurrentCard(style, format){
-  if(currentCard === 'pressings') return composePressingsShareImage({style, format, data: currentData});
+  if(currentCard === 'pressings') return composePressingsShareImage({style, format, data: currentData ? Object.assign({ room: gatherRoom() }, currentData) : currentData});
   return composePlayerShareImage({style, format, data: gatherNowPlayingData()});
 }
 
+/* SR2 (docs/56_SHARE_ROOM.md): Picture or Video. Video is the Now Playing
+   card with its record turning, 5, 10 or 15 seconds long. The preview
+   turns while Video is picked; "Make video" records it (in real time) and
+   then Share/Save hand over the finished file -- two taps, because a
+   phone only lets a page open the share sheet straight after a tap, and
+   making the video takes longer than that allows. */
+let mediaMode = 'picture';
+let videoSeconds = 5;
+let stopPreview = () => {};
+let recording = null;      // AbortController while a video is being made
+let madeVideo = null;      // {blob, type, format, seconds}
+
+function videoOffered(){ return currentCard === 'nowPlaying' && canRecordSpinVideo(); }
+function inVideoMode(){ return mediaMode === 'video' && videoOffered(); }
+function prefersReducedMotion(){
+  try{ return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  catch(_e){ return false; }
+}
+function discardVideo(){ madeVideo = null; }
+function stopRecording(){ if(recording){ recording.abort(); recording = null; } }
+
 let shareRenderTimer = null;
 async function renderShareCanvas(){
+  stopPreview(); stopPreview = () => {};
   const style = shareSelectedStyle('shareStyleRow');
   const format = shareSelectedFormat('shareFormatSeg', S.shareFormatByCard[currentCard]);
-  const canvas = await composeForCurrentCard(style, format);
   const target = $('#shareCanvas');
+  if(inVideoMode()){
+    const data = gatherNowPlayingData();
+    const scene = data ? await composeSpinScene({ style, format, data }) : null;
+    if(scene){
+      target.width = scene.bg.width; target.height = scene.bg.height;
+      if(!recording) stopPreview = startSpinPreview(target, scene, recordRpm(), prefersReducedMotion());
+      currentScene = scene;
+      updateVideoActions();
+      return;
+    }
+  }
+  currentScene = null;
+  const canvas = await composeForCurrentCard(style, format);
   target.width = canvas.width; target.height = canvas.height;
   target.getContext('2d').drawImage(canvas, 0, 0);
 }
-export function queueShareRender(){ clearTimeout(shareRenderTimer); shareRenderTimer = setTimeout(renderShareCanvas, 100); }
+let currentScene = null;
+export function queueShareRender(){
+  discardVideo(); stopRecording();
+  updateVideoActions();
+  clearTimeout(shareRenderTimer); shareRenderTimer = setTimeout(renderShareCanvas, 100);
+}
+
+// which buttons show: Picture keeps the old three; Video shows "Make
+// video" until one is made, then Share/Save for the file
+function updateVideoActions(){
+  const shareBtn = $('#shareShareBtn'), saveBtn = $('#shareSave'), copyBtn = $('#shareCopy'), makeBtn = $('#shareMakeVideo');
+  const media = $('#shareMediaSeg'), lengths = $('#shareLengthSeg');
+  if(!makeBtn || !media) return;
+  media.hidden = !videoOffered();
+  lengths.hidden = !inVideoMode();
+  if(!inVideoMode()){
+    makeBtn.hidden = true;
+    saveBtn.textContent = 'Save image';
+    saveBtn.style.display = '';
+    updateShareActionButtons(shareBtn, saveBtn, copyBtn);
+    return;
+  }
+  copyBtn.style.display = 'none';
+  if(madeVideo){
+    makeBtn.hidden = true;
+    const file = new File([madeVideo.blob], 'x.' + (madeVideo.type.startsWith('video/webm') ? 'webm' : 'mp4'), {type: madeVideo.blob.type});
+    let canShare = false;
+    try{ canShare = !!(navigator.canShare && navigator.share && navigator.canShare({files:[file]})); }catch(_e){}
+    shareBtn.style.display = canShare ? '' : 'none';
+    saveBtn.style.display = '';
+    saveBtn.textContent = 'Save video';
+    saveBtn.classList.toggle('ghost', canShare);
+    saveBtn.classList.toggle('share-primary', !canShare);
+  } else {
+    makeBtn.hidden = false;
+    makeBtn.disabled = !!recording;
+    if(!recording) makeBtn.textContent = 'Make a ' + videoSeconds + '-second video';
+    shareBtn.style.display = 'none';
+    saveBtn.style.display = 'none';
+  }
+}
+
+export function setShareMedia(mode){
+  mediaMode = mode === 'video' ? 'video' : 'picture';
+  document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
+  queueShareRender();
+}
+export function setShareVideoSeconds(seconds){
+  videoSeconds = [5, 10, 15].includes(Number(seconds)) ? Number(seconds) : 5;
+  document.querySelectorAll('#shareLengthSeg [data-seconds]').forEach(b =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.seconds) === videoSeconds)));
+  discardVideo(); updateVideoActions();
+}
+
+export async function shareMakeVideo(){
+  if(!inVideoMode() || recording || !currentScene) return;
+  const scene = currentScene;
+  const format = shareSelectedFormat('shareFormatSeg', S.shareFormatByCard[currentCard]);
+  const seconds = videoSeconds;
+  stopPreview(); stopPreview = () => {};
+  recording = new AbortController();
+  const ctl = recording;
+  const makeBtn = $('#shareMakeVideo'), note = $('#shareVideoNote');
+  updateVideoActions();
+  note.hidden = true;
+  try{
+    const out = await recordSpinVideo({ canvas: $('#shareCanvas'), scene, rpm: recordRpm(), seconds, signal: ctl.signal,
+      onProgress: p => { makeBtn.textContent = 'Making your video… ' + Math.round(p * 100) + '%'; } });
+    if(recording !== ctl) return;
+    madeVideo = { blob: out.blob, type: out.type, format, seconds };
+  }catch(e){
+    if(recording !== ctl || (e && e.name === 'AbortError')) return;
+    note.textContent = "This phone couldn't make the video. The picture still works.";
+    note.hidden = false;
+  }finally{
+    if(recording === ctl){
+      recording = null;
+      if(currentScene === scene) stopPreview = startSpinPreview($('#shareCanvas'), scene, recordRpm(), prefersReducedMotion());
+      updateVideoActions();
+    }
+  }
+}
+
+// the Share/Save buttons: the picture, or the made video in Video mode
+export function shareActionShare(){
+  if(inVideoMode()){
+    if(!madeVideo) return;
+    const file = new File([madeVideo.blob], spinVideoFilename(madeVideo.format, madeVideo.seconds, madeVideo.type), {type: madeVideo.blob.type});
+    if(navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file], title:'Miziki'}).catch(()=>{});
+    return;
+  }
+  shareDoShare($('#shareCanvas'), shareFilename());
+}
+export function shareActionSave(){
+  if(inVideoMode()){
+    if(!madeVideo) return;
+    const url = URL.createObjectURL(madeVideo.blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = spinVideoFilename(madeVideo.format, madeVideo.seconds, madeVideo.type);
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    return;
+  }
+  shareDoSave($('#shareCanvas'), shareFilename());
+}
 
 // rebuilds #shareToggles for whichever card is open -- each button is
 // wired inline here (not via a static delegated listener in wiring/
@@ -151,7 +315,18 @@ export async function openShareSheet(opts){
   document.querySelectorAll('#shareFormatSeg [data-format]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.format === format)));
   buildIncludeToggles(currentCard);
+  // SR1: the Room chip's swatch is the user's own room colour
+  const roomSwatch = document.querySelector('#shareStyleRow .style-room');
+  if(roomSwatch && roomSwatch.style) roomSwatch.style.background = shelfFinishInfo(displayShelfFinish(S.shelfFinish, S.roomsFound)).sky;
+  stopRecording(); discardVideo();
+  if(!videoOffered()) mediaMode = 'picture';
+  document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b =>
+    b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
+  document.querySelectorAll('#shareLengthSeg [data-seconds]').forEach(b =>
+    b.setAttribute('aria-pressed', String(Number(b.dataset.seconds) === videoSeconds)));
+  if($('#shareVideoNote')) $('#shareVideoNote').hidden = true;
   updateShareActionButtons($('#shareShareBtn'), $('#shareSave'), $('#shareCopy'));
+  updateVideoActions();
   // SH4 item 6: an empty Pressings card has nothing worth exporting --
   // disable every action button rather than let the sheet produce a
   // blank image. The Records screen's own Share button is already hidden
@@ -170,6 +345,8 @@ export async function openShareSheet(opts){
   await renderShareCanvas();
 }
 export function closeShareSheet(){
+  stopRecording(); discardVideo();
+  stopPreview(); stopPreview = () => {};
   $('#shareOverlay').classList.remove('open');
   $('#shareOverlay').setAttribute('aria-hidden','true');
 }

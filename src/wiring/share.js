@@ -47,13 +47,27 @@ export function wireShare(){
     document.querySelectorAll('#shareFormatSeg [data-format]').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
     queueSave(); queueShareRender();
   }));
+  // SR2 (docs/56_SHARE_ROOM.md): Share/Save hand over the picture, or
+  // the made video in Video mode -- sheet.js decides which
   $('#shareShareBtn').addEventListener('click', async () => {
-    const { shareDoShare, shareFilename } = await import('../share/sheet.js');
-    shareDoShare($('#shareCanvas'), shareFilename());
+    const { shareActionShare } = await import('../share/sheet.js');
+    shareActionShare();
   });
   $('#shareSave').addEventListener('click', async () => {
-    const { shareDoSave, shareFilename } = await import('../share/sheet.js');
-    shareDoSave($('#shareCanvas'), shareFilename());
+    const { shareActionSave } = await import('../share/sheet.js');
+    shareActionSave();
+  });
+  document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b => b.addEventListener('click', async () => {
+    const { setShareMedia } = await import('../share/sheet.js');
+    setShareMedia(b.dataset.media);
+  }));
+  document.querySelectorAll('#shareLengthSeg [data-seconds]').forEach(b => b.addEventListener('click', async () => {
+    const { setShareVideoSeconds } = await import('../share/sheet.js');
+    setShareVideoSeconds(b.dataset.seconds);
+  }));
+  $('#shareMakeVideo').addEventListener('click', async () => {
+    const { shareMakeVideo } = await import('../share/sheet.js');
+    shareMakeVideo();
   });
   $('#shareCopy').addEventListener('click', async () => {
     const { shareDoCopy } = await import('../share/sheet.js');
