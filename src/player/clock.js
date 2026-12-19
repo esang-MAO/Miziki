@@ -151,7 +151,16 @@ export function frame(now){
     let spin;
     // the run-out groove keeps the platter turning with no track playing (CEREMONY §2/§3)
     // GS6: the platter's own rate, not the (possibly pitch-kept-at-1) audio rate.
-    if(S.playing || (S.runout && S.runout.turning)){ spin = S.platterRate; S.spinUp = null; }
+    if(S.playing || (S.runout && S.runout.turning)){
+      spin = S.platterRate; S.spinUp = null;
+      // SN5 (player/spin.js): after a spun-down pause, the platter's drawing
+      // comes up to speed with the music's own ramp
+      if(S.resumeSpin){
+        const p = (now - S.resumeSpin.start) / S.resumeSpin.ms;
+        if(p >= 1) S.resumeSpin = null;
+        else spin *= Math.max(0.05, p);
+      }
+    }
     else if(S.spinUp){
       // RC1 (docs/57_RECORD_CHANGE.md): up to speed before the music
       // starts; held at full speed until play() runs, and given up a

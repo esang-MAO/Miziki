@@ -211,3 +211,32 @@ Ken: "rework the 'under the music' option, it shouldn't be a hiss, but more so r
 - The bed loops two layers of different lengths, 23 s of ticks and 17 s of pops and scuffs, so they only line up every few minutes. The last side's samples are kept, because the bed restarts on every play, resume and track change. It's built on the next turn of the event loop, not inside `play()`'s call, so the tap that starts the music never waits for it.
 - The lead-in, run-out and skip hiss are unchanged in this step.
 
+---
+
+## SN3: the record scratch, checked (Dec 19, 2026)
+
+Ken asked for the scratch to be looked over. Three fixes in `src/player/scrub.js`:
+
+- A record resumed paused at launch has no decoded audio yet, so a scratch on it was silent and, still using the real 1.8 s-per-turn ratio, barely moved the music. `startScratch()` now decodes the track first.
+- The first scratch of a session waits for the worklet module to load. A finger lifted before then left a node started with no gesture to stop it. `startScratch()` now checks the gesture it was started for is still the live one, and starts nothing otherwise.
+- A grab within ~30 ms of a release had its node torn down mid-scratch by the release's pending free. The free timer is now cancelled when a new scratch starts.
+
+Also: when scratch audio can't start at all (no AudioWorklet, or the audio can't be read), the gesture falls back to the ordinary fast scrub ratio instead of a silent, sluggish disc.
+
+## SN4: needle drop, lead-in and the gaps between songs (Dec 19, 2026)
+
+Ken heard samples of each and asked for all of them.
+
+- **Needle drop** (`needleDropSamples()`): a soft thud (noise through a ~110 Hz two-pole lowpass), a contact tick 4 ms in, then the groove settling: a burst of crackle dying away over ~120 ms. It's 350 ms long and peaks where the old 70/180 Hz tone did.
+- **Lead-in** (`leadInSamples()`): the bed's crackle, about three times as busy and 5 dB up (`leadInCrackle()`), over `grooveRumbleSamples()`, a ~150 Hz rumble at −58 dB on Subtle. No hiss. The fades are unchanged.
+- **Between songs** (`startGapNoise()`): when `armGaplessNext()` arms the next song on the same side, it measures the silence the two songs already have (`edgeSilenceSec()`: 10 ms blocks under −50 dB from each edge of the trimmed audio, up to 6 s each). Gap noise is quieter, sparser crackle with the rumble under it, starting where the first song goes quiet and ending where the next begins, with fades over those edges. Seamless joins (under 0.25 s of silence) get nothing, so gapless albums stay gapless. Nothing plays with Under the music on, since its bed is already there. It's stopped by pause, stop, seek, an interruption and a cancelled hand-off.
+- The run-out and the skip's band hiss are unchanged.
+
+## SN5: the record slows on pause and spins up on play (Dec 19, 2026)
+
+Ken: "The pause and play feature should be able to be turned off (sharing on/off with the record scratch feature)."
+
+- `pauseWithSpinDown()` (`src/player/transport.js`) is the Play/Pause buttons' pause (the full player's and the mini player's). In Vinyl with Scratch on, the playing source moves off `trackGain` onto its own gain at the same point in the chain. The swap happens in one task, so it lands in one render quantum. Its speed then follows `coastCurve()` (full speed × (1 − x)^1.6, down to 1%) over 800 ms on the audio clock, fading over the last 55%, while the platter's drawing coasts down with it. The music heard during the coast (`coastAdvanceSec()`) is added to `S.pos` before the resume point is saved. No await or timer was added.
+- The next `play()` after that pause starts the fresh source at 5% speed and ramps to full over 450 ms. The clock's anchor is set back by the music the ramp skips (`spinUpDeficitSec()`), so position, lyrics and the gapless boundary are exact once it ends, and the platter's drawing comes up with it (`S.resumeSpin`). A play during the coast fades the coasting source out over 15 ms under the new start.
+- Every other pause stays immediate: a scratch or needle drop grabbing the record, the lock screen, the system, the sleep timer, the run-out. Scratch off or Pure means immediate too. `player/spin.js` holds the curves.
+

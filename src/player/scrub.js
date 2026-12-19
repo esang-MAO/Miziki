@@ -10,6 +10,7 @@ import { isShrinkWrapTarget, runStartSequence } from '../shell/start-sequence.js
 import { isRimRadiusPct, radiusPctFromPoint, dropNeedleTarget, rimThresholdPct } from '../record-art/grooves.js';
 import { hapticTick } from '../ui/haptic.js';
 import { markTurntableScratchDay } from '../history/sessions.js';
+import { ensureBuffer } from './buffers.js';
 
 // F2: real scratch audio in spin-to-scrub, Vinyl only. Lives in S.char
 // alongside the sliders (not its own top-level S field) since it's saved
@@ -97,6 +98,9 @@ let scratchSupported = true;      // false forever once a load/create attempt fa
 let moduleLoadedCtx = null;       // the AudioContext the worklet module is registered in
 let scratchNode = null, scratchGain = null, scratchGraphCtx = null;
 let scratchWindowStart = 0, scratchWindowEnd = 0;
+// SN3 (Dec 19, 2026): the pending free after a release, so a grab that comes
+// back within it keeps the node instead of having it torn down mid-scratch
+let scratchFreeTimer = null;
 
 // PL6 item 3: a single reusable set of per-channel scratch arrays, sized
 // once to the window's own max possible length, instead of a fresh
@@ -178,11 +182,23 @@ function loadScratchWindow(t, centerSec){
 // Called once a gesture is claimed and confirmed to be a scratch (Vinyl +
 // Scratch on). Builds the worklet graph lazily, the first time it's needed,
 // and reuses it afterward as long as the AudioContext hasn't been rebuilt.
-async function startScratch(t){
+// SN3 (Dec 19, 2026): `gesture` is the scrubGesture it was started for. A
+// record resumed paused at launch has no decoded audio yet, so that's
+// fetched first; and the first scratch of a session waits on the worklet
+// module. If the finger has already lifted (or a new gesture began) by
+// then, nothing starts -- before, a node could start with no gesture left
+// to stop it.
+async function startScratch(t, gesture){
   const ctx = S.ctx;
-  if(!ctx || !t || !t.buffer) return false;
+  if(!ctx || !t) return false;
+  if(!t.buffer){
+    const i = S.tracks.indexOf(t);
+    if(i < 0 || !await ensureBuffer(i) || !t.buffer) return false;
+  }
   const ok = await ensureScratchModule(ctx);
   if(!ok) return false;
+  if(gesture && scrubGesture !== gesture) return false;
+  if(scratchFreeTimer){ clearTimeout(scratchFreeTimer); scratchFreeTimer = null; }
   if(scratchGraphCtx !== ctx) freeScratchNode();
   if(!scratchNode){
     try{
@@ -225,7 +241,8 @@ function stopScratch(){
   scratchGain.gain.cancelScheduledValues(now);
   scratchGain.gain.setValueAtTime(scratchGain.gain.value, now);
   scratchGain.gain.linearRampToValueAtTime(0, now + SCRATCH_RAMP_SEC);
-  setTimeout(freeScratchNode, SCRATCH_RAMP_SEC * 1000 + 20);
+  if(scratchFreeTimer) clearTimeout(scratchFreeTimer);
+  scratchFreeTimer = setTimeout(() => { scratchFreeTimer = null; freeScratchNode(); }, SCRATCH_RAMP_SEC * 1000 + 20);
 }
 
 function pointerAngle(clientX, clientY, rect){
@@ -335,7 +352,13 @@ export function wireSpinToScrub(){
       // Scratch works even while paused, same as a real record moved by hand
       // with the motor off, so this doesn't depend on wasPlaying.
       scrubGesture.scratching = S.mode === 'vinyl' && S.char.scratch;
-      if(scrubGesture.scratching) startScratch(t);
+      // SN3: if scratch audio can't start (no worklet on this browser, or
+      // the audio couldn't be read), fall back to the ordinary fast scrub
+      // ratio instead of a silent disc that barely moves the music
+      if(scrubGesture.scratching){
+        const g = scrubGesture;
+        startScratch(t, g).then(ok => { if(!ok && scrubGesture === g) g.scratching = false; });
+      }
     }
 
     e.preventDefault();

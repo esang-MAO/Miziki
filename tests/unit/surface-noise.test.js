@@ -11,6 +11,7 @@ import {
   crinkleBurstSamples, playCrinkleBurst,
   LEAD_IN_SEC, SEVEN_INCH_LEAD_IN_SEC, leadInSecFor,
   vinylCrackleSamples, underMusicCrackle, UNDER_TICKS_SEC, UNDER_POPS_SEC,
+  grooveRumbleSamples, leadInCrackle, edgeSilenceSec, gapNoiseSamples, startGapNoise, NEEDLE_DROP_SEC, GAP_MIN_SEC,
 } from '../../src/audio/surface-noise.js';
 import { S } from '../../src/state.js';
 
@@ -381,4 +382,102 @@ test('SN2: startUnderMusicBed starts two looping layers of different lengths jus
   await new Promise(r => setTimeout(r, 5));
   assert.equal(made.length, 0, 'stopped before it started: nothing plays');
   S.ctx = null; S.nodes = null; S.surfaceNoiseUnderMusic = false;
+});
+
+/* ================= SN4 (Dec 19, 2026): needle drop, lead-in and the gaps between songs ================= */
+
+// energy above ~4 kHz: the sample-to-sample difference, which a hiss is
+// full of and a low thud or rumble has almost none of
+const hfShareQuiet = (a, thresh) => share(a.slice(1).map((v, i) => v - a[i]), d => Math.abs(d) < thresh);
+
+test('SN4: the needle drop is a short low thud with the groove settling, not a pure tone', () => {
+  const drop = needleDropSamples(SR48);
+  assert.equal(drop.length, Math.floor(SR48 * NEEDLE_DROP_SEC));
+  assert.deepEqual(drop, needleDropSamples(SR48));
+  const peak = a => a.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+  const head = drop.slice(0, Math.floor(SR48 * 0.05)), tail = drop.slice(-Math.floor(SR48 * 0.05));
+  assert.ok(peak(head) > 10 * peak(tail), 'loud at the landing, nearly gone by the end');
+  assert.ok(peak(drop) <= 1);
+  // not a sine: its zero crossings in the first 40 ms aren't evenly spaced
+  const zc = []; for(let i = 1; i < SR48 * 0.04; i++) if((drop[i - 1] < 0) !== (drop[i] < 0)) zc.push(i);
+  const gaps = zc.slice(1).map((z, i) => z - zc[i]);
+  assert.ok(Math.max(...gaps) > 2 * Math.min(...gaps));
+});
+
+test('SN4: the lead-in is crackle over a low rumble, with no hiss, and busier than the bed', () => {
+  const lead = leadInSamples(SR48, 3, 7, 0.55);
+  assert.ok(hfShareQuiet(lead, 1e-5) > 0.8, 'between ticks the high end is silent');
+  const oldHissy = hissSamples(SR48, 3, 7, -46);
+  assert.ok(hfShareQuiet(oldHissy, 1e-5) < 0.2);
+  const c = leadInCrackle(0.55), bed = underMusicCrackle(0.55);
+  assert.ok(c.perSecond > bed.perSecond && c.levelDb > bed.levelDb);
+  assert.ok(leadInSamples(SR48, 3, 7, 0).every(v => v === 0), 'scale 0 stays silent');
+});
+
+test('SN4: the groove rumble peaks where asked and is all low end', () => {
+  const r = grooveRumbleSamples(SR48, 2, 3, -58);
+  const pk = 20 * Math.log10(r.reduce((m, v) => Math.max(m, Math.abs(v)), 0));
+  assert.ok(Math.abs(pk - -58) < 0.01);
+  assert.ok(hfShareQuiet(r, 1e-4) > 0.99);
+  assert.equal(grooveRumbleSamples(SR48, 0, 3).length, 0);
+});
+
+// a fake decoded track: `lead` seconds of silence, `body` of a tone, `tail` of silence
+function fakeTrack({ lead = 0, body = 1, tail = 0, sr = 8000, delay = 0, padTail = 0 }){
+  const n = Math.round((delay + lead + body + tail + padTail) * sr);
+  const ch = new Float32Array(n);
+  const from = Math.round((delay + lead) * sr), to = Math.round((delay + lead + body) * sr);
+  for(let i = from; i < to; i++) ch[i] = 0.5 * Math.sin(2 * Math.PI * 440 * i / sr);
+  return { gaplessDelaySec: delay, duration: lead + body + tail,
+    buffer: { sampleRate: sr, length: n, duration: n / sr, numberOfChannels: 2, getChannelData: () => ch } };
+}
+
+test('SN4: edgeSilenceSec measures the silence a track already has at each end, within its trimmed audio', () => {
+  const t = fakeTrack({ lead: 1.2, tail: 0.5 });
+  assert.ok(Math.abs(edgeSilenceSec(t, 'start') - 1.2) <= 0.01);
+  assert.ok(Math.abs(edgeSilenceSec(t, 'end') - 0.5) <= 0.01);
+  const full = fakeTrack({});
+  assert.equal(edgeSilenceSec(full, 'start'), 0, 'music right to the edge: no gap to fill');
+  assert.equal(edgeSilenceSec(full, 'end'), 0);
+  // the encoder's delay and padding aren't the song's silence
+  const padded = fakeTrack({ lead: 0.3, delay: 0.05, padTail: 0.2 });
+  assert.ok(Math.abs(edgeSilenceSec(padded, 'start') - 0.3) <= 0.01);
+  assert.equal(edgeSilenceSec(padded, 'end'), 0);
+  assert.ok(edgeSilenceSec(fakeTrack({ lead: 9 }), 'start') <= 6, 'capped at maxSec');
+  assert.equal(edgeSilenceSec({}, 'start'), 0, 'no decoded audio: nothing');
+});
+
+test('SN4: the gap noise fades in and out over the gap, and is silent at scale 0', () => {
+  const g = gapNoiseSamples(SR48, 2, 7, 0.55);
+  assert.equal(g.length, SR48 * 2);
+  assert.ok(Math.abs(g[0]) < 1e-9 && Math.abs(g[g.length - 1]) < 1e-9);
+  assert.ok(g.some(v => v !== 0));
+  assert.ok(gapNoiseSamples(SR48, 2, 7, 0).every(v => v === 0));
+});
+
+test('SN4: startGapNoise fills only silence that is already there, starting where the first song goes quiet', () => {
+  const started = [];
+  S.ctx = { sampleRate: 8000, currentTime: 0,
+    createBuffer: (_ch, len) => ({ length: len, getChannelData: () => new Float32Array(len) }),
+    createBufferSource: () => { const src = { playbackRate: {}, connect(){ return this; }, start(w){ started.push({ when: w, len: src.buffer.length }); }, stop(){} }; return src; },
+    createGain: () => ({ connect(){ return this; }, disconnect(){}, gain: { setValueAtTime(){}, linearRampToValueAtTime(){}, cancelScheduledValues(){}, value: 1 } }),
+  };
+  S.nodes = { wobble: {} }; S.mode = 'vinyl'; S.surfaceNoise = 'subtle'; S.surfaceNoiseUnderMusic = false;
+  const cur = fakeTrack({ tail: 1.5 }), next = fakeTrack({ lead: 1 });
+  startGapNoise(cur, next, 50, 1, 7, 0.55);
+  assert.equal(started.length, 1);
+  assert.ok(Math.abs(started[0].when - 48.5) <= 0.01, 'starts as the first song goes quiet');
+  assert.ok(Math.abs(started[0].len / 8000 - 2.5) <= 0.02, 'and lasts until the next one begins');
+  // a slowed record's silent seconds take longer in real time
+  started.length = 0;
+  startGapNoise(cur, next, 50, 0.5, 7, 0.55);
+  assert.ok(Math.abs(started[0].len / 8000 - 5) <= 0.04);
+  // nothing for a seamless join, with Under the music on, or with Surface Noise off
+  started.length = 0;
+  startGapNoise(fakeTrack({}), fakeTrack({ lead: GAP_MIN_SEC / 2 }), 50, 1, 7, 0.55);
+  S.surfaceNoiseUnderMusic = true; startGapNoise(cur, next, 50, 1, 7, 0.55); S.surfaceNoiseUnderMusic = false;
+  S.surfaceNoise = 'off'; startGapNoise(cur, next, 50, 1, 7, 0.55); S.surfaceNoise = 'subtle';
+  startGapNoise(cur, next, 50, 1, 7, 0);
+  assert.equal(started.length, 0);
+  S.ctx = null; S.nodes = null;
 });

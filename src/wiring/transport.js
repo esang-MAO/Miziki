@@ -7,7 +7,7 @@ import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { bgPrime } from '../player/background.js';
 import { ensureContext, applyDeviceVolume } from '../audio/engine.js';
-import { pause, play, seek, toggleTrackSpecState } from '../player/transport.js';
+import { pauseWithSpinDown, play, seek, toggleTrackSpecState } from '../player/transport.js';
 import { nextTrack, prevTrack, toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { continueFromResting, restingSecondaryAction, playAgainFromResting, toggleFocus } from '../player/queue.js';
 import { toggleLyrics, lyricsLineTime, lyricsLookupTap, lyricsHand, lyricsScrolled, lyricsAimTime, lyricsBackToNow, previewLyricsAt, endLyricsPreview } from '../lyrics/view.js';
@@ -41,7 +41,8 @@ export function wireTransport(){
   $('#play').addEventListener('click', async ()=>{
     if(!S.playing) bgPrime();
     if(!S.ctx) await ensureContext();
-    if(S.playing) pause();
+    // SN5: the Play/Pause button's pause coasts to a stop (player/spin.js)
+    if(S.playing) pauseWithSpinDown();
     // RW3 (docs/23_RHYTHM_AND_WEAR.md): resting at a record boundary --
     // Play continues the queue from where it stopped, same gesture as
     // every other case below.
@@ -233,7 +234,7 @@ export function wireTransport(){
   $('#miniPlay').addEventListener('click', async ()=>{
     if(!S.playing) bgPrime();
     if(!S.ctx) await ensureContext();
-    if(S.playing) pause();
+    if(S.playing) pauseWithSpinDown();
     else if(S.resting) continueFromResting();
     else if(S.platterEmpty && S.playerOpen) runStartSequence(current(), updateShellAlbum(current()), play);
     else if(S.platterEmpty){

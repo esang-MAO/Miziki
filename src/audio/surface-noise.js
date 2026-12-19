@@ -148,21 +148,90 @@ function fadeInPlace(out, fadeInSec, fadeOutSec, sampleRate){
   return out;
 }
 
-// §1 lead-in: crackle + hiss, fading up from silence over 150ms (so it
-// never clicks starting) and fading back down over its own last 400ms —
+// SN4 (Dec 19, 2026): the groove's own low body under the lead-in and the
+// gaps between songs -- noise through a two-pole lowpass near 150 Hz, so
+// it's felt more than heard, and never reads as hiss. Peak at levelDb.
+export function grooveRumbleSamples(sampleRate, durSec, seed, levelDb = -58){
+  const n = Math.max(0, Math.floor(sampleRate * durSec)) || 0;
+  const out = new Float32Array(n);
+  if(!n) return out;
+  const rand = rng(seed + 23);
+  const k = 1 - Math.exp(-2 * Math.PI * 150 / sampleRate);
+  let a = 0, b = 0, peak = 0;
+  for(let i = 0; i < n; i++){ a += k * (rand() - a); b += k * (a - b); out[i] = b; peak = Math.max(peak, Math.abs(b)); }
+  const g = peak > 0 ? db(levelDb) / peak : 0;
+  for(let i = 0; i < n; i++) out[i] *= g;
+  return out;
+}
+
+// §1 lead-in, SN4: the lead-in groove's wear -- the same crackle the bed
+// uses (vinylCrackleSamples()), about three times as busy and 5 dB up,
+// over the groove rumble, with no hiss. Fades up from silence over 150ms
+// (so it never clicks starting) and back down over its own last 400ms —
 // the crossfade the caller schedules to land exactly as track 1 begins
 // (§1, "crossfade it out over the first ~400 ms of the music"). scale is
 // noiseFloorScale()'s own 0..1 output — 0 is a safe, silent no-op.
+export function leadInCrackle(scale){
+  const bed = underMusicCrackle(scale);
+  return { perSecond: 3 * bed.perSecond, levelDb: bed.levelDb + 5, popsPerMin: 3 * bed.popsPerMin };
+}
 export function leadInSamples(sampleRate, durSec, seed, scale, rateHz = 0.55){
   const n = Math.max(0, Math.floor(sampleRate * durSec));
   const out = new Float32Array(n);
   if(scale > 0){
-    const hiss = hissSamples(sampleRate, durSec, seed, -46);
-    const crackle = crackleSamples(sampleRate, durSec, seed, -32, 26);
-    for(let i = 0; i < n; i++) out[i] = (hiss[i] + crackle[i]) * scale;
-    applyWobble(out, sampleRate, rateHz);
+    const c = leadInCrackle(scale);
+    const crackle = vinylCrackleSamples(sampleRate, durSec, seed, { ...c, rateHz });
+    const body = grooveRumbleSamples(sampleRate, durSec, seed, -58 + 20 * Math.log10(Math.min(1, scale) / 0.55));
+    for(let i = 0; i < n; i++) out[i] = crackle[i] + body[i];
   }
   return fadeInPlace(out, 0.15, 0.4, sampleRate);
+}
+
+// SN4: between songs -- how much silence a track already has at its start
+// or end (its trimmed audio only: gaplessDelaySec on, duration long),
+// counted in 10 ms blocks from that edge until one peaks above
+// thresholdDb, up to maxSec. A track that runs right to its edge has none,
+// and gets no gap noise: the noise only ever fills silence that's there.
+export const GAP_SILENCE_DB = -50;
+export function edgeSilenceSec(track, edge, maxSec = 6, thresholdDb = GAP_SILENCE_DB){
+  const buf = track && track.buffer;
+  if(!buf || !buf.sampleRate) return 0;
+  const sr = buf.sampleRate;
+  const first = Math.floor((track.gaplessDelaySec || 0) * sr);
+  const last = Math.min(buf.length, first + Math.floor((track.duration || buf.duration) * sr));
+  const block = Math.max(1, Math.floor(sr * 0.01));
+  const limit = Math.min(last - first, Math.floor(maxSec * sr));
+  const thresh = db(thresholdDb);
+  const chans = [];
+  for(let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
+  let silent = 0;
+  while(silent + block <= limit){
+    const from = edge === 'end' ? last - silent - block : first + silent;
+    let loud = false;
+    for(const ch of chans){
+      for(let i = from; i < from + block; i++){ if(ch[i] > thresh || ch[i] < -thresh){ loud = true; break; } }
+      if(loud) break;
+    }
+    if(loud) break;
+    silent += block;
+  }
+  return silent / sr;
+}
+
+// SN4: the groove sound for one gap: quieter and sparser than the bed,
+// with the rumble under it, fading in and out over the gap's own edges.
+export const GAP_MIN_SEC = 0.25;
+export function gapNoiseSamples(sampleRate, gapSec, seed, scale, rateHz = 0.55, fadeInSec = 0.4, fadeOutSec = 0.4){
+  const n = Math.max(0, Math.floor(sampleRate * gapSec));
+  const out = new Float32Array(n);
+  if(scale <= 0 || !n) return out;
+  const bed = underMusicCrackle(scale);
+  const crackle = vinylCrackleSamples(sampleRate, gapSec, seed + 29, {
+    perSecond: 0.75 * bed.perSecond, levelDb: bed.levelDb - 1, popsPerMin: 0.7 * bed.popsPerMin, rateHz,
+  });
+  const body = grooveRumbleSamples(sampleRate, gapSec, seed + 29, -62 + 20 * Math.log10(Math.min(1, scale) / 0.55));
+  for(let i = 0; i < n; i++) out[i] = crackle[i] + body[i];
+  return fadeInPlace(out, Math.min(fadeInSec, gapSec / 2), Math.min(fadeOutSec, gapSec / 2), sampleRate);
 }
 
 // §1 run-out: hiss and an occasional tick, pulsing gently with the
@@ -195,7 +264,10 @@ export function runoutNoiseSamples(sampleRate, durSec, seed, scale, rateHz = 0.5
 // can loop ticks and pops/scuffs on buffers of different lengths.
 export function vinylCrackleSamples(sampleRate, durSec, seed, opts = {}){
   const { perSecond = 4, levelDb = -52, popsPerMin = 6, rateHz = 0.55, scuffs = true } = opts;
-  const n = Math.max(0, Math.floor(sampleRate * durSec));
+  // `|| 0`: a missing sample rate (a bare test context) gives NaN, and the
+  // open-ended loops below would never meet a NaN end
+  const n = Math.max(0, Math.floor(sampleRate * durSec)) || 0;
+  if(!n) return new Float32Array(0);
   const raw = new Float32Array(n);
   const rand = rng(seed + 17);
   const u = () => Math.min(0.999999, Math.max(1e-6, (rand() + 1) / 2));
@@ -277,14 +349,34 @@ export function underMusicSamples(sampleRate, durSec, seed, rateHz = 0.55, scale
   });
 }
 
-// The needle drop: a soft, low thump-pop.
-export function needleDropSamples(sampleRate){
-  const n = Math.floor(sampleRate * 0.09);
+// The needle drop, SN4 (Dec 19, 2026): a soft thud as the stylus lands
+// (noise through a two-pole lowpass near 110 Hz, not a pure tone), a tiny
+// contact tick 4 ms in, then the groove settling -- a short burst of
+// crackle dying away over ~120 ms. Peaks at the same level the old
+// 70/180 Hz tone did, so it sits where the old one sat.
+export const NEEDLE_DROP_SEC = 0.35;
+export function needleDropSamples(sampleRate, seed = 99){
+  const n = Math.max(0, Math.floor(sampleRate * NEEDLE_DROP_SEC)) || 0;
   const out = new Float32Array(n);
-  for(let i = 0; i < n; i++){
-    const env = Math.exp(-i / (sampleRate * 0.018));
-    out[i] = env * (0.7 * Math.sin(2 * Math.PI * 70 * i / sampleRate) + 0.3 * Math.sin(2 * Math.PI * 180 * i / sampleRate));
+  const rand = rng(seed);
+  const k = 1 - Math.exp(-2 * Math.PI * 110 / sampleRate);
+  const thudN = Math.min(n, Math.floor(sampleRate * 0.12));
+  let a = 0, b = 0;
+  for(let i = 0; i < thudN; i++){
+    a += k * (rand() - a); b += k * (a - b);
+    out[i] += b * Math.exp(-i / (sampleRate * 0.025)) * Math.min(1, i / (sampleRate * 0.002));
   }
+  // normalize the thud alone, so the tick and settle sit relative to it
+  let thudPeak = 0;
+  for(let i = 0; i < thudN; i++) thudPeak = Math.max(thudPeak, Math.abs(out[i]));
+  if(thudPeak > 0) for(let i = 0; i < thudN; i++) out[i] *= 0.8 / thudPeak;
+  const settle = vinylCrackleSamples(sampleRate, NEEDLE_DROP_SEC, seed, { perSecond: 30, levelDb: -22, popsPerMin: 0, scuffs: false });
+  for(let i = 0; i < n; i++) out[i] += settle[i] * Math.exp(-i / (sampleRate * 0.12));
+  const tick = Math.floor(sampleRate * 0.004);
+  if(tick + 1 < n){ out[tick] += 0.06; out[tick + 1] -= 0.05; }
+  let peak = 0;
+  for(let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if(peak > 1) for(let i = 0; i < n; i++) out[i] /= peak;
   return out;
 }
 
@@ -362,7 +454,7 @@ export function skipDropHissSamples(sampleRate, seed, scale, rateHz = 0.55){
 // e.g. the {} this module's own tests exercise) throws *inside* the try
 // below rather than while building the samples array before it, the same
 // one-big-try shape runout.js's startRunout already uses.
-function startBuffer(build, { loop = false, playbackRate = 1 } = {}){
+function startBuffer(build, { loop = false, playbackRate = 1, when = 0 } = {}){
   const ctx = S.ctx, dest = S.nodes && S.nodes.wobble;
   if(!ctx || !dest) return { stop(){} };
   let src = null, gain = null;
@@ -375,7 +467,7 @@ function startBuffer(build, { loop = false, playbackRate = 1 } = {}){
     src.playbackRate.value = playbackRate;
     gain = ctx.createGain(); gain.gain.value = 1;
     src.connect(gain).connect(dest);
-    src.start();
+    src.start(when);
   }catch(_e){ return { stop(){} }; }
   let stopped = false;
   return {
@@ -442,6 +534,23 @@ export function startUnderMusicBed(seed, scale, rateHz = 0.55){
       if(layers) layers.forEach(l => l.stop(fadeMs));
     }
   };
+}
+
+// SN4: the groove sound between two songs on the same side. `cur` ends
+// and `next` begins at context time `when` (the gapless hand-off,
+// player/transport.js's armGaplessNext()); `rate` is the live audio rate,
+// so the tracks' own silent seconds are converted to real seconds. Only
+// fills silence the two tracks already have (edgeSilenceSec()); nothing
+// for a gap under GAP_MIN_SEC, or with Under the music on (its bed is
+// already there). Returns {stop(fadeMs)}.
+export function startGapNoise(cur, next, when, rate, seed, scale, rateHz = 0.55){
+  if(scale <= 0 || !surfaceNoiseActive() || S.surfaceNoiseUnderMusic) return { stop(){} };
+  const r = rate > 0 ? rate : 1;
+  const tail = edgeSilenceSec(cur, 'end') / r, head = edgeSilenceSec(next, 'start') / r;
+  const gap = tail + head;
+  if(gap < GAP_MIN_SEC) return { stop(){} };
+  return startBuffer(sr => gapNoiseSamples(sr, gap, seed, scale, rateHz, Math.min(0.4, tail || 0.05), Math.min(0.4, head || 0.05)),
+    { when: Math.max(0, when - tail) });
 }
 
 // One-shot needle drop, with a haptic tick alongside it (§1, "Haptic tick

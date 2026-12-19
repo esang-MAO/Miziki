@@ -292,6 +292,9 @@ export const S = {
   // RC1 (docs/57_RECORD_CHANGE.md): {start, ms} while the platter comes up
   // to speed before the music starts (player/clock.js's frame())
   spinUp:null,
+  // SN5 (player/spin.js): a pause that coasted to a stop, so the next play spins
+  // back up; and that spin-up's start, for the platter's drawing. Runtime only.
+  spunDown:false, resumeSpin:null,
   runout:null,   // CEREMONY §2/§3: the run-out groove or side flip in flight (shell/runout.js) — runtime only, never saved
   testPressing:null,   // TP1 (docs/44_TEST_PRESSINGS.md): {name, idx} while a playlist plays as one record (pressing/test-pressing.js) — runtime only, never saved
   // metadata editing (see spec)
