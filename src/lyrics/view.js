@@ -14,9 +14,12 @@
        record Sundown has slowed reads slower too (decision 12).
      - lyricsLineTime(): what a tap on a line seeks to.
 
-   LY4: a song with no lyrics anywhere gets a "Look up on LRCLIB" button
-   (lyricsLookupTap(), src/lyrics/lrclib.js). Nothing is sent until it's
-   tapped.
+   LY4/LY5: a song with no lyrics anywhere is looked up on LRCLIB as
+   soon as Lyrics shows it (src/lyrics/lrclib.js), and so is a song whose
+   file has only untimed lyrics, for a timed version. Only while Lyrics is
+   open, one song at a time; what LRCLIB said is remembered for the
+   session, so a song it doesn't have isn't asked about again. After an
+   error or offline, "Try again" (lyricsLookupTap()) asks once more.
 
    Focus and Lyrics are one or the other (decision 7): Lyrics won't open
    while Focus is on, and player/queue.js's toggleFocus() closes Lyrics
@@ -39,6 +42,11 @@ let loadGen = 0;
 let followPausedUntil = 0;
 let fadeTimer = null;
 let lookupFor = null;   // the track id a LRCLIB lookup is running for (LY4)
+// LY5: what LRCLIB answered this session, by track id -- only answers that
+// won't change on a second ask (not found, instrumental, no timed version,
+// no title or artist); offline and errors are asked again next time
+const answered = new Map();
+const SETTLED = new Set(['notfound', 'instrumental', 'missing', 'untimed']);
 
 export function lyricsShown(){ return shown; }
 
@@ -103,8 +111,13 @@ async function loadLyricsFor(t){
   shown.state = !found ? 'none' : (found.timed ? 'timed' : 'untimed');
   shown.lines = found ? found.lines : [];
   shown.source = found ? found.source : null;
+  // LY5: no lyrics, or only untimed ones inside the file -- ask LRCLIB
+  // straight away (a .lrc file the user imported is theirs, left alone)
+  const want = shown.state === 'none' ? 'any' : (shown.state === 'untimed' && shown.source === 'file') ? 'timed' : null;
+  if(want && answered.has(t.id)) shown.lookup = answered.get(t.id);
   render(t);
   syncLyrics(true);
+  if(want && !answered.has(t.id) && lookupFor !== t.id) runLookup(t, want === 'timed');
 }
 
 // where the words on screen came from (decision 8), for the bottom strip
@@ -149,7 +162,10 @@ function render(t){
     });
     host.appendChild(list);
   } else if(shown.state === 'untimed'){
-    host.appendChild(el('p', 'lyrics-note', "These lyrics aren't timed, so they don't follow along."));
+    // LY5: while LRCLIB is asked for a timed version, the note says so
+    const seeking = lookupFor === (t && t.id);
+    host.appendChild(el('p', 'lyrics-note', seeking ? 'Looking for a timed version on LRCLIB…'
+      : "These lyrics aren't timed, so they don't follow along."));
     const sheet = el('div', 'lyrics-sheet');
     shown.lines.forEach(l => sheet.appendChild(el('p', l.text ? 'lyrics-plain' : 'lyrics-plain lyrics-gap', l.text)));
     host.appendChild(sheet);
@@ -158,53 +174,55 @@ function render(t){
   }
 }
 
-// LY4: the "none" state. "Look up on LRCLIB" is the only thing in the app
-// that sends anything about a song off the device, so the line under it
-// says exactly what goes and when (decision 5).
+// LY4/LY5: the "none" state. LRCLIB is asked as soon as it shows; the
+// line under it says what goes to LRCLIB. "Try again" only after an
+// error or offline.
 function renderEmpty(t){
   const empty = el('div', 'lyrics-empty');
-  empty.appendChild(el('p', 'lyrics-empty-title', 'No lyrics in this file'));
+  const busy = !!t && lookupFor === t.id;
+  empty.appendChild(el('p', 'lyrics-empty-title', busy ? 'Looking up lyrics on LRCLIB…' : 'No lyrics for this song'));
   if(t){
-    const busy = lookupFor === t.id;
-    const btn = el('button', 'p-btn lyrics-lookup', busy ? 'Looking up…' : 'Look up on LRCLIB');
-    btn.type = 'button';
-    btn.disabled = busy;
-    empty.appendChild(btn);
-    empty.appendChild(el('p', 'lyrics-lookup-note',
-      'Sends the artist, title, album and length to LRCLIB, a free lyrics library. Nothing is sent until you tap the button.'));
-    const status = el('p', 'lyrics-lookup-status', LOOKUP_SAYS[shown.lookup] || '');
+    const status = el('p', 'lyrics-lookup-status', busy ? '' : (LOOKUP_SAYS[shown.lookup] || ''));
     status.setAttribute('aria-live', 'polite');
     empty.appendChild(status);
+    if(!busy && (shown.lookup === 'offline' || shown.lookup === 'error')){
+      const btn = el('button', 'p-btn lyrics-lookup', 'Try again');
+      btn.type = 'button';
+      empty.appendChild(btn);
+    }
+    empty.appendChild(el('p', 'lyrics-lookup-note',
+      'Songs without lyrics are looked up on LRCLIB, a free lyrics library. Only the artist, title, album and length are sent.'));
   }
-  empty.appendChild(el('p', 'lyrics-empty-hint', 'Add a .lrc file next to the song when you import it.'));
+  empty.appendChild(el('p', 'lyrics-empty-hint', 'You can also add a .lrc file next to the song when you import it.'));
   return empty;
 }
 
 // one plain line for each way a lookup can come back empty (LY4)
 const LOOKUP_SAYS = {
-  missing: 'This song needs a title and artist before it can be looked up.',
+  missing: 'This song needs a title and artist before it can be looked up on LRCLIB.',
   notfound: "LRCLIB doesn't have lyrics for this song.",
   instrumental: 'LRCLIB lists this song as instrumental.',
   offline: "You're offline. Try again once you're connected.",
   error: "LRCLIB didn't answer. Try again in a moment.",
 };
 
-// A tap on "Look up on LRCLIB" (wiring/transport.js). True when the tap
+// A tap on "Try again" (wiring/transport.js). True when the tap
 // was on the button, so the caller doesn't also treat it as a line tap.
 export function lyricsLookupTap(target){
   const btn = target && target.closest ? target.closest('.lyrics-lookup') : null;
   if(!btn) return false;
   const t = current();
-  if(!btn.disabled && t && shown.state === 'none' && shown.id === t.id && lookupFor === null) runLookup(t);
+  if(!btn.disabled && t && shown.state === 'none' && shown.id === t.id && lookupFor !== t.id) runLookup(t, false);
   return true;
 }
 
-async function runLookup(t){
+async function runLookup(t, timedOnly){
   lookupFor = t.id;
   shown.lookup = null;
   render(t);
-  const res = await lookUpLyrics(t);
-  lookupFor = null;
+  const res = await lookUpLyrics(t, undefined, { timedOnly });
+  if(lookupFor === t.id) lookupFor = null;
+  if(SETTLED.has(res.status)) answered.set(t.id, res.status);
   // the song changed, or Lyrics closed, while LRCLIB was answering: what
   // was found is saved and shows next time; there's nothing to redraw
   if(shown.id !== t.id) return;

@@ -58,9 +58,9 @@ mock.module(new URL('../../src/lyrics/read.js', import.meta.url).href, {
 });
 
 let lookup = async () => ({status: 'notfound'});
-const lookups = [];
+const lookups = [], lookupOpts = [];
 mock.module(new URL('../../src/lyrics/lrclib.js', import.meta.url).href, {
-  namedExports: { lookUpLyrics: (t) => { lookups.push(t); return lookup(t); } },
+  namedExports: { lookUpLyrics: (t, _fetch, opts) => { lookups.push(t); lookupOpts.push(opts || {}); return lookup(t, opts); } },
 });
 
 const { S } = await import('../../src/state.js');
@@ -181,13 +181,14 @@ test('LY2: untimed lyrics show as a sheet with a note; no lyrics shows the empty
 
   reset();
   reader = async () => { throw new Error('unreadable'); };
+  lookup = async () => ({status: 'notfound'});
   toggleLyrics();
   await flush();
   assert.equal(lyricsShown().state, 'none');
   const title = host().all().find(k => k.classList.contains('lyrics-empty-title'));
-  assert.equal(title.textContent, 'No lyrics in this file');
+  assert.equal(title.textContent, 'No lyrics for this song');
   const hint = host().all().find(k => k.classList.contains('lyrics-empty-hint'));
-  assert.equal(hint.textContent, 'Add a .lrc file next to the song when you import it.');
+  assert.equal(hint.textContent, 'You can also add a .lrc file next to the song when you import it.');
   assert.equal(elCache.get('#lyricsMetaSource').textContent, '');
   exitLyrics();
 });
@@ -222,27 +223,39 @@ test('LY3: lyrics from a .lrc file say so in the bottom strip', async () => {
 // LY4: "Look up on LRCLIB" on the no-lyrics screen
 const find = (cls) => host().all().find(k => k.classList.contains(cls));
 
-test('LY4: the no-lyrics screen offers the lookup and says what it sends, and nothing is sent until the tap', async () => {
+// LY5 (Dec 19, 2026): the lookup runs as soon as Lyrics shows a song
+// with none, instead of waiting for a tap
+test('LY5: a song with no lyrics is looked up on LRCLIB as soon as Lyrics opens, and the screen says what is sent', async () => {
   reset();
-  lookups.length = 0;
+  lookups.length = 0; lookupOpts.length = 0;
+  let release;
   reader = async () => null;
+  lookup = () => new Promise(r => { release = () => r({status: 'notfound'}); });
   toggleLyrics();
   await flush();
-  const btn = find('lyrics-lookup');
-  assert.equal(btn.tag, 'button');
-  assert.equal(btn.textContent, 'Look up on LRCLIB');
-  assert.equal(btn.disabled, false);
+  assert.equal(lookups.length, 1);
+  assert.equal(lookups[0].id, S.tracks[0].id);
+  assert.equal(lookupOpts[0].timedOnly, false);
+  assert.equal(find('lyrics-empty-title').textContent, 'Looking up lyrics on LRCLIB…');
+  assert.equal(find('lyrics-lookup'), undefined, 'no button while it runs');
   assert.equal(find('lyrics-lookup-note').textContent,
-    'Sends the artist, title, album and length to LRCLIB, a free lyrics library. Nothing is sent until you tap the button.');
-  assert.equal(find('lyrics-lookup-status').textContent, '');
-  assert.equal(lookups.length, 0);
-  // a tap anywhere else on the screen is not the button
-  assert.equal(lyricsLookupTap(find('lyrics-empty-title')), false);
-  assert.equal(lookups.length, 0);
+    'Songs without lyrics are looked up on LRCLIB, a free lyrics library. Only the artist, title, album and length are sent.');
+  release();
+  await flush();
+  assert.equal(find('lyrics-empty-title').textContent, 'No lyrics for this song');
   exitLyrics();
 });
 
-test('LY4: a found lookup reloads the screen with the saved lyrics, labelled LRCLIB', async () => {
+test('LY5: nothing is sent while Lyrics is closed', async () => {
+  reset();
+  lookups.length = 0;
+  reader = async () => null;
+  syncLyrics(true);
+  await flush();
+  assert.equal(lookups.length, 0);
+});
+
+test('LY5: a found lookup reloads the screen with the saved lyrics, labelled LRCLIB', async () => {
   reset();
   lookups.length = 0;
   let saved = false, release;
@@ -250,13 +263,6 @@ test('LY4: a found lookup reloads the screen with the saved lyrics, labelled LRC
   lookup = () => new Promise(r => { release = () => { saved = true; r({status: 'found', timed: true}); }; });
   toggleLyrics();
   await flush();
-  assert.equal(lyricsLookupTap(find('lyrics-lookup')), true);
-  assert.equal(lookups.length, 1);
-  assert.equal(lookups[0].id, S.tracks[0].id);
-  // while it runs: the button says so and can't be tapped twice
-  assert.equal(find('lyrics-lookup').textContent, 'Looking up…');
-  assert.equal(find('lyrics-lookup').disabled, true);
-  lyricsLookupTap(find('lyrics-lookup'));
   assert.equal(lookups.length, 1);
   release();
   await flush(); await flush();
@@ -266,13 +272,13 @@ test('LY4: a found lookup reloads the screen with the saved lyrics, labelled LRC
   exitLyrics();
 });
 
-test('LY4: each empty answer gets its own plain line, and the button comes back', async () => {
+test('LY5: each empty answer gets its own plain line; only offline and errors offer "Try again"', async () => {
   const says = {
     notfound: "LRCLIB doesn't have lyrics for this song.",
     instrumental: 'LRCLIB lists this song as instrumental.',
     offline: "You're offline. Try again once you're connected.",
     error: "LRCLIB didn't answer. Try again in a moment.",
-    missing: 'This song needs a title and artist before it can be looked up.',
+    missing: 'This song needs a title and artist before it can be looked up on LRCLIB.',
   };
   for(const [status, line] of Object.entries(says)){
     reset();
@@ -280,31 +286,93 @@ test('LY4: each empty answer gets its own plain line, and the button comes back'
     lookup = async () => ({status});
     toggleLyrics();
     await flush();
-    lyricsLookupTap(find('lyrics-lookup'));
-    await flush();
     assert.equal(lyricsShown().state, 'none', status);
     assert.equal(find('lyrics-lookup-status').textContent, line, status);
-    assert.equal(find('lyrics-lookup').disabled, false, status);
-    assert.equal(find('lyrics-lookup').textContent, 'Look up on LRCLIB', status);
+    const retry = status === 'offline' || status === 'error';
+    assert.equal(!!find('lyrics-lookup'), retry, status);
+    if(retry) assert.equal(find('lyrics-lookup').textContent, 'Try again');
     exitLyrics();
   }
 });
 
-test('LY4: a lookup that finishes after the song changed leaves the new song alone', async () => {
+test('LY5: "Try again" asks once more; a settled answer is not asked again this session', async () => {
+  reset();
+  lookups.length = 0;
+  reader = async () => null;
+  lookup = async () => ({status: 'error'});
+  toggleLyrics();
+  await flush();
+  assert.equal(lookups.length, 1);
+  lookup = async () => ({status: 'notfound'});
+  assert.equal(lyricsLookupTap(find('lyrics-lookup')), true);
+  await flush();
+  assert.equal(lookups.length, 2);
+  assert.equal(find('lyrics-lookup-status').textContent, "LRCLIB doesn't have lyrics for this song.");
+  // a tap anywhere else is not the button
+  assert.equal(lyricsLookupTap(find('lyrics-empty-title')), false);
+  exitLyrics();
+  // reopening on the same song shows LRCLIB's answer without asking again
+  S.lyricsOpen = false;
+  toggleLyrics();
+  await flush();
+  assert.equal(lookups.length, 2);
+  exitLyrics();
+});
+
+test('LY5: untimed lyrics inside the file ask LRCLIB for a timed version, and show it when found', async () => {
+  reset();
+  lookups.length = 0; lookupOpts.length = 0;
+  let saved = false, release;
+  reader = async () => saved ? {...TIMED, source: 'lrclib'} : {timed: false, lines: [{t: null, text: 'plain words'}], source: 'file'};
+  lookup = () => new Promise(r => { release = () => { saved = true; r({status: 'found', timed: true}); }; });
+  toggleLyrics();
+  await flush();
+  assert.equal(lookups.length, 1);
+  assert.equal(lookupOpts[0].timedOnly, true);
+  assert.equal(lyricsShown().state, 'untimed');
+  assert.equal(find('lyrics-note').textContent, 'Looking for a timed version on LRCLIB…');
+  release();
+  await flush(); await flush();
+  assert.equal(lyricsShown().state, 'timed');
+  assert.equal(lyricsShown().source, 'lrclib');
+  exitLyrics();
+});
+
+test('LY5: no timed version keeps the file\'s words; untimed lyrics from a .lrc file are left alone', async () => {
+  reset();
+  lookups.length = 0;
+  reader = async () => ({timed: false, lines: [{t: null, text: 'plain words'}], source: 'file'});
+  lookup = async () => ({status: 'untimed'});
+  toggleLyrics();
+  await flush();
+  assert.equal(lookups.length, 1);
+  assert.equal(lyricsShown().state, 'untimed');
+  assert.equal(find('lyrics-note').textContent, "These lyrics aren't timed, so they don't follow along.");
+  exitLyrics();
+
+  reset();
+  lookups.length = 0;
+  reader = async () => ({timed: false, lines: [{t: null, text: 'mine'}], source: 'lrc'});
+  toggleLyrics();
+  await flush();
+  assert.equal(lookups.length, 0);
+  exitLyrics();
+});
+
+test('LY5: a lookup that finishes after the song changed leaves the new song alone', async () => {
   reset([track('a', 'First'), track('b', 'Second')]);
-  reader = async (id) => id.startsWith('b#') ? {timed: false, lines: [{t: null, text: 'b words'}]} : null;
+  reader = async (id) => id.startsWith('b#') ? {timed: true, lines: [{t: 1, text: 'b words'}]} : null;
   let release;
   lookup = () => new Promise(r => { release = () => r({status: 'notfound'}); });
   toggleLyrics();
   await flush();
-  lyricsLookupTap(find('lyrics-lookup'));
   S.index = 1; syncLyrics();
   await flush();
   assert.ok(lyricsShown().id.startsWith('b#'));
   release();
   await flush();
   assert.ok(lyricsShown().id.startsWith('b#'));
-  assert.equal(lyricsShown().state, 'untimed');
+  assert.equal(lyricsShown().state, 'timed');
   assert.equal(lyricsShown().lookup, undefined);
   exitLyrics();
 });

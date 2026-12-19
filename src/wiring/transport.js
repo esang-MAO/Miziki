@@ -138,7 +138,7 @@ export function wireTransport(){
   // LY2 (docs/43_LYRICS.md): Lyrics mode -- the pill in, Done out (the
   // swipe down is in wiring/swipe-close.js); a tap on a timed line seeks
   // to it, and a hand on the words pauses the follow-along scroll. LY4:
-  // "Look up on LRCLIB" on the no-lyrics screen.
+  // "Try again" on the no-lyrics screen.
   $('#lyricsPill').addEventListener('click', toggleLyrics);
   $('#lyricsDoneBtn').addEventListener('click', toggleLyrics);
   const lyricsView = $('#lyricsView');
