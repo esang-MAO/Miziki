@@ -25,6 +25,11 @@ export function shouldPutAway(auto){ return auto && S.sleevePullEnabled && !REDU
 // night-pitch mode even though the audio itself stayed at rate 1.
 export function startSpinDown(ms){ S.spinDown = {start: performance.now(), ms, from: S.platterRate}; }
 export function clearSpinDown(){ S.spinDown = null; }
+// RC1 (docs/57_RECORD_CHANGE.md): the platter coming up to speed after a
+// record lands, before the music starts. frame() (player/clock.js) drops
+// it once playback is running, so it never keeps a paused platter turning.
+export function startSpinUp(ms){ S.spinUp = {start: performance.now(), ms}; }
+export function clearSpinUp(){ S.spinUp = null; }
 
 // No player open, or the page is hidden (background playback) — nothing
 // would be visible either way, so skip straight to the end state rather

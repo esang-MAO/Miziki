@@ -39,13 +39,14 @@ One toggle replaces `#modePure` / `#modeVinyl`, and the bar mirrors `#barModePur
 
 | ms | Step |
 |---|---|
-| 0 to 400 | spin-down with pitch glide |
-| 250 to 450 | disc lift |
-| 450 to 1050 | disc slides into its sleeve |
-| 1050 to 1500 | sleeve exits (left on desktop, down on mobile) |
-| from 1200 | new sleeve arrives, **700 ms**, lands at about 1.9 s, then the existing hold and emerge |
+| 0 to 450 | spin-down with pitch glide |
+| 150 to 450 | disc lift |
+| 450 to 1050 | disc slides behind its sleeve's edge (no fade) |
+| 1050 to 1500 | sleeve exits downward with the record inside |
+| from 1200 | new sleeve arrives and parks beside the platter, **600 ms** |
+| then | the hold for the decode, the record slides out over the platter (700 ms), drops onto the spindle (260 ms) as the sleeve leaves to the right, and the platter spins up (600 ms) before the music starts |
 
-The overlap lives in `runStartSequence`'s swap branch (the `returning` await).
+The overlap lives in `runStartSequence`'s swap branch. Since Dec 19, 2026 (RC1, [57_RECORD_CHANGE.md](57_RECORD_CHANGE.md)); a sealed record still arrives over the platter for its peel.
 
 ## 5. Launch
 

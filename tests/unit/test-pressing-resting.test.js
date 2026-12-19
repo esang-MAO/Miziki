@@ -51,7 +51,7 @@ mock.module(new URL('../../src/shell/mini-player.js', import.meta.url).href, {
   namedExports: { SLEEVE_ANIM: { arriveMs: 1, holdCapMs: 1, emergeMs: 1 }, renderMiniPlayer(){} },
 });
 mock.module(new URL('../../src/player/transport.js', import.meta.url).href, { namedExports: { play(){} } });
-mock.module(new URL('../../src/shell/put-away.js', import.meta.url).href, { namedExports: { clearSpinDown(){}, startSpinDown(){} } });
+mock.module(new URL('../../src/shell/put-away.js', import.meta.url).href, { namedExports: { clearSpinDown(){}, startSpinDown(){}, clearSpinUp(){}, startSpinUp(){} } });
 mock.module(new URL('../../src/shell/runout.js', import.meta.url).href, { namedExports: { cancelRunout(){}, interruptRunout(){ return false; } } });
 mock.module(new URL('../../src/record-art/tiers.js', import.meta.url).href, {
   namedExports: {

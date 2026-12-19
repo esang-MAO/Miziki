@@ -54,14 +54,32 @@ export function splitSingleDiscGroups(discIdx, durOf){
 // §4, change records. Milliseconds from the moment the next record is asked
 // for. The outgoing sleeve's own exit and the incoming sleeve's arrival
 // overlap by 300 ms (1200 to 1500).
+// RC1 (docs/57_RECORD_CHANGE.md): the old record lifts and slides behind
+// its sleeve's edge (no fade), the sleeve leaves with it inside, and the
+// new sleeve parks beside the platter. Once the new record is decoded it
+// slides out of that sleeve over the platter (slideOutMs), the sleeve
+// leaves to the right (sleeveLeaveMs) as the record drops onto the
+// spindle (dropMs), and the platter comes up to speed (spinUpMs) before
+// the music starts.
 export const CHANGE_TIMELINE = {
-  spinDown: [0, 400],
-  lift: [250, 450],
+  spinDown: [0, 450],
+  lift: [150, 450],
   slideIn: [450, 1050],
   sleeveExit: [1050, 1500],
   arriveStart: 1200,
-  arriveMs: 700
+  arriveMs: 600,
+  slideOutMs: 700,
+  sleeveLeaveMs: 500,
+  dropMs: 260,
+  spinUpMs: 600
 };
+
+// RC1: the platter's share of full speed `p` (0..1) into a spin-up --
+// smoothstep, so it eases off the stop and into full speed
+export function spinUpShare(p){
+  const x = Math.max(0, Math.min(1, p));
+  return x * x * (3 - 2 * x);
+}
 
 // §2, end of queue: the run-out groove before the put-away.
 // One thump per revolution at 33⅓ rpm is 60 / 33.333 = 1.8 s.
