@@ -210,6 +210,12 @@ test('computeRate: the down-leg still honors S.pace, but the new recovery leg do
   const ev = dayEvents(date, COLUMBIA.lat, COLUMBIA.lon);
   S.mode = 'vinyl'; S.auto = true; S.target = 0.80;
   S.sun = { lat: COLUMBIA.lat, lon: COLUMBIA.lon, ok: true, ...ev };
+  // computeRate() reads Date.now() and adds S.previewMin; hold the clock
+  // still, so a millisecond ticking between the two pace readings can't
+  // make "the same moment" two different moments
+  const realNow = Date.now, frozen = Date.now();
+  Date.now = () => frozen;
+  try{
 
   const midDusk = new Date((ev.set.getTime() + ev.dusk.getTime()) / 2);
   S.previewMin = (midDusk.getTime() - Date.now()) / 60000;
@@ -223,6 +229,7 @@ test('computeRate: the down-leg still honors S.pace, but the new recovery leg do
   S.pace = 'moment'; const momentRecovery = computeRate();
   assert.equal(windowRecovery, momentRecovery, 'the new recovery leg is pace-independent');
   assert.ok(windowRecovery > S.target && windowRecovery < 1, 'and is actually mid-recovery, not stuck at the floor or already at 1.0');
+  }finally{ Date.now = realNow; }
 });
 
 // DA3 (docs/DAY_ARC.md): duskRampProgress is the extra, independent 0..1

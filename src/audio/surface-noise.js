@@ -2,7 +2,8 @@ import { S } from '../state.js';
 import { hapticTick } from '../ui/haptic.js';
 
 /* ================= surface noise & vinyl ritual (docs/15_SURFACE_NOISE.md §1) =================
-   The needle drop, lead-in, run-out and "under the music" generators —
+   The needle drop, lead-in, run-out and "under the music" generators
+   (SN2: the under-the-music bed is crackle and pops, no hiss) —
    all synthesised into a short buffer at call time (same approach as the
    CEREMONY run-out groove, src/audio/runout.js: no file to ship, seeded so
    the result is deterministic and testable), joined at S.nodes.wobble, the
@@ -179,12 +180,101 @@ export function runoutNoiseSamples(sampleRate, durSec, seed, scale, rateHz = 0.5
   return fadeInPlace(out, 0.15, 0.15, sampleRate);
 }
 
-// §1 "Under the music": a faint, continuous hiss bed at a fixed, very low
-// floor (about -55 dBFS) regardless of the Surface Noise level — off by
-// default, no crackle (that belongs to the lead-in's own groove wear).
-export function underMusicSamples(sampleRate, durSec, seed, rateHz = 0.55){
-  const out = hissSamples(sampleRate, durSec, seed + 5, -55);
-  return applyWobble(out, sampleRate, rateHz);
+// SN2 (Dec 19, 2026, Ken: "it shouldn't be a hiss, but more so reflective
+// of light crackling/pop that is common when listening to vinyl"): the
+// texture of a played record, with no hiss at all. Three parts:
+//   - ticks: sparse, Poisson-timed, sizes drawn heavy-tailed (lots of tiny
+//     ones, a few bigger), each a one-to-two-sample spike with a tiny
+//     high ring, random polarity; the density drifts slowly, the way one
+//     stretch of groove is dustier than the next;
+//   - a scuff: one tick per revolution (1/rateHz s, so Sundown's slowdown
+//     stretches it) for a handful of turns, then gone for a while;
+//   - pops: rarer, bigger, a click with a small 140-260 Hz body.
+// Then a cartridge-like band (one-pole highpass ~300 Hz, lowpass ~9 kHz) so
+// nothing reads as a digital click. Each part can be left out, so the bed
+// can loop ticks and pops/scuffs on buffers of different lengths.
+export function vinylCrackleSamples(sampleRate, durSec, seed, opts = {}){
+  const { perSecond = 4, levelDb = -52, popsPerMin = 6, rateHz = 0.55, scuffs = true } = opts;
+  const n = Math.max(0, Math.floor(sampleRate * durSec));
+  const raw = new Float32Array(n);
+  const rand = rng(seed + 17);
+  const u = () => Math.min(0.999999, Math.max(1e-6, (rand() + 1) / 2));
+  const gauss = () => Math.sqrt(-2 * Math.log(u())) * Math.cos(2 * Math.PI * u());
+  const level = db(levelDb);
+  const tick = (at, amp) => {
+    const pol = rand() < 0 ? -1 : 1, f = 2500 + 3500 * u(), dec = sampleRate * (0.00012 + 0.00025 * u());
+    const len = Math.min(n - at, Math.floor(dec * 6));
+    for(let k = 0; k < len; k++) raw[at + k] += pol * amp * Math.exp(-k / dec) * Math.cos(2 * Math.PI * f * k / sampleRate);
+  };
+  if(perSecond > 0){
+    let t = 0, drift = 0;
+    for(;;){
+      drift = 0.97 * drift + 0.25 * rand();
+      t += Math.max(1, Math.round(-Math.log(u()) * sampleRate / (perSecond * Math.max(0.25, 1 + drift))));
+      if(t >= n) break;
+      tick(t, level * Math.min(5, Math.exp(0.9 * gauss() - 0.4)));
+    }
+  }
+  if(scuffs && rateHz > 0){
+    const rev = sampleRate / rateHz;
+    let at = Math.floor(u() * sampleRate * 3);
+    while(at < n){
+      const turns = 3 + Math.floor(u() * 6), amp = level * (1.6 + 1.4 * u());
+      for(let k = 0; k < turns && at < n; k++){ tick(at, amp * (0.85 + 0.3 * u())); at += Math.round(rev * (1 + 0.004 * rand())); }
+      at += Math.floor(sampleRate * (6 + 10 * u()));
+    }
+  }
+  if(popsPerMin > 0){
+    let p = 0;
+    for(;;){
+      p += Math.max(1, Math.round(-Math.log(u()) * sampleRate * 60 / popsPerMin));
+      if(p >= n) break;
+      const amp = level * (3 + 2.5 * u()), body = 140 + 120 * u(), dec = sampleRate * (0.004 + 0.004 * u());
+      tick(p, amp * 1.2);
+      const len = Math.min(n - p, Math.floor(dec * 6));
+      for(let k = 0; k < len; k++) raw[p + k] += amp * 0.7 * Math.exp(-k / dec) * Math.sin(2 * Math.PI * body * k / sampleRate);
+    }
+  }
+  const out = new Float32Array(n);
+  const ahp = Math.exp(-2 * Math.PI * 300 / sampleRate), alp = 1 - Math.exp(-2 * Math.PI * 9000 / sampleRate);
+  let hp = 0, prev = 0, lp = 0;
+  for(let i = 0; i < n; i++){
+    hp = ahp * (hp + raw[i] - prev); prev = raw[i]; lp += alp * (hp - lp);
+    // between ticks both filters decay toward zero; flush them before they
+    // reach denormal numbers, which are many times slower to compute
+    if(hp < 1e-12 && hp > -1e-12) hp = 0;
+    if(lp < 1e-12 && lp > -1e-12) lp = 0;
+    out[i] = lp;
+  }
+  return out;
+}
+
+// SN2: how dusty the bed is, from noiseFloorScale()'s 0..1 (Subtle is
+// 0.55 on a standard pressing, Well-loved 1, a cleaner pressing lower):
+// Subtle ~4 ticks a second at -52 dB and ~6 pops a minute, Well-loved 9,
+// -48 dB and 14 -- the two settings Ken heard in the Dec 19 samples.
+export function underMusicCrackle(scale){
+  const s = Math.max(0, Math.min(1, scale));
+  if(s <= 0) return { perSecond: 0, levelDb: -Infinity, popsPerMin: 0 };
+  const busy = Math.pow(s, 1.4);
+  return { perSecond: 9 * busy, levelDb: -48 + 0.77 * 20 * Math.log10(s), popsPerMin: 14 * busy };
+}
+
+// §1 "Under the music", SN2: the crackle bed. Two loops of different
+// lengths (UNDER_TICKS_SEC of ticks, UNDER_POPS_SEC of pops and scuffs),
+// so together they only line up again every few minutes and the ear
+// never catches the loop. 'ticks' or 'pops' picks one layer.
+export const UNDER_TICKS_SEC = 23;
+export const UNDER_POPS_SEC = 17;
+export function underMusicSamples(sampleRate, durSec, seed, rateHz = 0.55, scale = 0.55, layer = 'both'){
+  const c = underMusicCrackle(scale);
+  return vinylCrackleSamples(sampleRate, durSec, seed + 5, {
+    perSecond: layer === 'pops' ? 0 : c.perSecond,
+    levelDb: c.levelDb,
+    popsPerMin: layer === 'ticks' ? 0 : c.popsPerMin,
+    scuffs: layer !== 'ticks',
+    rateHz,
+  });
 }
 
 // The needle drop: a soft, low thump-pop.
@@ -319,12 +409,39 @@ export function startRunoutNoise(durSec, seed, scale, rateHz = 0.55){
   return startBuffer(sr => runoutNoiseSamples(sr, durSec, seed, scale, rateHz));
 }
 
-// Starts the faint "under the music" bed, looping for as long as the
+// Starts the "under the music" crackle bed, looping for as long as the
 // caller keeps it (stop() whenever playback pauses/stops). A no-op unless
 // the setting itself is on, on top of the ordinary Surface Noise gate.
+// SN2: two looping sources (ticks, and pops with scuffs), stopped together.
+// The samples for the last seed/scale/rate are kept, since the bed restarts
+// on every play, resume and track change on the same side.
+let bedCache = null;
+function bedLayer(sr, seed, scale, rateHz, layer){
+  const key = [sr, seed, scale.toFixed(3), rateHz.toFixed(3)].join('|');
+  if(!bedCache || bedCache.key !== key) bedCache = { key };
+  if(!bedCache[layer]) bedCache[layer] = underMusicSamples(sr, layer === 'ticks' ? UNDER_TICKS_SEC : UNDER_POPS_SEC, seed, rateHz, scale, layer);
+  return bedCache[layer];
+}
+// Built on the next turn of the event loop, not inside play()'s own call:
+// the first build of a side's bed takes a few tens of milliseconds on a
+// phone, and the tap that started the music shouldn't wait for it.
 export function startUnderMusicBed(seed, scale, rateHz = 0.55){
   if(scale <= 0 || !S.surfaceNoiseUnderMusic) return { stop(){} };
-  return startBuffer(sr => underMusicSamples(sr, 6, seed, rateHz), { loop: true });
+  let layers = null, cancelled = false;
+  const timer = setTimeout(() => {
+    if(cancelled) return;
+    layers = [
+      startBuffer(sr => bedLayer(sr, seed, scale, rateHz, 'ticks'), { loop: true }),
+      startBuffer(sr => bedLayer(sr, seed, scale, rateHz, 'pops'), { loop: true }),
+    ];
+  }, 0);
+  return {
+    stop(fadeMs = 0){
+      cancelled = true;
+      clearTimeout(timer);
+      if(layers) layers.forEach(l => l.stop(fadeMs));
+    }
+  };
 }
 
 // One-shot needle drop, with a haptic tick alongside it (§1, "Haptic tick

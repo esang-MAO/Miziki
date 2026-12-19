@@ -10,6 +10,7 @@ import {
   SKIP_DROP_HISS_SEC, SKIP_SCRATCH_RISE_SEC, SKIP_SCRATCH_CUT_SEC, SKIP_LIFT_MS, SKIP_AIR_MS, SKIP_FADE_MS,
   crinkleBurstSamples, playCrinkleBurst,
   LEAD_IN_SEC, SEVEN_INCH_LEAD_IN_SEC, leadInSecFor,
+  vinylCrackleSamples, underMusicCrackle, UNDER_TICKS_SEC, UNDER_POPS_SEC,
 } from '../../src/audio/surface-noise.js';
 import { S } from '../../src/state.js';
 
@@ -287,4 +288,97 @@ test('playCrinkleBurst is a safe no-op without an audio graph, and a no-op in Pu
   S.mode = 'vinyl';
   assert.doesNotThrow(() => playCrinkleBurst(7, 0.5));
   S.ctx = null; S.nodes = null; S.surfaceNoise = 'subtle';
+});
+
+/* ================= SN2 (Dec 19, 2026): "Under the music" is crackle, not hiss ================= */
+
+const SR48 = 48000;
+const peakDb = a => 20 * Math.log10(a.reduce((m, v) => Math.max(m, Math.abs(v)), 0));
+const share = (a, f) => a.reduce((c, v) => c + (f(v) ? 1 : 0), 0) / a.length;
+// tick onsets: a sample well above the floor after at least 5 ms of quiet
+function onsets(a, thresh, sr){
+  const out = []; let quiet = Infinity;
+  for(let i = 0; i < a.length; i++){
+    if(Math.abs(a[i]) > thresh){ if(quiet > sr * 0.005) out.push(i); quiet = 0; }
+    else quiet++;
+  }
+  return out;
+}
+
+test('SN2: underMusicCrackle maps Subtle and Well-loved to the densities Ken heard; zero is silent', () => {
+  const subtle = underMusicCrackle(0.55), loved = underMusicCrackle(1);
+  assert.ok(Math.abs(subtle.perSecond - 4) < 0.2);
+  assert.ok(Math.abs(subtle.levelDb - -52) < 0.1);
+  assert.ok(Math.abs(subtle.popsPerMin - 6) < 0.3);
+  assert.equal(loved.perSecond, 9);
+  assert.equal(loved.levelDb, -48);
+  assert.equal(loved.popsPerMin, 14);
+  assert.equal(underMusicCrackle(0).perSecond, 0);
+  assert.equal(underMusicCrackle(0).popsPerMin, 0);
+  // a cleaner pressing is sparser and quieter than a standard one
+  const clean = underMusicCrackle(0.3);
+  assert.ok(clean.perSecond < subtle.perSecond && clean.levelDb < subtle.levelDb);
+});
+
+test('SN2: the bed is deterministic by seed and as long as asked', () => {
+  assert.equal(underMusicSamples(SR48, 2, 7).length, SR48 * 2);
+  assert.deepEqual(underMusicSamples(SR48, 1, 7, 0.55, 1), underMusicSamples(SR48, 1, 7, 0.55, 1));
+  assert.notDeepEqual(underMusicSamples(SR48, 1, 7, 0.55, 1), underMusicSamples(SR48, 1, 8, 0.55, 1));
+});
+
+test('SN2: the bed is crackle, not hiss -- mostly silence between ticks, unlike the old hiss bed', () => {
+  const bed = underMusicSamples(SR48, 8, 7, 0.55, 0.55);
+  const hiss = hissSamples(SR48, 8, 7, -55);
+  assert.ok(share(bed, v => Math.abs(v) < 1e-5) > 0.8, 'nearly all of the crackle bed is silent');
+  assert.ok(share(hiss, v => Math.abs(v) < 1e-5) < 0.2, 'the hiss never is');
+});
+
+test('SN2: Subtle peaks stay faint under music, and Well-loved is busier and louder', () => {
+  const subtle = underMusicSamples(SR48, 17, 7, 0.55, 0.55);
+  const loved = underMusicSamples(SR48, 17, 7, 0.55, 1);
+  assert.ok(peakDb(subtle) < -36 && peakDb(subtle) > -50, 'Subtle peaks ' + peakDb(subtle).toFixed(1));
+  assert.ok(peakDb(loved) > peakDb(subtle));
+  assert.ok(peakDb(loved) < -30, 'Well-loved peaks ' + peakDb(loved).toFixed(1));
+  const thresh = Math.pow(10, -70 / 20);
+  assert.ok(onsets(loved, thresh, SR48).length > onsets(subtle, thresh, SR48).length);
+});
+
+test('SN2: a scuff ticks once per revolution, so a slower platter spaces it wider', () => {
+  const only = rate => vinylCrackleSamples(SR48, 30, 3, { perSecond: 0, popsPerMin: 0, scuffs: true, rateHz: rate, levelDb: -40 });
+  const gaps = a => { const o = onsets(a, Math.pow(10, -70 / 20), SR48); return o.slice(1).map((x, i) => x - o[i]); };
+  const rev = SR48 / 0.55;
+  const near = gaps(only(0.55)).filter(g => Math.abs(g - rev) < rev * 0.02);
+  assert.ok(near.length >= 2, 'consecutive scuff ticks about one revolution apart');
+  const slowRev = SR48 / 0.4;
+  assert.ok(gaps(only(0.4)).some(g => Math.abs(g - slowRev) < slowRev * 0.02));
+});
+
+test('SN2: the ticks-only and pops-only layers each leave the other part out', () => {
+  const ticks = underMusicSamples(SR48, 17, 7, 0.55, 1, 'ticks');
+  const pops = underMusicSamples(SR48, 17, 7, 0.55, 1, 'pops');
+  const thresh = Math.pow(10, -70 / 20);
+  assert.ok(onsets(ticks, thresh, SR48).length > 4 * onsets(pops, thresh, SR48).length);
+  assert.ok(onsets(pops, thresh, SR48).length > 0);
+});
+
+test('SN2: startUnderMusicBed starts two looping layers of different lengths just after the call, and stop() before then starts none', async () => {
+  const made = [];
+  S.ctx = { sampleRate: 8000, currentTime: 0,
+    createBuffer: (_ch, len) => ({ length: len, getChannelData: () => new Float32Array(len) }),
+    createBufferSource: () => { const src = { playbackRate: {}, connect(){ return this; }, start(){ made.push(src); }, stop(){} }; return src; },
+    createGain: () => ({ connect(){ return this; }, disconnect(){}, gain: { setValueAtTime(){}, linearRampToValueAtTime(){}, cancelScheduledValues(){}, value: 1 } }),
+  };
+  S.nodes = { wobble: {} }; S.mode = 'vinyl'; S.surfaceNoise = 'subtle'; S.surfaceNoiseUnderMusic = true;
+  const bed = startUnderMusicBed(7, 0.55);
+  assert.equal(made.length, 0, 'nothing is built inside the call itself');
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(made.length, 2);
+  assert.ok(made.every(s => s.loop === true));
+  assert.deepEqual(made.map(s => s.buffer.length).sort((a, b) => a - b), [UNDER_POPS_SEC * 8000, UNDER_TICKS_SEC * 8000]);
+  bed.stop(150);
+  made.length = 0;
+  startUnderMusicBed(7, 0.55).stop();
+  await new Promise(r => setTimeout(r, 5));
+  assert.equal(made.length, 0, 'stopped before it started: nothing plays');
+  S.ctx = null; S.nodes = null; S.surfaceNoiseUnderMusic = false;
 });
