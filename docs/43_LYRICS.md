@@ -131,6 +131,20 @@ Ken: "When clicking the lyrics button, if the file does not inherently have lyri
 
 **Not in this step:** timing words to the audio on the device (too heavy for a phone), a "tap along" timing mode, a Settings switch to turn the lookup off.
 
+## LY6: centered words, a playing line that leads, moving through the song (Dec 19, 2026)
+
+Ken: "Mockup a better formatting of how the lyrics are presented and function: centered text, time lyrics scroll with current line more prominent, etc. also allow user to effectively navigate through the song (forward/back) with the text". He saw an interactive mockup and said yes.
+
+**Changes:**
+- `33-lyrics.css`: one centered column (24ch, balanced wrap) for timed and untimed words. The playing line grows with `transform: scale(1.09)` in place of today's font-size jump, so nothing reflows. Brightness by opacity (`--muted` is the same cream as `--paper`): playing 1, next line .62, the one after .5, further ahead .42, sung .3.
+- The playing line fills in as it's sung: `--fill` from `view.js`'s `fill()`, the share of the time to the next stamped line (counted against 85% of it, so the fill finishes as the singing does).
+- A stamped blank 6 seconds or longer, and a first line 6 seconds or more in, show three dots that fill through the break, and a tap on them jumps to its start. A shorter blank keeps the line before it lit.
+- Browsing: a hand scrolling the words (`touchstart`/`touchend`/`wheel`, then `scroll`) stops them following. The line at the aim point (38% down, where the playing line sits) shows its time on the left and a jump button on the right; "Back to now" returns to the playing line. It ends after 6 quiet seconds, on a jump, a line tap, a track change or closing Lyrics. Today's 4-second follow pause on any touch is gone.
+- The progress bar: a tick where each sung line starts, and while it's dragged the words move with it and a bubble shows the time and the line it would land on (`previewLyricsAt()`). The seek still happens on `change`, as before.
+- The jump button and a line tap move the song only; they don't start a paused song, same as a tap on a line today.
+
+**Not in this step:** word-by-word timing (LRC files and LRCLIB time whole lines), line-back/line-forward buttons.
+
 ---
 
 ## After
