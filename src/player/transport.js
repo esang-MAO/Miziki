@@ -32,9 +32,10 @@ import { trackTier } from '../record-art/tiers.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
 import {
   releaseSeed, noiseFloorScale, surfaceNoiseActive,
-  playNeedleDrop, startLeadIn, startUnderMusicBed,
+  playNeedleDrop, startLeadIn, startUnderMusicBed, startGapNoise,
   leadInSecFor, fadeMusicTo, fadeMusicInAt
 } from '../audio/surface-noise.js';
+import { spinEnabled, SPIN_DOWN_MS, SPIN_UP_MS, SPIN_UP_FROM, coastCurve, coastAdvanceSec, spinUpDeficitSec, startPauseSpinDown } from './spin.js';
 import { performPendingFlip, sideFlipTurnAt } from '../shell/runout.js';
 import { saveResumeNow } from './resume.js';
 import { renderMarks } from './marks-ui.js';
@@ -158,6 +159,33 @@ function stopUnderMusicBed(fadeMs = 150){
   if(underMusicBed){ underMusicBed.stop(fadeMs); underMusicBed = null; }
 }
 
+// SN4 (Dec 19, 2026): the groove sound scheduled into the silence between
+// two songs on a side (surface-noise.js's startGapNoise()), armed with the
+// gapless hand-off. Stopped by anything that stops or moves the music.
+let gapNoise = null;
+function stopGapNoise(fadeMs = 80){
+  if(gapNoise){ gapNoise.stop(fadeMs); gapNoise = null; }
+}
+
+// SN5 (Dec 19, 2026): a paused source still coasting to a stop
+// (pauseWithSpinDown()). It's moved off trackGain onto its own gain, so
+// the next play() can bring trackGain up without bringing the coast with
+// it; play() and stop() cut it short with a 15 ms fade.
+let coasting = null;   // { src, gain }
+function cancelCoast(){
+  if(!coasting) return;
+  const { src, gain } = coasting;
+  coasting = null;
+  if(!S.ctx) return;
+  const now = S.ctx.currentTime, end = now + EDGE_FADE_MS / 1000;
+  try{
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, end);
+    src.stop(end + 0.005);
+  }catch(_e){} // already stopped/context closed -- expected, not logged
+}
+
 // AU4 (docs/16_AUDIO.md §2.4): a next source, already created and
 // scheduled to start() at the exact context time the current one is
 // computed to end -- armed by maybeScheduleGaplessNext() (called every
@@ -178,6 +206,7 @@ let pendingGapless = null;   // { nextIdx, src }
 // every gapless hand-off would tear down the very source it just armed.
 export function cancelPendingGapless(){
   if(!pendingGapless) return;
+  stopGapNoise();   // SN4: the gap noise armed with this hand-off goes with it
   const { src } = pendingGapless;
   src.onended = null;
   try{ src.stop(); }catch(_e){} // source already stopped/context closed -- expected, not logged
@@ -273,6 +302,14 @@ function armGaplessNext(nextIdx, next, when){
   routeSource(src);
   src.start(when, next.gaplessDelaySec || 0, next.duration);
   pendingGapless = { nextIdx, src, when };
+  // SN4: fill whatever silence the two songs already leave between them
+  stopGapNoise(0);
+  if(surfaceNoiseActive()){
+    const t = current();
+    const scale = noiseFloorScale(S.surfaceNoise, trackTier(t), undefined, !!(S.recordFormat && S.recordFormat.speed === RPM_45));
+    const rotHz = rotationHz((S.recordFormat && S.recordFormat.speed) || RPM_33, S.rate);
+    gapNoise = startGapNoise(t, next, when, S.rate, releaseSeed(recordKey(t, S.index), sideLetterFor(t, S.index)) + nextIdx, scale, rotHz);
+  }
   // No onended wired yet -- the old, still-finishing source's own onended
   // (wireSourceOnEnded, above) is what actually drives advance()/load()/
   // play() at the real boundary; play()'s adoption branch is what gives
@@ -610,6 +647,11 @@ export async function play(){
   }
   if(S.playing) return;
   S.playing = true;
+  // SN5: a resume after a spun-down pause spins back up (below); a coast
+  // still running from that pause fades out under the new start
+  const spinUp = S.spunDown && spinEnabled();
+  S.spunDown = false;
+  cancelCoast();
   S.pausedBySystem = false;   // PL4: a resume (lock-screen Play, in-app Play, or the user tapping back in) clears the system-pause flag
   // AU1 (docs/16_AUDIO.md §2.1): whatever restoreResume() landed paused
   // on the platter is no longer "pending" the moment Play actually runs —
@@ -659,6 +701,7 @@ export async function play(){
     schedulePreload();
   } else {
     startSource(S.pos, leadInSec);
+    if(spinUp && leadInSec === 0) applySpinUp();
   }
   stopUnderMusicBed(0);
   if(S.surfaceNoiseUnderMusic && surfaceNoiseActive()){
@@ -684,6 +727,9 @@ export function stop(){
   cancelPendingGapless();   // AU4: stop() invalidates whatever was pre-armed (see load()'s own "continuing" branch, which bypasses this call entirely instead)
   cancelPendingOpening();
   stopUnderMusicBed(0);
+  stopGapNoise(0);
+  cancelCoast();
+  S.spunDown = false;
   stopSourceCleanly();   // AU2: 15ms fade-out before the source actually stops
   S.playing = false;
   const b = $('#play'); if(b){ b.textContent = '▶'; b.setAttribute('aria-label','Play'); }
@@ -708,6 +754,7 @@ export function handleContextInterruption(){
   cancelPendingGapless();
   cancelPendingOpening(0);
   stopUnderMusicBed(0);
+  stopGapNoise(0);
   const src = S.source;
   if(src){ src.onended = null; try{ src.stop(); }catch(_e){} } // source already stopped/context closed -- expected, not logged
   S.source = null;
@@ -718,11 +765,85 @@ export function handleContextInterruption(){
 }
 
 export function pause(){ S.playing = false; cancelPendingGapless(); cancelPendingOpening(); stopUnderMusicBed();
+  stopGapNoise();
+  S.spunDown = false;   // SN5: a plain pause (a scratch grabbing the record, a needle drop, the system) stops at once
   stopSourceCleanly();   // AU2: 15ms fade-out before the source actually stops
   $('#play').textContent='▶'; $('#play').setAttribute('aria-label','Play'); touchActiveSession(); renderMiniPlayer();
   MizikiSocial.nowSpinningPaused();
   if(bgRouteActive()) bgIdleNow();
   saveResumeNow();   // AU1: "immediately on pause" (docs/16_AUDIO.md §2.1)
+}
+
+// SN5 (Dec 19, 2026, Ken: "should be able to be turned off (sharing on/off
+// with the record scratch feature)"): the Play/Pause buttons' own pause.
+// In Vinyl with Scratch on, the record coasts to a stop over SPIN_DOWN_MS
+// like a turntable switched off -- the source's speed eases to nearly
+// nothing (pitch falling with it) and fades in the last part -- and the
+// platter's drawing slows with it (startPauseSpinDown()). Everything else a
+// pause does happens at once, exactly as pause() does it. The music
+// heard during the coast is counted, so play() resumes after it. With
+// Scratch off, in Pure, or with nothing playing, this is plain pause().
+// No await, no timer: the coast is scheduled on the audio clock.
+export function pauseWithSpinDown(){
+  const src = S.source;
+  if(!spinEnabled() || !src || src._mzEnded || !S.playing || !S.nodes || !S.nodes.trackGain){ pause(); return; }
+  const ctx = S.ctx, now = ctx.currentTime, dur = SPIN_DOWN_MS / 1000;
+  const startPos = S.pos;
+  let gain = null;
+  try{
+    // the swap: the source joins its own gain at the same point trackGain
+    // feeds, in the same task, so the hand-over lands in one render
+    // quantum and can't click; then trackGain, with nothing left on it,
+    // drops to 0 for the next start to fade in from, as after any pause
+    gain = ctx.createGain();
+    gain.gain.value = 1;
+    gain.connect(S.nodes.pad);
+    src.connect(gain);
+    src.disconnect(S.nodes.trackGain);
+    src.playbackRate.cancelScheduledValues(now);
+    src.playbackRate.setValueCurveAtTime(coastCurve(S.rate), now, dur);
+    gain.gain.setValueAtTime(1, now + dur * 0.45);
+    gain.gain.linearRampToValueAtTime(0, now + dur);
+    src.onended = null;
+    src.stop(now + dur + 0.02);
+  }catch(_e){
+    // a browser that refuses any of the above gets the ordinary pause
+    try{ if(gain) gain.disconnect(); }catch(_e2){} // never connected -- expected, not logged
+    pause();
+    return;
+  }
+  coasting = { src, gain };
+  src.onended = () => { try{ gain.disconnect(); }catch(_e){} if(coasting && coasting.src === src) coasting = null; }; // already disconnected -- expected, not logged
+  S.source = null;
+  fadeMusicTo(0, EDGE_FADE_MS);
+  // counted before pause() runs, so the position it saves for resume is
+  // where the coast leaves the music, not where the tap was
+  const t = current();
+  S.pos = clamp(startPos + coastAdvanceSec(S.rate), 0, t ? t.duration || 0 : 0);
+  pause();
+  S.spunDown = true;
+  startPauseSpinDown();
+  drawTime();
+}
+
+// SN5: after a spun-down pause, the fresh source starts at SPIN_UP_FROM of
+// its speed and ramps to full over SPIN_UP_MS, like a turntable's motor
+// pulling the platter back up. The clock's anchor is set back by the music
+// that ramp doesn't play, so position, lyrics and the gapless boundary are
+// exact again the moment the ramp ends.
+function applySpinUp(){
+  const src = S.source;
+  if(!src || !S.ctx || !S.anchor) return;
+  const deficit = spinUpDeficitSec(S.rate);
+  if(S.anchor.offset < deficit) return;   // too close to the start to borrow from
+  const now = S.ctx.currentTime, r = S.rate;
+  try{
+    src.playbackRate.cancelScheduledValues(now);
+    src.playbackRate.setValueAtTime(r * SPIN_UP_FROM, now);
+    src.playbackRate.linearRampToValueAtTime(r, now + SPIN_UP_MS / 1000);
+  }catch(_e){ return; } // a browser that refuses the ramp just starts at speed
+  S.anchor = { ...S.anchor, offset: S.anchor.offset - deficit };
+  S.resumeSpin = { start: performance.now(), ms: SPIN_UP_MS };
 }
 
 // RW3 (docs/23_RHYTHM_AND_WEAR.md): the sleep timer's own "no fade, no
