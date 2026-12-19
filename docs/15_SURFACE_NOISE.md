@@ -42,7 +42,7 @@ A real record makes sound before the music starts and after it stops, and handli
 
 ### Settings (Sundown → Sound)
 - **Surface Noise:** `Off` · `Subtle` · `Well-loved`. **Default: `Subtle`, on for new users.**
-- **Under the music:** off by default. When on, a very faint hiss bed at about −55 dBFS sits under playback.
+- **Under the music:** off by default. When on, a light bed of vinyl crackle and soft pops sits under playback: no hiss (SN2, Dec 19, 2026, below). How dusty it sounds follows the Surface Noise setting and the pressing's tier.
 
 ### Ties to the rest of Miziki
 - **Pressings and quality tiers:** higher audio-quality tiers get a quieter noise floor, as a better pressing would. Rare pressings can carry a distinct character, such as a slightly warmer hiss.
@@ -199,3 +199,15 @@ Pure mode turns off Surface Noise and needle-lift sounds; peel and etchings rema
 - 33/45 speed switch as a playful option.
 - Cosmetic stylus-hours counter.
 - **Wear from plays:** connect it to the `wearLevel` hook once the visual wear system is built.
+
+---
+
+## SN2: "Under the music" becomes crackle (Dec 19, 2026)
+
+Ken: "rework the 'under the music' option, it shouldn't be a hiss, but more so reflective of light crackling/pop that is common when listening to vinyl." He heard samples of Subtle and Well-loved under a song first.
+
+- `vinylCrackleSamples()` in `src/audio/surface-noise.js` makes the texture: sparse ticks with heavy-tailed sizes (many tiny, a few bigger) and a slowly drifting density, a scuff that ticks once per revolution for 3 to 8 turns (so Sundown's slowdown stretches it), and pops with a small 140–260 Hz body. A one-pole highpass near 300 Hz and lowpass near 9 kHz keep it sounding like a cartridge, not a digital click. There's no hiss.
+- `underMusicCrackle(scale)` takes `noiseFloorScale()`'s 0–1. Subtle on a standard pressing is about 4 ticks a second at −52 dB with 6 pops a minute. Well-loved is 9 ticks a second at −48 dB with 14 pops a minute. A cleaner pressing is sparser and quieter. Before this change the scale only switched the hiss on or off.
+- The bed loops two layers of different lengths, 23 s of ticks and 17 s of pops and scuffs, so they only line up every few minutes. The last side's samples are kept, because the bed restarts on every play, resume and track change. It's built on the next turn of the event loop, not inside `play()`'s call, so the tap that starts the music never waits for it.
+- The lead-in, run-out and skip hiss are unchanged in this step.
+
