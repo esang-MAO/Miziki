@@ -77,8 +77,9 @@ optional account features (sign-in, backup, social).
   kind.** Miziki makes no requests to any third party at all, other than
   your own Supabase project (the service that stores the account data
   above) when you've signed in, LRCLIB (lrclib.net, a free lyrics
-  library) when you tap "Look up on LRCLIB" on a song with no lyrics,
-  and Open-Meteo for the weather, as above. The LRCLIB tap sends that one song's artist, title, album and length, and
+  library) when you open Lyrics on a song with no lyrics or with
+  untimed ones, and Open-Meteo for the weather, as above. That LRCLIB
+  lookup sends that one song's artist, title, album and length, and
   nothing about you; the lyrics that come back stay on your device.
   When you open an artist's page while signed in, and that artist isn't
   already in Miziki's shared cache, Miziki's server looks the artist's

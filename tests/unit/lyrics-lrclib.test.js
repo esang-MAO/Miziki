@@ -68,6 +68,17 @@ test('LY4: plain lyrics alone are saved untimed', async () => {
   assert.equal(pickLyrics({syncedLyrics: '   ', plainLyrics: ''}), null);
 });
 
+test('LY5: timedOnly saves synced lyrics but not plain ones, and says untimed', async () => {
+  puts.length = 0;
+  const plain = stub(reply(200, {instrumental: false, plainLyrics: 'just words', syncedLyrics: null}));
+  assert.deepEqual(await lookUpLyrics(SONG, plain, {timedOnly: true}), {status: 'untimed'});
+  assert.deepEqual(puts, []);
+  const synced = '[00:12.00] first line';
+  const timed = stub(reply(200, {instrumental: false, plainLyrics: 'first line', syncedLyrics: synced}));
+  assert.deepEqual(await lookUpLyrics(SONG, timed, {timedOnly: true}), {status: 'found', timed: true});
+  assert.deepEqual(puts, [{id: 'trk1', text: synced, timed: true, source: 'lrclib'}]);
+});
+
 test('LY4: not found, instrumental, refusals and empty replies save nothing', async () => {
   puts.length = 0;
   assert.deepEqual(await lookUpLyrics(SONG, stub(reply(404, {name: 'TrackNotFound'}))), {status: 'notfound'});

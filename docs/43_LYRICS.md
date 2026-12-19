@@ -19,7 +19,7 @@ From Ken (Dec 15):
 
 Proposed by Claude (Dec 15); Ken confirms them by merging this plan:
 
-5. **LRCLIB is asked only when you tap "Look up on LRCLIB"** on a song with no lyrics, one song at a time. There's no automatic lookup and no Settings switch, so nothing about a song leaves the device unless that button is tapped. What's sent: artist, title, album and length.
+5. ~~**LRCLIB is asked only when you tap "Look up on LRCLIB"**~~ Superseded by LY5 (Dec 19, 2026, Ken's ask): LRCLIB is asked as soon as the Lyrics screen opens on a song that has no lyrics, or whose only lyrics are untimed words inside the file. One song at a time, never in the background, never with Lyrics closed. What's sent: artist, title, album and length.
 6. **The Lyrics pill shows whenever a track is loaded,** with or without lyrics, so a song with none can still reach the lookup.
 7. **Lyrics and Focus are one or the other.** Each hides the other's pill while it's on (Focus already hides the whole bottom row). Lyrics stays on across track changes and shows the next song's words, until Done or a swipe down.
 8. **Where lyrics come from, best first:** a `.lrc` file you imported beside the song, then timed lyrics inside the file, then a lookup you saved from LRCLIB, then untimed lyrics inside the file. Timed always beats untimed from the same source.
@@ -117,6 +117,19 @@ Nothing calls these from the UI yet.
 **Removes:** nothing; the button lives inside the Lyrics screen LY2 added, so no new control reaches the player.
 
 **Not in this step:** automatic lookups, contributing lyrics back to LRCLIB, refreshing a saved lookup.
+
+## LY5: look up automatically, and find timing (Dec 19, 2026)
+
+Ken: "When clicking the lyrics button, if the file does not inherently have lyrics pull them automatically from LRCLIB" and "is it possible to time the lyrics to the song if they are not timed?"
+
+**Changes:**
+- `view.js`: when Lyrics opens (or the song changes while it's open) and `readLyrics` finds nothing, the LRCLIB lookup runs straight away. The screen reads "Looking up lyrics on LRCLIB…" while it runs, then shows the lyrics or one plain line. A "Try again" button appears only after offline or an error. The note under it says songs without lyrics are looked up on LRCLIB and what's sent.
+- When the only lyrics are untimed words inside the file, `lookUpLyrics(t, fetch, {timedOnly:true})` asks LRCLIB for a timed version. A synced answer is saved (`source:'lrclib'`) and, by decision 8's order, shows ahead of the file's untimed words. A plain-only answer returns `'untimed'`, saves nothing, and the file's words stay. The untimed note reads "Looking for a timed version on LRCLIB…" while it runs.
+- Untimed lyrics from a `.lrc` file are never looked up, because the store holds one row per song and a save would overwrite the user's own file.
+- A settled answer (not found, instrumental, missing tags, no timed version) is remembered for the session, so reopening Lyrics on that song doesn't ask again. Offline and errors aren't remembered.
+- Privacy text (`docs/PRIVACY_POLICY.md`, `src/profile/legal.js`, CLAUDE.md Security) now says the lookup happens when Lyrics opens on such a song, not on a tap.
+
+**Not in this step:** timing words to the audio on the device (too heavy for a phone), a "tap along" timing mode, a Settings switch to turn the lookup off.
 
 ---
 
