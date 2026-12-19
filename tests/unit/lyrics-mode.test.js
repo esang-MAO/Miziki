@@ -11,6 +11,7 @@ function fakeEl(tag = 'div', cls = '', text = ''){
   const e = {
     tag, textContent: text, dataset: {}, kids: [], parent: null, scrollTop: 0,
     offsetTop: 0, offsetHeight: 20, clientHeight: 600, scrolledTo: null,
+    style: { props: {}, setProperty(k, v){ this.props[k] = v; } },
     classList: {
       add(...cs){ cs.forEach(c => classes.add(c)); },
       remove(...cs){ cs.forEach(c => classes.delete(c)); },
@@ -64,7 +65,8 @@ mock.module(new URL('../../src/lyrics/lrclib.js', import.meta.url).href, {
 });
 
 const { S } = await import('../../src/state.js');
-const { toggleLyrics, exitLyrics, syncLyrics, lyricsShown, lyricsLineTime, lyricsLookupTap, updateLyricsUI } =
+const { toggleLyrics, exitLyrics, syncLyrics, lyricsShown, lyricsLineTime, lyricsLookupTap, updateLyricsUI,
+  lyricsHand, lyricsScrolled, lyricsAimTime, lyricsBackToNow, lyricsIsBrowsing, previewLyricsAt, endLyricsPreview } =
   await import('../../src/lyrics/view.js');
 
 const TIMED = {timed: true, lines: [{t: 1, text: 'one'}, {t: 5, text: ''}, {t: 9, text: 'three'}]};
@@ -374,5 +376,172 @@ test('LY5: a lookup that finishes after the song changed leaves the new song alo
   assert.ok(lyricsShown().id.startsWith('b#'));
   assert.equal(lyricsShown().state, 'timed');
   assert.equal(lyricsShown().lookup, undefined);
+  exitLyrics();
+});
+
+// LY6 (Dec 19, 2026): centered lines, the playing line leads, browsing
+// by hand and the progress bar's preview
+const SONG = {timed: true, lines: [
+  {t: 10, text: 'first'}, {t: 14, text: 'second'}, {t: 18, text: ''}, {t: 19, text: 'third'},
+  {t: 23, text: ''}, {t: 40, text: 'fourth'}, {t: 44, text: 'fifth'}, {t: 48, text: 'sixth'}]};
+const has = (row, c) => row.classList.contains(c);
+const rowAt = (i) => host().all().find(k => k.dataset.i === String(i));
+function openSong(lines = SONG){
+  reset([{...track('s'), duration: 60}]);
+  reader = async () => lines;
+  toggleLyrics();
+  return flush();
+}
+
+test('LY6: a long intro and a long break show three dots with a time; a short break has none', async () => {
+  await openSong();
+  const intro = rowAt(-1);
+  assert.ok(has(intro, 'lyrics-dots'));
+  assert.equal(intro.dataset.t, '0');
+  assert.equal(intro.dots.length, 3);
+  assert.ok(has(rowAt(4), 'lyrics-dots'), '17 seconds before "fourth"');
+  assert.equal(rowAt(4).dataset.t, '23');
+  assert.ok(has(rowAt(2), 'lyrics-gap'));
+  assert.equal(has(rowAt(2), 'lyrics-dots'), false, 'one second before "third"');
+  assert.equal(rowAt(2).dataset.t, undefined);
+  // a song that starts singing straight away has no intro dots
+  await openSong(TIMED);
+  assert.equal(rowAt(-1), undefined);
+  exitLyrics();
+});
+
+test('LY6: the playing line, the two after it and the sung ones each get their class', async () => {
+  await openSong();
+  S.pos = 14.5; syncLyrics();
+  assert.ok(has(rowAt(1), 'is-current'));
+  assert.ok(has(rowAt(0), 'is-past'));
+  assert.ok(has(rowAt(-1), 'is-past'));
+  assert.ok(has(rowAt(3), 'is-next1'), 'the short break is skipped when counting');
+  assert.ok(has(rowAt(4), 'is-next2'), 'the dots count as a line');
+  assert.equal(has(rowAt(5), 'is-next1') || has(rowAt(5), 'is-next2'), false);
+  // inside a short break the line before stays lit
+  S.pos = 18.5; syncLyrics();
+  assert.ok(has(rowAt(1), 'is-current'));
+  assert.equal(has(rowAt(2), 'is-current'), false);
+  // inside a long break the dots are current
+  S.pos = 30; syncLyrics();
+  assert.ok(has(rowAt(4), 'is-current'));
+  exitLyrics();
+});
+
+test('LY6: the playing line fills as it is sung, and the dots fill through a break', async () => {
+  await openSong();
+  S.pos = 10; syncLyrics();
+  assert.equal(rowAt(0).style.props['--fill'], '0.0%');
+  S.pos = 12; syncLyrics();   // half of 4 seconds, against 85% of the line
+  assert.equal(rowAt(0).style.props['--fill'], '58.8%');
+  S.pos = 13.9; syncLyrics();
+  assert.equal(rowAt(0).style.props['--fill'], '100.0%');
+  S.pos = 23.5; syncLyrics();
+  assert.deepEqual(rowAt(4).dots.map(d => has(d, 'on')), [false, false, false]);
+  S.pos = 33; syncLyrics();
+  assert.deepEqual(rowAt(4).dots.map(d => has(d, 'on')), [true, true, false]);
+  exitLyrics();
+});
+
+test('LY6: a tick on the bar for each sung line, placed by its time', async () => {
+  await openSong();
+  const ticks = elCache.get('#lyricsTicks').all();
+  assert.equal(ticks.length, 6);
+  assert.equal(ticks[0].style.left, '16.67%');
+  // no ticks for untimed words
+  reset([{...track('u'), duration: 60}]);
+  reader = async () => ({timed: false, lines: [{t: null, text: 'plain'}], source: 'lrc'});
+  toggleLyrics();
+  await flush();
+  assert.equal(elCache.get('#lyricsTicks').all().length, 0);
+  exitLyrics();
+});
+
+test('LY6: only a hand scrolling the words starts browsing; the follow-along scroll does not', async () => {
+  await openSong();
+  lyricsScrolled();
+  assert.equal(lyricsIsBrowsing(), false);
+  lyricsHand('start');
+  lyricsScrolled();
+  assert.equal(lyricsIsBrowsing(), true);
+  assert.ok(has(elCache.get('#lyricsFrame'), 'is-browsing'));
+  lyricsHand('end');
+  exitLyrics();
+  assert.equal(lyricsIsBrowsing(), false);
+  assert.equal(has(elCache.get('#lyricsFrame'), 'is-browsing'), false);
+});
+
+test('LY6: while browsing, the line at the aim point shows its time, and the jump button seeks there', async () => {
+  await openSong();
+  [-1, 0, 1, 2, 3, 4, 5, 6, 7].forEach((i, n) => { rowAt(i).offsetTop = n * 50; });
+  S.pos = 11; syncLyrics();
+  const view = host();
+  const scrolled = view.scrolledTo;
+  view.scrollTop = 72;   // aim point: 72 + 600 * 0.38 = 300, the "fourth" row's middle is 310
+  lyricsHand('start');
+  lyricsScrolled();
+  assert.ok(has(rowAt(5), 'is-aim'));
+  assert.equal(elCache.get('#lyricsAimTime').textContent, '0:40');
+  // the playing line moves on but the words stay where the hand left them
+  S.pos = 15; syncLyrics();
+  assert.ok(has(rowAt(1), 'is-current'));
+  assert.equal(view.scrolledTo, scrolled);
+  lyricsHand('end');
+  assert.equal(lyricsAimTime(), 40);
+  assert.equal(lyricsIsBrowsing(), false);
+  assert.equal(has(rowAt(5), 'is-aim'), false);
+  exitLyrics();
+});
+
+test('LY6: "Back to now" ends browsing and scrolls back to the playing line', async () => {
+  await openSong();
+  rowAt(1).offsetTop = 400;
+  S.pos = 15; syncLyrics();
+  lyricsHand('start');
+  lyricsScrolled();
+  host().scrolledTo = null;
+  lyricsBackToNow();
+  assert.equal(lyricsIsBrowsing(), false);
+  assert.equal(host().scrolledTo.top, 400 - 600 * 0.38 + 10);
+  assert.equal(lyricsAimTime(), null, 'nothing to jump to once browsing ends');
+  lyricsHand('end');
+  exitLyrics();
+});
+
+test('LY6: dragging the bar moves the words and shows the line it would land on, without seeking', async () => {
+  await openSong();
+  S.pos = 11; syncLyrics();
+  previewLyricsAt(45);
+  assert.equal(S.pos, 11);
+  assert.ok(has(rowAt(6), 'is-current'));
+  const bubble = elCache.get('#lyricsBubble');
+  assert.ok(has(bubble, 'on'));
+  assert.equal(elCache.get('#lyricsBubbleTime').textContent, '0:45');
+  assert.equal(elCache.get('#lyricsBubbleText').textContent, 'fifth');
+  assert.equal(bubble.style.props['--at'], '75.00%');
+  previewLyricsAt(3);
+  assert.equal(elCache.get('#lyricsBubbleText').textContent, 'Intro');
+  previewLyricsAt(30);
+  assert.equal(elCache.get('#lyricsBubbleText').textContent, 'third', 'a break shows the line before it');
+  endLyricsPreview();
+  assert.equal(has(bubble, 'on'), false);
+  syncLyrics();
+  assert.ok(has(rowAt(0), 'is-current'), 'back to S.pos');
+  exitLyrics();
+});
+
+test('LY6: a track change ends browsing and the preview', async () => {
+  reset([{...track('a'), duration: 60}, {...track('b'), duration: 60}]);
+  reader = async () => SONG;
+  toggleLyrics();
+  await flush();
+  lyricsHand('start');
+  lyricsScrolled();
+  previewLyricsAt(20);
+  S.index = 1; syncLyrics();
+  assert.equal(lyricsIsBrowsing(), false);
+  assert.equal(has(elCache.get('#lyricsBubble'), 'on'), false);
+  lyricsHand('end');
   exitLyrics();
 });

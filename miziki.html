@@ -1093,7 +1093,19 @@
          .lyrics-on is set -- filled by src/lyrics/view.js (textContent
          only), and the dimmed strip's one line above the progress bar:
          the song, and where its lyrics came from. Hidden otherwise. -->
-    <div class="lyrics-view" id="lyricsView"></div>
+    <!-- LY6: #lyricsFrame holds the words and, while a hand is scrolling
+         them (.is-browsing), the aim line's time and jump button and
+         "Back to now" (src/lyrics/view.js's lyricsScrolled()). -->
+    <div class="lyrics-frame" id="lyricsFrame">
+      <div class="lyrics-view" id="lyricsView"></div>
+      <div class="lyrics-aim">
+        <span class="lyrics-aim-time" id="lyricsAimTime"></span>
+        <button type="button" class="lyrics-aim-jump" id="lyricsAimJump" aria-label="Jump to this line">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5.5v13l10-6.5z"/></svg>
+        </button>
+      </div>
+      <button type="button" class="lyrics-now-btn" id="lyricsNowBtn">Back to now</button>
+    </div>
     <div class="lyrics-meta" id="lyricsMeta">
       <span class="lyrics-meta-song" id="lyricsMetaSong"></span>
       <span class="lyrics-meta-source" id="lyricsMetaSource"></span>
@@ -1155,6 +1167,14 @@
          height of its own, so the layout never moves. Built by
          player/marks-ui.js's renderMarkFlags(). -->
     <div class="mark-flags" id="markFlags" role="group" aria-label="Marks" hidden></div>
+    <!-- LY6 (docs/43_LYRICS.md): with Lyrics open on timed words, a tick
+         over #scrub where each line starts, and while the bar is dragged a
+         bubble with the line it would land on. No height of its own, like
+         #markFlags. Filled by src/lyrics/view.js (textContent only). -->
+    <div class="lyrics-scrub-aid" id="lyricsScrubAid" aria-hidden="true">
+      <div class="lyrics-ticks" id="lyricsTicks"></div>
+      <div class="lyrics-bubble" id="lyricsBubble"><span class="lyrics-bubble-time" id="lyricsBubbleTime"></span><span class="lyrics-bubble-text" id="lyricsBubbleText"></span></div>
+    </div>
     <input class="scrub" id="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Seek">
     <!-- UN11 (docs/36_UNIFORMITY.md decision 21): one progress bar only
          (#scrub above) -- elapsed/remaining times either side of a centre

@@ -10,7 +10,7 @@ import { ensureContext, applyDeviceVolume } from '../audio/engine.js';
 import { pause, play, seek, toggleTrackSpecState } from '../player/transport.js';
 import { nextTrack, prevTrack, toggleShuffle, cycleRepeat } from '../player/controls.js';
 import { continueFromResting, restingSecondaryAction, playAgainFromResting, toggleFocus } from '../player/queue.js';
-import { toggleLyrics, lyricsLineTime, lyricsLookupTap, pauseLyricsFollow } from '../lyrics/view.js';
+import { toggleLyrics, lyricsLineTime, lyricsLookupTap, lyricsHand, lyricsScrolled, lyricsAimTime, lyricsBackToNow, previewLyricsAt, endLyricsPreview } from '../lyrics/view.js';
 import { setMode } from '../audio/mode.js';
 import { queueSave } from '../storage/meta.js';
 import { wireSpinToScrub } from '../player/scrub.js';
@@ -56,9 +56,16 @@ export function wireTransport(){
   $('#shuffle').addEventListener('click', ()=>{ toggleShuffle(); queueSave(); });
   $('#repeat').addEventListener('click', ()=>{ cycleRepeat(); queueSave(); });
 
-  $('#scrub').addEventListener('input', ()=>{ S.scrubbing = true; });
+  // LY6 (docs/43_LYRICS.md): with Lyrics open, dragging the bar moves the
+  // words with it and shows the line it would land on -- display only;
+  // the seek itself still happens on 'change', exactly as before
+  $('#scrub').addEventListener('input', e=>{
+    S.scrubbing = true;
+    const t = current(); if(t) previewLyricsAt((t.duration || 0) * e.target.value/1000);
+  });
   $('#scrub').addEventListener('change', e=>{
     S.scrubbing = false;
+    endLyricsPreview();
     const t = current(); if(t) seek((t.duration || 0) * e.target.value/1000);
   });
   wireSpinToScrub();
@@ -137,8 +144,9 @@ export function wireTransport(){
   $('#focusDoneBtn').addEventListener('click', toggleFocus);
   // LY2 (docs/43_LYRICS.md): Lyrics mode -- the pill in, Done out (the
   // swipe down is in wiring/swipe-close.js); a tap on a timed line seeks
-  // to it, and a hand on the words pauses the follow-along scroll. LY4:
-  // "Try again" on the no-lyrics screen.
+  // to it. LY4: "Try again" on the no-lyrics screen. LY6: a hand
+  // scrolling the words starts browsing -- the jump button seeks to the
+  // line at the aim point, "Back to now" returns to the playing line.
   $('#lyricsPill').addEventListener('click', toggleLyrics);
   $('#lyricsDoneBtn').addEventListener('click', toggleLyrics);
   const lyricsView = $('#lyricsView');
@@ -147,8 +155,16 @@ export function wireTransport(){
     const t = lyricsLineTime(ev.target);
     if(t !== null) seek(t);
   });
-  lyricsView.addEventListener('wheel', pauseLyricsFollow, { passive: true });
-  lyricsView.addEventListener('touchstart', pauseLyricsFollow, { passive: true });
+  lyricsView.addEventListener('wheel', () => lyricsHand('wheel'), { passive: true });
+  lyricsView.addEventListener('touchstart', () => lyricsHand('start'), { passive: true });
+  lyricsView.addEventListener('touchend', () => lyricsHand('end'), { passive: true });
+  lyricsView.addEventListener('touchcancel', () => lyricsHand('end'), { passive: true });
+  lyricsView.addEventListener('scroll', lyricsScrolled, { passive: true });
+  $('#lyricsAimJump').addEventListener('click', () => {
+    const t = lyricsAimTime();
+    if(t !== null) seek(t);
+  });
+  $('#lyricsNowBtn').addEventListener('click', lyricsBackToNow);
   // FS10 point 4, frame 16 / UN11 point 3: the resting card's own explicit
   // "Play it again" (restarts side A) and one secondary button -- "Flip
   // to Side B" or "Back to the crate," whichever its current label
