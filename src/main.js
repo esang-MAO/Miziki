@@ -130,6 +130,9 @@ scheduleMidnightRecompute();   // DA1: keeps the day model from going stale over
 scheduleDriftRecompute();      // DA2: keeps Vinyl's character drift tracking the day
 updateChromeInset();
 window.addEventListener('resize', updateChromeInset);
+// CG1: the tab bar's height also moves with Larger text and the font
+// arriving, neither of which is a window resize.
+if(typeof ResizeObserver === 'function' && $('#tabbar')) new ResizeObserver(updateChromeInset).observe($('#tabbar'));
 // The Library route's own lock/inset (shell/routes.js's showRoute()) is
 // only ever applied inside showRoute() itself -- the
 // default .route.on state is static HTML with no matching JS call, so

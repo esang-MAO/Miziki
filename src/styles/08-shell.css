@@ -4,7 +4,11 @@
    no gap, so each independently drawing its own border-top used to show
    as a doubled hairline right at their shared seam. Neither keeps one
    here; .tabbar below still owns its own top edge. */
-.mini-player{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom));
+/* CG1 (docs/58_CRATE_GATEFOLD_POLISH.md): bottom is the tab bar's
+   measured height (--tabbar-h, shell/mini-player.js updateChromeInset());
+   the old fixed 58px stays only as the first-paint fallback -- the bar
+   itself measures ~54px, which left a strip between the two. */
+.mini-player{position:fixed;left:0;right:0;bottom:var(--tabbar-h,calc(58px + env(safe-area-inset-bottom)));
   max-width:520px;margin:0 auto;z-index:40;
   display:flex;align-items:center;gap:10px;padding:var(--sp-2) 10px;
   background:var(--chrome);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);

@@ -1,0 +1,91 @@
+// CG1-CG6 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): the crate's
+// docked record row, the mini player's seat on the tab bar, the gatefold's
+// sleeves and the player's More button. Layout and motion need a real
+// viewport, and gatefold/view.js needs a real DOM and its wide import web,
+// so these check the real source, the same approach gatefold-side-play
+// and fit-bottom-chrome take.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+const ruleFor = (text, selector) => {
+  const i = text.indexOf(selector + '{');
+  assert.ok(i >= 0, `${selector} rule not found`);
+  return text.slice(i, text.indexOf('}', i));
+};
+
+test('CG1: the mini player sits on the measured tab bar height', () => {
+  const shell = read('src/styles/08-shell.css');
+  assert.match(ruleFor(shell, '.mini-player'), /bottom:var\(--tabbar-h,calc\(58px \+ env\(safe-area-inset-bottom\)\)\)/);
+  const mini = read('src/shell/mini-player.js');
+  const inset = mini.slice(mini.indexOf('export function updateChromeInset'), mini.indexOf('updateLibBodyInset();'));
+  assert.match(inset, /setProperty\('--tabbar-h', tabH \+ 'px'\)/);
+  assert.match(inset, /removeProperty\('--tabbar-h'\)/, 'no tab bar (desktop, Focus) falls back to the CSS value');
+  assert.match(read('src/main.js'), /new ResizeObserver\(updateChromeInset\)\.observe\(\$\('#tabbar'\)\)/);
+});
+
+test('CG2: the docked crate row fades out while a gatefold is open', () => {
+  const crate = read('src/styles/10-crate.css');
+  const phone = crate.slice(crate.indexOf('@media (max-width:1023px){\n  .crate-info{position:fixed'));
+  assert.ok(phone.length > 0, 'inside the phone block');
+  const hidden = ruleFor(phone, 'body:has(#gatefold.open) .crate-info');
+  assert.match(hidden, /opacity:0/);
+  assert.match(hidden, /visibility:hidden/);
+  assert.match(hidden, /pointer-events:none/);
+  // both close paths drop .open, so the row comes back either way
+  const view = read('src/gatefold/view.js');
+  assert.match(view, /overlay\.classList\.remove\('open','gf-wide','gf-night'\)/);
+  assert.match(view, /overlay\.classList\.remove\('open','gf-wide','gf-chrome-in','gf-night'\)/);
+});
+
+test('CG3: a sleeve tap plays its disc through the row tap path, not when empty or in a mode', () => {
+  const view = read('src/gatefold/view.js');
+  const fn = view.slice(view.indexOf('export function gatefoldPlaySleeve'), view.indexOf('const GF_SLEEVE_RISE_MS'));
+  assert.match(fn, /GF\.reordering \|\| GF\.selecting/);
+  assert.match(fn, /classList\.contains\('gf-disc-empty'\)/);
+  assert.match(fn, /gatefoldPlayTrack\(GF\.trackIdx, group\.idx\[0\]\)/);
+  const wiring = read('src/wiring/gatefold.js');
+  assert.match(wiring, /\$\('#gfSleevePockets'\)\.addEventListener\('click'/);
+  assert.match(wiring, /closest\('\.gf-sleeve-disc-wrap'\)/);
+  const css = read('src/styles/11-gatefold.css');
+  assert.match(ruleFor(css, '.gatefold.gf-chrome-in .gf-sleeve-disc-wrap'), /pointer-events:auto/);
+  assert.match(ruleFor(css, '.gatefold.gf-chrome-in .gf-sleeve-disc-wrap.gf-disc-empty'), /pointer-events:none/);
+  assert.match(ruleFor(css, '.gf-sleeve'), /pointer-events:none/, 'drags around the sleeves still pass through');
+});
+
+test('CG4: disc numbers only on records with more than one disc', () => {
+  const html = read('miziki.html');
+  const pocket = html.slice(html.indexOf('id="gfSleeveDiscWrap"'), html.indexOf('id="gfDisc"'));
+  assert.match(pocket, /<span class="gf-disc-pencil" aria-hidden="true"><\/span>/);
+  const view = read('src/gatefold/view.js');
+  assert.match(view, /pencil\.textContent = discGroups\.length > 1 \? 'Disc ' \+ \(k \+ 1\) : ''/);
+  assert.doesNotMatch(view.slice(view.indexOf('function gatefoldBuildSleevePockets'), view.indexOf('export function gatefoldPlaySleeve')), /innerHTML/);
+  const css = read('src/styles/11-gatefold.css');
+  assert.match(css, /\.gf-disc-pencil:empty\{display:none\}/);
+  assert.match(ruleFor(css, '.gf-disc-pencil'), /font-family:var\(--hand\)/);
+});
+
+test('CG5: the sleeves rise once per open, and not with Reduce Motion', () => {
+  const view = read('src/gatefold/view.js');
+  const fn = view.slice(view.indexOf('function gatefoldChromeIn'), view.indexOf('}', view.indexOf('setTimeout', view.indexOf('function gatefoldChromeIn'))) + 1);
+  assert.match(fn, /if\(overlay\.classList\.contains\('gf-chrome-in'\)\) return;/);
+  assert.match(fn, /classList\.add\('gf-chrome-in', 'gf-sleeves-rise'\)/);
+  assert.match(fn, /classList\.remove\('gf-sleeves-rise'\)/);
+  assert.doesNotMatch(view, /overlay\.classList\.add\('gf-chrome-in'\)/, 'every chrome-in goes through gatefoldChromeIn()');
+  const css = read('src/styles/11-gatefold.css');
+  assert.match(css, /@keyframes gfSleeveRise\{from\{translate:0 100%\}to\{translate:0 0\}\}/);
+  assert.match(css, /@media \(prefers-reduced-motion:reduce\)\{ \.gatefold\.gf-sleeves-rise \.gf-sleeve-disc-wrap\{animation:none\} \}/);
+});
+
+test('CG6: the player\'s More button dots take the title color, sized, on a chip', () => {
+  const css = read('src/styles/03-sleeve-pull.css');
+  const svg = ruleFor(css, '#playerOverflowBtn svg');
+  assert.match(svg, /fill:currentColor/);
+  assert.match(svg, /width:22px;height:22px/);
+  const btn = css.slice(css.indexOf('#playerOverflowBtn{position:relative'));
+  assert.match(ruleFor(btn, '#playerOverflowBtn'), /width:44px;height:44px/);
+  assert.match(ruleFor(btn, '#playerOverflowBtn'), /color:var\(--paper\)/);
+  assert.match(ruleFor(css, '#playerOverflowBtn::before'), /border-radius:50%/);
+  assert.match(css, /#playerOverflowBtn\[aria-expanded="true"\]::before\{/);
+});
