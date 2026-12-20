@@ -85,6 +85,15 @@ mock.module(new URL('../../src/share/sheet.js', import.meta.url).href, {
   namedExports: { openShareSheet(opts){ openShareSheetCalls.push(opts); } },
 });
 
+// RL2 (docs/62_RECORDS_LISTENING.md): which records have earned a sign or
+// a Kongo pressing, set per test.
+let mockSigns = {}, mockKongo = {};
+mock.module(new URL('../../src/record-art/signs.js', import.meta.url).href, {
+  namedExports: {
+    albumSigns(t){ return mockSigns[t.tags.album] || []; },
+    albumKongo(t){ return mockKongo[t.tags.album] || null; },
+  },
+});
 const { S } = await import('../../src/state.js');
 const { albumKey, getVariantDef, variantBackground } = await import('../../src/record-art/tiers.js');
 const { metalBackground } = await import('../../src/record-art/metals.js');
@@ -320,4 +329,72 @@ test('renderRecordsScreen(pressings): a record still in the library opens in the
   assert.deepEqual(openedInCrate, [id]);
   still.click();
   assert.deepEqual(openedInCrate, [id]);
+});
+
+// RL1 (docs/62_RECORDS_LISTENING.md): newest first, with the day found.
+test('renderRecordsScreen(pressings): each group is newest first, with the day it was found', () => {
+  reset();
+  S.profileView.recordsFilter = 'pressings';
+  const now = new Date();
+  const day = d => new Date(now.getFullYear(), 0, d).getTime();
+  S.collection.a = {albumId: 'a', variant: 'oxblood', pattern: 'solid', name: 'Older', artist: '', discoveredAt: day(2)};
+  S.collection.b = {albumId: 'b', variant: 'oxblood', pattern: 'solid', name: 'Newer', artist: '', discoveredAt: day(9)};
+  S.collection.c = {albumId: 'c', variant: 'oxblood', pattern: 'solid', name: 'Undated', artist: ''};
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  const names = byClass(body, 'rec-artist').map(n => n.textContent);
+  assert.deepEqual(names, ['Newer', 'Older', 'Undated']);
+  const found = byClass(body, 'rec-found').map(n => n.textContent);
+  assert.deepEqual(found, ['Found Jan 9', 'Found Jan 2']);
+  assert.equal(R.foundOn(new Date(2025, 2, 4).getTime(), new Date(2026, 0, 1).getTime()), 'Found Mar 4, 2025');
+  assert.equal(R.foundOn(undefined), '');
+});
+
+// RL2: Signs and Kongo rows, between Effects and Metals.
+test('renderRecordsScreen(pressings): records that earned a sign or a Kongo pressing get their own rows', () => {
+  reset();
+  S.profileView.recordsFilter = 'pressings';
+  S.tracks = [track('Thriller', 'Michael Jackson'), track('Illmatic', 'Nas'), track('Plain', 'Someone')];
+  mockSigns = {Thriller: ['sign-virgo', 'year-rat']};
+  mockKongo = {Illmatic: 'kongo-dikenga'};
+  mockAchievements = [{albumId: 'x', tier: 'gold', name: 'X', artist: ''}];
+  try{
+    const body = fakeEl();
+    R.renderRecordsScreen(body);
+    const heads = byClass(body, 'records-group-head').map(h => h.childNodes[0].textContent);
+    assert.deepEqual(heads, ['Signs', 'Kongo', 'Metals']);
+    const labels = byClass(body, 'rec-label').map(l => l.childNodes[l.childNodes.length - 1].textContent);
+    assert.deepEqual(labels.slice(0, 3), ['Virgo', 'Rat', 'Dikenga dia Kongo']);
+    const items = R.signAndKongoItems();
+    assert.deepEqual(items.signs.map(i => i.name), ['Thriller', 'Thriller']);
+    assert.equal(items.kongo[0].albumId, albumKey(S.tracks[1]));
+  } finally { mockSigns = {}; mockKongo = {}; }
+});
+
+// RL4: the letter strip on All records.
+test('renderRecordsScreen(all): a letter strip jumps to each letter, or the next one with records', () => {
+  reset();
+  S.tracks = [track('Aja', 'Steely Dan'), track('Mezzanine', 'Massive Attack')];
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  const strip = byClass(body, 'records-strip')[0];
+  assert.ok(strip, 'a strip with two letters');
+  const letters = byClass(strip, 'records-strip-letter');
+  assert.equal(letters.length, 27);
+  assert.equal(byClass(strip, 'empty').length, 25);
+  const heads = byClass(body, 'records-letter');
+  const scrolled = [];
+  heads.forEach(h => { h.scrollIntoView = () => scrolled.push(h.textContent); });
+  letters[12].click(); // M
+  letters[1].click();  // B has none: the next letter with records is M
+  letters[0].click();  // A
+  assert.deepEqual(scrolled, ['M', 'M', 'A']);
+});
+
+test('renderRecordsScreen(all): no strip with a single letter', () => {
+  reset();
+  S.tracks = [track('Aja', 'Steely Dan'), track('Abbey Road', 'The Beatles')];
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  assert.equal(byClass(body, 'records-strip').length, 0);
 });

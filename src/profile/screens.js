@@ -3,7 +3,8 @@ import { el, $ } from '../util/dom.js';
 import { fmtCount } from '../util/text.js';
 import { meta, profile } from '../storage/repo.js';
 import { topAlbums, topTracks, achievementsList, topAlbumsFromCounts } from '../history/achievements.js';
-import { renderStorefrontSection } from './storefront.js';
+import { renderStorefrontSection, openAlbumInCrate } from './storefront.js';
+import { opensInCrate } from './opens-in-crate.js';
 // The Records screen (All / Pressings) — the Collection screen and the
 // pressing chart moved there; see records.js's own header.
 import { renderRecordsScreen } from './records.js';
@@ -26,7 +27,7 @@ import {
   seasonLabelFor, seasonAtOffset, sumBucketsInRange, mergeCounts,
 } from '../sundown/rhythm.js';
 import { PHASE_CAPS, KEPT_FOR_PHASES, KEPT_FOR_LABEL } from '../sundown/spin-wording.js';
-import { albumKey, getVariantDef } from '../record-art/tiers.js';
+import { albumKey, getVariantDef, trackIdentityKey } from '../record-art/tiers.js';
 import { albumTracks } from '../library/model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { RPM_45 } from '../record-art/format.js';
@@ -449,12 +450,19 @@ function navLink(label, onTap){
   return b;
 }
 
+// RL3 (docs/62_RECORDS_LISTENING.md): every record on Listening, Top
+// albums, Top songs and Played through opens in the library, like the
+// Records screen's.
+function opens(node, albumId, name, artist){
+  return opensInCrate(node, {albumId, name, artist, open: openAlbumInCrate});
+}
+
 function spunTile(a){
   const tile = el('div','listening-spun-tile');
   if(a.art){ const im = document.createElement('img'); im.src = a.art; im.alt = ''; tile.appendChild(im); }
   else tile.appendChild(el('span','profile-empty-cover', '◍'));
   tile.appendChild(el('span','listening-spun-name', a.name));
-  return tile;
+  return opens(tile, a.albumId, a.name, a.artist);
 }
 
 // GS10 point 3: "Listening shows the kept list" -- lifetime, not
@@ -489,7 +497,7 @@ function keptForRow(phase, albumId){
   text.appendChild(el('b', null, KEPT_FOR_LABEL[phase]));
   text.appendChild(el('span', null, disp.name + (disp.artist ? ' — ' + disp.artist : '')));
   row.appendChild(text);
-  return row;
+  return opens(row, albumId, disp.name, disp.artist);
 }
 
 // GS9 point 2: "a 'found [pressing]' paper sticker or 'from [handle]'
@@ -518,7 +526,7 @@ function playedThroughRow(entry){
   const sticker = playedThroughSticker(entry);
   if(sticker) info.appendChild(sticker);
   li.appendChild(info);
-  return li;
+  return opens(li, entry.albumId, disp.name, disp.artist);
 }
 
 // RF11 (docs/12_REFINE.md, "Profile is your crate"): formerly
@@ -689,7 +697,7 @@ function renderTopAlbumsScreen(body){
     // before, just the word "play" instead of "session".
     name.appendChild(el('em', null, a.display.artist + ' · ' + fmtCount(a.count, 'play', 'plays')));
     li.appendChild(name);
-    ul.appendChild(li);
+    ul.appendChild(opens(li, a.albumId, a.display.name, a.display.artist));
   });
   body.appendChild(ul);
 }
@@ -701,6 +709,9 @@ function renderTopSongsScreen(body){
     body.appendChild(empty); return;
   }
   const ul = el('ul','tracklist');
+  // RL3: a song opens its record, found by the song's own key
+  const albumOf = {};
+  (S.tracks || []).forEach(tr => { if(tr && tr.tags) albumOf[trackIdentityKey(tr)] = albumKey(tr); });
   list.forEach((t, pos) => {
     const li = el('li');
     li.appendChild(el('span','t-idx', String(pos + 1).padStart(2,'0')));
@@ -710,7 +721,7 @@ function renderTopSongsScreen(body){
     name.appendChild(el('b', null, t.title));
     name.appendChild(el('em', null, t.artist + ' · ' + fmtCount(t.count, 'play', 'plays')));
     li.appendChild(name);
-    ul.appendChild(li);
+    ul.appendChild(opens(li, albumOf[t.trackKey], t.title, t.artist));
   });
   body.appendChild(ul);
 }
