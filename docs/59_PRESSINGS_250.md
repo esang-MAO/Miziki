@@ -13,7 +13,7 @@ Mockups Ken approved on Dec 20, 2026: 84 new effects (first 50, then 34 more to 
 | Effects | 58 | 142 | drawn by format (PS1) |
 | Rares | 8 | 8 | earned by listening |
 | Zoetropes | 9 | 9 | earned by listening |
-| Signs | 0 | 26 | earned by listening (PS2) |
+| Signs | 0 | 26 | twelve play-throughs, picked by the release date (PS2) |
 | Kongo cosmology | 0 | 24 | earned by listening (PS3) |
 | **Total** | **116** | **250** | |
 
@@ -59,9 +59,31 @@ Simulated medians for half the effects shelf to have turned up:
 - `record-art/pressing-paint.js`: `paintQuad()`, `paintButterfly()` (`BUTTERFLY_EDGE`), `paintHaze()`, `paintSpiral()`, `paintCorona()`, `paintSpeckleSplit()` and a shared `paintFlecks()`; all six are in `PAINTERS` and painted per pixel; a see-through haze is kept clear.
 - Tests: `tiers.test.js` (the chart of 199 today, weighted bands, the new mixes), `pressing-draw.test.js` and `co2-reink-pressings.test.js` (snapshots re-pinned under version 7), `cc6-pressing-key.test.js`, `chart-version.test.js` (a version 6 record re-draws), `pressing-paint.test.js` (every new painter, its sizes, its format and its fallback).
 
-## PS2: the 26 signs (next)
+## PS2: the 26 signs
 
-The 12 zodiac constellations on a night sky tinted by the sign's element, the 12 Chinese zodiac animals as a gold seal on lacquer in the animal's fixed-element colour (the characters drawn as shapes, not from a font), Yin Yang as the taijitu, and the Bagua's Earlier Heaven trigrams in gold on red lacquer. Earned by listening.
+Ken, Dec 20: an album earns its signs at twelve full play-throughs, and the release date picks which.
+
+**Decisions:**
+1. **Twelve full, in-order play-throughs** (`SIGN_PLAYS_TO_EARN`), the same session count the metals and the rare climb, read from the merged cross-device count when there is one. Signs have their own rung, so the rare pool and every rare already earned stay as they are.
+2. **The release date picks the signs,** so the same record earns the same signs in every crate:
+   - **The Chinese animal** from the release year. The year turns at the start of spring (Lichun, February 4), the boundary Chinese astrology uses, since the lunar new year moves; a date before February 4 takes the year before's animal, and a year alone is read as that year's. A January or February release tagged with only its year can land on the wrong animal.
+   - **The constellation** as well, when the tags carry the month and day, by the tropical zodiac's dates (Aries from March 21, and so on).
+   - **Yin Yang or the Bagua** instead, half and half by the album's hash, when there's no date at all.
+3. **Nothing new is saved.** The signs are worked out from the session count and the tags each time, the way an album's metal is, so there's no new saved key, a history clear takes them away with the counts, and a backup brings them back.
+4. **The full release date is read from the tags** (`details.releaseDate`, `'YYYY-MM-DD'` or `''`): ID3 `TDRC`, or `TYER` with `TDAT` (ID3v2.3), MP4 `©day`, Vorbis `DATE` and WAV `ICRD`. Until now only the year was kept. A library imported before this gets the date read from each stored file once, in the idle heal pass (`healReleaseDates()`), which waits while music plays. A date whose year disagrees with the track's year is left out, since the year was edited by hand.
+5. **Each sign is its own look,** listed in the look picker under Signs: `constellation`, `animal` or `tao`. A sign shows ahead of a metal and behind a rare or zoetrope, the constellation first where an album has both, and the picker can switch to any of them. The share card paints the sign the platter shows.
+6. **A Signs row on the pressing chart,** after Zoetropes, on the profile and on its share card.
+7. **The characters are drawn as outlines,** not typed in a font, so they look the same on every device: traced from Noto Sans TC Bold (SIL Open Font License 1.1, `src/fonts/OFL-notosanstc.txt`) into `record-art/sign-glyphs.js`.
+
+**Changes:**
+- `record-art/signs.js` (new): `SIGN_PLAYS_TO_EARN`, `constellationFor()`, `animalFor()`, `albumReleaseDate()`, `signsForDate()`, `signsEarned()`, `albumSigns()`.
+- `record-art/tiers.js`: the 26 sign definitions (family `sign`, no band), `SIGN_IDS`, `selectTaoVariant()` (its own hash salt), CSS fallbacks for the four sign patterns; signs are kept out of `SOLID_IDS`.
+- `record-art/pressing-paint.js`: `paintConstellation()`, `paintSeal()`, `paintTaijitu()`, `paintBagua()`, painted per pixel at the marble sizes, all opaque.
+- `record-art/sign-figures.js` and `record-art/sign-glyphs.js` (new, data only).
+- `record-art/looks.js`: the sign looks in `availableLooks()`, `resolveLook()`, the picker and `discLook()` (`signId`).
+- `library/tags/*`: `parseReleaseDate()` and `releaseDate`; `library/thumbs.js`: `healReleaseDates()`.
+- `history/achievements.js`: `ownedSignPressingIds()`; `profile/records.js`, `profile/storefront.js`, `share/pressings-card.js`: the Signs row; `share/now-playing-card.js`, `library/artist-shelves.js`: a sign's disc and name.
+- Tests: `signs.test.js` (new), and sign cases in `looks.test.js`, `pressing-paint.test.js`, `tags.test.js`, `heal-analysis.test.js`, `pressings.test.js` and `tiers.test.js`.
 
 ## PS3: the 24 Kongo pressings (after)
 

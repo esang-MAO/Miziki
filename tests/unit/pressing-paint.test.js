@@ -130,7 +130,8 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
     if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice',
-      'quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split'].includes(def.pattern)) continue;
+      'quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
+      'constellation', 'seal', 'taijitu', 'bagua'].includes(def.pattern)) continue;
     if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
@@ -815,6 +816,90 @@ test('PS1: variantBackground() uses the painted disc, and keeps a CSS fallback w
   paint.clearPressingCache();
   paint.setCanvasMaker(() => null);
   for(const [id, def] of PS1){
+    const bg = variantBackground(def, null, 'a|b', 'small');
+    assert.ok(/gradient\(/.test(bg) && !bg.startsWith('url('), id + ' ' + bg.slice(0, 40));
+  }
+});
+
+/* ================= PS2 (docs/59_PRESSINGS_250.md): the 26 signs ================= */
+
+const SIGNS = Object.entries(VARIANT_DEFS).filter(([, d]) => d.family === 'sign');
+// a pixel ctx that also takes the strokes, dots and glyphs drawn on top
+function signCtx(){
+  const ctx = pixelCtx();
+  Object.assign(ctx.out, { dots: 0, lines: 0, rects: 0, glyphs: 0 });
+  Object.assign(ctx, {
+    save(){}, restore(){}, translate(){}, rotate(){}, scale(){}, beginPath(){}, moveTo(){}, lineTo(){},
+    arc(){ ctx.out.dots++; }, stroke(){ ctx.out.lines++; }, fill(p){ if(p) ctx.out.glyphs++; },
+    fillRect(){ ctx.out.rects++; }, strokeRect(){},
+  });
+  return ctx;
+}
+const SIGN_PAINT = { constellation: paint.paintConstellation, seal: paint.paintSeal, taijitu: paint.paintTaijitu, bagua: paint.paintBagua };
+function signPixels(def, size, seed){ const ctx = signCtx(); SIGN_PAINT[def.pattern](ctx, def, size, seed); return ctx.out; }
+
+test('PS2: every sign paints, opaque, as a JPEG at the marble sizes', () => {
+  assert.equal(SIGNS.length, 26);
+  let px = 0;
+  paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
+  for(const [id, def] of SIGNS){
+    assert.ok(paint.paints(def), id);
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/jpeg'), id);
+    assert.equal(px, paint.MARBLE_SIZES.small, id);
+    const out = signPixels(def, 40, paint.seedFrom(id));
+    assert.ok(out.img.data.every(n => Number.isFinite(n)), id);
+    assert.ok(ringAlphas(out.img).every(a => a === 255), id + ' should be opaque');
+  }
+});
+
+test('PS2: a constellation draws its figure, star by star and line by line', () => {
+  for(const [id, def] of SIGNS.filter(([, d]) => d.pattern === 'constellation')){
+    const out = signPixels(def, 64, paint.seedFrom(id));
+    assert.ok(out.lines > 0, id + ' drew no lines');
+    assert.ok(out.dots > 260, id + ' drew ' + out.dots + ' dots');
+  }
+});
+
+test('PS2: Yin Yang is dark on one side and light on the other, each with a dot of the other', () => {
+  assert.equal(paint.taijituWhite(-0.8, 0), false);
+  assert.equal(paint.taijituWhite(0.8, 0), true);
+  assert.equal(paint.taijituWhite(0, -0.5), true, 'the light dot in the dark head');
+  assert.equal(paint.taijituWhite(0, 0.5), false, 'the dark dot in the light head');
+  assert.equal(paint.taijituWhite(0.1, -0.7), false, 'the dark head reaches past the middle');
+});
+
+test('PS2: the Bagua draws eight trigrams of three lines, a broken line as two bars', () => {
+  assert.equal(paint.BAGUA_TRIGRAMS.length, 8);
+  const bars = paint.BAGUA_TRIGRAMS.flat().reduce((n, solid) => n + (solid ? 1 : 2), 0);
+  const out = signPixels(getVariantDef('bagua'), 64, 1);
+  assert.equal(out.rects, bars);
+  assert.equal(bars, 36);
+});
+
+test('PS2: an animal seals its character six times where the canvas has Path2D, and still paints without it', () => {
+  const def = getVariantDef('year-dragon');
+  assert.equal(def.glyph, '龍');
+  const before = signPixels(def, 48, 5);
+  assert.equal(before.glyphs, 0, 'no Path2D in node: no glyph, no error');
+  globalThis.Path2D = class { constructor(d){ this.d = d; } };
+  try{
+    const out = signPixels(def, 48, 5);
+    assert.equal(out.glyphs, 6);
+  } finally { delete globalThis.Path2D; }
+});
+
+test('PS2: every animal has its character outline', async () => {
+  const { SIGN_GLYPHS } = await import('../../src/record-art/sign-glyphs.js');
+  for(const [id, def] of SIGNS.filter(([, d]) => d.pattern === 'seal')){
+    assert.ok(SIGN_GLYPHS[def.glyph] && /^M/.test(SIGN_GLYPHS[def.glyph]), id);
+  }
+});
+
+test('PS2: variantBackground() uses the painted sign, and keeps a CSS fallback with no canvas', () => {
+  for(const [id, def] of SIGNS) assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('url("data:image/jpeg'), id);
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, def] of SIGNS){
     const bg = variantBackground(def, null, 'a|b', 'small');
     assert.ok(/gradient\(/.test(bg) && !bg.startsWith('url('), id + ' ' + bg.slice(0, 40));
   }

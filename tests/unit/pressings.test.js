@@ -133,7 +133,7 @@ const {
   albumKey, selectVariant, selectVariantForAlbum, selectRareVariant, selectZoetropeVariant, getVariantDef,
   SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS,
 } = await import('../../src/record-art/tiers.js');
-const { ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds } = await import('../../src/history/achievements.js');
+const { ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds } = await import('../../src/history/achievements.js');
 const { S } = await import('../../src/state.js');
 
 function albumTrack(name, meta){ return { meta, tags: { album: name } }; }
@@ -193,6 +193,18 @@ test('PRESSINGS_110 PR8: ownedZoetropePressingIds() needs both the per-album unl
   S.zoetropesEnabled = true;
   const expected = new Set([selectZoetropeVariant(S.tracks[0])]);
   assert.deepEqual(ownedZoetropePressingIds(), expected);
+});
+
+test('PS2: ownedSignPressingIds() holds an album\'s signs once it has twelve play-throughs', () => {
+  const t = albumTrack('Sign Album', { lossless: true, bits: 24, rate: 96000 });
+  t.details = { year: 1977, releaseDate: '1977-10-28' };
+  S.tracks = [t];
+  S.mergedStats = null;
+  S.sessionCounts = { [albumKey(t)]: 11 };
+  assert.deepEqual(ownedSignPressingIds(), new Set());
+  S.sessionCounts = { [albumKey(t)]: 12 };
+  assert.deepEqual(ownedSignPressingIds(), new Set(['sign-scorpius', 'year-snake']));
+  S.sessionCounts = {};
 });
 
 /* ---- renderPressingCard (QC1, docs/24_QUIET_COUNTS.md): owned-only chips,
@@ -493,4 +505,11 @@ test('shelfSpineWear: follows full plays the way the crate does, and Show wear o
   S.showWear = false;
   assert.equal(shelfSpineWear('loved'), 'new');
   S.sessionCounts = was.counts; S.albumFirstPlayed = was.first; S.showWear = was.show;
+});
+
+test('PS2: the chart card gets a Signs row for an earned sign, after Zoetropes', () => {
+  const card = renderPressingCard(new Set(['bagua', 'year-rat']));
+  const rows = familyRows(card);
+  assert.deepEqual(rows.map(familyLabel), ['Signs']);
+  assert.equal(familyStrip(rows[0]).kids.length, 2);
 });

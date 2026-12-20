@@ -8,6 +8,7 @@ import {
 } from './styles.js';
 import { spinPhaseWording } from '../sundown/spin-wording.js';
 import { RPM_45 } from '../record-art/format.js';
+import { albumSigns } from '../record-art/signs.js';
 
 // SH3 (docs/18_SHARE.md): the track-specific lookups fillShareDisc() itself
 // used to do are now this card's own job — the moved function (styles.js)
@@ -17,6 +18,11 @@ import { RPM_45 } from '../record-art/format.js';
 // selectVariant/albumMetalFor/trackMetalFor just to call it.
 function discInfoFor(t, look){
   const albumId = albumKey(t);
+  // PS2 (docs/59_PRESSINGS_250.md): an earned sign shows on the card as on
+  // the platter, painted with the same album seed
+  const signId = albumSigns(t).find(id => getVariantDef(id).group === look);
+  if(signId) return { art: t.art || null, look: 'variant', variant: signId, seed: albumId, metal: null,
+    label: { album: t.tags ? t.tags.album : '', artist: t.tags ? t.tags.artist : '' } };
   return {
     art: t.art || null,
     look,

@@ -269,9 +269,39 @@ export async function healDetails(){
       }
     }catch(_e){ t.details = emptyDetails(); }
   });
+  await healReleaseDates();
   if(typeof rebuildPeopleIndex === 'function') rebuildPeopleIndex();
   if(typeof invalidateCrateModel === 'function') invalidateCrateModel();
   if(typeof updateCreditsButtonForCurrent === 'function') updateCreditsButtonForCurrent();
+}
+
+// PS2 (docs/59_PRESSINGS_250.md): details read before the full release
+// date was kept have no releaseDate at all. Read it from the file once,
+// the same resumable way, keeping everything else (an edited year
+// included) as it is: a date whose year isn't the track's year is left
+// out, since the year was changed by hand. A track with no file to read
+// gets '' so it isn't tried again.
+export function releaseDateForYear(date, year){
+  return date && (!year || +date.slice(0, 4) === +year) ? date : '';
+}
+export async function healReleaseDates(){
+  if(!storage.available()) return;
+  const targets = S.tracks.filter(t => t.stored && t.details && t.details.releaseDate === undefined);
+  await runIdlePass(targets, async t => {
+    let date = '';
+    try{
+      const rec = await tracks.get(t.id);
+      const blob = await tracks.audio(t.id);
+      if(rec && blob){
+        date = releaseDateForYear(readDetails(await blob.arrayBuffer()).releaseDate, t.details.year);
+        t.details.releaseDate = date;
+        rec.details = Object.assign({}, rec.details || {}, { releaseDate: date });
+        await tracks.put(rec);
+        return;
+      }
+    }catch(_e){}  // an unreadable file just gets no date, like a new import with no date tag
+    t.details.releaseDate = date;
+  });
 }
 
 // AU5/AU12 (docs/16_AUDIO.md §4/§7): "Run an idle-time pass over the

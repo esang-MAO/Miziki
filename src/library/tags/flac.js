@@ -1,6 +1,6 @@
 /* ================= tag readers: FLAC ================= */
 import { txt, u32be, artURL } from './bytes.js';
-import { emptyDetails, splitNames, parsePerformerEntry, parseYear, parseReplayGainDb, parseReplayGainPeak } from './details.js';
+import { emptyDetails, splitNames, parsePerformerEntry, parseYear, parseReleaseDate, parseReplayGainDb, parseReplayGainPeak } from './details.js';
 
 export function flacVorbisMap(b){
   const map = {}, dv = new DataView(b.buffer, b.byteOffset);
@@ -53,6 +53,7 @@ export function flacDetails(b){
   d.performers = all('PERFORMER').map(parsePerformerEntry);
   d.genre = last('GENRE');
   d.year = parseYear(last('DATE') || last('YEAR'));
+  d.releaseDate = parseReleaseDate(last('DATE'));
   d.label = last('LABEL') || last('ORGANIZATION');
   d.catalog = last('CATALOGNUMBER');
   d.isrc = last('ISRC');

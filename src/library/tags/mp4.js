@@ -1,6 +1,6 @@
 /* ================= tag readers: MP4 / ALAC / AAC ================= */
 import { txt, u32be, clean, artURL } from './bytes.js';
-import { emptyDetails, splitNames, parseYear, parseReplayGainDb, parseReplayGainPeak } from './details.js';
+import { emptyDetails, splitNames, parseYear, parseReleaseDate, parseReplayGainDb, parseReplayGainPeak } from './details.js';
 
 // Walks the MP4 box tree looking for moov > udta > meta > ilst > ---- with
 // mean "com.apple.iTunes" and name "iTunSMPB" — the de facto standard
@@ -144,6 +144,7 @@ export function mp4Details(b){
   d.composers = splitNames(text('\xA9wrt'));
   d.genre = text('\xA9gen');
   d.year = parseYear(text('\xA9day'));
+  d.releaseDate = parseReleaseDate(text('\xA9day'));
   d.comment = text('\xA9cmt');
   d.hasLyrics = !!atoms['\xA9lyr'];
   // AU5 (docs/16_AUDIO.md §4): REPLAYGAIN_* as freeform ---- atoms.

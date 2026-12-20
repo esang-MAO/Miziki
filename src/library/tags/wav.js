@@ -3,7 +3,7 @@
    findArtworkBlob(), which falls through to a bolted-on ID3 chunk if one
    exists, same as it always has. */
 import { txt, clean } from './bytes.js';
-import { emptyDetails, splitNames, parseYear } from './details.js';
+import { emptyDetails, splitNames, parseYear, parseReleaseDate } from './details.js';
 
 export function wavTags(b){
   const out = {}, dv = new DataView(b.buffer, b.byteOffset);
@@ -42,7 +42,7 @@ export function wavDetails(b){
           const key = map[sid];
           if(key){
             const val = clean(new TextDecoder('utf-8').decode(b.slice(p+8, p+8+ssize)));
-            if(key === 'year') d.year = parseYear(val);
+            if(key === 'year'){ d.year = parseYear(val); d.releaseDate = parseReleaseDate(val); }
             else if(key === 'engineers') d.engineers = splitNames(val);
             else d[key] = val;
           }

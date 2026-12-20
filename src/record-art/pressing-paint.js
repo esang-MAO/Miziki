@@ -26,6 +26,11 @@
    engine), pressingImage() returns null and tiers.js's
    variantBackground() falls back to its CSS gradient. */
 
+// PS2 (docs/59_PRESSINGS_250.md): the signs' figures and characters,
+// pure data modules with no imports of their own
+import { SIGN_FIGURES } from './sign-figures.js';
+import { SIGN_GLYPHS } from './sign-glyphs.js';
+
 // mulberry32: a small, fast seeded random source -- the same one the
 // Dec 16 mockup drew with, so the shipped pattern matches what Ken saw.
 export function mulberry32(seed){
@@ -712,6 +717,162 @@ export function paintSpeckleSplit(ctx, def, size, seed, opts){
   paintFlecks(ctx, size, seed + 13, def.ink, 700, r => Math.sqrt(0.12 + r() * 0.86));
 }
 
+/* ================= PS2 (docs/59_PRESSINGS_250.md): the 26 signs =================
+   As painted in the Dec 20 mockup Ken approved. A constellation is a night
+   sky tinted by its sign's element, with the figure out in the band between
+   the label and the rim. An animal is lacquer in its fixed element's colour
+   with a seal holding its character, the same character five more times
+   round the band, and gold rings. Yin Yang is the taijitu across the disc;
+   the Bagua is the eight trigrams round red lacquer. All opaque. */
+
+// the sky: def.sky[0] at the label fading to def.sky[1] at the rim, with a
+// faint haze of the element's tint
+function paintSky(ctx, def, S, seed){
+  const n = makeNoise(seed), top = parseColor(def.sky[0]), bot = parseColor(def.sky[1]), tint = parseColor(def.tint);
+  paintPixels(ctx, S, def.rim || def.sky[1], (x, y, rad) => {
+    const p = lerp4(top, bot, Math.min(1, rad));
+    const a = Math.max(0, fbm(n, x * 1.5 + 1.5, y * 1.5 + 1.5, 1.3, 4) - 0.5) * 0.55;
+    return lerp4(p, [tint[0], tint[1], tint[2], 1], a);
+  });
+}
+function dot(ctx, x, y, r){ ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
+
+export const SIGN_FIGURE_AT = 0.665;   // the figure's centre, in disc radii
+export function paintConstellation(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), c = S / 2, u = S / 360, r = mulberry32(seed >>> 0);
+  paintSky(ctx, def, S, seed);
+  ctx.save();
+  // small background stars
+  for(let i = 0; i < 260; i++){
+    const rad = c * Math.sqrt(0.1 + r() * 0.88), th = r() * Math.PI * 2, s = (0.3 + r() * 0.7) * u;
+    ctx.globalAlpha = 0.25 + r() * 0.55;
+    ctx.fillStyle = r() < 0.25 ? def.tint : '#F4F1EA';
+    dot(ctx, c + Math.cos(th) * rad, c + Math.sin(th) * rad, s);
+  }
+  const fig = SIGN_FIGURES[def.figure];
+  if(fig){
+    const ang = -Math.PI / 2 - 0.5 + r();
+    const cx = c + Math.cos(ang) * c * 0.66, cy = c + Math.sin(ang) * c * SIGN_FIGURE_AT, sc = c * 0.31;
+    const at = ([x, y]) => [cx + x * sc, cy + y * sc];
+    ctx.strokeStyle = def.tint; ctx.lineWidth = 1.7 * u; ctx.globalAlpha = 0.8; ctx.lineCap = 'round';
+    for(const [a, b] of fig.lines){
+      const [ax, ay] = at(fig.stars[a]), [bx, by] = at(fig.stars[b]);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    }
+    ctx.globalAlpha = 1; ctx.fillStyle = '#FFFDF6'; ctx.shadowColor = def.tint;
+    fig.stars.forEach((st, i) => {
+      const rr = ((fig.bright || []).includes(i) ? 4.2 : 2.7) * u;
+      ctx.shadowBlur = rr * 4;
+      const [x, y] = at(st); dot(ctx, x, y, rr);
+    });
+    ctx.shadowBlur = 3;
+    for(const st of fig.cluster || []){ const [x, y] = at(st); dot(ctx, x, y, 1.1 * u); }
+  }
+  ctx.restore();
+}
+
+// the lacquer under an animal and the Bagua: a soft marble of the body
+// colour clouded with the deep one
+export function lacquerMarble(def){
+  return { pattern: 'marble', name: def.name, finish: 'opaque', body: def.body, rim: def.deep,
+    colors: [def.body, def.deep, def.deep],
+    swirlInks: [{ color: def.deep, mode: 'cloud', at: 0.55, soft: 0.2, alpha: 0.45, scale: 0.9 },
+      { color: mixHex(def.body, '#FFFFFF', 0.18), mode: 'vein', sharp: 16, alpha: 0.25, scale: 1.4 }] };
+}
+// a character's outline (sign-glyphs.js) filled in a box `box` wide
+// centred on the origin; nothing where the canvas has no Path2D
+function fillGlyph(ctx, ch, box){
+  const d = SIGN_GLYPHS[ch];
+  if(!d || typeof Path2D === 'undefined') return;
+  ctx.save();
+  ctx.scale(box / 1000, box / 1000);
+  ctx.translate(-500, -500);
+  ctx.fill(new Path2D(d));
+  ctx.restore();
+}
+export const SEAL_AT = 0.64;   // the seal's centre, in disc radii
+export function paintSeal(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), c = S / 2, u = S / 360;
+  paintMarble(ctx, lacquerMarble(def), S, seed);
+  const light = def.element === 'metal', earthy = def.element === 'earth';
+  ctx.save();
+  ctx.strokeStyle = def.ring; ctx.globalAlpha = 0.85;
+  for(const [r, w] of [[0.9, 1.6], [0.87, 0.7], [0.4, 0.9]]){
+    ctx.lineWidth = w * u; ctx.beginPath(); ctx.arc(c, c, c * r, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  const ang = -Math.PI / 2 + (mulberry32(seed >>> 0)() - 0.5) * 0.6, sz = c * 0.3;
+  ctx.save();
+  ctx.translate(c + Math.cos(ang) * c * SEAL_AT, c + Math.sin(ang) * c * SEAL_AT);
+  ctx.rotate(ang + Math.PI / 2);
+  ctx.fillStyle = light ? 'rgba(154,51,40,.92)' : 'rgba(0,0,0,.18)';
+  ctx.fillRect(-sz / 2, -sz / 2, sz, sz);
+  ctx.strokeStyle = light ? '#F4F1EA' : def.ink; ctx.lineWidth = 2 * u;
+  ctx.strokeRect(-sz / 2 + 2 * u, -sz / 2 + 2 * u, sz - 4 * u, sz - 4 * u);
+  ctx.fillStyle = light ? '#F4F1EA' : def.ink;
+  fillGlyph(ctx, def.glyph, sz * 0.74);
+  ctx.restore();
+  // the same character five more times round the band, faint
+  ctx.fillStyle = light ? '#8A7A5A' : def.ink; ctx.globalAlpha = earthy ? 0.35 : 0.28;
+  for(let k = 1; k < 6; k++){
+    const t = ang + k * Math.PI * 2 / 6;
+    ctx.save();
+    ctx.translate(c + Math.cos(t) * c * SEAL_AT, c + Math.sin(t) * c * SEAL_AT);
+    ctx.rotate(t + Math.PI / 2);
+    fillGlyph(ctx, def.glyph, c * 0.12);
+    ctx.restore();
+  }
+  ctx.restore();
+}
+
+// Yin Yang: dark on the left, light on the right, each half's head a
+// half-size circle of its own colour with a dot of the other in it
+export function taijituWhite(dx, dy){
+  let white = dx > 0;
+  if(Math.hypot(dx, dy + 0.5) < 0.5) white = false;
+  if(Math.hypot(dx, dy - 0.5) < 0.5) white = true;
+  if(Math.hypot(dx, dy + 0.5) < 0.1) white = true;
+  if(Math.hypot(dx, dy - 0.5) < 0.1) white = false;
+  return white;
+}
+export function paintTaijitu(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed);
+  const yin = parseColor(def.yin), yang = parseColor(def.yang);
+  paintPixels(ctx, S, def.rim || def.yin, (x, y) => {
+    const p = taijituWhite(x, y) ? yang : yin, w = (fbm(n, x * 3, y * 3, 1, 3) - 0.5) * 18;
+    return [p[0] + w, p[1] + w, p[2] + w, 1];
+  });
+}
+
+// the Earlier Heaven order, clockwise from the top: Qian, Xun, Kan, Gen,
+// Kun, Zhen, Li, Dui; each trigram's lines inner to outer, 1 solid
+export const BAGUA_TRIGRAMS = [[1,1,1],[0,1,1],[0,1,0],[0,0,1],[0,0,0],[1,0,0],[1,0,1],[1,1,0]];
+export function paintBagua(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), c = S / 2, u = S / 360;
+  paintMarble(ctx, lacquerMarble(def), S, seed);
+  ctx.save();
+  ctx.strokeStyle = def.ink; ctx.globalAlpha = 0.9;
+  for(const [r, w] of [[0.93, 1.6], [0.5, 1.2], [0.46, 0.6]]){
+    ctx.lineWidth = w * u; ctx.beginPath();
+    for(let k = 0; k <= 8; k++){
+      const t = -Math.PI / 2 + Math.PI / 8 + k * Math.PI / 4, px = c + Math.cos(t) * c * r, py = c + Math.sin(t) * c * r;
+      if(k) ctx.lineTo(px, py); else ctx.moveTo(px, py);
+    }
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = def.ink;
+  BAGUA_TRIGRAMS.forEach((lines, k) => {
+    ctx.save(); ctx.translate(c, c); ctx.rotate(k * Math.PI / 4);
+    lines.forEach((solid, j) => {
+      const yy = -c * (0.6 + j * 0.1), w = c * 0.3, h = c * 0.055;
+      if(solid) ctx.fillRect(-w / 2, yy - h / 2, w, h);
+      else { ctx.fillRect(-w / 2, yy - h / 2, w * 0.42, h); ctx.fillRect(w / 2 - w * 0.42, yy - h / 2, w * 0.42, h); }
+    });
+    ctx.restore();
+  });
+  ctx.restore();
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -727,10 +888,12 @@ const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
   split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
   quad: paintQuad, butterfly: paintButterfly, haze: paintHaze, spiral: paintSpiral, corona: paintCorona, 'speckle-split': paintSpeckleSplit,
+  constellation: paintConstellation, seal: paintSeal, taijitu: paintTaijitu, bagua: paintBagua,
   solid: paintClearSolid, nychthemeron: paintClearSolid,
   glow: paintGlow, liquid: paintLiquid, 'black-ice': paintBlackIce };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
-const PS1_PIXELS = new Set(['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split']);
+const PS1_PIXELS = new Set(['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
+  'constellation', 'seal', 'taijitu', 'bagua']);   // PS2's signs too
 const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern) || PS1_PIXELS.has(def.pattern)
   || CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)
