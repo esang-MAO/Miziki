@@ -131,7 +131,7 @@ test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
     if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice',
       'quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
-      'constellation', 'seal', 'taijitu', 'bagua'].includes(def.pattern)) continue;
+      'constellation', 'seal', 'taijitu', 'bagua', 'kongo'].includes(def.pattern)) continue;
     if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
@@ -903,4 +903,56 @@ test('PS2: variantBackground() uses the painted sign, and keeps a CSS fallback w
     const bg = variantBackground(def, null, 'a|b', 'small');
     assert.ok(/gradient\(/.test(bg) && !bg.startsWith('url('), id + ' ' + bg.slice(0, 40));
   }
+});
+
+/* ================= PS3 (docs/59_PRESSINGS_250.md): the Kongo cosmology ================= */
+
+const KONGO = Object.entries(VARIANT_DEFS).filter(([, d]) => d.family === 'kongo');
+function kongoCtx(){
+  const ctx = signCtx();
+  Object.assign(ctx, {
+    createRadialGradient(){ return { addColorStop(){} }; }, ellipse(){ ctx.out.dots++; }, closePath(){},
+    drawImage(){ ctx.out.layers = (ctx.out.layers || 0) + 1; },
+  });
+  ctx.out.img = null;
+  return ctx;
+}
+
+test('PS3: one painter draws all 24 Kongo pressings, opaque, as JPEGs at the marble sizes', () => {
+  assert.equal(KONGO.length, 24);
+  assert.deepEqual(KONGO.map(([, d]) => d.kongo).sort(), [...paint.KONGO_NAMES].sort());
+  let px = 0;
+  paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
+  for(const [id, def] of KONGO){
+    assert.equal(def.pattern, 'kongo', id);
+    assert.ok(paint.paints(def), id);
+    assert.ok(paint.pressingImage(def, 'artist|album', 'small').startsWith('data:image/jpeg'), id);
+    assert.equal(px, paint.MARBLE_SIZES.small, id);
+  }
+});
+
+test('PS3: each Kongo painter runs without error and the same seed draws the same disc', () => {
+  for(const [id, def] of KONGO){
+    const a = kongoCtx(); paint.paintKongo(a, def, 48, 7);
+    const b = kongoCtx(); paint.paintKongo(b, def, 48, 7);
+    if(a.out.img) assert.deepEqual(a.out.img.data, b.out.img.data, id);
+    assert.deepEqual({ dots: a.out.dots, lines: a.out.lines, rects: a.out.rects }, { dots: b.out.dots, lines: b.out.lines, rects: b.out.rects }, id);
+  }
+});
+
+test('PS3: the four Vees are rings of seven, and the cosmogram puts each sun at its moment', () => {
+  assert.deepEqual(Object.keys(paint.KONGO_SUNS).sort(), ['kala', 'luvemba', 'musoni', 'tukula']);
+  assert.equal(paint.KONGO_SUNS.tukula, -Math.PI / 2, 'noon at the top');
+  assert.equal(paint.KONGO_SUNS.musoni, Math.PI / 2, 'midnight at the bottom');
+  for(const v of ['vangama', 'vaika', 'vanga', 'vunda']){
+    const ctx = kongoCtx(); paint.paintKongo(ctx, getVariantDef('kongo-' + v), 48, 1);
+    assert.ok(ctx.out.lines >= 7, v + ' drew ' + ctx.out.lines);
+  }
+});
+
+test('PS3: variantBackground() uses the painted pressing, and keeps a CSS fallback with no canvas', () => {
+  for(const [id, def] of KONGO) assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('url("data:image/jpeg'), id);
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, def] of KONGO) assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('radial-gradient('), id);
 });

@@ -873,6 +873,282 @@ export function paintBagua(ctx, def, size, seed){
   ctx.restore();
 }
 
+/* ================= PS3 (docs/59_PRESSINGS_250.md): the Kongo cosmology =================
+   The 24 pressings drawn from Fu-Kiau's African Cosmology of the
+   Bantu-Kongo, as painted in the Dec 20 mockup Ken approved. One painter,
+   paintKongo(), draws each by its def.kongo name. Sizes are in units of a
+   360px disc (u) so every size draws the same picture. All opaque. */
+
+const K_BLACK = '#141210', K_RED = '#B5332A', K_WHITE = '#EEE9DE', K_YELLOW = '#E2B23A', K_CREAM = '#EDE3CF';
+// the four moments of the sun on the cosmogram: Tukula top, Kala right
+// (rising), Luvemba left (setting), Musoni bottom (midnight, under the
+// Kalunga line)
+export const KONGO_SUNS = { tukula: -Math.PI / 2, kala: 0, luvemba: Math.PI, musoni: Math.PI / 2 };
+
+function kongoKit(ctx, S, seed){
+  const c = S / 2, u = S / 360;
+  const at = (ang, r) => [c + Math.cos(ang) * c * r, c + Math.sin(ang) * c * r];
+  const k = {
+    c, u, at,
+    marble(body, inks, salt, target){
+      paintMarble(target || ctx, { pattern: 'marble', name: 'kongo', finish: 'opaque', body, rim: mixHex(body, '#000000', 0.4),
+        colors: [body, body, body], swirlInks: inks }, S, (seed + salt) >>> 0);
+    },
+    radial(stops){
+      const gr = ctx.createRadialGradient(c, c, 0, c, c, c);
+      stops.forEach(([t, col]) => gr.addColorStop(t, col));
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, S, S);
+    },
+    glowSun(x, y, r, col, glow){
+      ctx.save();
+      const gr = ctx.createRadialGradient(x, y, 0, x, y, r * 3.2);
+      gr.addColorStop(0, glow); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, S, S);
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    },
+    kalunga(col, a){
+      ctx.save(); ctx.strokeStyle = col; ctx.globalAlpha = a; ctx.lineWidth = 2 * u;
+      ctx.beginPath(); ctx.moveTo(0, c); ctx.lineTo(S, c); ctx.stroke(); ctx.restore();
+    },
+    // a V opening outward, with its own mark: a seed, waves, a standing
+    // line or a fading echo
+    vee(x, y, ang, size, col, w, extra){
+      ctx.save(); ctx.translate(x, y); ctx.rotate(ang);
+      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(-size * 0.5, -size * 0.5); ctx.lineTo(0, size * 0.45); ctx.lineTo(size * 0.5, -size * 0.5); ctx.stroke();
+      if(extra === 'seed'){ ctx.beginPath(); ctx.arc(0, size * 0.05, size * 0.09, 0, Math.PI * 2); ctx.fill(); }
+      if(extra === 'waves'){
+        ctx.lineWidth = w * 0.5;
+        for(const f of [0.25, 0.42]){ ctx.beginPath(); ctx.arc(0, size * 0.45, size * f + size * 0.2, -Math.PI * 0.72, -Math.PI * 0.28); ctx.stroke(); }
+      }
+      if(extra === 'stand'){
+        ctx.beginPath(); ctx.moveTo(0, size * 0.35); ctx.lineTo(0, -size * 0.35); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0, -size * 0.48, size * 0.08, 0, Math.PI * 2); ctx.fill();
+      }
+      if(extra === 'fade'){
+        ctx.globalAlpha = 0.35;
+        ctx.beginPath(); ctx.moveTo(-size * 0.3, -size * 0.75); ctx.lineTo(0, -size * 0.05); ctx.lineTo(size * 0.3, -size * 0.75); ctx.stroke();
+      }
+      ctx.restore();
+    },
+    veeRing(col, extra){
+      for(let i = 0; i < 7; i++){
+        const t = -Math.PI / 2 + i * Math.PI * 2 / 7, [x, y] = at(t, 0.67);
+        k.vee(x, y, t + Math.PI / 2, c * 0.3, col, 3.2 * u, extra);
+      }
+    },
+    // another painter's pressing laid down whole, on a canvas of its own
+    // where it needs one (a clear body over a fill); nothing with no canvas
+    layer(def, salt){
+      const cv = makeCanvas();
+      const g = cv && cv.getContext && cv.getContext('2d');
+      if(!g) return;
+      cv.width = S; cv.height = S;
+      PAINTERS[def.pattern](g, def, S, (seed + salt) >>> 0);
+      ctx.drawImage(cv, 0, 0, S, S);
+    },
+  };
+  return k;
+}
+
+const KONGO_SUN = (key, stops, sunCol, glow, line) => (ctx, S, k) => {
+  k.radial(stops);
+  const [x, y] = k.at(KONGO_SUNS[key], 0.68);
+  k.glowSun(x, y, k.c * 0.1, sunCol, glow);
+  k.kalunga(line, 0.5);
+};
+const KONGO_DRAW = {
+  dikenga(ctx, S, k){
+    const { c, u } = k;
+    k.marble('#6E3A22', [{ color: '#5A2E1A', mode: 'cloud', at: 0.5, soft: 0.2, alpha: 0.5, scale: 1 }], 3);
+    ctx.save(); ctx.fillStyle = '#16232E'; ctx.globalAlpha = 0.92; ctx.fillRect(0, c, S, c); ctx.restore();
+    ctx.save(); ctx.strokeStyle = K_CREAM; ctx.lineWidth = 2.4 * u;
+    ctx.beginPath(); ctx.arc(c, c, c * 0.8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(c - c * 0.8, c); ctx.lineTo(c + c * 0.8, c); ctx.moveTo(c, c - c * 0.8); ctx.lineTo(c, c + c * 0.8); ctx.stroke();
+    for(const [key, col] of [['tukula', K_RED], ['kala', K_BLACK], ['luvemba', K_WHITE], ['musoni', K_YELLOW]]){
+      const [x, y] = k.at(KONGO_SUNS[key], 0.8);
+      ctx.fillStyle = col; ctx.lineWidth = 2 * u;
+      ctx.beginPath(); ctx.arc(x, y, c * 0.085, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  },
+  musoni: KONGO_SUN('musoni', [[0, '#7A5A10'], [0.6, '#C9961E'], [1, '#E2B23A']], '#FFE07A', 'rgba(255,214,90,.75)', '#3A2A08'),
+  kala: KONGO_SUN('kala', [[0, '#2A2420'], [1, '#0E0C0B']], '#1A1614', 'rgba(255,150,80,.55)', K_CREAM),
+  tukula: KONGO_SUN('tukula', [[0, '#7A1A12'], [0.7, '#B5332A'], [1, '#D2502E']], '#FFB070', 'rgba(255,170,90,.7)', K_CREAM),
+  luvemba(ctx, S, k){
+    k.marble('#EEE9DE', [{ color: '#D9D2C2', mode: 'cloud', at: 0.5, soft: 0.18, alpha: 0.6, scale: 1.3 },
+      { color: '#FFFFFF', mode: 'cloud', at: 0.62, soft: 0.1, alpha: 0.6, scale: 2.2 }], 8);
+    const [x, y] = k.at(KONGO_SUNS.luvemba, 0.68);
+    k.glowSun(x, y, k.c * 0.1, '#FFFFFF', 'rgba(255,240,210,.7)');
+    k.kalunga('#6E6A60', 0.5);
+  },
+  mbungi(ctx, S, k){
+    const { c, u } = k;
+    k.radial([[0, '#1E1F24'], [1, '#08090B']]);
+    ctx.save(); ctx.strokeStyle = '#B9B5AC'; ctx.lineWidth = 1.6 * u;
+    ctx.beginPath(); ctx.moveTo(0, c); ctx.lineTo(S, c); ctx.stroke();
+    const [x] = k.at(0, 0.66);
+    ctx.fillStyle = '#101114'; ctx.beginPath(); ctx.arc(x, c, c * 0.09, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  },
+  kalunga(ctx, S, k, seed){
+    k.radial([[0, '#FFF2C0'], [0.42, '#FFB040'], [0.62, '#D2401E'], [0.82, '#4A0E08'], [1, '#0E0807']]);
+    const r = mulberry32((seed + 5) >>> 0);
+    ctx.save();
+    for(let i = 0; i < 90; i++){
+      const t = r() * Math.PI * 2, r0 = 0.55 + r() * 0.15, r1 = r0 + 0.1 + r() * 0.25;
+      ctx.strokeStyle = 'rgba(255,' + (120 + r() * 100 | 0) + ',40,' + (0.25 + r() * 0.4) + ')';
+      ctx.lineWidth = (0.8 + r() * 1.6) * k.u;
+      const [ax, ay] = k.at(t, r0), [bx, by] = k.at(t + (r() - 0.5) * 0.08, r1);
+      ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke();
+    }
+    ctx.restore();
+  },
+  kimbwandende(ctx, S, k, seed){
+    paintSplatter(ctx, { pattern: 'splatter', name: 'Kimbwandende', base: '#140806', ink: '#FF7A2A', rim: '#0A0403',
+      colors: ['#140806', '#FF7A2A', '#0A0403'] }, S, seed);
+    const r = mulberry32((seed + 9) >>> 0);
+    ctx.save(); ctx.shadowColor = '#FFB040'; ctx.shadowBlur = 4 * k.u;
+    for(let i = 0; i < 260; i++){
+      const t = r() * Math.PI * 2, rr = 0.38 + r() * 0.58, s = (0.6 + r() * 1.8) * k.u;
+      ctx.fillStyle = r() < 0.3 ? '#FFE07A' : '#FF9A3A'; ctx.globalAlpha = 0.5 + r() * 0.5;
+      const [x, y] = k.at(t, rr); ctx.beginPath(); ctx.arc(x, y, s, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+  luku(ctx, S, k){
+    k.marble('#3A0E06', [{ color: '#C4401A', mode: 'cloud', at: 0.5, soft: 0.12, alpha: 0.85, scale: 1 },
+      { color: '#FF9A3A', mode: 'vein', sharp: 10, alpha: 0.9, scale: 1.5 }, { color: '#FFE07A', mode: 'vein', sharp: 20, alpha: 0.6, scale: 2.2 }], 12);
+  },
+  nza(ctx, S, k){
+    const { c } = k;
+    // the waters below the Kalunga line, under the land above it
+    k.marble('#123A5A', [{ color: '#1F5A82', mode: 'vein', sharp: 10, alpha: 0.6, scale: 1.6 },
+      { color: '#0A2238', mode: 'cloud', at: 0.55, soft: 0.15, alpha: 0.6, scale: 1 }], 15);
+    const cv = makeCanvas(), g = cv && cv.getContext && cv.getContext('2d');
+    if(g){
+      cv.width = S; cv.height = S;
+      k.marble('#4A5527', [{ color: '#2A6A4F', mode: 'cloud', at: 0.5, soft: 0.15, alpha: 0.7, scale: 1.2 },
+        { color: '#8B6A3A', mode: 'cloud', at: 0.62, soft: 0.1, alpha: 0.5, scale: 1.8 }], 14, g);
+      ctx.drawImage(cv, 0, 0, S, c, 0, 0, S, c);
+    }
+    k.kalunga(K_CREAM, 0.9);
+  },
+  yankunzu(ctx, S, k){
+    k.marble('#2E6A3A', [{ color: '#1E4A2A', mode: 'cloud', at: 0.5, soft: 0.16, alpha: 0.7, scale: 1 },
+      { color: '#5BAA6A', mode: 'cloud', at: 0.62, soft: 0.1, alpha: 0.55, scale: 1.7 }, { color: '#2A6A82', mode: 'vein', sharp: 12, alpha: 0.5, scale: 1.4 }], 21);
+  },
+  yavemba(ctx, S, k){
+    k.marble('#8A8680', [{ color: '#6E6A64', mode: 'cloud', at: 0.5, soft: 0.2, alpha: 0.6, scale: 1 },
+      { color: '#B9B5AC', mode: 'cloud', at: 0.64, soft: 0.1, alpha: 0.5, scale: 2.4 }, { color: '#4E4A44', mode: 'vein', sharp: 18, alpha: 0.35, scale: 2 }], 22);
+  },
+  mbengelele(ctx, S, k, seed){
+    paintEffect(ctx, { pattern: 'swirl', name: 'Mbengelele', inks: ['#B5241A', '#FF8A2A'], rim: '#3A0806',
+      colors: ['#B5241A', '#FF8A2A', '#3A0806'] }, S, seed);
+    k.radial([[0, 'rgba(255,220,120,0)'], [0.7, 'rgba(255,200,100,0)'], [1, 'rgba(60,8,4,.55)']]);
+  },
+  vangama(ctx, S, k){ k.radial([[0, '#3A2A10'], [1, '#1A1208']]); k.veeRing(K_YELLOW, 'seed'); },
+  vaika(ctx, S, k){
+    k.marble('#D8C8A8', [{ color: '#C2B08A', mode: 'cloud', at: 0.5, soft: 0.2, alpha: 0.5, scale: 1 }], 31);
+    k.veeRing(K_BLACK, 'waves');
+  },
+  vanga(ctx, S, k){ k.radial([[0, '#241010'], [1, '#0E0606']]); k.veeRing('#D2402E', 'stand'); },
+  vunda(ctx, S, k){ k.radial([[0, '#1A2A3A'], [1, '#08121C']]); k.veeRing(K_WHITE, 'fade'); },
+  makuku(ctx, S, k){
+    const { c, u } = k;
+    k.radial([[0, '#FFB040'], [0.4, '#B5401A'], [0.62, '#3A1A10'], [1, '#141008']]);
+    for(let i = 0; i < 3; i++){
+      const t = -Math.PI / 2 + i * Math.PI * 2 / 3, [x, y] = k.at(t, 0.66);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(t);
+      const gr = ctx.createRadialGradient(-c * 0.04, -c * 0.04, 0, 0, 0, c * 0.2);
+      gr.addColorStop(0, '#8A847C'); gr.addColorStop(0.7, '#4A4642'); gr.addColorStop(1, '#2A2622');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.ellipse(0, 0, c * 0.2, c * 0.15, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,150,60,.55)'; ctx.lineWidth = 2 * u;
+      ctx.beginPath(); ctx.ellipse(0, 0, c * 0.2, c * 0.15, 0, Math.PI * 0.6, Math.PI * 1.4); ctx.stroke();
+      ctx.restore();
+    }
+  },
+  nkisi(ctx, S, k, seed){
+    k.marble('#5A3E24', [{ color: '#4A3018', mode: 'cloud', at: 0.5, soft: 0.2, alpha: 0.6, scale: 1 }], 41);
+    const r = mulberry32((seed + 42) >>> 0);
+    ctx.save();
+    for(let i = 0; i < 520; i++){
+      const t = r() * Math.PI * 2, rr = Math.sqrt(0.13 + r() * 0.84), q = r();
+      ctx.fillStyle = q < 0.35 ? '#EEE9DE' : q < 0.65 ? '#C4401A' : q < 0.85 ? '#5B8A3A' : '#1A1210';
+      ctx.globalAlpha = 0.6 + r() * 0.4;
+      const [x, y] = k.at(t, rr);
+      ctx.beginPath(); ctx.ellipse(x, y, (0.6 + r() * 2.2) * k.u, (0.5 + r() * 1.2) * k.u, r() * 3, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+  nkata(ctx, S, k, seed){
+    const n = makeNoise((seed + 51) >>> 0), A = parseColor('#2A4A2A'), B = parseColor('#C9A86A');
+    paintPixels(ctx, S, '#2A4A2A', (x, y, rad, ang) => {
+      const ph = rad * 9 * Math.PI - ang + (fbm(n, x * 3, y * 3, 1, 3) - 0.5) * 0.6;
+      const t = Math.max(0, Math.min(1, Math.sin(ph) * 3 + 0.5)), sh = 0.85 + 0.15 * Math.cos(ph);
+      return [(A[0] + (B[0] - A[0]) * t) * sh, (A[1] + (B[1] - A[1]) * t) * sh, (A[2] + (B[2] - A[2]) * t) * sh, 1];
+    });
+  },
+  didi(ctx, S, k){
+    const { c, u } = k;
+    k.radial([[0, '#2A2F5A'], [1, '#0C0E22']]);
+    ctx.save(); ctx.strokeStyle = '#D9B45A'; ctx.fillStyle = '#D9B45A'; ctx.lineWidth = 3 * u; ctx.lineCap = 'round';
+    for(let i = 0; i < 6; i++){
+      const t = -Math.PI / 2 + i * Math.PI / 3, [x0, y0] = k.at(t, 0.93), [x1, y1] = k.at(t, 0.45);
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      ctx.beginPath(); ctx.moveTo(x1 + Math.cos(a) * 6 * u, y1 + Math.sin(a) * 6 * u);
+      ctx.lineTo(x1 + Math.cos(a + 2.5) * 12 * u, y1 + Math.sin(a + 2.5) * 12 * u);
+      ctx.lineTo(x1 + Math.cos(a - 2.5) * 12 * u, y1 + Math.sin(a - 2.5) * 12 * u);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.lineWidth = 1.2 * u; ctx.beginPath(); ctx.arc(c, c, c * 0.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  },
+  meeting(ctx, S){
+    ctx.fillStyle = '#C9A86A'; ctx.fillRect(0, 0, S, S);
+    const s = S / 9;
+    ctx.save();
+    for(let j = -1; j < 11; j++) for(let i = -1; i < 11; i++){
+      const x = i * s + (j % 2 ? s / 2 : 0), y = j * s * 0.62, m = ((i + j) % 3 + 3) % 3;
+      ctx.fillStyle = m === 0 ? '#1A1210' : m === 1 ? '#8B2A1A' : '#5A3E24';
+      ctx.beginPath(); ctx.moveTo(x, y - s * 0.32); ctx.lineTo(x + s * 0.3, y); ctx.lineTo(x, y + s * 0.32); ctx.lineTo(x - s * 0.3, y); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = K_CREAM; ctx.beginPath(); ctx.arc(x, y, s * 0.05, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+  ndozi(ctx, S, k, seed){
+    // the dream cloud is see-through, so it's laid over its own violet
+    ctx.fillStyle = '#2A2350'; ctx.fillRect(0, 0, S, S);
+    k.layer({ pattern: 'cloud', name: 'Ndozi', finish: 'translucent', base: '#2A2350', ink: '#B9A0DA', rim: '#14102A',
+      colors: ['#2A2350', '#2A2350', '#14102A'] }, 0);
+    const r = mulberry32((seed + 61) >>> 0);
+    ctx.save(); ctx.fillStyle = '#F4F1FF';
+    for(let i = 0; i < 70; i++){
+      const [x, y] = k.at(r() * Math.PI * 2, Math.sqrt(0.15 + r() * 0.8));
+      ctx.globalAlpha = 0.3 + r() * 0.6; ctx.beginPath(); ctx.arc(x, y, (0.5 + r() * 1.2) * k.u, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  },
+  dikanda(ctx, S, k){
+    const { c, u } = k;
+    const rings = ['#3A2414', '#8B4A22', '#C9A86A', '#5A3E24', '#B5332A', '#2A4A2A', '#141210'], r0 = 0.36, w = (0.98 - r0) / 7;
+    ctx.fillStyle = '#141210'; ctx.fillRect(0, 0, S, S);
+    for(let i = 6; i >= 0; i--){ ctx.fillStyle = rings[i]; ctx.beginPath(); ctx.arc(c, c, c * (r0 + w * (i + 1)), 0, Math.PI * 2); ctx.fill(); }
+    ctx.save(); ctx.strokeStyle = 'rgba(237,227,207,.5)'; ctx.lineWidth = u;
+    for(let i = 1; i < 7; i++){ ctx.beginPath(); ctx.arc(c, c, c * (r0 + w * i), 0, Math.PI * 2); ctx.stroke(); }
+    ctx.restore();
+  },
+};
+export const KONGO_NAMES = Object.keys(KONGO_DRAW);
+export function paintKongo(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size));
+  const draw = KONGO_DRAW[def.kongo];
+  if(!draw) return;
+  draw(ctx, S, kongoKit(ctx, S, seed >>> 0), seed >>> 0);
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -889,11 +1165,12 @@ const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
   quad: paintQuad, butterfly: paintButterfly, haze: paintHaze, spiral: paintSpiral, corona: paintCorona, 'speckle-split': paintSpeckleSplit,
   constellation: paintConstellation, seal: paintSeal, taijitu: paintTaijitu, bagua: paintBagua,
+  kongo: paintKongo,
   solid: paintClearSolid, nychthemeron: paintClearSolid,
   glow: paintGlow, liquid: paintLiquid, 'black-ice': paintBlackIce };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
 const PS1_PIXELS = new Set(['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
-  'constellation', 'seal', 'taijitu', 'bagua']);   // PS2's signs too
+  'constellation', 'seal', 'taijitu', 'bagua', 'kongo']);   // PS2's signs and PS3's Kongo too
 const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern) || PS1_PIXELS.has(def.pattern)
   || CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)

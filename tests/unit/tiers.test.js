@@ -49,11 +49,12 @@ test('trackTier: missing metadata never reaches tier 3', () => {
 
 /* ================= CR7: pressings and finishes (docs/13_CRATE.md) ================= */
 
-const SOLID_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family !== 'effects' && d.family !== 'rare' && d.family !== 'zoetrope' && d.family !== 'sign' && d.family !== 'jet');
+const SOLID_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family !== 'effects' && d.family !== 'rare' && d.family !== 'zoetrope' && d.family !== 'sign' && d.family !== 'kongo' && d.family !== 'jet');
 const EFFECT_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family === 'effects');
 const RARE_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family === 'rare');
 const ZOETROPE_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family === 'zoetrope');
 const SIGN_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family === 'sign');
+const KONGO_DEFS = Object.values(VARIANT_DEFS).filter(d => d.family === 'kongo');
 
 test('CR7 catalogue: every solid/effect has a band, jet/rares/zoetropes/signs do not', () => {
   for(const d of SOLID_DEFS) assert.ok(BAND_NAMES.includes(d.band), d.name + ' missing a band');
@@ -62,11 +63,12 @@ test('CR7 catalogue: every solid/effect has a band, jet/rares/zoetropes/signs do
   for(const d of RARE_DEFS) assert.equal(d.band, null);
   for(const d of ZOETROPE_DEFS) assert.equal(d.band, null);
   for(const d of SIGN_DEFS) assert.equal(d.band, null);
+  for(const d of KONGO_DEFS) assert.equal(d.band, null);
 });
 
 // PX3 (docs/48_PRESSINGS_REDESIGN.md): four new marbles, two uncommon and
 // two scarce, took the effects from 54 (24/22/8) to 58 (24/24/10).
-test('PS2 catalogue: counts hold (20/14/6 solids, 58/60/24 effects, 8 rare, 9 zoetrope, 26 signs = 225)', () => {
+test('PS3 catalogue: counts hold (20/14/6 solids, 58/60/24 effects, 8 rare, 9 zoetrope, 26 signs, 24 Kongo = 249)', () => {
   const countBand = (defs, band) => defs.filter(d => d.band === band).length;
   assert.equal(SOLID_DEFS.length, 40);
   assert.equal(countBand(SOLID_DEFS, 'common'), 20);
@@ -79,8 +81,10 @@ test('PS2 catalogue: counts hold (20/14/6 solids, 58/60/24 effects, 8 rare, 9 zo
   assert.equal(RARE_DEFS.length, 8);
   assert.equal(ZOETROPE_DEFS.length, 9);
   assert.equal(SIGN_DEFS.length, 26);
-  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length + SIGN_DEFS.length, 225);
-  // with Jet, the chart is 226 of the 250
+  assert.equal(KONGO_DEFS.length, 24);
+  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length + SIGN_DEFS.length + KONGO_DEFS.length, 249);
+  // with Jet, the chart is 250
+  assert.equal(Object.keys(VARIANT_DEFS).length, 250);
 });
 
 test('CR7 draw: the same album always lands on the same variant', () => {

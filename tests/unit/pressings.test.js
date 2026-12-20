@@ -133,7 +133,7 @@ const {
   albumKey, selectVariant, selectVariantForAlbum, selectRareVariant, selectZoetropeVariant, getVariantDef,
   SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS,
 } = await import('../../src/record-art/tiers.js');
-const { ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds } = await import('../../src/history/achievements.js');
+const { ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds, ownedKongoPressingIds } = await import('../../src/history/achievements.js');
 const { S } = await import('../../src/state.js');
 
 function albumTrack(name, meta){ return { meta, tags: { album: name } }; }
@@ -512,4 +512,18 @@ test('PS2: the chart card gets a Signs row for an earned sign, after Zoetropes',
   const rows = familyRows(card);
   assert.deepEqual(rows.map(familyLabel), ['Signs']);
   assert.equal(familyStrip(rows[0]).kids.length, 2);
+});
+
+test('PS3: ownedKongoPressingIds() holds an album\'s Kongo pressing at twelve, and the chart gets a Kongo row after Signs', () => {
+  const t = albumTrack('Kongo Chart Album', { lossless: true, bits: 24, rate: 96000 });
+  t.details = { genre: 'Hip-Hop' };
+  S.tracks = [t];
+  S.mergedStats = null;
+  S.sessionCounts = { [albumKey(t)]: 11 };
+  assert.deepEqual(ownedKongoPressingIds(), new Set());
+  S.sessionCounts = { [albumKey(t)]: 12 };
+  assert.equal(ownedKongoPressingIds().size, 1);
+  S.sessionCounts = {};
+  const rows = familyRows(renderPressingCard(new Set(['bagua', 'kongo-dikenga'])));
+  assert.deepEqual(rows.map(familyLabel), ['Signs', 'Kongo']);
 });

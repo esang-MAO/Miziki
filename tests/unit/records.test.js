@@ -59,6 +59,7 @@ mock.module(new URL('../../src/history/achievements.js', import.meta.url).href, 
     ownedRarePressingIds(){ return new Set(); },
     ownedZoetropePressingIds(){ return new Set(); },
     ownedSignPressingIds(){ return new Set(); },
+    ownedKongoPressingIds(){ return new Set(); },
   },
 });
 const thumbURL = {};

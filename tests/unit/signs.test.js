@@ -111,3 +111,58 @@ test('PS2: nothing until twelve play-throughs, then the signs, from the merged c
   reset([t], { [id]: 12 }, { sessionCounts: { [id]: 4 } });
   assert.deepEqual(albumSigns(t), []);
 });
+
+/* ---- PS3: the Kongo cosmology, twelve play-throughs, one per album ---- */
+const { albumKongo, isKongoGenre } = await import('../../src/record-art/signs.js');
+const { KONGO_IDS, selectKongoVariant } = await import('../../src/record-art/tiers.js');
+
+test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
+  assert.equal(KONGO_IDS.length, 24);
+  const groups = {};
+  for(const id of KONGO_IDS) groups[VARIANT_DEFS[id].group] = (groups[VARIANT_DEFS[id].group] || 0) + 1;
+  assert.deepEqual(groups, { cosmogram: 5, creation: 5, planets: 3, vees: 4, living: 7 });
+});
+
+test('PS3: the genres made mostly by Black artists count, subgenres included, by tag alone', () => {
+  for(const g of ['Rap', 'Hip-Hop', 'hip hop', 'HipHop', 'R&B', 'R & B', 'RnB', "R'n'B", 'Rhythm and Blues', 'Jazz',
+    'Gangsta Rap', 'Contemporary R&B', 'Jazz Fusion', 'Soul; Jazz', 'Hip-Hop/Rap', '(7)', '(8)', '(14)', '(15)', '15',
+    'Trap', 'Soul', 'Neo-Soul', 'Blues', 'Delta Blues', '(0)', '(42)',
+    'UK Drill', 'Funk', 'P-Funk', 'Go-Go', 'Gospel', 'Bebop', 'Hard Bop', 'Doo-wop', 'Zydeco', 'Ragtime', 'New Jack Swing',
+    'Roots Reggae', 'Dancehall', 'Dance Hall', 'Ska', 'Dub', 'Soca', 'Zouk',
+    'Afrobeats', 'Afro-Pop', 'Afrobeat', 'Highlife', 'Soukous', 'Congolese Rumba', 'Coupé-Décalé', 'Amapiano', 'Gqom', 'African',
+    'Grime', '(5)', '(16)', '(38)', '(85)', '(125)', 'House', 'Deep House', 'Chicago House', '(35)']){
+    assert.equal(isKongoGenre(g), true, g);
+  }
+  // mixed today, or not Black-led: techno and disco are left out
+  for(const g of ['', 'Rock', 'Pop', 'Classical', 'Country', 'Bluegrass', 'Folk', 'Metal', 'Latin', 'Swing',
+    'Glasshouse', 'Techno', 'Disco', 'Dubstep', 'Rapcore', 'Trapeze', 'Skate Punk', '(17)']){
+    assert.equal(isKongoGenre(g), false, g);
+  }
+});
+
+test('PS3: an album outside those genres earns no Kongo pressing, however much it is played', () => {
+  const t = track('Rock Album', { year: 1977, genre: 'Rock' });
+  reset([t], { [albumKey(t)]: 40 });
+  assert.equal(albumKongo(t), null);
+  // any track of the album carrying one of the genres is enough
+  const t2 = Object.assign(track('Rock Album', { year: 1977, genre: 'Jazz' }), { id: 'second' });
+  reset([t, t2], { [albumKey(t)]: 12 });
+  assert.ok(KONGO_IDS.includes(albumKongo(t)));
+});
+
+test('PS3: twelve play-throughs earn a jazz album one Kongo pressing, the same one every time', () => {
+  const t = track('Kongo Album', { year: 1977, releaseDate: '1977-10-28', genre: 'Jazz' });
+  const id = albumKey(t);
+  reset([t], { [id]: 11 });
+  assert.equal(albumKongo(t), null);
+  reset([t], { [id]: 12 });
+  assert.equal(albumKongo(t), selectKongoVariant(t));
+  assert.ok(KONGO_IDS.includes(albumKongo(t)));
+});
+
+test('PS3: across many albums, every Kongo pressing turns up, none far more than the rest', () => {
+  const n = {};
+  for(let i = 0; i < 4800; i++){ const k = selectKongoVariant(track('Kongo ' + i, {})); n[k] = (n[k] || 0) + 1; }
+  assert.equal(Object.keys(n).length, 24);
+  for(const [k, v] of Object.entries(n)) assert.ok(v > 120 && v < 280, k + ' ' + v);
+});

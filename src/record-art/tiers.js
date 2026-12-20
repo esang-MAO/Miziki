@@ -449,6 +449,37 @@ export const VARIANT_DEFS = {
   'yin-yang': {family:'sign', group:'tao', finish:'opaque', band:null, pattern:'taijitu', yin:'#1A1716', yang:'#EDE7DA', rim:'#1A1716', colors:F('#1A1716','#EDE7DA','#0C0B0A'), name:'Yin Yang', sub:null, note:'The taijitu: black and white turning into each other, a dot of each in the other.'},
   bagua: {family:'sign', group:'tao', finish:'opaque', band:null, pattern:'bagua', body:'#6B1F1C', deep:'#2E0A08', ink:'#D9B45A', rim:'#2E0A08', colors:F('#6B1F1C','#D9B45A','#2E0A08'), name:'Bagua', sub:null, note:'The eight trigrams in gold round red lacquer, in the Earlier Heaven order.'},
 
+  // ---- PS3 (docs/59_PRESSINGS_250.md, Ken Dec 20): 24 pressings drawn
+  // from Fu-Kiau's African Cosmology of the Bantu-Kongo, under the book's
+  // own Kikongo names. Earned by listening, never drawn from the file:
+  // twelve full play-throughs earn an album one, the same in every crate
+  // (record-art/signs.js). One painter, paintKongo() in pressing-paint.js,
+  // draws each by its `kongo` name. ----
+  'kongo-dikenga': {family:'kongo', group:'cosmogram', finish:'opaque', band:null, pattern:'kongo', kongo:'dikenga', rim:'#16232E', colors:F('#6E3A22','#EDE3CF','#16232E'), name:"Dikenga dia Kongo", sub:null, note:"The cosmogram: the Kalunga line between the living world above and the spiritual world below, and the four moments of the sun."},
+  'kongo-musoni': {family:'kongo', group:'cosmogram', finish:'opaque', band:null, pattern:'kongo', kongo:'musoni', rim:'#7A5A10', colors:F('#C9961E','#FFE07A','#7A5A10'), name:"Musoni", sub:null, note:"The yellow sun at midnight: the beginning, the go order to all formation."},
+  'kongo-kala': {family:'kongo', group:'cosmogram', finish:'opaque', band:null, pattern:'kongo', kongo:'kala', rim:'#0E0C0B', colors:F('#2A2420','#FF9650','#0E0C0B'), name:"Kala", sub:null, note:"The black sun of rising and birth: to be, to become, to light fire."},
+  'kongo-tukula': {family:'kongo', group:'cosmogram', finish:'opaque', band:null, pattern:'kongo', kongo:'tukula', rim:'#7A1A12', colors:F('#B5332A','#FFB070','#7A1A12'), name:"Tukula", sub:null, note:"The red sun at noon: maturity, leadership and great deeds."},
+  'kongo-luvemba': {family:'kongo', group:'cosmogram', finish:'opaque', band:null, pattern:'kongo', kongo:'luvemba', rim:'#D9D2C2', colors:F('#EEE9DE','#FFFFFF','#D9D2C2'), name:"Luvemba", sub:null, note:"The white chalk sun of setting: the great change, death and passing on."},
+  'kongo-mbungi': {family:'kongo', group:'creation', finish:'opaque', band:null, pattern:'kongo', kongo:'mbungi', rim:'#08090B', colors:F('#1E1F24','#B9B5AC','#08090B'), name:"Mbungi", sub:null, note:"The emptiness the world began as: a skyline with an empty circle, full of unseen forces."},
+  'kongo-kalunga': {family:'kongo', group:'creation', finish:'opaque', band:null, pattern:'kongo', kongo:'kalunga', rim:'#0E0807', colors:F('#FFB040','#D2401E','#0E0807'), name:"Kalunga", sub:null, note:"The fire-force, complete by itself, that emerged in the emptiness and became the source of life."},
+  'kongo-kimbwandende': {family:'kongo', group:'creation', finish:'opaque', band:null, pattern:'kongo', kongo:'kimbwandende', rim:'#0A0403', colors:F('#140806','#FF7A2A','#0A0403'), name:"Kimbwandende", sub:null, note:"The storm of projectiles: the first great blast of fire."},
+  'kongo-luku': {family:'kongo', group:'creation', finish:'opaque', band:null, pattern:'kongo', kongo:'luku', rim:'#1A0603', colors:F('#3A0E06','#FF9A3A','#1A0603'), name:"Luku lwalamba Nzambi", sub:null, note:"\"God's cooked dough\": the mass in fusion that cooled into the earth."},
+  'kongo-nza': {family:'kongo', group:'creation', finish:'opaque', band:null, pattern:'kongo', kongo:'nza', rim:'#0A2238', colors:F('#4A5527','#123A5A','#0A2238'), name:"Nza", sub:null, note:"The world floating in the Kalunga waters, half above for life on land, half below for the spiritual world."},
+  'kongo-yankunzu': {family:'kongo', group:'planets', finish:'opaque', band:null, pattern:'kongo', kongo:'yankunzu', rim:'#1E4A2A', colors:F('#2E6A3A','#5BAA6A','#1E4A2A'), name:"Nza yankunzu", sub:null, note:"The green, breathing planet that gives and sustains life."},
+  'kongo-yavemba': {family:'kongo', group:'planets', finish:'opaque', band:null, pattern:'kongo', kongo:'yavemba', rim:'#4E4A44', colors:F('#8A8680','#B9B5AC','#4E4A44'), name:"Nza yavemba", sub:null, note:"The gray planet, dry and dusty, still cooling."},
+  'kongo-mbengelele': {family:'kongo', group:'planets', finish:'opaque', band:null, pattern:'kongo', kongo:'mbengelele', rim:'#3A0806', colors:F('#B5241A','#FF8A2A','#3A0806'), name:"Nza ya mbengelele", sub:null, note:"The red planet, still burning, matter in fusion."},
+  'kongo-vangama': {family:'kongo', group:'vees', finish:'opaque', band:null, pattern:'kongo', kongo:'vangama', rim:'#1A1208', colors:F('#3A2A10','#E2B23A','#1A1208'), name:"Vangama", sub:null, note:"V1, the Musoni Vee: formation and conception, the seed of breath."},
+  'kongo-vaika': {family:'kongo', group:'vees', finish:'opaque', band:null, pattern:'kongo', kongo:'vaika', rim:'#C2B08A', colors:F('#D8C8A8','#141210','#C2B08A'), name:"Vaika", sub:null, note:"V2, the Kala Vee: birth into the physical world and the power of speech."},
+  'kongo-vanga': {family:'kongo', group:'vees', finish:'opaque', band:null, pattern:'kongo', kongo:'vanga', rim:'#0E0606', colors:F('#241010','#D2402E','#0E0606'), name:"Vanga", sub:null, note:"V3, the Tukula Vee: creativity and great deeds, standing vertically inside one's V."},
+  'kongo-vunda': {family:'kongo', group:'vees', finish:'opaque', band:null, pattern:'kongo', kongo:'vunda', rim:'#08121C', colors:F('#1A2A3A','#EEE9DE','#08121C'), name:"Vunda", sub:null, note:"V4, the Luvemba Vee: rest and the greatest change, re-entering the world of living energy."},
+  'kongo-makuku': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'makuku', rim:'#141008', colors:F('#B5401A','#8A847C','#141008'), name:"Makuku Matatu", sub:null, note:"The three firestones that hold up the community: its youth, its leaders and its specialists."},
+  'kongo-nkisi': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'nkisi', rim:'#4A3018', colors:F('#5A3E24','#C4401A','#4A3018'), name:"N'kisi", sub:null, note:"The healing compound of minerals, plants and animals: matadi, bimbenina and bulu."},
+  'kongo-nkata': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'nkata', rim:'#1A2E1A', colors:F('#2A4A2A','#C9A86A','#1A2E1A'), name:"Nkata", sub:null, note:"The spiral coil in the forest: the past, the time of the ancestors."},
+  'kongo-didi': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'didi', rim:'#0C0E22', colors:F('#2A2F5A','#D9B45A','#0C0E22'), name:"Didi", sub:null, note:"The center: the seventh direction, inward, the key to self-knowing and self-healing."},
+  'kongo-meeting': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'meeting', rim:'#1A1210', colors:F('#C9A86A','#8B2A1A','#1A1210'), name:"Meeting Vees", sub:null, note:"Two Vees meet as a diamond, the core of vitality from which new lives and works are born."},
+  'kongo-ndozi': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'ndozi', rim:'#14102A', colors:F('#2A2350','#B9A0DA','#14102A'), name:"Ndozi", sub:null, note:"Dreams: of those departing and those entering, of ancestors, elders and children."},
+  'kongo-dikanda': {family:'kongo', group:'living', finish:'opaque', band:null, pattern:'kongo', kongo:'dikanda', rim:'#141210', colors:F('#8B4A22','#C9A86A','#141210'), name:"N'kangi-dikanda", sub:null, note:"The clan's pattern: muntu, buta, moyo, mwelo-nzo, kanda, nsi and nza, each held within the next."},
+
   // ---- rare: session unlock only, never from the file ----
   'ultra-clear': {family:'rare', finish:'translucent', band:null, pattern:'clear',
     colors:F('rgba(244,241,234,.9)','rgba(230,226,218,.55)','rgba(169,164,154,.9)'),
@@ -582,7 +613,7 @@ export function getVariantDef(id){ return VARIANT_DEFS[resolveVariantId(id)]; }
 // the 40 solids by pigment family (reds, pinks, earths, …) and the 32
 // effects by their own neighbouring pattern, since VARIANT_DEFS itself
 // is written in that order.
-export const SOLID_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family !== 'effects' && VARIANT_DEFS[id].family !== 'rare' && VARIANT_DEFS[id].family !== 'zoetrope' && VARIANT_DEFS[id].family !== 'sign' && id !== 'jet');
+export const SOLID_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family !== 'effects' && VARIANT_DEFS[id].family !== 'rare' && VARIANT_DEFS[id].family !== 'zoetrope' && VARIANT_DEFS[id].family !== 'sign' && VARIANT_DEFS[id].family !== 'kongo' && id !== 'jet');
 export const EFFECT_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'effects');
 // PRESSINGS_110 PR8 (§7): exported alongside SOLID_IDS/EFFECT_IDS above so
 // the profile chart card can count/list the 8 rare pressings the same
@@ -599,6 +630,8 @@ export const ZOETROPE_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[
 // the twelve animals, then Yin Yang and the Bagua. Earned by listening
 // only (record-art/signs.js), never drawn from the file.
 export const SIGN_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'sign');
+// PS3: the 24 Kongo cosmology pressings, in the book's order
+export const KONGO_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'kongo');
 
 const BAND_NAMES = ['common', 'uncommon', 'scarce'];
 function poolByBand(ids, band){ return ids.filter(id => VARIANT_DEFS[id].band === band); }
@@ -731,6 +764,12 @@ export function selectZoetropeVariant(t){
 // salt byte ('\u0005'), so it never follows the other draws.
 export function selectTaoVariant(t){
   return pickFromPool(['yin-yang', 'bagua'], frac32(variantHashKey(t), '\u0005'));
+}
+
+// PS3 (docs/59_PRESSINGS_250.md): the Kongo pressing an album earns, the
+// same in every crate, on its own salt byte ('\u0006')
+export function selectKongoVariant(t){
+  return pickFromPool(KONGO_IDS, frac32(variantHashKey(t), '\u0006'));
 }
 
 // PRESSINGS_110 PR5: `format` is new, optional and additive — every
@@ -1006,6 +1045,12 @@ export function variantBackground(def, format, seed, size){
       const painted = pressingImage(def, seed, size);
       if(painted) return 'url("' + painted + '") center/cover';
       return 'linear-gradient(90deg,' + def.yin + ' 0 50%,' + def.yang + ' 50% 100%)';
+    }
+    case 'kongo': {
+      // PS3: painted in pressing-paint.js; this is only the no-canvas fallback
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      return 'radial-gradient(circle at 50% 50%,' + a + ' 0 40%,' + b + ' 62%,' + c + ' 100%)';
     }
     case 'bagua': {
       const painted = pressingImage(def, seed, size);

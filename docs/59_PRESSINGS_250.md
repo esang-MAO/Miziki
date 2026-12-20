@@ -14,7 +14,7 @@ Mockups Ken approved on Dec 20, 2026: 84 new effects (first 50, then 34 more to 
 | Rares | 8 | 8 | earned by listening |
 | Zoetropes | 9 | 9 | earned by listening |
 | Signs | 0 | 26 | twelve play-throughs, picked by the release date (PS2) |
-| Kongo cosmology | 0 | 24 | earned by listening (PS3) |
+| Kongo cosmology | 0 | 24 | twelve play-throughs of an album in a genre made mostly by Black artists, one per album (PS3) |
 | **Total** | **116** | **250** | |
 
 One PR at a time, each waiting for Ken's merge.
@@ -85,6 +85,28 @@ Ken, Dec 20: an album earns its signs at twelve full play-throughs, and the rele
 - `history/achievements.js`: `ownedSignPressingIds()`; `profile/records.js`, `profile/storefront.js`, `share/pressings-card.js`: the Signs row; `share/now-playing-card.js`, `library/artist-shelves.js`: a sign's disc and name.
 - Tests: `signs.test.js` (new), and sign cases in `looks.test.js`, `pressing-paint.test.js`, `tags.test.js`, `heal-analysis.test.js`, `pressings.test.js` and `tiers.test.js`.
 
-## PS3: the 24 Kongo pressings (after)
+## PS3: the 24 Kongo pressings
 
-Drawn from Fu-Kiau's *African Cosmology of the Bantu-Kongo*: the Dikenga cosmogram and its four moments (Musoni, Kala, Tukula, Luvemba), the creation pressings (Mbungi, Kalunga, Kimbwandende, Luku, Nza), the planets (Yankunzu, Yavemba, Mbengelele), the four V's (Vangama, Vaika, Vanga, Vunda) and the living world (Makuku, Nkisi, Nkata, Didi, the meeting, Ndozi, Dikanda). Earned by listening.
+Drawn from Kimbwandende Kia Bunseki Fu-Kiau's *African Cosmology of the Bantu-Kongo: Tying the Spiritual Knot, Principles of Life and Living*, under the book's own Kikongo names, and grouped as the book lays them out:
+
+- **The cosmogram and its four suns:** Dikenga dia Kongo, with the Kalunga line between the living world and the spiritual world, and one pressing for each moment of the sun: Musoni (yellow, midnight, at the bottom), Kala (black, rising, on the right), Tukula (red, noon, at the top) and Luvemba (white, setting, on the left).
+- **How the world began:** Mbungi (the emptiness), Kalunga (the fire-force), Kimbwandende (the storm of projectiles), Luku lwalamba Nzambi (the mass in fusion) and Nza (the world floating in the Kalunga waters).
+- **Mapping the universe:** the green breathing planet, the gray cooling one and the red burning one.
+- **The four Vees:** Vangama, Vaika, Vanga and Vunda, each a ring of seven Vs opening outward in its sun's colour, with its own mark.
+- **Life and living:** Makuku Matatu (the three firestones), N'kisi, Nkata (the spiral coil), Didi (the seventh direction), the Meeting Vees, Ndozi (dreams) and N'kangi-dikanda (the clan's pattern of rings).
+
+Each pressing's note puts the book's idea in a sentence.
+
+**Decisions:**
+1. **Only albums in genres made mostly by Black artists** earn one (Ken, Dec 20). It goes by the genre tag alone, never by who the artist is, read from any track's genre, subgenres included ("Gangsta Rap", "Neo-Soul", "Roots Reggae", "Jazz Fusion"), and ID3's old numbered genres for the same. The list (`isKongoGenre()`, `record-art/signs.js`): rap, hip-hop, trap, drill, crunk, bounce, R&B, soul, new jack swing, doo-wop, Motown, quiet storm, funk, go-go, gospel, spirituals, blues, boogie-woogie, ragtime, zydeco, jazz and bop, house (Ken asked for it), Jersey club, footwork and juke; reggae, dancehall, ska, rocksteady, dub, calypso, soca, zouk and kompa; anything Afro-, highlife, juju, fuji, soukous, Congolese rumba, ndombolo, makossa, bikutsi, mbalax, coupé-décalé, kwaito, amapiano, gqom, kizomba, semba, bongo flava, gengetone and "African"; and grime. Techno and disco began in Black communities but are mixed today, so they're left out.
+2. **The same twelve play-throughs** that earn an album its signs earn such an album one Kongo pressing as well. A date can't pick a Kongo pressing, so the album's own hash does (its own salt byte), and the same record earns the same one in every crate. Like the signs, nothing is saved, so a corrected genre tag takes effect at once.
+3. **One look, under Kongo** in the picker. It comes after the signs on the platter by default, ahead of a metal, and the picker can switch to it.
+4. **A Kongo row on the pressing chart,** after Signs. With it the chart holds 250: Jet, 40 Colors, 142 Effects, 8 Rare, 9 Zoetropes, 26 Signs and 24 Kongo.
+5. **One painter,** `paintKongo()`, draws each by its def's `kongo` name, ported from the mockup's drawing, with every fixed size scaled to the disc so each size draws the same picture. Painted at the marble sizes, all opaque. Ndozi's dream cloud is see-through, so it's laid over its own violet.
+
+**Changes:**
+- `record-art/tiers.js`: the 24 definitions (family `kongo`, no band), `KONGO_IDS`, `selectKongoVariant()`, a CSS fallback; Kongo kept out of `SOLID_IDS`.
+- `record-art/pressing-paint.js`: `paintKongo()`, `KONGO_SUNS`, `KONGO_NAMES`.
+- `record-art/signs.js`: `isKongoGenre()`, `albumIsKongoGenre()`, `albumKongo()`; `record-art/looks.js`: the `kongo` look.
+- `history/achievements.js`: `ownedKongoPressingIds()`; `profile/records.js`, `profile/storefront.js`, `share/pressings-card.js`: the Kongo row; `share/now-playing-card.js`: the Kongo disc on the card.
+- Tests: Kongo cases in `signs.test.js`, `looks.test.js`, `pressing-paint.test.js`, `pressings.test.js` and `tiers.test.js` (the chart of 250).

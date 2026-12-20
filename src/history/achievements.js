@@ -1,7 +1,7 @@
 import { S } from '../state.js';
 import { albumKey, trackTier, trackIdentityKey, VARIANT_DEFS, selectVariant, selectRareVariant, selectZoetropeVariant, albumPressingTrack, CHART_VERSION } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
-import { albumSigns } from '../record-art/signs.js';
+import { albumSigns, albumKongo } from '../record-art/signs.js';
 import { albumExpectedOrder } from './sessions.js';
 import { windowedCounts, RHYTHM_WINDOW_DAYS } from '../sundown/rhythm.js';
 import { idxOf } from '../library/model.js';
@@ -134,6 +134,18 @@ export function ownedSignPressingIds(){
     if(seen.has(id)) continue;
     seen.add(id);
     for(const signId of albumSigns(t)) owned.add(signId);
+  }
+  return owned;
+}
+// PS3: the chart's KONGO row
+export function ownedKongoPressingIds(){
+  const seen = new Set(), owned = new Set();
+  for(const t of S.tracks){
+    const id = albumKey(t);
+    if(seen.has(id)) continue;
+    seen.add(id);
+    const k = albumKongo(t);
+    if(k) owned.add(k);
   }
   return owned;
 }
