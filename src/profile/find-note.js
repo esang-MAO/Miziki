@@ -165,6 +165,7 @@ export function findNote(finds, {onTryRoom, onTryTurntable, onLiveSky, onPlay, c
     disc.setAttribute('aria-hidden', 'true');
     const bg = discBg ? discBg(pending.entry) : null;
     if(bg) disc.style.background = bg;
+    disc.appendChild(el('span', 'paper-label-sm')); // LH1 (docs/62_RECORDS_LISTENING.md)
     head.appendChild(disc);
     head.appendChild(words);
     note.appendChild(head);

@@ -26,6 +26,11 @@ All records gets a strip of A to Z and # down the right edge, with two or more l
 
 ---
 
-## PR 2: paper label and centre hole
+## PR 2: paper label and centre hole (LH1)
 
-To follow once PR 1 is merged.
+- **Player platter and gatefold record:** the cover art stays the label. A new `.label-hole` sits over it, 7.2% of the label (the same 7.2mm hole on a 12" and a 10"), with the steel spindle showing through, shaded from the centre so it looks the same while the record turns. The old faint `.label-spindle` dot stays only as a spacer that keeps the label's own text clear of the hole. The 7" keeps its large hole and 45 adapter.
+- **Mini player and its record change:** a small hole over the art.
+- **Crate pull, launch intro and a picture sleeve's peek** (`record-art/peek.js`): the shared `.paper-label-sm` paper label, which has its hole.
+- **Records screen, wall, inner sleeve, friend crates, artist shelves:** the label on every disc. Zoetropes and painted pressings no longer skip it; on a zoetrope it sits over the middle of its art. The artist shelf's separate hole goes, since the label has one.
+- **Small discs:** find notes, the chart's Metals, the edit sheet's format disc and Now spinning get the label. The smallest (Now spinning, the gatefold's look row) get a plain cream dot with the hole. The Look sheet's swatches keep their own label and get a hole.
+- `.paper-label-sm`'s hole is darker, with a thin light rim, so it reads at small sizes.

@@ -36,6 +36,11 @@ export function buildPeekDisc(t){
   disc.style.background = peekBackgroundFor(t);
   disc.appendChild(el('span', 'peek-disc-grooves'));
   disc.appendChild(el('span', 'peek-disc-sheen'));
+  // LH1 (docs/62_RECORDS_LISTENING.md, Ken: "records throughout the app
+  // should have a paper label and a hole in the center"): the crate pull,
+  // the launch intro and a picture sleeve's peek get the shared paper
+  // label and its hole (18-storefront.css's .paper-label-sm).
+  disc.appendChild(el('span', 'paper-label-sm'));
   const stage = peekWearStage(t);
   if(stage !== 'new') disc.classList.add('wear-' + stage);
   return disc;

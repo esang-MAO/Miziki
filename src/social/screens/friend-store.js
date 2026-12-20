@@ -461,7 +461,7 @@ function friendSleeveDisc({variant}){
   const def = getVariantDef(variant);
   disc.setAttribute('aria-label', def ? def.name : 'Pressing');
   // WS2: zoetropes keep their own artwork, no paper label on top.
-  if(!bg.includes('url(')) disc.appendChild(el('span','paper-label-sm'));
+  disc.appendChild(el('span','paper-label-sm')); // LH1 (docs/62_RECORDS_LISTENING.md): every disc
   return disc;
 }
 

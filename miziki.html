@@ -915,6 +915,7 @@
               <span class="label-side" id="labelSide" aria-hidden="true"></span>
             </div>
             <span class="side-letter" id="sideLetter" aria-hidden="true"></span>
+            <span class="label-hole" aria-hidden="true"></span>
           </div>
         </div>
         <!-- zoetrope frame ring; see docs/19_PLAYER_HTML_NOTES.md#zoetroperring-platter -->
@@ -1339,7 +1340,7 @@
       </div>
       <!-- written by library/edit.js's paintEditFormatSeg() -->
       <div class="edit-format-result">
-        <div class="edit-format-disc" aria-hidden="true"></div>
+        <div class="edit-format-disc" aria-hidden="true"><span class="paper-label-sm"></span></div>
         <div>
           <div class="edit-format-summary" id="editFormatSummary"></div>
           <p class="note" id="editFormatNote"></p>
@@ -1958,7 +1959,7 @@
              the record has more than one disc (empty, and hidden, else) -->
         <span class="gf-disc-pencil" aria-hidden="true"></span>
         <div class="disc" id="gfDisc">
-          <div class="label"><img class="art" id="gfDiscArt" alt=""></div>
+          <div class="label"><img class="art" id="gfDiscArt" alt=""><span class="label-hole" aria-hidden="true"></span></div>
           <div class="gf-disc-deadwax" id="gfDiscDeadwax" aria-hidden="true">
             <span class="gf-deadwax-matrix" id="gfDiscDeadwaxMatrix"></span>
             <span class="gf-deadwax-message" id="gfDiscDeadwaxMessage"></span>
