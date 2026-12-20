@@ -101,6 +101,7 @@ const METAL_NAME = { platinum: 'Platinum', gold: 'Gold', silver: 'Silver', bronz
 export function pressingLabel(look){
   if(!look) return 'Pressing';
   if(look.rare){ const d = getVariantDef(look.rareId); return d ? d.name : 'Rare'; }
+  if(look.signId){ const d = getVariantDef(look.signId); return d ? d.name : 'Sign'; }
   const d = look.variant ? getVariantDef(look.variant) : null;
   if(look.metal) return (METAL_NAME[look.metal] || 'Metal') + (d ? ' · ' + d.name : '');
   return d ? d.name : 'Pressing';

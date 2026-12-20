@@ -416,6 +416,39 @@ export const VARIANT_DEFS = {
   'pine-coral-speckle': {family:'effects', finish:'opaque', band:'common', pattern:'speckle-split', inks:['#2A6A4F', '#E8806A'], ink:'#F4F1EA', rim:'#102A20', colors:F('#2A6A4F','#E8806A','#102A20'), name:'Pine & Coral Speckle', sub:null, note:'Evergreen and coral halves, flecked with white.'},
   'plum-rose-speckle': {family:'effects', finish:'opaque', band:'scarce', pattern:'speckle-split', inks:['#5B1A3C', '#E9B8C0'], ink:'#E8A33A', rim:'#2E0D1E', colors:F('#5B1A3C','#E9B8C0','#2E0D1E'), name:'Plum & Rose Speckle', sub:null, note:'Plum and soft pink halves, flecked with gold.'},
 
+  // ---- PS2 (docs/59_PRESSINGS_250.md, Ken Dec 20): the 26 signs, earned
+  // by listening, never drawn from the file. Twelve full play-throughs earn
+  // an album its signs from its release date (record-art/signs.js): its
+  // Chinese animal from the year, its constellation when the tags carry the
+  // month and day, and Yin Yang or the Bagua when there's no date at all.
+  // Painted in pressing-paint.js (constellation, seal, taijitu, bagua). ----
+  'sign-aries': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'aries', element:'fire', sky:['#3A1812','#140806'], tint:'#F0A070', rim:'#140806', colors:F('#3A1812','#F0A070','#140806'), name:'Aries', sub:'Mar 21 to Apr 19', note:'The ram: four stars in a hook, Hamal the brightest.'},
+  'sign-taurus': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'taurus', element:'earth', sky:['#22301C','#0A1008'], tint:'#C9D48A', rim:'#0A1008', colors:F('#22301C','#C9D48A','#0A1008'), name:'Taurus', sub:'Apr 20 to May 20', note:'The bull: the Hyades V, red Aldebaran and the Pleiades.'},
+  'sign-gemini': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'gemini', element:'air', sky:['#2A3560','#0C1024'], tint:'#B9D9EB', rim:'#0C1024', colors:F('#2A3560','#B9D9EB','#0C1024'), name:'Gemini', sub:'May 21 to Jun 20', note:'The twins: Castor and Pollux side by side.'},
+  'sign-cancer': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'cancer', element:'water', sky:['#123A44','#06141A'], tint:'#8FE0D8', rim:'#06141A', colors:F('#123A44','#8FE0D8','#06141A'), name:'Cancer', sub:'Jun 21 to Jul 22', note:'The crab: a faint upside-down Y.'},
+  'sign-leo': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'leo', element:'fire', sky:['#3A1812','#140806'], tint:'#F0A070', rim:'#140806', colors:F('#3A1812','#F0A070','#140806'), name:'Leo', sub:'Jul 23 to Aug 22', note:'The lion: the sickle and Regulus, Denebola at the tail.'},
+  'sign-virgo': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'virgo', element:'earth', sky:['#22301C','#0A1008'], tint:'#C9D48A', rim:'#0A1008', colors:F('#22301C','#C9D48A','#0A1008'), name:'Virgo', sub:'Aug 23 to Sep 22', note:'The maiden, with Spica at her hand.'},
+  'sign-libra': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'libra', element:'air', sky:['#2A3560','#0C1024'], tint:'#B9D9EB', rim:'#0C1024', colors:F('#2A3560','#B9D9EB','#0C1024'), name:'Libra', sub:'Sep 23 to Oct 22', note:'The scales.'},
+  'sign-scorpius': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'scorpius', element:'water', sky:['#123A44','#06141A'], tint:'#8FE0D8', rim:'#06141A', colors:F('#123A44','#8FE0D8','#06141A'), name:'Scorpio', sub:'Oct 23 to Nov 21', note:'The scorpion, its curled tail and red Antares.'},
+  'sign-sagittarius': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'sagittarius', element:'fire', sky:['#3A1812','#140806'], tint:'#F0A070', rim:'#140806', colors:F('#3A1812','#F0A070','#140806'), name:'Sagittarius', sub:'Nov 22 to Dec 21', note:'The archer, drawn as the teapot.'},
+  'sign-capricornus': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'capricornus', element:'earth', sky:['#22301C','#0A1008'], tint:'#C9D48A', rim:'#0A1008', colors:F('#22301C','#C9D48A','#0A1008'), name:'Capricorn', sub:'Dec 22 to Jan 19', note:'The sea-goat.'},
+  'sign-aquarius': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'aquarius', element:'air', sky:['#2A3560','#0C1024'], tint:'#B9D9EB', rim:'#0C1024', colors:F('#2A3560','#B9D9EB','#0C1024'), name:'Aquarius', sub:'Jan 20 to Feb 18', note:'The water-bearer and his stream.'},
+  'sign-pisces': {family:'sign', group:'constellation', finish:'opaque', band:null, pattern:'constellation', figure:'pisces', element:'water', sky:['#123A44','#06141A'], tint:'#8FE0D8', rim:'#06141A', colors:F('#123A44','#8FE0D8','#06141A'), name:'Pisces', sub:'Feb 19 to Mar 20', note:'The two fish, tied at the cord.'},
+  'year-rat': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'鼠', element:'water', body:'#1C2A44', deep:'#0E1628', ink:'#D9B45A', ring:'#D9B45A', rim:'#0E1628', colors:F('#1C2A44','#D9B45A','#0E1628'), name:'Rat', sub:null, note:"鼠, in water lacquer, water being the rat's fixed element."},
+  'year-ox': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'牛', element:'earth', body:'#B8862E', deep:'#6E4A14', ink:'#3A2408', ring:'#4A2E0C', rim:'#6E4A14', colors:F('#B8862E','#3A2408','#6E4A14'), name:'Ox', sub:null, note:"牛, in earth lacquer, earth being the ox's fixed element."},
+  'year-tiger': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'虎', element:'wood', body:'#2A6A4F', deep:'#123A2A', ink:'#D9B45A', ring:'#D9B45A', rim:'#123A2A', colors:F('#2A6A4F','#D9B45A','#123A2A'), name:'Tiger', sub:null, note:"虎, in wood lacquer, wood being the tiger's fixed element."},
+  'year-rabbit': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'兔', element:'wood', body:'#2A6A4F', deep:'#123A2A', ink:'#D9B45A', ring:'#D9B45A', rim:'#123A2A', colors:F('#2A6A4F','#D9B45A','#123A2A'), name:'Rabbit', sub:null, note:"兔, in wood lacquer, wood being the rabbit's fixed element."},
+  'year-dragon': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'龍', element:'earth', body:'#9A6E22', deep:'#4E3008', ink:'#3A2408', ring:'#4A2E0C', rim:'#4E3008', colors:F('#9A6E22','#3A2408','#4E3008'), name:'Dragon', sub:null, note:"龍, in earth lacquer, earth being the dragon's fixed element."},
+  'year-snake': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'蛇', element:'fire', body:'#B5332A', deep:'#5C1512', ink:'#D9B45A', ring:'#D9B45A', rim:'#5C1512', colors:F('#B5332A','#D9B45A','#5C1512'), name:'Snake', sub:null, note:"蛇, in fire lacquer, fire being the snake's fixed element."},
+  'year-horse': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'馬', element:'fire', body:'#B5332A', deep:'#5C1512', ink:'#D9B45A', ring:'#D9B45A', rim:'#5C1512', colors:F('#B5332A','#D9B45A','#5C1512'), name:'Horse', sub:null, note:"馬, in fire lacquer, fire being the horse's fixed element."},
+  'year-goat': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'羊', element:'earth', body:'#C9A24A', deep:'#7A5A1C', ink:'#3A2408', ring:'#4A2E0C', rim:'#7A5A1C', colors:F('#C9A24A','#3A2408','#7A5A1C'), name:'Goat', sub:null, note:"羊, in earth lacquer, earth being the goat's fixed element."},
+  'year-monkey': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'猴', element:'metal', body:'#E6E2DA', deep:'#A9A69B', ink:'#9A3328', ring:'#B8862E', rim:'#A9A69B', colors:F('#E6E2DA','#9A3328','#A9A69B'), name:'Monkey', sub:null, note:"猴, in metal lacquer, metal being the monkey's fixed element."},
+  'year-rooster': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'雞', element:'metal', body:'#E6E2DA', deep:'#A9A69B', ink:'#9A3328', ring:'#B8862E', rim:'#A9A69B', colors:F('#E6E2DA','#9A3328','#A9A69B'), name:'Rooster', sub:null, note:"雞, in metal lacquer, metal being the rooster's fixed element."},
+  'year-dog': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'狗', element:'earth', body:'#8B6A3A', deep:'#4A3418', ink:'#3A2408', ring:'#4A2E0C', rim:'#4A3418', colors:F('#8B6A3A','#3A2408','#4A3418'), name:'Dog', sub:null, note:"狗, in earth lacquer, earth being the dog's fixed element."},
+  'year-pig': {family:'sign', group:'animal', finish:'opaque', band:null, pattern:'seal', glyph:'豬', element:'water', body:'#1C2A44', deep:'#0E1628', ink:'#D9B45A', ring:'#D9B45A', rim:'#0E1628', colors:F('#1C2A44','#D9B45A','#0E1628'), name:'Pig', sub:null, note:"豬, in water lacquer, water being the pig's fixed element."},
+  'yin-yang': {family:'sign', group:'tao', finish:'opaque', band:null, pattern:'taijitu', yin:'#1A1716', yang:'#EDE7DA', rim:'#1A1716', colors:F('#1A1716','#EDE7DA','#0C0B0A'), name:'Yin Yang', sub:null, note:'The taijitu: black and white turning into each other, a dot of each in the other.'},
+  bagua: {family:'sign', group:'tao', finish:'opaque', band:null, pattern:'bagua', body:'#6B1F1C', deep:'#2E0A08', ink:'#D9B45A', rim:'#2E0A08', colors:F('#6B1F1C','#D9B45A','#2E0A08'), name:'Bagua', sub:null, note:'The eight trigrams in gold round red lacquer, in the Earlier Heaven order.'},
+
   // ---- rare: session unlock only, never from the file ----
   'ultra-clear': {family:'rare', finish:'translucent', band:null, pattern:'clear',
     colors:F('rgba(244,241,234,.9)','rgba(230,226,218,.55)','rgba(169,164,154,.9)'),
@@ -549,7 +582,7 @@ export function getVariantDef(id){ return VARIANT_DEFS[resolveVariantId(id)]; }
 // the 40 solids by pigment family (reds, pinks, earths, …) and the 32
 // effects by their own neighbouring pattern, since VARIANT_DEFS itself
 // is written in that order.
-export const SOLID_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family !== 'effects' && VARIANT_DEFS[id].family !== 'rare' && VARIANT_DEFS[id].family !== 'zoetrope' && id !== 'jet');
+export const SOLID_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family !== 'effects' && VARIANT_DEFS[id].family !== 'rare' && VARIANT_DEFS[id].family !== 'zoetrope' && VARIANT_DEFS[id].family !== 'sign' && id !== 'jet');
 export const EFFECT_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'effects');
 // PRESSINGS_110 PR8 (§7): exported alongside SOLID_IDS/EFFECT_IDS above so
 // the profile chart card can count/list the 8 rare pressings the same
@@ -562,6 +595,10 @@ export const RARE_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].
 // spec's own "session, never the file" rule forbids a zoetrope appearing
 // with no session earned.
 export const ZOETROPE_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'zoetrope');
+// PS2 (docs/59_PRESSINGS_250.md): the 26 signs, constellations first, then
+// the twelve animals, then Yin Yang and the Bagua. Earned by listening
+// only (record-art/signs.js), never drawn from the file.
+export const SIGN_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family === 'sign');
 
 const BAND_NAMES = ['common', 'uncommon', 'scarce'];
 function poolByBand(ids, band){ return ids.filter(id => VARIANT_DEFS[id].band === band); }
@@ -687,6 +724,13 @@ export function selectRareVariant(t){
 // README's own rule, carried over to this fifth tier.
 export function selectZoetropeVariant(t){
   return pickFromPool(ZOETROPE_IDS, frac32(variantHashKey(t), '\u0004'));
+}
+
+// PS2 (docs/59_PRESSINGS_250.md): an album with no release date earns Yin
+// Yang or the Bagua, half and half, the same one in every crate. Its own
+// salt byte ('\u0005'), so it never follows the other draws.
+export function selectTaoVariant(t){
+  return pickFromPool(['yin-yang', 'bagua'], frac32(variantHashKey(t), '\u0005'));
 }
 
 // PRESSINGS_110 PR5: `format` is new, optional and additive — every
@@ -942,6 +986,31 @@ export function variantBackground(def, format, seed, size){
       const ink = def.ink || c, dots = [[22,30],[64,18],[78,62],[36,74],[54,44],[18,58],[70,84]];
       return dots.map(([x, y]) => 'radial-gradient(circle at ' + x + '% ' + y + '%,' + ink + ' 0 1.5%,transparent 2.5%)').join(',')
         + ',conic-gradient(from 0deg,' + i1 + ' 0deg 180deg,' + i2 + ' 180deg 360deg)';
+    }
+    // ---- PS2 (docs/59_PRESSINGS_250.md): the 26 signs, painted in
+    // pressing-paint.js; each CSS below is only the no-canvas fallback ----
+    case 'constellation': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const [top, bot] = def.sky;
+      return 'radial-gradient(circle at 50% 18%,#FFFDF6 0 0.8%,transparent 1.4%),'
+        + 'radial-gradient(circle at 50% 50%,' + top + ' 0 30%,' + bot + ' 100%)';
+    }
+    case 'seal': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      return 'radial-gradient(circle at 50% 50%,' + def.body + ' 0 86%,' + def.ring + ' 86.5% 87.5%,' + def.body + ' 88% 89.5%,'
+        + def.ring + ' 90% 91%,' + def.deep + ' 92% 100%)';
+    }
+    case 'taijitu': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      return 'linear-gradient(90deg,' + def.yin + ' 0 50%,' + def.yang + ' 50% 100%)';
+    }
+    case 'bagua': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      return 'repeating-conic-gradient(from -11.25deg,' + def.ink + ' 0deg 22.5deg,' + def.body + ' 22.5deg 45deg)';
     }
     // ---- PRESSINGS_110 PR3: the four new rares. Moonstone reuses the
     // existing 'marble' case outright (its def sets body/veins/rim

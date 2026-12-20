@@ -14,6 +14,7 @@ import { albumMetalFor, trackMetalFor, metalPlatterBackground, metalLightOverlay
 import { persistAlbumLookPref } from '../library/thumbs.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { RPM_45 } from './format.js';
+import { albumSigns } from './signs.js';
 import { isTestPressing } from '../pressing/test-pressing.js';
 
 /* ================= look switching =================
@@ -23,6 +24,13 @@ import { isTestPressing } from '../pressing/test-pressing.js';
    them, silently and immediately, and the choice persists per album. Rare
    is the default the moment it unlocks; anything else is the opt-back. See
    METAL spec §5. */
+// PS2 (docs/59_PRESSINGS_250.md): an album's earned signs, each its own
+// look kind, named by the sign's group: 'constellation', 'animal' or 'tao'
+// (Yin Yang or the Bagua). A dated album can hold two at once.
+export const SIGN_LOOKS = ['constellation', 'animal', 'tao'];
+function signIdFor(t, kind){
+  return albumSigns(t).find(id => getVariantDef(id).group === kind) || null;
+}
 function availableLooks(t){
   const albumId = albumKey(t);
   // The album's own pressing, not whichever side happens to be loaded —
@@ -43,6 +51,7 @@ function availableLooks(t){
   // zoetropeUnlocked/zoetropeDayProgress) is untouched either way.
   if(S.zoetropesEnabled && S.zoetropeUnlocked[albumId]) looks.push('zoetrope');
   if(S.rareUnlocked[albumId] && t.art) looks.push('rare');
+  for(const id of albumSigns(t)) looks.push(getVariantDef(id).group);
   // PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR B.3.1 point 5): album
   // first, then the specific track — a record's look is an album-level
   // choice, and this is the order the gatefold's own pressing track (the
@@ -85,6 +94,9 @@ export function resolveLook(t, forceLook){
   // about which one actually paints the disc by default.
   if(looks.includes('zoetrope')) return 'zoetrope';
   if(looks.includes('rare')) return 'rare';
+  // PS2: a sign comes ahead of a metal, as the rare does; the constellation
+  // first where an album has both signs
+  for(const kind of SIGN_LOOKS) if(looks.includes(kind)) return kind;
   if(looks.includes('metal')) return 'metal';
   return 'variant';
 }
@@ -117,6 +129,10 @@ function buildLookOptionContent(kind, t){
   if(kind === 'rare'){
     const def = getVariantDef(selectRareVariant(t));
     return { group: 'Rare', name: def.name, sub: def.sub, note: def.note };
+  }
+  if(SIGN_LOOKS.includes(kind)){
+    const def = getVariantDef(signIdFor(t, kind));
+    return { group: 'Signs', name: def.name, sub: def.sub, note: def.note };
   }
   if(kind === 'metal'){
     const m = albumMetalFor(albumKey(t)) || trackMetalFor(trackIdentityKey(t));
@@ -204,7 +220,7 @@ export function closeLookPicker(){
 }
 
 // The disc's resolved surface for a track, with no DOM side effects: the
-// same look precedence (zoetrope > rare > metal > file variant, unless a
+// same look precedence (zoetrope > rare > sign > metal > file variant, unless a
 // saved look preference says otherwise — PR7, docs/PRESSINGS_110.md §8)
 // the platter uses. Shared by applyDiscVariant()
 // below and record-art/peek.js, so the record that peeks out of a sleeve
@@ -222,6 +238,7 @@ export function discLookDisplayName(result){
   if(!result) return null;
   if(result.look === 'zoetrope') return 'Zoetrope';
   if(result.look === 'rare') return getVariantDef(result.rareId).name;
+  if(result.signId) return getVariantDef(result.signId).name;
   if(result.look === 'metal' && result.metal) return result.metal.charAt(0).toUpperCase() + result.metal.slice(1);
   return null;
 }
@@ -276,6 +293,14 @@ export function discLook(t, forceLook, size){
       bg = variantBackground(getVariantDef(rareId), null, albumId, size);
     }
     return { look, rare: true, rareId, tier: null, variant: null, metal: null, bg, lightOverlay: null, labelKind: 'amber', paperLabel: false };
+  }
+  // PS2: a sign paints the way a patterned rare does, seeded from the album
+  if(SIGN_LOOKS.includes(look)){
+    const signId = signIdFor(t, look);
+    if(signId){
+      return { look, rare: false, rareId: null, signId, tier: null, variant: signId, metal: null,
+        bg: variantBackground(getVariantDef(signId), null, albumId, size), lightOverlay: null, labelKind: 'amber', paperLabel: false };
+    }
   }
   // The album's own pressing, not whichever side is loaded — see
   // albumPressingTrack()'s comment (record-art/tiers.js).

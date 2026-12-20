@@ -1,6 +1,7 @@
 import { S } from '../state.js';
 import { albumKey, trackTier, trackIdentityKey, VARIANT_DEFS, selectVariant, selectRareVariant, selectZoetropeVariant, albumPressingTrack, CHART_VERSION } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
+import { albumSigns } from '../record-art/signs.js';
 import { albumExpectedOrder } from './sessions.js';
 import { windowedCounts, RHYTHM_WINDOW_DAYS } from '../sundown/rhythm.js';
 import { idxOf } from '../library/model.js';
@@ -121,6 +122,18 @@ export function ownedZoetropePressingIds(){
     if(seen.has(id)) continue;
     seen.add(id);
     if(S.zoetropesEnabled && S.zoetropeUnlocked[id]) owned.add(selectZoetropeVariant(t));
+  }
+  return owned;
+}
+// PS2 (docs/59_PRESSINGS_250.md): the chart's SIGNS row, every sign an
+// album has earned (a dated album can hold two)
+export function ownedSignPressingIds(){
+  const seen = new Set(), owned = new Set();
+  for(const t of S.tracks){
+    const id = albumKey(t);
+    if(seen.has(id)) continue;
+    seen.add(id);
+    for(const signId of albumSigns(t)) owned.add(signId);
   }
   return owned;
 }

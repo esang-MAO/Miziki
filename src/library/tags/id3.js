@@ -1,7 +1,7 @@
 /* ================= tag readers: ID3v2 (MP3, AIFF, and WAV/AIFF files with a
    bolted-on ID3 chunk) ================= */
 import { txt, u32be, synch, decodeText, clean, artURL } from './bytes.js';
-import { emptyDetails, splitNames, parseYear, creditRoleBucket, parseReplayGainDb, parseReplayGainPeak } from './details.js';
+import { emptyDetails, splitNames, parseYear, parseReleaseDate, creditRoleBucket, parseReplayGainDb, parseReplayGainPeak } from './details.js';
 
 export function id3Tags(b, offset){
   const o = offset || 0, out = {};
@@ -55,6 +55,7 @@ function id3SplitAllNulls(bytes, enc){
 // six identity fields id3Tags already resolved
 export function id3Details(b, offset){
   const d = emptyDetails();
+  let tdat = null;
   try{
     const o = offset || 0;
     if(txt(b,o,3) !== 'ID3') return d;
@@ -106,8 +107,13 @@ export function id3Details(b, offset){
         } else if(id === 'TCON'){
           d.genre = plainText();
         } else if(id === 'TDRC' || id === 'TYER'){
-          const y = parseYear(plainText());
+          const raw = plainText(), y = parseYear(raw);
           if(y) d.year = y;
+          if(id === 'TDRC' && parseReleaseDate(raw)) d.releaseDate = parseReleaseDate(raw);
+        } else if(id === 'TDAT'){
+          // ID3v2.3 keeps the day and month apart from TYER, as 'DDMM'
+          const m = /^(\d{2})(\d{2})$/.exec(plainText().trim());
+          if(m) tdat = m;
         } else if(id === 'TPUB'){
           d.label = plainText();
         } else if(id === 'TSRC'){
@@ -117,6 +123,7 @@ export function id3Details(b, offset){
       i += 10 + size;
     }
   }catch(_e){}  // malformed/truncated tag bytes -- expected (LI7 covers hardening this further), not logged
+  if(!d.releaseDate && tdat && d.year) d.releaseDate = parseReleaseDate(d.year + '-' + tdat[2] + '-' + tdat[1]);
   return d;
 }
 

@@ -77,7 +77,7 @@ function resetState(overrides){
   Object.assign(S, {
     tracks: [], collection: {}, zoetropesEnabled: true, zoetropeUnlocked: {},
     rareUnlocked: {}, mergedStats: undefined, metalEligibleSessions: {}, trackMetalEligiblePlays: {},
-    albumLookPref: {}, index: -1,
+    albumLookPref: {}, index: -1, sessionCounts: {},
   }, overrides);
 }
 
@@ -359,4 +359,62 @@ test('applyDiscVariant PX5: a test pressing of a zoetrope album shows no finish 
   applyDiscVariant(t, false);
   assert.equal(elCache.get('#discZoetropeFinish').classList.contains('on'), false);
   S.testPressing = null;
+});
+
+// PS2 (docs/59_PRESSINGS_250.md): twelve play-throughs earn an album its
+// signs, each its own look, ahead of a metal and behind a rare.
+function datedTrack(id, album, releaseDate){
+  const t = hiResTrack(id, album);
+  t.details = { year: +releaseDate.slice(0, 4), releaseDate };
+  return t;
+}
+test('PS2: no sign look before twelve play-throughs', () => {
+  const t = datedTrack(1, 'Sign Album', '1977-10-28');
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 11 } });
+  assert.equal(hasLookChoice(t), false);
+  assert.equal(resolveLook(t), 'variant');
+});
+
+test('PS2: at twelve, a fully dated album shows its constellation, and its animal is a choice', () => {
+  const t = datedTrack(1, 'Sign Album', '1977-10-28');
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
+  assert.equal(hasLookChoice(t), true);
+  assert.equal(resolveLook(t), 'constellation');
+  const look = discLook(t);
+  assert.equal(look.signId, 'sign-scorpius');
+  assert.equal(discLookDisplayName(look), 'Scorpio');
+  assert.ok(look.bg, 'paints a background');
+  S.albumLookPref[albumKey(t)] = 'animal';
+  const animal = discLook(t);
+  assert.equal(animal.look, 'animal');
+  assert.equal(animal.signId, 'year-snake');
+  assert.equal(discLookDisplayName(animal), 'Snake');
+});
+
+test('PS2: a rare still wins over a sign; a sign wins over a metal', () => {
+  const t = datedTrack(1, 'Rare Sign Album', '2020-03-21');
+  t.art = 'data:image/png;base64,x';
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 40 }, rareUnlocked: { [albumKey(t)]: true } });
+  assert.equal(resolveLook(t), 'rare');
+  const l = lossyTrack(2, 'Metal Sign Album');
+  l.details = { year: 2020, releaseDate: '' };
+  resetState({ tracks: [l], sessionCounts: { [albumKey(l)]: 12 }, metalEligibleSessions: { [albumKey(l)]: 12 } });
+  assert.equal(resolveLook(l), 'animal');
+});
+
+test('PS2: an undated album earns Yin Yang or the Bagua as its one sign', () => {
+  const t = hiResTrack(1, 'Undated Album');
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
+  assert.equal(resolveLook(t), 'tao');
+  assert.ok(['yin-yang', 'bagua'].includes(discLook(t).signId));
+});
+
+test('PS2: the look picker lists each earned sign under Signs', () => {
+  const t = datedTrack(1, 'Picker Sign Album', '1977-10-28');
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
+  openLookPicker(t);
+  const host = elCache.get('#lookOptions');
+  const texts = host.children.map(b => b.children[1].children.map(c => c.textContent));
+  assert.ok(texts.some(x => x[0] === 'Signs' && x[1] === 'Scorpio'), JSON.stringify(texts));
+  assert.ok(texts.some(x => x[0] === 'Signs' && x[1] === 'Snake'), JSON.stringify(texts));
 });

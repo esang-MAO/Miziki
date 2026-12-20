@@ -327,6 +327,27 @@ test('FLAC: no ReplayGain comments at all leaves every field null', () => {
   assert.equal(details.replayGain.albumPeak, null);
 });
 
+// PS2 (docs/59_PRESSINGS_250.md): the full release date, for the signs
+test('FLAC: a full DATE gives releaseDate; a year alone gives the year and no date', () => {
+  let d = readDetails(buildFlacFile({comments: ['DATE=1977-10-28']}));
+  assert.equal(d.year, 1977);
+  assert.equal(d.releaseDate, '1977-10-28');
+  d = readDetails(buildFlacFile({comments: ['DATE=1977']}));
+  assert.equal(d.year, 1977);
+  assert.equal(d.releaseDate, '');
+});
+
+test('ID3v2: TDRC with a full date gives releaseDate; TYER plus TDAT (v2.3) does too', () => {
+  let d = readDetails(buildID3File([id3Frame('TDRC', 0, '2019-05-24')]));
+  assert.equal(d.year, 2019);
+  assert.equal(d.releaseDate, '2019-05-24');
+  d = readDetails(buildID3File([id3Frame('TYER', 0, '1984'), id3Frame('TDAT', 0, '0306')]));
+  assert.equal(d.year, 1984);
+  assert.equal(d.releaseDate, '1984-06-03');
+  d = readDetails(buildID3File([id3Frame('TYER', 0, '1984')]));
+  assert.equal(d.releaseDate, '');
+});
+
 test('ID3v2: REPLAYGAIN_* TXXX frames parse into details.replayGain', () => {
   const buf = buildID3File([
     txxxFrame('REPLAYGAIN_TRACK_GAIN', '-6.00 dB'),

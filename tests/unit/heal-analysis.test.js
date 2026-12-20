@@ -49,7 +49,17 @@ mock.module(new URL('../../src/audio/analysis-client.js', import.meta.url).href,
   },
 });
 
-const { healAnalysis } = await import('../../src/library/thumbs.js');
+// PS2 (docs/59_PRESSINGS_250.md): healReleaseDates() reads a file's tags
+// once; the reader is stubbed to whatever date the test sets
+let fileReleaseDate = '';
+mock.module(new URL('../../src/library/tags/index.js', import.meta.url).href, {
+  namedExports: {
+    readDetails: () => ({ releaseDate: fileReleaseDate }),
+    emptyDetails: () => ({ releaseDate: '' }),
+  },
+});
+
+const { healAnalysis, healReleaseDates, releaseDateForYear } = await import('../../src/library/thumbs.js');
 const { S } = await import('../../src/state.js');
 const { tracks } = await import('../../src/storage/repo.js');
 
@@ -146,5 +156,37 @@ test('healAnalysis: an estimated-too-long track is never decoded, even if unmeas
   await healAnalysis();
 
   assert.equal(decodeCalls.length, 0);
+  DB.db.close();
+});
+
+test('PS2 healReleaseDates: an older track gets the full date from its file, once, the rest of its details kept', async () => {
+  await openFresh();
+  fileReleaseDate = '1977-10-28';
+  const t = fakeTrack({ id: 't1', details: { year: 1977, genre: 'Rock' } });
+  resetState({ tracks: [t] });
+  await tracks.put({ id: 't1', blob: new Blob(['x']), details: { year: 1977, genre: 'Rock' } });
+  await healReleaseDates();
+  assert.equal(t.details.releaseDate, '1977-10-28');
+  assert.equal(t.details.genre, 'Rock');
+  const rec = await tracks.get('t1');
+  assert.equal(rec.details.releaseDate, '1977-10-28');
+  assert.equal(rec.details.genre, 'Rock');
+  fileReleaseDate = '1999-01-01';
+  await healReleaseDates();
+  assert.equal(t.details.releaseDate, '1977-10-28', 'a track that has a date is not read again');
+  DB.db.close();
+});
+
+test('PS2 healReleaseDates: a date that disagrees with a hand-edited year is left out', async () => {
+  await openFresh();
+  fileReleaseDate = '1977-10-28';
+  const t = fakeTrack({ id: 't1', details: { year: 1978 } });
+  resetState({ tracks: [t] });
+  await tracks.put({ id: 't1', blob: new Blob(['x']), details: { year: 1978 } });
+  await healReleaseDates();
+  assert.equal(t.details.releaseDate, '');
+  assert.equal(releaseDateForYear('1977-10-28', 1977), '1977-10-28');
+  assert.equal(releaseDateForYear('1977-10-28', 0), '1977-10-28');
+  assert.equal(releaseDateForYear('', 1977), '');
   DB.db.close();
 });
