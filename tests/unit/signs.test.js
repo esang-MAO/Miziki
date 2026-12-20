@@ -123,13 +123,19 @@ test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
   assert.deepEqual(groups, { cosmogram: 5, creation: 5, planets: 3, vees: 4, living: 7 });
 });
 
-test('PS3: only rap, hip-hop, trap, R&B, soul, blues and jazz count, subgenres included', () => {
+test('PS3: the genres made mostly by Black artists count, subgenres included, by tag alone', () => {
   for(const g of ['Rap', 'Hip-Hop', 'hip hop', 'HipHop', 'R&B', 'R & B', 'RnB', "R'n'B", 'Rhythm and Blues', 'Jazz',
     'Gangsta Rap', 'Contemporary R&B', 'Jazz Fusion', 'Soul; Jazz', 'Hip-Hop/Rap', '(7)', '(8)', '(14)', '(15)', '15',
-    'Trap', 'Soul', 'Neo-Soul', 'Blues', 'Delta Blues', '(0)', '(42)']){
+    'Trap', 'Soul', 'Neo-Soul', 'Blues', 'Delta Blues', '(0)', '(42)',
+    'UK Drill', 'Funk', 'P-Funk', 'Go-Go', 'Gospel', 'Bebop', 'Hard Bop', 'Doo-wop', 'Zydeco', 'Ragtime', 'New Jack Swing',
+    'Roots Reggae', 'Dancehall', 'Dance Hall', 'Ska', 'Dub', 'Soca', 'Zouk',
+    'Afrobeats', 'Afro-Pop', 'Afrobeat', 'Highlife', 'Soukous', 'Congolese Rumba', 'Coupé-Décalé', 'Amapiano', 'Gqom', 'African',
+    'Grime', '(5)', '(16)', '(38)', '(85)', '(125)']){
     assert.equal(isKongoGenre(g), true, g);
   }
-  for(const g of ['', 'Rock', 'Pop', 'Classical', 'Rapcore', 'Grape', 'Trapeze', '(17)', 'Country']){
+  // mixed today, or not Black-led: house, techno and disco are left out
+  for(const g of ['', 'Rock', 'Pop', 'Classical', 'Country', 'Bluegrass', 'Folk', 'Metal', 'Latin', 'Swing',
+    'House', 'Techno', 'Disco', 'Dubstep', 'Rapcore', 'Trapeze', 'Skate Punk', '(17)']){
     assert.equal(isKongoGenre(g), false, g);
   }
 });

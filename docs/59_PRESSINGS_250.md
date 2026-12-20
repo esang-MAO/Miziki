@@ -14,7 +14,7 @@ Mockups Ken approved on Dec 20, 2026: 84 new effects (first 50, then 34 more to 
 | Rares | 8 | 8 | earned by listening |
 | Zoetropes | 9 | 9 | earned by listening |
 | Signs | 0 | 26 | twelve play-throughs, picked by the release date (PS2) |
-| Kongo cosmology | 0 | 24 | twelve play-throughs of a rap, hip-hop, trap, R&B, soul, blues or jazz album, one per album (PS3) |
+| Kongo cosmology | 0 | 24 | twelve play-throughs of an album in a genre made mostly by Black artists, one per album (PS3) |
 | **Total** | **116** | **250** | |
 
 One PR at a time, each waiting for Ken's merge.
@@ -98,7 +98,7 @@ Drawn from Kimbwandende Kia Bunseki Fu-Kiau's *African Cosmology of the Bantu-Ko
 Each pressing's note puts the book's idea in a sentence.
 
 **Decisions:**
-1. **Only rap, hip-hop, trap, R&B, soul, blues and jazz albums** earn one (Ken, Dec 20), read from any track's genre tag, subgenres included ("Gangsta Rap", "Neo-Soul", "Delta Blues", "Jazz Fusion"), and ID3's old numbered genres for the same.
+1. **Only albums in genres made mostly by Black artists** earn one (Ken, Dec 20). It goes by the genre tag alone, never by who the artist is, read from any track's genre, subgenres included ("Gangsta Rap", "Neo-Soul", "Roots Reggae", "Jazz Fusion"), and ID3's old numbered genres for the same. The list (`isKongoGenre()`, `record-art/signs.js`): rap, hip-hop, trap, drill, crunk, bounce, R&B, soul, new jack swing, doo-wop, Motown, quiet storm, funk, go-go, gospel, spirituals, blues, boogie-woogie, ragtime, zydeco, jazz and bop, Jersey club, footwork and juke; reggae, dancehall, ska, rocksteady, dub, calypso, soca, zouk and kompa; anything Afro-, highlife, juju, fuji, soukous, Congolese rumba, ndombolo, makossa, bikutsi, mbalax, coupé-décalé, kwaito, amapiano, gqom, kizomba, semba, bongo flava, gengetone and "African"; and grime. House, techno and disco began in Black communities but are mixed today, so they're left out.
 2. **The same twelve play-throughs** that earn an album its signs earn such an album one Kongo pressing as well. A date can't pick a Kongo pressing, so the album's own hash does (its own salt byte), and the same record earns the same one in every crate. Like the signs, nothing is saved, so a corrected genre tag takes effect at once.
 3. **One look, under Kongo** in the picker. It comes after the signs on the platter by default, ahead of a metal, and the picker can switch to it.
 4. **A Kongo row on the pressing chart,** after Signs. With it the chart holds 250: Jet, 40 Colors, 142 Effects, 8 Rare, 9 Zoetropes, 26 Signs and 24 Kongo.
