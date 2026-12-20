@@ -274,6 +274,7 @@ function paintHomeSpinRow(){
     const item = el('div','home-spin-row');
     const disc = el('div','home-spin-disc');
     disc.style.background = PHASE_COLOR[evt.phase] || PHASE_COLOR.midday;
+    disc.appendChild(el('span','paper-label-sm')); // LH1 (docs/62_RECORDS_LISTENING.md)
     item.appendChild(disc);
     const text = el('div','home-spin-text');
     text.appendChild(el('div','home-spin-title', (evt.release && evt.release.title) || evt.track || 'Now spinning'));

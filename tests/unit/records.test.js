@@ -264,7 +264,9 @@ test('renderRecordsScreen(pressings): an ordinary pressing disc carries the pape
   assert.ok(byClass(disc, 'paper-label-sm').length, 'an ordinary pressing disc gets the label');
 });
 
-test('renderRecordsScreen(pressings): a zoetrope disc keeps its own artwork, no label on top', () => {
+// LH1 (docs/62_RECORDS_LISTENING.md, Ken: "records throughout the app
+// should have a paper label and a hole in the center"): zoetropes too.
+test('renderRecordsScreen(pressings): a zoetrope disc keeps its artwork and gets the paper label too', () => {
   reset();
   S.profileView.recordsFilter = 'pressings';
   S.collection.a = {albumId: 'a', variant: 'lotus', pattern: 'zoetrope', name: 'A', artist: ''};
@@ -272,7 +274,7 @@ test('renderRecordsScreen(pressings): a zoetrope disc keeps its own artwork, no 
   R.renderRecordsScreen(body);
   const disc = byClass(body, 'rec-disc')[0];
   assert.ok(disc.style.background.includes('url('), 'sanity: this variant really does resolve to an image background');
-  assert.equal(byClass(disc, 'paper-label-sm').length, 0, 'no label covers a zoetrope\'s own artwork');
+  assert.equal(byClass(disc, 'paper-label-sm').length, 1, 'the paper label and its hole sit over the middle of its art');
 });
 
 test('renderRecordsScreen(pressings): empty state when nothing is unlocked', () => {

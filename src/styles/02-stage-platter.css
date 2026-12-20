@@ -258,6 +258,20 @@
    of the large hole + 45 adapter below. */
 .label-spindle{width:8px;height:8px;border-radius:4px;background:#170D04;opacity:.35}
 .platter-stage[data-size="7"] .label-spindle{display:none}
+/* LH1 (docs/62_RECORDS_LISTENING.md, Ken: "Paper label remains the cover
+   art on the player but there should still be the hole in the center like
+   a real record"): the centre hole, over the label and its art, with the
+   steel spindle showing through it. 7.2% of the label is the same 7.2mm
+   hole on a 12" and a 10" (the spacer .label-spindle above keeps the
+   label's own text clear of it). Shaded from the centre out, so it looks
+   the same while the record turns. The 7" has its large hole and 45
+   adapter instead. */
+.label .label-spindle{visibility:hidden}
+.label-hole{position:absolute;left:50%;top:50%;width:7.2%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;z-index:3;pointer-events:none;
+  background:radial-gradient(circle,#E6E9EE 0 22%,#9AA0A8 58%,#4A4F58 100%);
+  box-shadow:0 0 0 1.5px #07080C,0 0 0 2.5px rgba(239,233,223,.22)}
+.platter-stage[data-size="7"] .label-hole{display:none}
 /* Pure means untouched (CLAUDE.md's own "Audio" rule) — the label's fixed
    Miziki-orange ring said otherwise even in Pure, so RF15 point 1 flattens
    it there: a plain hairline, same shape as the art-less label's own

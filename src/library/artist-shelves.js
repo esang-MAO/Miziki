@@ -181,7 +181,7 @@ export function appendPressings(host, entries){
     if(!t) return;
     let look = null;
     try{ look = discLook(t, undefined, 'small'); } catch(_e){ return; }
-    items.push({ album, bg: look.bg, label: pressingLabel(look), paperLabel: look.paperLabel });
+    items.push({ album, bg: look.bg, label: pressingLabel(look) });
   });
   if(!items.length) return;
   const section = el('section','artist-section artist-pressings');
@@ -193,10 +193,9 @@ export function appendPressings(host, entries){
     disc.setAttribute('aria-hidden','true');
     disc.style.background = it.bg;
     // UN13 point 5 (Nov 7 decision): the same paper centre label every
-    // other disc carries (record-art/looks.js's own paperLabel flag --
-    // false for a zoetrope, whose own art already fills the centre).
-    if(it.paperLabel) disc.appendChild(el('span','paper-label-sm'));
-    disc.appendChild(el('span','pressing-disc-hole'));
+    // other disc carries; LH1 (docs/62_RECORDS_LISTENING.md): zoetropes
+    // too, and the label's own hole replaces the separate one.
+    disc.appendChild(el('span','paper-label-sm'));
     fig.appendChild(disc);
     const cap = el('figcaption');
     cap.appendChild(el('b', null, it.label));

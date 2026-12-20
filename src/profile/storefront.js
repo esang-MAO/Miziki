@@ -735,7 +735,7 @@ function recordSleeveItems(){
     disc.setAttribute('aria-label', rec.name);
     // WS2: zoetropes keep their own artwork (variantBackground()'s only
     // `url(...)` case, record-art/tiers.js) -- no label on top of it.
-    if(!discBg.includes('url(')) disc.appendChild(el('span','paper-label-sm'));
+    disc.appendChild(el('span','paper-label-sm')); // LH1: every disc, zoetropes too
     return {disc, title: rec.name, sub: wallFoundCaption(kind, rec.phase, date)};
   });
 }
@@ -1369,6 +1369,7 @@ export function renderPressingCard(ownedIds, opts = {}){
       const cell = el('div','pressing-metal-cell');
       const disc = el('span','pressing-metal-disc');
       disc.style.background = m.bg;
+      disc.appendChild(el('span','paper-label-sm')); // LH1
       disc.setAttribute('aria-label', m.label);
       cell.appendChild(disc);
       cell.appendChild(el('span','pressing-metal-name', m.label));

@@ -53,6 +53,9 @@
 .mini-disc-art{position:absolute;inset:30%;border-radius:50%;width:40%;height:40%;
   object-fit:cover;opacity:0;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
 .mini-disc.has-art .mini-disc-art{opacity:1}
+/* LH1 (docs/62_RECORDS_LISTENING.md): the centre hole, over the art */
+.mini-disc::after,.mini-change-disc::after{content:'';position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;
+  border-radius:50%;background:#07080C;box-shadow:0 0 0 1px rgba(239,233,223,.3);z-index:1}
 .mini-indicator.playing .mini-square{opacity:0}
 .mini-indicator.playing .mini-disc{opacity:1}
 /* RC2 (docs/57_RECORD_CHANGE.md): the mini-player's record change -- a

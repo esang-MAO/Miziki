@@ -360,7 +360,8 @@ test('side B: a plain sleeve with your name when nothing is pinned or played, an
   for(let i = 1; i <= 6; i++){ delete S.trackPlayCounts['t' + i]; delete S.trackDisplay['t' + i]; }
 });
 
-test('the inner sleeve holds the last three found, each disc labelled except a zoetrope', () => {
+// LH1 (docs/62_RECORDS_LISTENING.md): a zoetrope gets the label too now.
+test('the inner sleeve holds the last three found, every disc labelled, a zoetrope too', () => {
   resetLibrary();
   stubSocial({ enabled: false });
   sides.resetProfileSide();
@@ -376,7 +377,7 @@ test('the inner sleeve holds the last three found, each disc labelled except a z
   const byName = n => discs.find(d => d.attrs['aria-label'] === n);
   assert.ok(find(byName('Solid One'), 'paper-label-sm'));
   assert.ok(byName('Zoetrope One').style.background.includes('url('), 'sanity: this variant really does resolve to an image background');
-  assert.equal(find(byName('Zoetrope One'), 'paper-label-sm'), null, "no label covers a zoetrope's own artwork");
+  assert.ok(find(byName('Zoetrope One'), 'paper-label-sm'), 'a zoetrope gets the paper label and its hole too');
   assert.equal(findAll(find(body, 'profile-side--a'), 'store-pressing-disc').length, 0, 'none left on the wall');
   assert.ok(find(find(body, 'profile-side--b'), 'record-front-counts').textContent.includes('4 pressings'));
   S.collection = {};

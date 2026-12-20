@@ -370,11 +370,21 @@ button.pressing-chip{cursor:pointer}
    this to center correctly. */
 .paper-label-sm{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
   width:36%;height:36%;border-radius:50%;z-index:2;
-  background:radial-gradient(circle at 50% 50%,#14110F 0,#14110F 9%,rgba(0,0,0,0) 10%),
+  background:radial-gradient(circle at 50% 50%,#07080C 0,#07080C 9%,rgba(239,233,223,.5) 9.5%,rgba(0,0,0,0) 11%),
     linear-gradient(#26202C,#26202C) 50% 30% / 56% 8% no-repeat,
     linear-gradient(rgba(38,32,44,.55),rgba(38,32,44,.55)) 50% 70% / 40% 6% no-repeat,
     radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE);
   box-shadow:inset 0 0 0 1px #3E3D22,inset 0 0 0 2.5px rgba(244,239,228,.9),inset 0 0 0 3.5px rgba(62,61,34,.5)}
+/* LH1 (docs/62_RECORDS_LISTENING.md, Ken: "records throughout the app
+   should have a paper label and a hole in the center"): the small discs
+   that carry it now, and the smallest (under about 30px), where it's a
+   plain cream dot with the hole in it. */
+.find-note-disc,.pressing-metal-disc,.home-spin-disc,.edit-format-disc{position:relative}
+.home-spin-disc .paper-label-sm,.look-row-disc .label{width:46%;height:46%;box-shadow:none;
+  background:radial-gradient(circle at 50% 50%,#07080C 0,#07080C 20%,rgba(0,0,0,0) 23%),radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE)}
+.look-row-disc .label{inset:27%;width:auto;height:auto;transition:none}
+.look-option-disc .label::after{content:'';position:absolute;left:50%;top:50%;width:22%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;background:#07080C;box-shadow:0 0 0 1px rgba(239,233,223,.3);z-index:3}
 .store-pressing-caption{min-width:0;margin-top:var(--sp-2)}
 .store-pressing-caption b{display:block;font-size:var(--fs-caption);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the mono readout line reuses the same style the old "recently found"

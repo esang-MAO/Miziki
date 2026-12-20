@@ -175,8 +175,6 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
 .pressing-item{flex:0 0 auto;width:88px;margin:0;display:flex;flex-direction:column;align-items:center;gap:var(--sp-2)}
 .pressing-disc{position:relative;width:72px;height:72px;border-radius:50%;box-shadow:var(--sh-2);
   background-size:cover;background-position:center}
-.pressing-disc-hole{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;
-  border-radius:50%;background:rgba(0,0,0,.7)}
 .pressing-item figcaption{display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0;width:100%}
 .pressing-item figcaption b{font-weight:400;font-size:var(--fs-caption);line-height:var(--lh-caption)}
 .pressing-item figcaption span{font-family:var(--body);font-size:var(--fs-caption);line-height:var(--lh-caption);
