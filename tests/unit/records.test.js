@@ -70,8 +70,12 @@ mock.module(new URL('../../src/record-art/peek.js', import.meta.url).href, {
   namedExports: { peekBackgroundFor(){ return 'RARE-LOOK'; } },
 });
 const pressingCardCalls = [];
+const openedInCrate = [];
 mock.module(new URL('../../src/profile/storefront.js', import.meta.url).href, {
-  namedExports: { renderPressingCard(owned, opts){ pressingCardCalls.push(opts); return el('div','pressing-card'); } },
+  namedExports: {
+    renderPressingCard(owned, opts){ pressingCardCalls.push(opts); return el('div','pressing-card'); },
+    openAlbumInCrate(albumId){ openedInCrate.push(albumId); },
+  },
 });
 // SH1 (docs/18_SHARE.md): records.js's own new Pressings-screen Share
 // button imports openShareSheet from share/sheet.js, which would otherwise
@@ -290,4 +294,30 @@ test('renderRecordsScreen: tapping the other tab switches the filter and re-rend
   // longer imports that back.
   const newTabs = byClass(body, 'p-seg')[0].childNodes;
   assert.equal(newTabs[1].getAttribute('aria-pressed'), 'true', 'the re-rendered screen now shows Pressings as active');
+});
+
+// RT2 (docs/61_PROFILE_SCREENS.md): a record on the Pressings tab opens the
+// crate at its place in the library; one whose files are gone doesn't.
+test('renderRecordsScreen(pressings): a record still in the library opens in the crate, by tap or key', () => {
+  reset();
+  openedInCrate.length = 0;
+  S.profileView.recordsFilter = 'pressings';
+  const t = track('Kind of Blue', 'Miles Davis');
+  S.tracks = [t];
+  const id = albumKey(t);
+  S.collection[id] = {albumId: id, variant: 'oxblood', pattern: 'solid', name: 'Kind of Blue', artist: 'Miles Davis'};
+  S.collection.gone = {albumId: 'gone', variant: 'oxblood', pattern: 'solid', name: 'Gone', artist: ''};
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  const cells = byClass(body, 'rec-cell');
+  assert.equal(cells.length, 2);
+  const live = cells.find(c => c.getAttribute('role') === 'button');
+  const still = cells.find(c => c.getAttribute('role') !== 'button');
+  assert.ok(live && still, 'one opens, one stays a picture');
+  assert.equal(live.getAttribute('tabindex'), '0');
+  assert.equal(live.getAttribute('aria-label'), 'Open Kind of Blue, Miles Davis in the library');
+  live.click();
+  assert.deepEqual(openedInCrate, [id]);
+  still.click();
+  assert.deepEqual(openedInCrate, [id]);
 });

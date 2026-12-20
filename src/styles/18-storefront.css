@@ -241,6 +241,9 @@ button.pressing-chip{cursor:pointer}
 .records-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4) var(--sp-3);margin-top:var(--sp-2)}
 .rec-cell{min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:14%}
 .rec-cell.pulled{padding-top:30%}
+/* RT2 (docs/61_PROFILE_SCREENS.md): a Pressings record that opens in the library */
+.rec-cell[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.rec-cell[role="button"]:focus-visible{outline:2px solid var(--accent,#E9A24A);outline-offset:4px;border-radius:6px}
 .rec-art{position:relative}
 /* opaque on purpose (--panel is translucent): a sleeve with no art must
    still hide the disc behind it — the Miziki sleeve's own Jet */
