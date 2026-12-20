@@ -8,8 +8,8 @@
    - its constellation as well, when the tags carry the month and day,
    - Yin Yang or the Bagua instead, when there's no date at all.
 
-   PS3: the same twelve play-throughs earn a rap, hip-hop, R&B or jazz
-   album one of the 24 Kongo cosmology pressings, picked by the album's
+   PS3: the same twelve play-throughs earn a rap, hip-hop, trap, R&B,
+   soul, blues or jazz album one of the 24 Kongo cosmology pressings, picked by the album's
    own hash (a date can't pick one), so it's the same in every crate.
 
    Nothing here is saved: the signs are worked out from the session count
@@ -84,13 +84,13 @@ export function albumSigns(t){
   return signsForDate(t, albumReleaseDate(albumId));
 }
 
-// PS3 (Ken, Dec 20): only rap, hip-hop, R&B and jazz albums earn a Kongo
-// pressing. Read from any track's genre tag, subgenres included ("Gangsta
-// Rap", "Contemporary R&B", "Jazz Fusion"); "Trap" or "Soul" alone don't
-// count. ID3's old numbered genres for the same four count too: (7)
-// Hip-Hop, (8) Jazz, (14) R&B, (15) Rap, (29) Jazz+Funk, (74) Acid Jazz.
-const KONGO_GENRE = /\b(rap|hip[\s-]?hop|r\s?&\s?b|rnb|r'n'b|rhythm\s+(and|&)\s+blues|jazz)\b/i;
-const KONGO_ID3_GENRES = new Set([7, 8, 14, 15, 29, 74]);
+// PS3 (Ken, Dec 20): only rap, hip-hop, trap, R&B, soul, blues and jazz
+// albums earn a Kongo pressing. Read from any track's genre tag, subgenres
+// included ("Gangsta Rap", "Neo-Soul", "Delta Blues", "Jazz Fusion"). ID3's
+// old numbered genres for the same count too: (0) Blues, (7) Hip-Hop,
+// (8) Jazz, (14) R&B, (15) Rap, (29) Jazz+Funk, (42) Soul, (74) Acid Jazz.
+const KONGO_GENRE = /\b(rap|hip[\s-]?hop|trap|r\s?&\s?b|rnb|r'n'b|rhythm\s+(and|&)\s+blues|soul|blues|jazz)\b/i;
+const KONGO_ID3_GENRES = new Set([0, 7, 8, 14, 15, 29, 42, 74]);
 export function isKongoGenre(genre){
   const g = String(genre || '').trim();
   if(!g) return false;

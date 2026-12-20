@@ -123,12 +123,13 @@ test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
   assert.deepEqual(groups, { cosmogram: 5, creation: 5, planets: 3, vees: 4, living: 7 });
 });
 
-test('PS3: only rap, hip-hop, R&B and jazz count, subgenres included', () => {
+test('PS3: only rap, hip-hop, trap, R&B, soul, blues and jazz count, subgenres included', () => {
   for(const g of ['Rap', 'Hip-Hop', 'hip hop', 'HipHop', 'R&B', 'R & B', 'RnB', "R'n'B", 'Rhythm and Blues', 'Jazz',
-    'Gangsta Rap', 'Contemporary R&B', 'Jazz Fusion', 'Soul; Jazz', 'Hip-Hop/Rap', '(7)', '(8)', '(14)', '(15)', '15']){
+    'Gangsta Rap', 'Contemporary R&B', 'Jazz Fusion', 'Soul; Jazz', 'Hip-Hop/Rap', '(7)', '(8)', '(14)', '(15)', '15',
+    'Trap', 'Soul', 'Neo-Soul', 'Blues', 'Delta Blues', '(0)', '(42)']){
     assert.equal(isKongoGenre(g), true, g);
   }
-  for(const g of ['', 'Rock', 'Soul', 'Trap', 'Pop', 'Classical', 'Rapcore', 'Grape', '(17)', 'Blues']){
+  for(const g of ['', 'Rock', 'Pop', 'Classical', 'Rapcore', 'Grape', 'Trapeze', '(17)', 'Country']){
     assert.equal(isKongoGenre(g), false, g);
   }
 });
