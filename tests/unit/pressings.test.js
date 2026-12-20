@@ -516,6 +516,7 @@ test('PS2: the chart card gets a Signs row for an earned sign, after Zoetropes',
 
 test('PS3: ownedKongoPressingIds() holds an album\'s Kongo pressing at twelve, and the chart gets a Kongo row after Signs', () => {
   const t = albumTrack('Kongo Chart Album', { lossless: true, bits: 24, rate: 96000 });
+  t.details = { genre: 'Hip-Hop' };
   S.tracks = [t];
   S.mergedStats = null;
   S.sessionCounts = { [albumKey(t)]: 11 };

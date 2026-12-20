@@ -113,7 +113,7 @@ test('PS2: nothing until twelve play-throughs, then the signs, from the merged c
 });
 
 /* ---- PS3: the Kongo cosmology, twelve play-throughs, one per album ---- */
-const { albumKongo } = await import('../../src/record-art/signs.js');
+const { albumKongo, isKongoGenre } = await import('../../src/record-art/signs.js');
 const { KONGO_IDS, selectKongoVariant } = await import('../../src/record-art/tiers.js');
 
 test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
@@ -123,8 +123,28 @@ test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
   assert.deepEqual(groups, { cosmogram: 5, creation: 5, planets: 3, vees: 4, living: 7 });
 });
 
-test('PS3: twelve play-throughs earn an album one Kongo pressing, the same one every time', () => {
-  const t = track('Kongo Album', { year: 1977, releaseDate: '1977-10-28' });
+test('PS3: only rap, hip-hop, R&B and jazz count, subgenres included', () => {
+  for(const g of ['Rap', 'Hip-Hop', 'hip hop', 'HipHop', 'R&B', 'R & B', 'RnB', "R'n'B", 'Rhythm and Blues', 'Jazz',
+    'Gangsta Rap', 'Contemporary R&B', 'Jazz Fusion', 'Soul; Jazz', 'Hip-Hop/Rap', '(7)', '(8)', '(14)', '(15)', '15']){
+    assert.equal(isKongoGenre(g), true, g);
+  }
+  for(const g of ['', 'Rock', 'Soul', 'Trap', 'Pop', 'Classical', 'Rapcore', 'Grape', '(17)', 'Blues']){
+    assert.equal(isKongoGenre(g), false, g);
+  }
+});
+
+test('PS3: an album outside those genres earns no Kongo pressing, however much it is played', () => {
+  const t = track('Rock Album', { year: 1977, genre: 'Rock' });
+  reset([t], { [albumKey(t)]: 40 });
+  assert.equal(albumKongo(t), null);
+  // any track of the album carrying one of the genres is enough
+  const t2 = Object.assign(track('Rock Album', { year: 1977, genre: 'Jazz' }), { id: 'second' });
+  reset([t, t2], { [albumKey(t)]: 12 });
+  assert.ok(KONGO_IDS.includes(albumKongo(t)));
+});
+
+test('PS3: twelve play-throughs earn a jazz album one Kongo pressing, the same one every time', () => {
+  const t = track('Kongo Album', { year: 1977, releaseDate: '1977-10-28', genre: 'Jazz' });
   const id = albumKey(t);
   reset([t], { [id]: 11 });
   assert.equal(albumKongo(t), null);

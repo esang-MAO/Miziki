@@ -14,7 +14,7 @@ Mockups Ken approved on Dec 20, 2026: 84 new effects (first 50, then 34 more to 
 | Rares | 8 | 8 | earned by listening |
 | Zoetropes | 9 | 9 | earned by listening |
 | Signs | 0 | 26 | twelve play-throughs, picked by the release date (PS2) |
-| Kongo cosmology | 0 | 24 | twelve play-throughs, one per album (PS3) |
+| Kongo cosmology | 0 | 24 | twelve play-throughs of a rap, hip-hop, R&B or jazz album, one per album (PS3) |
 | **Total** | **116** | **250** | |
 
 One PR at a time, each waiting for Ken's merge.
@@ -98,14 +98,15 @@ Drawn from Kimbwandende Kia Bunseki Fu-Kiau's *African Cosmology of the Bantu-Ko
 Each pressing's note puts the book's idea in a sentence.
 
 **Decisions:**
-1. **The same twelve play-throughs** that earn an album its signs earn it one Kongo pressing as well. A date can't pick a Kongo pressing, so the album's own hash does (its own salt byte), and the same record earns the same one in every crate. Like the signs, nothing is saved.
-2. **One look, under Kongo** in the picker. It comes after the signs on the platter by default, ahead of a metal, and the picker can switch to it.
-3. **A Kongo row on the pressing chart,** after Signs. With it the chart holds 250: Jet, 40 Colors, 142 Effects, 8 Rare, 9 Zoetropes, 26 Signs and 24 Kongo.
-4. **One painter,** `paintKongo()`, draws each by its def's `kongo` name, ported from the mockup's drawing, with every fixed size scaled to the disc so each size draws the same picture. Painted at the marble sizes, all opaque. Ndozi's dream cloud is see-through, so it's laid over its own violet.
+1. **Only rap, hip-hop, R&B and jazz albums** earn one (Ken, Dec 20), read from any track's genre tag, subgenres included ("Gangsta Rap", "Contemporary R&B", "Jazz Fusion"), and ID3's old numbered genres for the same four. "Trap", "Soul" or "Blues" alone don't count.
+2. **The same twelve play-throughs** that earn an album its signs earn such an album one Kongo pressing as well. A date can't pick a Kongo pressing, so the album's own hash does (its own salt byte), and the same record earns the same one in every crate. Like the signs, nothing is saved, so a corrected genre tag takes effect at once.
+3. **One look, under Kongo** in the picker. It comes after the signs on the platter by default, ahead of a metal, and the picker can switch to it.
+4. **A Kongo row on the pressing chart,** after Signs. With it the chart holds 250: Jet, 40 Colors, 142 Effects, 8 Rare, 9 Zoetropes, 26 Signs and 24 Kongo.
+5. **One painter,** `paintKongo()`, draws each by its def's `kongo` name, ported from the mockup's drawing, with every fixed size scaled to the disc so each size draws the same picture. Painted at the marble sizes, all opaque. Ndozi's dream cloud is see-through, so it's laid over its own violet.
 
 **Changes:**
 - `record-art/tiers.js`: the 24 definitions (family `kongo`, no band), `KONGO_IDS`, `selectKongoVariant()`, a CSS fallback; Kongo kept out of `SOLID_IDS`.
 - `record-art/pressing-paint.js`: `paintKongo()`, `KONGO_SUNS`, `KONGO_NAMES`.
-- `record-art/signs.js`: `albumKongo()`; `record-art/looks.js`: the `kongo` look.
+- `record-art/signs.js`: `isKongoGenre()`, `albumIsKongoGenre()`, `albumKongo()`; `record-art/looks.js`: the `kongo` look.
 - `history/achievements.js`: `ownedKongoPressingIds()`; `profile/records.js`, `profile/storefront.js`, `share/pressings-card.js`: the Kongo row; `share/now-playing-card.js`: the Kongo disc on the card.
 - Tests: Kongo cases in `signs.test.js`, `looks.test.js`, `pressing-paint.test.js`, `pressings.test.js` and `tiers.test.js` (the chart of 250).

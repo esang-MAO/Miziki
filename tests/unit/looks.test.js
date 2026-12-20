@@ -419,8 +419,17 @@ test('PS2: the look picker lists each earned sign under Signs', () => {
   assert.ok(texts.some(x => x[0] === 'Signs' && x[1] === 'Snake'), JSON.stringify(texts));
 });
 
-test('PS3: at twelve, the Kongo pressing is a look too, under Kongo, behind the signs', () => {
+test('PS3: a rock album earns its signs at twelve but no Kongo look', () => {
+  const t = datedTrack(1, 'Rock Look Album', '1977-10-28');
+  t.details.genre = 'Rock';
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
+  S.albumLookPref[albumKey(t)] = 'kongo';
+  assert.equal(resolveLook(t), 'constellation', 'a saved kongo pick falls back when there is none');
+});
+
+test('PS3: at twelve, a rap album\'s Kongo pressing is a look too, under Kongo, behind the signs', () => {
   const t = datedTrack(1, 'Kongo Look Album', '1977-10-28');
+  t.details.genre = 'Rap';
   resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
   assert.equal(resolveLook(t), 'constellation');
   S.albumLookPref[albumKey(t)] = 'kongo';
