@@ -1124,6 +1124,14 @@ export function storeShelvesSection(items, pinIds, onTapAlbum, opts = {}){
 
 function shelfAlbumTap(albumId, onTapAlbum){
   if(onTapAlbum) return onTapAlbum(albumId);
+  openAlbumInCrate(albumId);
+}
+
+// Opens the Library on the crate, moved to this record's place in it (the
+// crate's one-shot pendingJumpAlbum). A shelf tap does this, and since
+// RT2 (docs/61_PROFILE_SCREENS.md) so does a record on the Records
+// screen's Pressings tab.
+export function openAlbumInCrate(albumId){
   libClear(); // LN1: the crate starts a fresh trail
   S.view.mode = 'crate'; S.view.group = null; S.view.artistAlbum = null; S.view.playlist = null;
   S.view.person = null; S.view.crateLooseIdx = null; S.view.picking = false;

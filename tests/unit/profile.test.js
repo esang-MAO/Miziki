@@ -474,3 +474,31 @@ test('Playback opens its own page from Settings, with Back to Settings', () => {
   assert.equal(header.backBtn.textContent, '‹ Settings');
   assert.equal(header.childNodes[1].textContent, 'Playback');
 });
+
+// RT1 (docs/61_PROFILE_SCREENS.md, Ken: opening "pressings & metals/
+// records" and "listening" "should snap to the top"): a sub-screen opens at
+// the top of the page; re-rendering the same screen and going back home
+// leave the scroll alone.
+test('renderProfile: opening a sub-screen scrolls to the top, re-rendering it or going home does not', () => {
+  const had = globalThis.window;
+  const scrolls = [];
+  globalThis.window = Object.assign({}, had || {}, { scrollTo(x, y){ scrolls.push([x, y]); } });
+  try{
+    resetProfileState();
+    renderProfile();
+    assert.deepEqual(scrolls, [], 'home');
+    S.profileView.screen = 'listening';
+    renderProfile();
+    assert.deepEqual(scrolls, [[0, 0]], 'Listening opens at the top');
+    renderProfile();
+    assert.deepEqual(scrolls, [[0, 0]], 'the same screen again keeps its place');
+    S.profileView.screen = 'records';
+    renderProfile();
+    assert.deepEqual(scrolls, [[0, 0], [0, 0]], 'Records opens at the top');
+    S.profileView.screen = 'home';
+    renderProfile();
+    assert.equal(scrolls.length, 2, 'home is left as it was');
+  } finally {
+    if(had === undefined) delete globalThis.window; else globalThis.window = had;
+  }
+});

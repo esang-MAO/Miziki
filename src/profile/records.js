@@ -13,7 +13,7 @@ import { navRow, segmented } from '../ui/parts.js';
 // storefront.js<->screens.js knot). storefront.js still imports
 // storePressingsTeaserRow() from here; screens.js still imports
 // renderRecordsScreen().
-import { renderPressingCard } from './storefront.js';
+import { renderPressingCard, openAlbumInCrate } from './storefront.js';
 
 /* ================= profile records + pressings =================
    The Records screen itself: All (every record, A–Z) or Pressings (the
@@ -163,9 +163,20 @@ function recordSleeveHouseFace(opts){
   return buildHouseSleeve(kind, { pressingDef, plain: true });
 }
 
-// opts: {name, artist, art, albumId, disc, label, pulled, showText, pressingFirst}
+// opts: {name, artist, art, albumId, disc, label, pulled, showText, pressingFirst, onOpen}
+// RT2 (docs/61_PROFILE_SCREENS.md): with `onOpen`, the cell is a button
+// (tap, Enter or Space) that calls it.
 function recordCell(opts){
   const cell = el('div','rec-cell' + (opts.pulled ? ' pulled' : ''));
+  if(opts.onOpen){
+    cell.setAttribute('role','button');
+    cell.setAttribute('tabindex','0');
+    cell.setAttribute('aria-label', 'Open ' + opts.name + (opts.artist ? ', ' + opts.artist : '') + ' in the library');
+    cell.addEventListener('click', () => opts.onOpen());
+    cell.addEventListener('keydown', e => {
+      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); opts.onOpen(); }
+    });
+  }
   const artBox = el('div','rec-art');
   if(opts.disc) artBox.appendChild(buildDisc(opts.disc));
   const sleeve = el('div','rec-sleeve');
@@ -318,7 +329,15 @@ function pressingsGroup(wrap, title, items){
   head.appendChild(el('span','store-records-count', String(items.length)));
   wrap.appendChild(head);
   const grid = el('div','records-grid');
-  items.forEach(item => grid.appendChild(recordCell(Object.assign({pulled:true, showText:true, pressingFirst:true}, item))));
+  // RT2 (docs/61_PROFILE_SCREENS.md, Ken: "Clicking a record in the
+  // pressing menu should take you to its location in the library"): a
+  // record still in the library opens the crate at its place; one whose
+  // files are gone stays a picture.
+  items.forEach(item => {
+    const inLibrary = item.albumId && firstTrackFor(item.albumId);
+    const onOpen = inLibrary ? () => openAlbumInCrate(item.albumId) : null;
+    grid.appendChild(recordCell(Object.assign({pulled:true, showText:true, pressingFirst:true, onOpen}, item)));
+  });
   wrap.appendChild(grid);
 }
 

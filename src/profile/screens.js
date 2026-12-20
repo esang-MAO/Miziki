@@ -132,6 +132,14 @@ export function renderProfile(opts = {}){
   body.classList.toggle('profile-content-narrow', NARROW_SCREENS.includes(screen));
   body.classList.toggle('profile-content-wide', screen === 'records' || screen === 'collection');
   parkPlaybackSettings();
+  // RT1 (docs/61_PROFILE_SCREENS.md, Ken: opening "pressings & metals/
+  // records" and "listening" "should snap to the top"): the Profile route
+  // scrolls with the page, so a screen opened from far down Profile home
+  // (Listening sits at the bottom of side B) used to open part way down.
+  // Every sub-screen now opens at the top. Re-rendering the screen already
+  // showing (a tab, a season step) keeps its place, and coming back to
+  // Profile home is left as it was.
+  if(screen !== 'home' && screen !== lastProfileScreen && typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
   const refreshingHome = !!opts.refresh && screen === 'home' && lastProfileScreen === 'home';
   if(!refreshingHome) body.innerHTML = '';
   if(screen === 'listening') renderListeningScreen(body);
