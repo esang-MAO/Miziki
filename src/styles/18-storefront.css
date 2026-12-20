@@ -241,9 +241,15 @@ button.pressing-chip{cursor:pointer}
 .records-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-4) var(--sp-3);margin-top:var(--sp-2)}
 .rec-cell{min-width:0;display:flex;flex-direction:column;gap:2px;padding-top:14%}
 .rec-cell.pulled{padding-top:30%}
-/* RT2 (docs/61_PROFILE_SCREENS.md): a Pressings record that opens in the library */
-.rec-cell[role="button"]{cursor:pointer;-webkit-tap-highlight-color:transparent}
-.rec-cell[role="button"]:focus-visible{outline:2px solid var(--accent,#E9A24A);outline-offset:4px;border-radius:6px}
+/* RT2/RL3 (docs/61_PROFILE_SCREENS.md, docs/62_RECORDS_LISTENING.md): a
+   record on a Profile screen that opens in the library (opens-in-crate.js).
+   It dims while pressed. */
+.opens-crate{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .12s}
+.opens-crate:active{opacity:.55}
+.opens-crate:focus-visible{outline:2px solid var(--accent,#E9A24A);outline-offset:4px;border-radius:6px}
+@media (prefers-reduced-motion: reduce){.opens-crate{transition:none}}
+/* RL1: the day a pressing was found, under its record's name */
+.rec-found{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-art{position:relative}
 /* opaque on purpose (--panel is translucent): a sleeve with no art must
    still hide the disc behind it — the Miziki sleeve's own Jet */
@@ -276,6 +282,21 @@ button.pressing-chip{cursor:pointer}
    27-library-sleeves.css) -- was a mono caps label, the one leftover
    divider on this screen that TY1's library pass never reached. */
 .records-letter{font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em;color:var(--muted);margin-top:var(--sp-5)}
+/* RL4 (docs/62_RECORDS_LISTENING.md): the letter strip down the right of
+   All records. A letter jumps to its heading (scroll-margin keeps it clear
+   of the back header); the big letter shows while a finger is on it. */
+.records-letter{scroll-margin-top:72px}
+.records-screen:has(.records-strip){padding-right:18px}
+.records-strip{position:fixed;right:2px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;
+  align-items:center;padding:4px 0;touch-action:none;user-select:none;-webkit-user-select:none}
+.records-strip-letter{appearance:none;border:0;background:none;padding:0;width:18px;height:clamp(11px,2.2vh,17px);
+  font-family:var(--data);font-size:10px;line-height:1;color:var(--muted);cursor:pointer}
+.records-strip-letter.empty{opacity:.35}
+.records-strip-letter:focus-visible{outline:2px solid var(--accent,#E9A24A);border-radius:4px}
+.records-strip-bubble{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:16px;
+  display:none;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:34px;
+  background:var(--popover);color:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);pointer-events:none}
+.records-strip.holding .records-strip-bubble{display:flex}
 .records-group-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:var(--sp-5)}
 .records-group-head h3{margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em}
 

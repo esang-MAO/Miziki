@@ -17,7 +17,9 @@ function fakeEl(){
     // no test in this file ever fires a click.
     // FT6: keeps the click handler so a test can press a row.
     addEventListener(type, fn){ (node.on ||= {})[type] = fn; },
-    setAttribute(){},
+    // RL3: kept so a test can read a row's role
+    setAttribute(k, v){ (node.attrs ||= {})[k] = String(v); },
+    getAttribute(k){ return (node.attrs || {})[k] ?? null; },
     classList: { add(){}, contains(){ return false; }, toggle(){}, remove(){} },
   };
   Object.defineProperty(node, 'innerHTML', {
@@ -71,6 +73,7 @@ function resetProfileHosts(){
 // each call records the exact host object it was given.
 const storefrontCalls = [];
 const rhythmCalls = [];
+const openedFromProfile = [];
 mock.module(new URL('../../src/profile/storefront.js', import.meta.url).href, {
   namedExports: {
     renderStorefrontSection(host){ storefrontCalls.push(host); host.appendChild(el('span','storefront-marker')); },
@@ -82,6 +85,7 @@ mock.module(new URL('../../src/profile/storefront.js', import.meta.url).href, {
     // file doesn't exercise. Returns a real element each call so the
     // wholly-new-profile test below can tell it apart from the empty card.
     renderPressingCard(){ return el('div','pressing-card-marker'); },
+    openAlbumInCrate(albumId){ openedFromProfile.push(albumId); },
   },
 });
 // The Records section/screen (records.js) has its own coverage in
@@ -500,5 +504,39 @@ test('renderProfile: opening a sub-screen scrolls to the top, re-rendering it or
     assert.equal(scrolls.length, 2, 'home is left as it was');
   } finally {
     if(had === undefined) delete globalThis.window; else globalThis.window = had;
+  }
+});
+
+// RL3 (docs/62_RECORDS_LISTENING.md): a record on Top albums or Top songs
+// opens in the library when it's still there; one that isn't stays a row.
+test('Top albums and Top songs: a record in the library opens in the crate, one that is gone does not', async () => {
+  const { albumKey, trackIdentityKey } = await import('../../src/record-art/tiers.js');
+  resetProfileState();
+  openedFromProfile.length = 0;
+  const t = {id: 'k', art: null, tags: {title: 'So What', artist: 'Miles Davis', album: 'Kind of Blue', albumArtist: 'Miles Davis', track: 1, disc: 1}};
+  const had = S.tracks;
+  S.tracks = [t];
+  try{
+    const id = albumKey(t);
+    mockTopAlbums = [{albumId: id, count: 3, display: {name: 'Kind of Blue', artist: 'Miles Davis', art: null}},
+      {albumId: 'gone', count: 1, display: {name: 'Gone', artist: '', art: null}}];
+    S.profileView.screen = 'topAlbums';
+    renderProfile();
+    const albums = profileHosts['#profileBody'].childNodes[0].childNodes;
+    assert.equal(albums[0].getAttribute('role'), 'button');
+    assert.notEqual(albums[1].getAttribute('role'), 'button');
+    albums[0].on.click();
+    assert.deepEqual(openedFromProfile, [id]);
+
+    mockTopTracks = [{trackKey: trackIdentityKey(t), count: 4, title: 'So What', artist: 'Miles Davis', art: null}];
+    S.profileView.screen = 'topSongs';
+    renderProfile();
+    const songs = profileHosts['#profileBody'].childNodes[0].childNodes;
+    assert.equal(songs[0].getAttribute('role'), 'button');
+    songs[0].on.click();
+    assert.deepEqual(openedFromProfile, [id, id]);
+  } finally {
+    S.tracks = had;
+    S.profileView.screen = 'home';
   }
 });

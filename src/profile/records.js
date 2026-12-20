@@ -14,6 +14,8 @@ import { navRow, segmented } from '../ui/parts.js';
 // storePressingsTeaserRow() from here; screens.js still imports
 // renderRecordsScreen().
 import { renderPressingCard, openAlbumInCrate } from './storefront.js';
+import { opensInCrate } from './opens-in-crate.js';
+import { albumSigns, albumKongo } from '../record-art/signs.js';
 
 /* ================= profile records + pressings =================
    The Records screen itself: All (every record, A–Z) or Pressings (the
@@ -163,20 +165,13 @@ function recordSleeveHouseFace(opts){
   return buildHouseSleeve(kind, { pressingDef, plain: true });
 }
 
-// opts: {name, artist, art, albumId, disc, label, pulled, showText, pressingFirst, onOpen}
-// RT2 (docs/61_PROFILE_SCREENS.md): with `onOpen`, the cell is a button
-// (tap, Enter or Space) that calls it.
+// opts: {name, artist, art, albumId, disc, label, pulled, showText, pressingFirst, opens, found}
+// RT2/RL3 (docs/61_PROFILE_SCREENS.md, docs/62_RECORDS_LISTENING.md): with
+// `opens`, a record still in the library opens there (opens-in-crate.js).
+// RL1: `found` is a "Found Dec 20" line under the name.
 function recordCell(opts){
   const cell = el('div','rec-cell' + (opts.pulled ? ' pulled' : ''));
-  if(opts.onOpen){
-    cell.setAttribute('role','button');
-    cell.setAttribute('tabindex','0');
-    cell.setAttribute('aria-label', 'Open ' + opts.name + (opts.artist ? ', ' + opts.artist : '') + ' in the library');
-    cell.addEventListener('click', () => opts.onOpen());
-    cell.addEventListener('keydown', e => {
-      if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); opts.onOpen(); }
-    });
-  }
+  if(opts.opens) opensInCrate(cell, {albumId: opts.albumId, name: opts.name, artist: opts.artist, open: openAlbumInCrate});
   const artBox = el('div','rec-art');
   if(opts.disc) artBox.appendChild(buildDisc(opts.disc));
   const sleeve = el('div','rec-sleeve');
@@ -201,6 +196,7 @@ function recordCell(opts){
     if(opts.pressingFirst){
       if(label) cell.appendChild(label);
       cell.appendChild(el('span','rec-artist', opts.name));
+      if(opts.found) cell.appendChild(el('span','rec-found', opts.found));
     } else {
       cell.appendChild(el('span','rec-name', opts.name));
       cell.appendChild(el('span','rec-artist', opts.artist));
@@ -312,14 +308,19 @@ function renderAllRecords(wrap, records){
     const l = recordLetter(r.name);
     if(l !== letter){
       letter = l;
-      wrap.appendChild(el('div','records-letter', l));
+      const head = el('div','records-letter', l);
+      head.setAttribute('data-letter', l);
+      wrap.appendChild(head);
       grid = el('div','records-grid');
       wrap.appendChild(grid);
     }
     const earned = earnedFor(r.albumId);
     grid.appendChild(recordCell({name:r.name, artist:r.artist, art:r.art, albumId:r.albumId, showText:true,
-      disc: earned ? earned.bg : null, label: earned ? earned.label : null}));
+      disc: earned ? earned.bg : null, label: earned ? earned.label : null, opens: true}));
   });
+  // RL4: the letter strip down the right side
+  const strip = letterStrip(wrap);
+  if(strip) wrap.appendChild(strip);
 }
 
 function pressingsGroup(wrap, title, items){
@@ -333,11 +334,7 @@ function pressingsGroup(wrap, title, items){
   // pressing menu should take you to its location in the library"): a
   // record still in the library opens the crate at its place; one whose
   // files are gone stays a picture.
-  items.forEach(item => {
-    const inLibrary = item.albumId && firstTrackFor(item.albumId);
-    const onOpen = inLibrary ? () => openAlbumInCrate(item.albumId) : null;
-    grid.appendChild(recordCell(Object.assign({pulled:true, showText:true, pressingFirst:true, onOpen}, item)));
-  });
+  items.forEach(item => grid.appendChild(recordCell(Object.assign({pulled:true, showText:true, pressingFirst:true, opens:true}, item))));
   wrap.appendChild(grid);
 }
 
@@ -347,14 +344,19 @@ function renderPressings(wrap){
   // that each own one family rather than teaching any of them the others.
   const owned = new Set([...ownedPressingIds(), ...ownedRarePressingIds(), ...ownedZoetropePressingIds(), ...ownedSignPressingIds(), ...ownedKongoPressingIds()]);
   wrap.appendChild(renderPressingCard(owned, {interactive: true, metals: reachedMetals()}));
-  const coll = Object.values(S.collection).sort((a, b) => pressingName(a).localeCompare(pressingName(b)));
+  // RL1 (docs/62_RECORDS_LISTENING.md): newest first, as the Profile
+  // row promises ("Everything you've found, newest first"), with the day
+  // each was found under its name. Metals by when they were reached.
+  const coll = Object.values(S.collection).sort(newestFirst(rec => rec.discoveredAt, pressingName));
   const asItem = rec => ({name: rec.name, artist: rec.artist, art: albumArt(rec.albumId, rec.art), albumId: rec.albumId,
-    disc: pressingDisc(rec), label: pressingName(rec)});
+    disc: pressingDisc(rec), label: pressingName(rec), found: foundOn(rec.discoveredAt)});
   const colors = coll.filter(rec => rec.pattern === 'solid').map(asItem);
   const effects = coll.filter(rec => rec.pattern !== 'solid').map(asItem);
-  const metals = achievementsList().map(rec => ({name: rec.name, artist: rec.artist, albumId: rec.albumId,
-    art: albumArt(rec.albumId, rec.art), disc: metalDisc(rec), label: METAL_NAME[rec.tier] || rec.tier}));
-  if(!colors.length && !effects.length && !metals.length){
+  const metals = [...achievementsList()].sort(newestFirst(rec => rec.updatedAt, rec => rec.name || ''))
+    .map(rec => ({name: rec.name, artist: rec.artist, albumId: rec.albumId,
+      art: albumArt(rec.albumId, rec.art), disc: metalDisc(rec), label: METAL_NAME[rec.tier] || rec.tier}));
+  const {signs, kongo} = signAndKongoItems();
+  if(!colors.length && !effects.length && !signs.length && !kongo.length && !metals.length){
     const empty = el('div','profile-empty');
     empty.appendChild(el('p', null, 'Pressings and metals show up here as you listen.'));
     wrap.appendChild(empty);
@@ -362,5 +364,110 @@ function renderPressings(wrap){
   }
   pressingsGroup(wrap, 'Colors', colors);
   pressingsGroup(wrap, 'Effects', effects);
+  pressingsGroup(wrap, 'Signs', signs);
+  pressingsGroup(wrap, 'Kongo', kongo);
   pressingsGroup(wrap, 'Metals', metals);
+}
+
+// RL1: newest first by `at(rec)`, then A-Z by `name(rec)` for ties and
+// records with no date.
+function newestFirst(at, name){
+  return (a, b) => ((at(b) || 0) - (at(a) || 0)) || String(name(a)).localeCompare(String(name(b)));
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+// RL1: "Found Dec 20" ("Found Mar 4, 2025" in another year); '' with no date.
+export function foundOn(ms, now = Date.now()){
+  if(!Number.isFinite(ms) || ms <= 0) return '';
+  const d = new Date(ms);
+  const year = d.getFullYear() === new Date(now).getFullYear() ? '' : ', ' + d.getFullYear();
+  return 'Found ' + MONTHS[d.getMonth()] + ' ' + d.getDate() + year;
+}
+
+// RL2 (docs/62_RECORDS_LISTENING.md): the records that earned a sign or a
+// Kongo pressing, as rows under the chart like Colors and Effects. These
+// are worked out from each record (record-art/signs.js), never saved, so
+// they come from the library: one entry per sign a record has earned (a
+// record can have its constellation and its animal), A-Z by record.
+export function signAndKongoItems(){
+  const signs = [], kongo = [], seen = new Set();
+  const albums = [];
+  for(const t of S.tracks || []){
+    if(!t || !t.tags) continue;
+    const albumId = albumKey(t);
+    if(seen.has(albumId)) continue;
+    seen.add(albumId);
+    albums.push([albumId, t]);
+  }
+  const display = (albumId, t) => {
+    const disp = S.albumDisplay[albumId] || {};
+    return {name: disp.name || t.tags.album || 'Unknown album', artist: disp.artist || t.tags.albumArtist || t.tags.artist || ''};
+  };
+  albums.sort((a, b) => display(...a).name.localeCompare(display(...b).name));
+  for(const [albumId, t] of albums){
+    const {name, artist} = display(albumId, t);
+    const item = id => {
+      const def = getVariantDef(id);
+      return {name, artist, albumId, art: albumArt(albumId, t.art), disc: variantBackground(def), label: def ? def.name : id};
+    };
+    albumSigns(t).forEach(id => signs.push(item(id)));
+    const k = albumKongo(t);
+    if(k) kongo.push(item(k));
+  }
+  return {signs, kongo};
+}
+
+// RL4 (docs/62_RECORDS_LISTENING.md): a strip of letters down the right of
+// All records. Tap a letter, or slide along the strip, to jump to it; a
+// letter with no records jumps to the next one that has some. The letter
+// shows large while a finger is on the strip. Only with two or more
+// letters to jump between.
+const STRIP_LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
+function letterStrip(wrap){
+  const heads = {};
+  (wrap.childNodes || []).forEach(n => { const l = n.getAttribute && n.getAttribute('data-letter'); if(l) heads[l] = n; });
+  if(Object.keys(heads).length < 2) return null;
+  const strip = el('nav','records-strip');
+  strip.setAttribute('aria-label','Jump to a letter');
+  const bubble = el('span','records-strip-bubble');
+  bubble.setAttribute('aria-hidden','true');
+  const target = l => {
+    for(let i = STRIP_LETTERS.indexOf(l); i < STRIP_LETTERS.length; i++) if(heads[STRIP_LETTERS[i]]) return heads[STRIP_LETTERS[i]];
+    return null;
+  };
+  const jump = l => {
+    const head = target(l);
+    if(head && head.scrollIntoView) head.scrollIntoView({block: 'start'});
+    bubble.textContent = l;
+  };
+  STRIP_LETTERS.forEach(l => {
+    const b = el('button', heads[l] ? 'records-strip-letter' : 'records-strip-letter empty', l);
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Jump to ' + (l === '#' ? 'numbers and symbols' : l));
+    b.addEventListener('click', () => jump(l));
+    strip.appendChild(b);
+  });
+  // Sliding: which letter is under the finger, by its height on the strip.
+  const letterAt = y => {
+    const r = strip.getBoundingClientRect();
+    const i = Math.floor((y - r.top) / Math.max(1, r.height) * STRIP_LETTERS.length);
+    return STRIP_LETTERS[Math.max(0, Math.min(STRIP_LETTERS.length - 1, i))];
+  };
+  let held = null;
+  strip.addEventListener('pointerdown', e => {
+    held = e.pointerId;
+    if(strip.setPointerCapture) strip.setPointerCapture(e.pointerId);
+    strip.classList.add('holding');
+    jump(letterAt(e.clientY));
+  });
+  strip.addEventListener('pointermove', e => {
+    if(held !== e.pointerId) return;
+    const l = letterAt(e.clientY);
+    if(l !== bubble.textContent) jump(l);
+  });
+  const letGo = () => { held = null; strip.classList.remove('holding'); };
+  strip.addEventListener('pointerup', letGo);
+  strip.addEventListener('pointercancel', letGo);
+  strip.appendChild(bubble);
+  return strip;
 }
