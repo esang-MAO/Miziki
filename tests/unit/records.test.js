@@ -206,20 +206,20 @@ test('storePressingsTeaserRow: a disc dot per pressing/metal found, and calls it
   const label = byClass(row, 'p-nav-label')[0];
   const value = byClass(row, 'p-nav-value')[0];
   assert.equal(label.textContent, 'Pressings & metals');
-  assert.equal(value.textContent, 'Everything you’ve found, newest first');
+  assert.equal(value, undefined, 'PS1: no second line');
   const chips = byClass(row, 'store-records-chips')[0];
   assert.equal(chips.childNodes.length, 2, 'one dot for the pressing, one for the metal');
   row.click();
   assert.equal(opened, 1, 'the caller\'s own cross-screen nav runs on click (BD19 -- this file no longer knows about profileView navigation itself)');
 });
 
-test('storePressingsTeaserRow: no chips when nothing is unlocked yet, label/value unchanged', () => {
+test('storePressingsTeaserRow: no chips when nothing is unlocked yet, label unchanged, no second line', () => {
   reset();
   const row = R.storePressingsTeaserRow();
   const label = byClass(row, 'p-nav-label')[0];
   const value = byClass(row, 'p-nav-value')[0];
   assert.equal(label.textContent, 'Pressings & metals');
-  assert.equal(value.textContent, 'Everything you’ve found, newest first');
+  assert.equal(value, undefined, 'PS1: no second line');
   assert.equal(byClass(row, 'store-records-chips').length, 0, 'the empty chip row is never appended');
 });
 
@@ -399,4 +399,32 @@ test('renderRecordsScreen(all): no strip with a single letter', () => {
   const body = fakeEl();
   R.renderRecordsScreen(body);
   assert.equal(byClass(body, 'records-strip').length, 0);
+});
+
+// PS1 (docs/62_RECORDS_LISTENING.md): the sort switch and the shorter row.
+test('PS1: the Pressings tab sorts newest first or A to Z, and remembers the choice', () => {
+  const store = {};
+  globalThis.localStorage = { getItem(k){ return k in store ? store[k] : null; }, setItem(k, v){ store[k] = String(v); } };
+  try{
+    reset();
+    S.profileView.recordsFilter = 'pressings';
+    S.collection.a = {albumId: 'a', variant: 'oxblood', pattern: 'solid', name: 'Zebra', artist: '', discoveredAt: 9};
+    S.collection.b = {albumId: 'b', variant: 'oxblood', pattern: 'solid', name: 'Apple', artist: '', discoveredAt: 2};
+    const body = fakeEl();
+    R.renderRecordsScreen(body);
+    assert.deepEqual(byClass(body, 'rec-artist').map(n => n.textContent), ['Zebra', 'Apple'], 'newest first by default');
+    const chips = byClass(body, 'pressings-sort-chip');
+    assert.deepEqual(chips.map(c => c.textContent), ['Newest', 'A to Z']);
+    assert.equal(chips[0].getAttribute('aria-checked'), 'true');
+    chips[1].click();
+    assert.equal(R.pressingsSort(), 'az');
+    assert.deepEqual(byClass(body, 'rec-artist').map(n => n.textContent), ['Apple', 'Zebra'], 'A to Z after the switch');
+    assert.equal(byClass(body, 'pressings-sort-chip')[1].getAttribute('aria-checked'), 'true');
+  } finally { delete globalThis.localStorage; }
+});
+
+test('PS1: the Profile row is just "Pressings & metals", with no second line', () => {
+  reset();
+  const row = R.storePressingsTeaserRow(() => {});
+  assert.equal(byClass(row, 'p-nav-value').length, 0);
 });

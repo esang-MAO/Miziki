@@ -199,3 +199,12 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
 .slipmat-zoom{display:flex;align-items:center;gap:10px;margin-bottom:6px}
 .slipmat-zoom-label{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
 .slipmat-zoom input{flex:1}
+
+/* PN1 (docs/62_RECORDS_LISTENING.md): Listening and Records side by side,
+   under the back header, so you can hop between them without going back
+   to your Profile. */
+.profile-jump{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.profile-jump-chip{flex:1;appearance:none;border:1px solid var(--line);background:none;border-radius:999px;
+  padding:6px 12px;font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);cursor:pointer}
+.profile-jump-chip.on{background:var(--sel);color:var(--paper);border-color:var(--ring);font-weight:600;cursor:default}
+.profile-jump-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}

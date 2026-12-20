@@ -4,6 +4,7 @@ import { fmtCount } from '../util/text.js';
 import { meta, profile } from '../storage/repo.js';
 import { topAlbums, topTracks, achievementsList, topAlbumsFromCounts } from '../history/achievements.js';
 import { renderStorefrontSection, openAlbumInCrate } from './storefront.js';
+import { pushProfilePage, popProfilePage, clearProfilePages } from '../shell/nav-stack.js';
 import { opensInCrate } from './opens-in-crate.js';
 // The Records screen (All / Pressings) — the Collection screen and the
 // pressing chart moved there; see records.js's own header.
@@ -91,6 +92,78 @@ export function formatDisplayName(name){
 let profileHomeHosts = null;
 let lastProfileScreen = null;
 
+// PN1 (docs/62_RECORDS_LISTENING.md, Ken: "improve navigation across the
+// various menus in the profile"): the way you came. Opening a screen from
+// another pushes a step (shell/nav-stack.js's pushProfilePage(), one
+// history entry), so Back and the phone's back swipe go back one screen
+// at a time, and Back is named after the screen it returns to. `trail`
+// holds the Profile view each step returns to, in step with nav-stack's
+// own list. `navMode` tells the next renderProfile() how it was reached:
+// 'push' (the default, for every existing "set the screen, then
+// renderProfile()" call site), 'back' (a step undone), 'switch' (the
+// Listening and Records chips: a sibling, no new step) or 'home' (start
+// over). `lastProfileView` is the view as the last render left it.
+const trail = [];
+let navMode = 'push';
+let lastProfileView = null;
+const viewOf = v => ({screen: v.screen, from: v.from, recordsFilter: v.recordsFilter, seasonOffset: v.seasonOffset});
+
+// PN1: back to Profile home in one step (the Profile tab, tapped on any
+// Profile screen). Returns false, doing nothing, when already home.
+export function goProfileHome(){
+  if(S.profileView.screen === 'home') return false;
+  navMode = 'home';
+  S.profileView.screen = 'home';
+  S.profileView.from = null;
+  renderProfile();
+  return true;
+}
+
+// PN1: the Listening and Records chips -- a sibling, so no new step.
+function switchProfileScreen(screen, setup){
+  navMode = 'switch';
+  S.profileView.screen = screen;
+  if(setup) setup();
+  renderProfile();
+}
+
+// PN1: the chips at the top of Listening and Records
+function profileChips(current){
+  const row = el('div','profile-jump');
+  row.setAttribute('role','tablist');
+  row.setAttribute('aria-label','Profile screens');
+  [['listening','Listening', () => { S.profileView.seasonOffset = 0; }],
+   ['records','Records', null]].forEach(([screen, label, setup]) => {
+    const on = screen === current;
+    const b = el('button', 'profile-jump-chip' + (on ? ' on' : ''), label);
+    b.type = 'button';
+    b.setAttribute('role','tab');
+    b.setAttribute('aria-selected', String(on));
+    if(!on) b.addEventListener('click', () => switchProfileScreen(screen, setup));
+    row.appendChild(b);
+  });
+  return row;
+}
+
+// PN1: records the step into a new screen, or forgets them all on the way
+// home. Called by renderProfile() before it draws.
+function stepProfile(screen, mode){
+  if(screen === lastProfileScreen || lastProfileScreen === null) return;
+  if(screen === 'home'){
+    if(mode !== 'back'){ clearProfilePages(); trail.length = 0; }
+    return;
+  }
+  if(mode !== 'push' || !lastProfileView) return;
+  const prev = lastProfileView;
+  trail.push(prev);
+  pushProfilePage(() => {
+    trail.pop();
+    navMode = 'back';
+    Object.assign(S.profileView, prev);
+    renderProfile();
+  });
+}
+
 export function renderProfile(opts = {}){
   const crumb = $('#profileCrumb');
   const screen = S.profileView.screen;
@@ -105,7 +178,14 @@ export function renderProfile(opts = {}){
   // Profile home or on Settings itself clears it, so a later way in from
   // Profile (e.g. the storefront's Edit -> Account) says "Profile" again.
   if(screen === 'home' || screen === 'settings') S.profileView.from = null;
-  const backTo = S.profileView.from === 'settings' ? 'settings' : 'home';
+  const mode = navMode;
+  navMode = 'push';
+  stepProfile(screen, mode);
+  // PN1: Back returns to the screen you came from, by name; with no step
+  // to undo (Profile opened straight onto a screen) it goes where FT6 sent
+  // it.
+  const prevStep = trail[trail.length - 1];
+  const backTo = prevStep ? prevStep.screen : (S.profileView.from === 'settings' ? 'settings' : 'home');
   crumb.style.display = screen === 'home' ? 'none' : 'block';
   if(screen !== 'home'){
     crumb.innerHTML = '';
@@ -114,9 +194,17 @@ export function renderProfile(opts = {}){
     // same one every other sub-screen in the app already uses, replacing
     // the hand-built .crumb-back/.crumb-label pair (still used by the
     // library route's own #crumb -- a UN18 cleanup, not this PR's).
-    const header = backHeader(backTo === 'settings' ? 'Settings' : 'Profile', labels[screen] || '');
-    header.backBtn.addEventListener('click', ()=>{ S.profileView.screen = backTo; renderProfile(); });
+    const header = backHeader(backTo === 'home' ? 'Profile' : (labels[backTo] || 'Profile'), labels[screen] || '');
+    header.backBtn.addEventListener('click', ()=>{
+      if(trail.length && popProfilePage()) return; // nav-stack runs the step's own back
+      navMode = 'back';
+      S.profileView.screen = backTo;
+      renderProfile();
+    });
     crumb.appendChild(header);
+    // PN1: Listening and Records (with its Pressings tab) side by side
+    const jumpTo = screen === 'collection' ? 'records' : screen;
+    if(jumpTo === 'listening' || jumpTo === 'records') crumb.appendChild(profileChips(jumpTo));
   }
   // UN12 point 1's second half ("renderProfile() hides the top bar
   // whenever screen !== 'home'"): #appHeader's own .on-profile gate
@@ -171,7 +259,8 @@ export function renderProfile(opts = {}){
     import('./legal.js').then(({ renderTermsScreen }) => renderTermsScreen(body));
   }
   else renderProfileHome(body, refreshingHome);
-  lastProfileScreen = screen;
+  lastProfileScreen = S.profileView.screen;
+  lastProfileView = viewOf(S.profileView);
   refreshLibraryTools();
 }
 

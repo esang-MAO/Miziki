@@ -16,8 +16,9 @@ import assert from 'node:assert/strict';
 // "stop the chain at the door" reasoning every other mock-heavy file in
 // this suite already uses. gatefold/view.js's GF/closeGatefoldInstant are
 // also mocked, same reasoning — GF is read-only here per refactor rule 7.
+let profileDeep = false, wentHome = 0;
 mock.module(new URL('../../src/profile/screens.js', import.meta.url).href, {
-  namedExports: { renderProfile(){} },
+  namedExports: { renderProfile(){}, goProfileHome(){ if(!profileDeep) return false; wentHome++; profileDeep = false; return true; } },
 });
 mock.module(new URL('../../src/social/screens/home.js', import.meta.url).href, {
   namedExports: { renderHome(){} },
@@ -148,4 +149,16 @@ test('showRoute("library") on its own (a Back, an internal call) leaves the reco
   forceClosed = [];
   showRoute('library');
   assert.ok(!forceClosed.includes('gatefold'));
+});
+
+// PN1 (docs/62_RECORDS_LISTENING.md): the Profile tab, tapped on a Profile
+// screen, goes back to your Profile; from another tab it just opens Profile.
+test('routeFromTab: a Profile tap on a Profile screen goes back to your Profile', () => {
+  routeFromTab('library');
+  profileDeep = true; wentHome = 0;
+  routeFromTab('profile');
+  assert.equal(wentHome, 0, 'from another tab, Profile opens as it was');
+  routeFromTab('profile');
+  assert.equal(wentHome, 1, 'tapped again on a Profile screen: home');
+  profileDeep = false;
 });

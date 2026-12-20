@@ -34,3 +34,21 @@ All records gets a strip of A to Z and # down the right edge, with two or more l
 - **Records screen, wall, inner sleeve, friend crates, artist shelves:** the label on every disc. Zoetropes and painted pressings no longer skip it; on a zoetrope it sits over the middle of its art. The artist shelf's separate hole goes, since the label has one.
 - **Small discs:** find notes, the chart's Metals, the edit sheet's format disc and Now spinning get the label. The smallest (Now spinning, the gatefold's look row) get a plain cream dot with the hole. The Look sheet's swatches keep their own label and get a hole.
 - `.paper-label-sm`'s hole is darker, with a thin light rim, so it reads at small sizes.
+
+---
+
+## PR 3: Pressings sort and Profile navigation
+
+Ken (Dec 20): "Remove the line for pressings stating 'everything you've found, newest first' then within the pressing menu allow users to sort either alphabetically or by newest", then "Also improve navigation across the various menus in the profile". Claude's mockup "Miziki: Pressings sort and Profile navigation"; Ken said yes to one PR.
+
+### PS1: the sort
+
+- The Profile row is just "Pressings & metals", with no second line.
+- The Pressings tab has "Sort: Newest | A to Z" under the chart. Newest is the default (RL1's order). A to Z sorts Colors, Effects and Metals by record name. Signs and Kongo have no found date, so they're A to Z either way. The found date stays under each record.
+- The choice is kept on this device only (`miziki.pressingsSort` in localStorage), like the Sundown view: a viewing choice, not part of prefs or the backup.
+
+### PN1: getting around Profile
+
+- **Back follows the way you came.** Opening a Profile screen from another is a step (`nav-stack.js`'s `pushProfilePage()`, one history entry with `navProfile`, its depth). Back and the phone's back swipe go back one screen at a time, and Back is named after the screen it returns to: Top albums opened from Listening says "‹ Listening". Every history entry now carries `navProfile`, so closing a sheet never pops a screen. `screens.js` keeps the matching trail; every existing "set the screen, then renderProfile()" call site becomes a step without changing.
+- **Listening and Records chips** under the back header on both screens hop between the two without a new step (Records keeps its All records and Pressings tabs).
+- **The Profile tab, tapped on any Profile screen,** goes straight back to your Profile (`goProfileHome()`), forgetting the steps. A sign-out that lands on Profile home does the same.

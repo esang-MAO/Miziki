@@ -73,6 +73,19 @@ function resetProfileHosts(){
 // each call records the exact host object it was given.
 const storefrontCalls = [];
 const rhythmCalls = [];
+// PN1 (docs/62_RECORDS_LISTENING.md): the Profile steps, without a real
+// history -- popProfilePage() runs the step's back() straight away, the
+// way nav-stack's popstate handler would.
+const profileSteps = [];
+mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
+  namedExports: {
+    pushProfilePage(back){ profileSteps.push(back); },
+    popProfilePage(){ if(!profileSteps.length) return false; profileSteps.pop()(); return true; },
+    clearProfilePages(){ profileSteps.length = 0; },
+    openLayer(){}, closeLayer(){}, forceCloseLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){},
+    hasOpenLayer(){ return false; }, recordRoute(){}, onRouteRestore(){}, afterLayersClosed(_ids, fn){ fn(); }, pageDepth(){ return 0; },
+  },
+});
 const openedFromProfile = [];
 mock.module(new URL('../../src/profile/storefront.js', import.meta.url).href, {
   namedExports: {
@@ -539,4 +552,55 @@ test('Top albums and Top songs: a record in the library opens in the crate, one 
     S.tracks = had;
     S.profileView.screen = 'home';
   }
+});
+
+// PN1 (docs/62_RECORDS_LISTENING.md): Back follows the way you came.
+test('PN1: Top albums opened from Listening says "‹ Listening" and goes back there, then to Profile', () => {
+  resetProfileState();
+  renderProfile();
+  profileSteps.length = 0;
+  S.profileView.screen = 'listening';
+  renderProfile();
+  S.profileView.screen = 'topAlbums';
+  renderProfile();
+  assert.equal(profileSteps.length, 2, 'one step for each screen opened');
+  let header = profileHosts['#profileCrumb'].childNodes[0];
+  assert.equal(header.backBtn.textContent, '‹ Listening');
+  header.backBtn.on.click();
+  assert.equal(S.profileView.screen, 'listening');
+  header = profileHosts['#profileCrumb'].childNodes[0];
+  assert.equal(header.backBtn.textContent, '‹ Profile');
+  header.backBtn.on.click();
+  assert.equal(S.profileView.screen, 'home');
+  assert.equal(profileSteps.length, 0);
+});
+
+test('PN1: the Listening and Records chips hop between the two without a new step', () => {
+  resetProfileState();
+  renderProfile();
+  profileSteps.length = 0;
+  S.profileView.screen = 'listening';
+  renderProfile();
+  const chips = profileHosts['#profileCrumb'].childNodes[1];
+  assert.equal(chips.className, 'profile-jump');
+  const [listening, records] = chips.childNodes;
+  assert.equal(listening.className, 'profile-jump-chip on');
+  records.on.click();
+  assert.equal(S.profileView.screen, 'records');
+  assert.equal(profileSteps.length, 1, 'still the one step from Profile');
+  assert.equal(profileHosts['#profileCrumb'].childNodes[0].backBtn.textContent, '‹ Profile');
+});
+
+test('PN1: goProfileHome goes home from any Profile screen and forgets the steps', async () => {
+  const { goProfileHome } = await import('../../src/profile/screens.js');
+  resetProfileState();
+  renderProfile();
+  assert.equal(goProfileHome(), false, 'already home');
+  S.profileView.screen = 'listening';
+  renderProfile();
+  S.profileView.screen = 'topSongs';
+  renderProfile();
+  assert.equal(goProfileHome(), true);
+  assert.equal(S.profileView.screen, 'home');
+  assert.equal(profileSteps.length, 0);
 });

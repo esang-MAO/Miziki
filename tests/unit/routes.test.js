@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 // this suite already uses. gatefold/view.js's GF/closeGatefoldInstant are
 // also mocked, same reasoning — GF is read-only here per refactor rule 7.
 mock.module(new URL('../../src/profile/screens.js', import.meta.url).href, {
-  namedExports: { renderProfile(){} },
+  namedExports: { renderProfile(){}, goProfileHome(){ return false; } },
 });
 mock.module(new URL('../../src/social/screens/home.js', import.meta.url).href, {
   namedExports: { renderHome(){} },
