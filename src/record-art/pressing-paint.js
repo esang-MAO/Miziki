@@ -599,6 +599,119 @@ const paintClearSolid = (ctx, def, size, seed, opts) =>
   paintMarble(ctx, clearSolidMarble(def, !!opts?.night), size, seed);
 const CLEAR_SOLIDS = new Set(['solid', 'nychthemeron']);
 
+/* ================= PS1 (docs/59_PRESSINGS_250.md): six new techniques =================
+   Quad, Butterfly, Haze, Spiral, Corona and Speckle split, as painted in
+   the Dec 20 mockup Ken approved. The first four are painted per pixel
+   through paintPixels(), like the seams above; Corona and Speckle split
+   are a seam painting with small dots of a third ink laid over it. */
+
+// Quad: four quarters round the label, two inks in turn (or four), the
+// seams wandering as a split's do. across: seams at 0/90/180/270 degrees.
+export function paintQuad(ctx, def, size, seed, opts){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed), r = mulberry32(seed);
+  const rot = opts && opts.across ? Math.PI / 4 : r() * Math.PI * 2;
+  const inks = (def.inks || def.colors).map(parseColor), k = 4;
+  const bases = Array.from({ length: k }, (_, i) => rot + i * Math.PI / 2 + (r() - 0.5) * 0.12);
+  return paintPixels(ctx, S, def.rim || def.colors[2], (x, y, rad, ang) => {
+    let bestD = 9, own = 0, ownD = 9;
+    for(let i = 0; i < k; i++){
+      const th = bases[i] + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * 0.6;
+      const da = wrapAngle(ang - th);
+      if(Math.abs(da) * rad < bestD) bestD = Math.abs(da) * rad;
+      const back = da < 0 ? da + Math.PI * 2 : da;
+      if(back < ownD){ ownD = back; own = i; }
+    }
+    return seamMix(inks[own % inks.length], inks[(own + 1) % inks.length], bestD, n, x, y);
+  });
+}
+
+// Butterfly: a blot of the first ink on the second, mirrored across a
+// line through the label, like a Rorschach print, with a darker vein of
+// the blot's own ink inside it, also mirrored.
+export const BUTTERFLY_EDGE = 0.2;
+export function paintButterfly(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed), r = mulberry32(seed);
+  const rot = r() * Math.PI, ca = Math.cos(rot), sa = Math.sin(rot);
+  const [i1, i2] = def.inks || def.colors;
+  const A = parseColor(i1), B = parseColor(i2), Ad = parseColor(darken(i1, 0.25));
+  return paintPixels(ctx, S, def.rim || def.colors[2], (x, y) => {
+    const u = x * ca + y * sa, v = -x * sa + y * ca, au = Math.abs(u);
+    const w = fbm(n, au * 2.0 + 0.2, v * 2.3, 1.7, 4) + (fbm(n, au * 7, v * 7, 5.3, 2) - 0.5) * 0.14;
+    const m = w - au * 0.75 - Math.abs(v) * 0.12;
+    const inBlot = m > BUTTERFLY_EDGE;
+    let blot = A;
+    if(inBlot){
+      const vein = Math.abs(fbm(n, au * 4, v * 4, 9.1, 3) - 0.5);
+      if(vein < 0.035) blot = lerp4(A, Ad, 1 - vein / 0.035);
+    }
+    return seamMix(inBlot ? blot : B, inBlot ? B : A, Math.abs(m - BUTTERFLY_EDGE) * 0.7, n, x, y);
+  });
+}
+
+// Haze: def.inner at the label fading to def.outer at the edge, the line
+// between them soft and uneven. A see-through haze keeps its pixels
+// partly clear, clearer toward the label.
+export function paintHaze(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed);
+  const I = parseColor(def.inner || def.colors[0]), O = parseColor(def.outer || def.colors[1]);
+  const clear = def.finish === 'translucent';
+  return paintPixels(ctx, S, def.rim || def.colors[2], (x, y, rad, ang) => {
+    const wob = (fbm(n, Math.cos(ang) * 1.3, Math.sin(ang) * 1.3, rad * 2.2, 4) - 0.5) * 0.35;
+    let t = (rad - LABEL_R) / (1 - LABEL_R) + wob;
+    t = Math.max(0, Math.min(1, t)); t = t * t * (3 - 2 * t);
+    const p = lerp4(I, O, t);
+    if(clear) p[3] = 0.55 + 0.3 * t;
+    return p;
+  }, clear);
+}
+
+// Spiral: two inks wound out from the label in two arms, a little under
+// one turn from label to rim.
+export function paintSpiral(ctx, def, size, seed){
+  const S = Math.max(1, Math.round(size)), n = makeNoise(seed), r = mulberry32(seed);
+  const rot = r() * Math.PI * 2, turns = 0.75 + r() * 0.2;
+  const [i1, i2] = def.inks || def.colors;
+  const A = parseColor(i1), B = parseColor(i2);
+  return paintPixels(ctx, S, def.rim || def.colors[2], (x, y, rad, ang) => {
+    const t = (rad - LABEL_R) / (1 - LABEL_R);
+    const ph = ang + rot - t * turns * Math.PI * 2 + (fbm(n, x * 2, y * 2, 3.3, 3) - 0.5) * 0.5;
+    const sv = Math.sin(ph * 2);
+    return seamMix(sv > 0 ? A : B, sv > 0 ? B : A, Math.abs(sv) * rad * 0.35, n, x, y);
+  });
+}
+
+// small round flecks of `ink` between the label and the rim, at radii
+// radius(r) gives (a fraction of the disc's radius, or null to skip)
+function paintFlecks(ctx, size, seed, ink, count, radius){
+  const S = size, c = S / 2, R = S / 2, r = mulberry32(seed >>> 0);
+  ctx.save();
+  for(let i = 0; i < count; i++){
+    const th = r() * Math.PI * 2, f = radius(r);
+    const big = r() < 0.07, s = (big ? 1.5 + r() * 1.5 : 0.4 + r() * 1.0) * S / 320;
+    const k = r(), rot = r() * Math.PI, stretch = 1 + r();
+    if(f == null || f > 0.97 || f < LABEL_R * 1.04) continue;
+    ctx.globalAlpha = 0.55 + r() * 0.45;
+    ctx.fillStyle = k < 0.2 ? darken(ink, 0.15) : ink;
+    ctx.beginPath();
+    ctx.ellipse(c + Math.cos(th) * f * R, c + Math.sin(th) * f * R, s * stretch, s, rot, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+// Corona: a core (def.inner) inside the body (def.outer), the edge
+// between them sprayed with def.ink, clustered on the edge.
+export function paintCorona(ctx, def, size, seed){
+  paintZones(ctx, { ...def, pattern: 'core', colors: [def.inner, def.outer, def.rim || def.colors[2]] }, size, seed);
+  paintFlecks(ctx, size, seed + 7, def.ink, 900, r => 0.8 + (r() + r() + r() - 1.5) * 0.18);
+}
+
+// Speckle split: a split, flecked all over with def.ink.
+export function paintSpeckleSplit(ctx, def, size, seed, opts){
+  paintZones(ctx, { ...def, pattern: 'split' }, size, seed, opts);
+  paintFlecks(ctx, size, seed + 13, def.ink, 700, r => Math.sqrt(0.12 + r() * 0.86));
+}
+
 // Two sizes (decision 9): large for the platter, the gatefold sleeve, the
 // crate's pull and the share card; small for chips, badges and shelves.
 export const PRESSING_SIZES = { large: 768, small: 192 };
@@ -613,15 +726,18 @@ export const PRESSING_CACHE_LIMIT = 80;
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
   split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
+  quad: paintQuad, butterfly: paintButterfly, haze: paintHaze, spiral: paintSpiral, corona: paintCorona, 'speckle-split': paintSpeckleSplit,
   solid: paintClearSolid, nychthemeron: paintClearSolid,
   glow: paintGlow, liquid: paintLiquid, 'black-ice': paintBlackIce };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
-const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern)
+const PS1_PIXELS = new Set(['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split']);
+const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern) || PS1_PIXELS.has(def.pattern)
   || CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)
 const isClear = def => def.pattern === 'marble' ? marbleIsClear(def)
   : CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern)
-  || EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent';
+  || EFFECT_SWIRLS.has(def.pattern) && effectMarble(def).finish === 'translucent'
+  || def.pattern === 'haze' && def.finish === 'translucent';
 
 let makeCanvas = () => (typeof document !== 'undefined' && document.createElement)
   ? document.createElement('canvas') : null;
