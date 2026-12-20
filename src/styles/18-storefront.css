@@ -297,6 +297,14 @@ button.pressing-chip{cursor:pointer}
   display:none;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:34px;
   background:var(--popover);color:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);pointer-events:none}
 .records-strip.holding .records-strip-bubble{display:flex}
+/* PS1 (docs/62_RECORDS_LISTENING.md): the Pressings tab's sort, under the chart */
+.pressings-sort{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)}
+.pressings-sort-label{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.pressings-sort-chips{display:flex;gap:var(--sp-1)}
+.pressings-sort-chip{appearance:none;border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;
+  font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);cursor:pointer}
+.pressings-sort-chip.on{background:var(--sel);color:var(--paper);border-color:var(--ring);font-weight:600;cursor:default}
+.pressings-sort-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 .records-group-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:var(--sp-5)}
 .records-group-head h3{margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em}
 

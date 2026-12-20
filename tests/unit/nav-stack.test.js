@@ -441,3 +441,27 @@ test('applyInert: the gatefold keeps the mini-player and sidebar live, and the p
   closeLayer('gatefold');
   assert.equal(isInert(wrap), false);
 });
+
+// PN1 (docs/62_RECORDS_LISTENING.md): Profile screens are steps Back undoes
+// one at a time, and every other entry carries how deep Profile stood.
+test('PN1: Profile steps: each push is an entry; a popstate onto an earlier one runs the deeper steps\' backs', async () => {
+  const { pushProfilePage, profileDepth, clearProfilePages } = await import('../../src/shell/nav-stack.js');
+  initNavStack();
+  const undone = [];
+  pushProfilePage(() => undone.push('listening'));
+  pushProfilePage(() => undone.push('topAlbums'));
+  assert.equal(profileDepth(), 2);
+  assert.deepEqual(historyStack[historyIndex], { navRoute: 'profile', navPage: 0, navProfile: 2 });
+  fire('popstate', { state: { navRoute: 'profile', navPage: 0, navProfile: 1 } });
+  assert.deepEqual(undone, ['topAlbums']);
+  // a layer opened over a Profile screen carries the depth, so closing it
+  // never pops a screen
+  openLayer('sheet', () => {});
+  assert.equal(historyStack[historyIndex].navProfile, 1);
+  closeLayer('sheet');
+  fire('popstate', { state: { navRoute: 'profile', navPage: 0, navProfile: 1 } });
+  assert.deepEqual(undone, ['topAlbums']);
+  clearProfilePages();
+  assert.equal(profileDepth(), 0);
+  assert.deepEqual(undone, ['topAlbums'], 'clearing runs no backs');
+});

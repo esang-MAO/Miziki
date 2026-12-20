@@ -1,5 +1,5 @@
 import { $ } from '../util/dom.js';
-import { renderProfile } from '../profile/screens.js';
+import { renderProfile, goProfileHome } from '../profile/screens.js';
 import { resetProfileSide } from '../profile/sides.js';
 import { startFindNoteVisit } from '../profile/find-note.js';
 import { renderHome } from '../social/screens/home.js';
@@ -76,6 +76,9 @@ export function lastSundownView(){
 // The other tabs already close it inside showRoute().
 export function routeFromTab(name){
   if(name === 'library' && GF) forceCloseLayer('gatefold');
+  // PN1 (docs/62_RECORDS_LISTENING.md): the Profile tab, tapped on any
+  // Profile screen, goes straight back to your Profile.
+  if(name === 'profile' && currentRouteName === 'profile' && goProfileHome()) return;
   showRoute(name);
 }
 

@@ -232,9 +232,11 @@ export function storePressingsTeaserRow(onOpenPressings){
   });
   const topMetal = achievementsList()[0];
   if(topMetal){ const c = el('span'); c.style.background = metalDisc(topMetal); chips.appendChild(c); }
+  // PS1 (docs/62_RECORDS_LISTENING.md, Ken: "Remove the line for
+  // pressings stating 'everything you've found, newest first'"): the
+  // Pressings tab sorts either way now, so the row is just its name.
   const row = navRow({
     label: 'Pressings & metals',
-    value: 'Everything you’ve found, newest first',
     onClick: onOpenPressings,
   });
   row.className += ' store-records-pressings';
@@ -291,7 +293,7 @@ export function renderRecordsScreen(body){
   }
 
   if(filter === 'all') renderAllRecords(wrap, records);
-  else renderPressings(wrap);
+  else renderPressings(wrap, () => { body.innerHTML = ''; renderRecordsScreen(body); });
   body.appendChild(wrap);
 }
 
@@ -335,7 +337,7 @@ function pressingsGroup(wrap, title, items){
   wrap.appendChild(grid);
 }
 
-function renderPressings(wrap){
+function renderPressings(wrap, rerender){
   // PRESSINGS_110 PR8 (§7): the chart card's own owned set grew from
   // solid/effect alone to all four families — merge the three counters
   // that each own one family rather than teaching any of them the others.
@@ -344,12 +346,15 @@ function renderPressings(wrap){
   // RL1 (docs/62_RECORDS_LISTENING.md): newest first, as the Profile
   // row promises ("Everything you've found, newest first"), with the day
   // each was found under its name. Metals by when they were reached.
-  const coll = Object.values(S.collection).sort(newestFirst(rec => rec.discoveredAt, pressingName));
+  // PS1: or A to Z by record, as the sort switch says
+  const az = pressingsSort() === 'az';
+  const byRecord = (a, b) => String(a.name || '').localeCompare(String(b.name || ''));
+  const coll = Object.values(S.collection).sort(az ? byRecord : newestFirst(rec => rec.discoveredAt, pressingName));
   const asItem = rec => ({name: rec.name, artist: rec.artist, art: albumArt(rec.albumId, rec.art), albumId: rec.albumId,
     disc: pressingDisc(rec), label: pressingName(rec), found: foundOn(rec.discoveredAt)});
   const colors = coll.filter(rec => rec.pattern === 'solid').map(asItem);
   const effects = coll.filter(rec => rec.pattern !== 'solid').map(asItem);
-  const metals = [...achievementsList()].sort(newestFirst(rec => rec.updatedAt, rec => rec.name || ''))
+  const metals = [...achievementsList()].sort(az ? byRecord : newestFirst(rec => rec.updatedAt, rec => rec.name || ''))
     .map(rec => ({name: rec.name, artist: rec.artist, albumId: rec.albumId,
       art: albumArt(rec.albumId, rec.art), disc: metalDisc(rec), label: METAL_NAME[rec.tier] || rec.tier}));
   const {signs, kongo} = signAndKongoItems();
@@ -359,11 +364,50 @@ function renderPressings(wrap){
     wrap.appendChild(empty);
     return;
   }
+  wrap.appendChild(sortSwitch(az, rerender));
   pressingsGroup(wrap, 'Colors', colors);
   pressingsGroup(wrap, 'Effects', effects);
   pressingsGroup(wrap, 'Signs', signs);
   pressingsGroup(wrap, 'Kongo', kongo);
   pressingsGroup(wrap, 'Metals', metals);
+}
+
+// PS1 (docs/62_RECORDS_LISTENING.md, Ken: "within the pressing menu allow
+// users to sort either alphabetically or by newest"): the Pressings tab's
+// sort, 'newest' (the default) or 'az'. Kept on this device only, like
+// the Sundown view (a viewing choice, not part of prefs or the backup).
+const SORT_KEY = 'miziki.pressingsSort';
+export function pressingsSort(){
+  try{ return localStorage.getItem(SORT_KEY) === 'az' ? 'az' : 'newest'; }
+  catch(_e){ return 'newest'; } // private browsing or no storage -- expected, not logged
+}
+export function setPressingsSort(v){
+  try{ localStorage.setItem(SORT_KEY, v === 'az' ? 'az' : 'newest'); }catch(_e){} // private browsing/quota -- expected, not logged
+}
+
+// PS1: "Sort  Newest | A to Z", under the chart. Signs and Kongo have no
+// found date, so they stay A to Z either way.
+function sortSwitch(az, rerender){
+  const row = el('div','pressings-sort');
+  row.appendChild(el('span','pressings-sort-label','Sort'));
+  const group = el('div','pressings-sort-chips');
+  group.setAttribute('role','radiogroup');
+  group.setAttribute('aria-label','Sort pressings');
+  [['newest','Newest'], ['az','A to Z']].forEach(([value, label]) => {
+    const on = (value === 'az') === az;
+    const b = el('button','pressings-sort-chip' + (on ? ' on' : ''), label);
+    b.type = 'button';
+    b.setAttribute('role','radio');
+    b.setAttribute('aria-checked', String(on));
+    b.addEventListener('click', () => {
+      if(on) return;
+      setPressingsSort(value);
+      if(rerender) rerender();
+    });
+    group.appendChild(b);
+  });
+  row.appendChild(group);
+  return row;
 }
 
 // RL1: newest first by `at(rec)`, then A-Z by `name(rec)` for ties and

@@ -165,7 +165,7 @@ export function openLayer(id, close, opts = {}){
     ? (Array.isArray(opts.container) ? opts.container.filter(Boolean) : [opts.container])
     : [];
   layers.push({ id, close, instantClose: opts.instantClose || close, containers });
-  history.pushState({ navLayer: id, navPage: pages.length }, '');
+  history.pushState({ navLayer: id, navPage: pages.length, navProfile: profilePages.length }, '');
   applyInert();
   if(containers[0]) focusFirstIn(containers[0]);
 }
@@ -299,7 +299,7 @@ function depthOf(state){
 // screen before. Synchronous, like openLayer().
 export function pushPage(back){
   pages.push({ back });
-  history.pushState({ navRoute: 'library', navPage: pages.length }, '');
+  history.pushState({ navRoute: 'library', navPage: pages.length, navProfile: profilePages.length }, '');
 }
 
 // The page's own back button: a plain history step back, so the button and
@@ -346,6 +346,54 @@ export function pageDepth(){
   return pages.length;
 }
 
+// --- Profile screens (PN1, docs/62_RECORDS_LISTENING.md) ---------------
+// The same idea as library pages, for the Profile route's own screens
+// (Listening, Top albums, Records, Settings, ...): each one opened from
+// another gets a history entry carrying `navProfile`, how many screens deep
+// Profile stood once it was opened, so Back and the phone's back swipe step
+// back one screen at a time. Every other entry carries `navProfile` too, so
+// landing on one never pops a screen by mistake.
+const profilePages = [];
+
+function profileDepthOf(state){
+  return state && typeof state.navProfile === 'number' ? state.navProfile : 0;
+}
+
+export function pushProfilePage(back){
+  profilePages.push({ back });
+  history.pushState({ navRoute: 'profile', navPage: pages.length, navProfile: profilePages.length }, '');
+}
+
+export function popProfilePage(){
+  if(!profilePages.length) return false;
+  history.back();
+  return true;
+}
+
+// Back to Profile home in one step (the Profile tab, a sign-out): forgets
+// every screen without running its back(), consuming their history entries
+// when the deepest one is on screen, the same way clearPages() does.
+export function clearProfilePages(){
+  const n = profilePages.length;
+  if(n === 0) return;
+  const st = history.state;
+  const onDeepest = layers.length === 0 && st && st.navRoute === 'profile' && st.navProfile === n && !st.navLayer;
+  profilePages.length = 0;
+  if(onDeepest) history.go(-n);
+}
+
+export function profileDepth(){
+  return profilePages.length;
+}
+
+function handleProfilePopstate(ev){
+  const depth = profileDepthOf(ev.state);
+  while(profilePages.length > depth){
+    const page = profilePages.pop();
+    try{ page.back(); } catch(_e){ /* one screen's back must not stop the rest */ }
+  }
+}
+
 function handlePagePopstate(ev){
   const depth = depthOf(ev.state);
   while(pages.length > depth){
@@ -373,7 +421,7 @@ export function recordRoute(route){
   // LN1: every route entry also carries how many library pages deep the
   // library stands, so a Back onto it never mistakes it for the library's
   // first page.
-  const state = { navRoute: route, navPage: pages.length };
+  const state = { navRoute: route, navPage: pages.length, navProfile: profilePages.length };
   if(lastRoute === 'library' && route !== 'library') history.pushState(state, '');
   else history.replaceState(state, '');
   lastRoute = route;
@@ -398,11 +446,12 @@ export function hasOpenLayer(){
 
 export function initNavStack(root){
   appRoot = root || document.getElementById('app') || document.body;
-  history.replaceState({ navRoute: 'library', navPage: 0 }, '');
+  history.replaceState({ navRoute: 'library', navPage: 0, navProfile: 0 }, '');
   lastRoute = 'library';
   window.addEventListener('popstate', (ev) => {
     handlePopstate(ev);
     handlePagePopstate(ev);
+    handleProfilePopstate(ev);
     handleRoutePopstate(ev);
   });
   window.addEventListener('keydown', handleKeydown);
