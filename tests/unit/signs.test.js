@@ -130,12 +130,12 @@ test('PS3: the genres made mostly by Black artists count, subgenres included, by
     'UK Drill', 'Funk', 'P-Funk', 'Go-Go', 'Gospel', 'Bebop', 'Hard Bop', 'Doo-wop', 'Zydeco', 'Ragtime', 'New Jack Swing',
     'Roots Reggae', 'Dancehall', 'Dance Hall', 'Ska', 'Dub', 'Soca', 'Zouk',
     'Afrobeats', 'Afro-Pop', 'Afrobeat', 'Highlife', 'Soukous', 'Congolese Rumba', 'Coupé-Décalé', 'Amapiano', 'Gqom', 'African',
-    'Grime', '(5)', '(16)', '(38)', '(85)', '(125)']){
+    'Grime', '(5)', '(16)', '(38)', '(85)', '(125)', 'House', 'Deep House', 'Chicago House', '(35)']){
     assert.equal(isKongoGenre(g), true, g);
   }
-  // mixed today, or not Black-led: house, techno and disco are left out
+  // mixed today, or not Black-led: techno and disco are left out
   for(const g of ['', 'Rock', 'Pop', 'Classical', 'Country', 'Bluegrass', 'Folk', 'Metal', 'Latin', 'Swing',
-    'House', 'Techno', 'Disco', 'Dubstep', 'Rapcore', 'Trapeze', 'Skate Punk', '(17)']){
+    'Glasshouse', 'Techno', 'Disco', 'Dubstep', 'Rapcore', 'Trapeze', 'Skate Punk', '(17)']){
     assert.equal(isKongoGenre(g), false, g);
   }
 });

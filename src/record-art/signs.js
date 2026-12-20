@@ -90,8 +90,8 @@ export function albumSigns(t){
 // Rap", "Neo-Soul", "Delta Blues", "Jazz Fusion", "Roots Reggae"):
 // - the US: rap, hip-hop, trap, drill, crunk, bounce, R&B, soul, new jack
 //   swing, doo-wop, Motown, quiet storm, funk, go-go, gospel, spirituals,
-//   blues, boogie-woogie, ragtime, zydeco, jazz and bop, Jersey club,
-//   footwork and juke;
+//   blues, boogie-woogie, ragtime, zydeco, jazz and bop, house (Ken asked
+//   for it, Dec 20), Jersey club, footwork and juke;
 // - the Caribbean: reggae, dancehall, ska, rocksteady, dub, calypso, soca,
 //   zouk and kompa;
 // - Africa: anything Afro- (Afrobeat, Afrobeats, Afro-pop...), highlife,
@@ -99,22 +99,22 @@ export function albumSigns(t){
 //   mbalax, coupé-décalé, kwaito, amapiano, gqom, kizomba, semba, bongo
 //   flava and gengetone, and "African";
 // - the UK: grime.
-// House, techno and disco began in Black communities but are mixed today,
-// so they're left out. ID3's old numbered genres count for the same:
+// Techno and disco began in Black communities but are mixed today, so
+// they're left out. ID3's old numbered genres count for the same:
 // (0) Blues, (5) Funk, (7) Hip-Hop, (8) Jazz, (14) R&B, (15) Rap,
-// (16) Reggae, (29) Jazz+Funk, (38) Gospel, (42) Soul, (74) Acid Jazz,
+// (16) Reggae, (29) Jazz+Funk, (35) House, (38) Gospel, (42) Soul, (74) Acid Jazz,
 // (85) Bebop, (125) Dance Hall.
 const KONGO_GENRE = new RegExp('\\b(' + [
   'rap', 'hip[\\s-]?hop', 'trap', 'drill', 'crunk', 'bounce',
   'r\\s?&\\s?b', 'rnb', "r'n'b", 'rhythm\\s+(and|&)\\s+blues', 'soul', 'new\\s+jack\\s+swing', 'doo[\\s-]?wop',
   'motown', 'quiet\\s+storm', 'funk', 'go[\\s-]go', 'gospel', 'spirituals?', 'blues', 'boogie[\\s-]woogie',
-  'ragtime', 'zydeco', 'jazz', 'bop', 'bebop', 'jersey\\s+club', 'footwork', 'juke',
+  'ragtime', 'zydeco', 'jazz', 'bop', 'bebop', 'house', 'jersey\\s+club', 'footwork', 'juke',
   'reggae', 'dance\\s?hall', 'ska', 'rocksteady', 'dub', 'calypso', 'soca', 'zouk', 'kompa', 'compas',
   'afro[\\w-]*', 'highlife', 'juju', 'fuji', 'soukous', 'congolese\\s+rumba', 'rumba\\s+congolaise', 'ndombolo',
   'makossa', 'bikutsi', 'mbalax', 'coupe[\\s-]decale', 'kwaito', 'amapiano', 'gqom', 'kizomba', 'semba',
   'bongo\\s+flava', 'gengetone', 'african', 'grime',
 ].join('|') + ')\\b', 'i');
-const KONGO_ID3_GENRES = new Set([0, 5, 7, 8, 14, 15, 16, 29, 38, 42, 74, 85, 125]);
+const KONGO_ID3_GENRES = new Set([0, 5, 7, 8, 14, 15, 16, 29, 35, 38, 42, 74, 85, 125]);
 export function isKongoGenre(genre){
   const g = String(genre || '').trim();
   if(!g) return false;
