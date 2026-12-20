@@ -1,0 +1,45 @@
+/* CR1 (docs/60_CITY_ROOMS.md): each city room's touch of weather or light,
+   laid over its sky on the profile's side A and the library's room only
+   (the swatch and the share card keep the plain sky from
+   18-storefront.css). Still images: nothing moves. Rooms with no touch
+   (detail: null in src/profile/city-rooms.js) have no rule here. */
+.profile-sides[data-finish="new-york"],.lib-room[data-finish="new-york"]{--room-sky:radial-gradient(circle at 8% 70%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 27% 72%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 41% 68%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 63% 65%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 86% 67%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),
+  linear-gradient(175deg,#1B2340 0%,#5A4A6E 55%,#E28A5A 100%)}
+.profile-sides[data-finish="los-angeles"],.lib-room[data-finish="los-angeles"]{--room-sky:radial-gradient(ellipse at 50% 78%,rgba(255,235,200,.38),transparent 62%),
+  linear-gradient(175deg,#2E3A6A 0%,#D2708A 55%,#F7C27A 100%)}
+.profile-sides[data-finish="washington"],.lib-room[data-finish="washington"]{--room-sky:radial-gradient(circle at 10% 20%,#F7C6D6 0 3px,transparent 4px),radial-gradient(circle at 46% 14%,#F7C6D6 0 3px,transparent 4px),radial-gradient(circle at 80% 18%,#F7C6D6 0 3px,transparent 4px),radial-gradient(circle at 28% 36%,#F7C6D6 0 2px,transparent 3px),radial-gradient(circle at 64% 30%,#F7C6D6 0 2px,transparent 3px),
+  linear-gradient(175deg,#2E2A48 0%,#A07AA0 55%,#F2C8D4 100%)}
+.profile-sides[data-finish="philadelphia"],.lib-room[data-finish="philadelphia"]{--room-sky:radial-gradient(circle at 8% 70%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 27% 72%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 41% 68%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 63% 65%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 86% 67%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),
+  linear-gradient(175deg,#2A1E2A 0%,#7A3E3A 55%,#D88A5A 100%)}
+.profile-sides[data-finish="detroit"],.lib-room[data-finish="detroit"]{--room-sky:radial-gradient(circle at 8% 70%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 27% 72%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 41% 68%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 63% 65%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),radial-gradient(circle at 86% 67%,rgba(255,217,160,.9) 0 1.5px,transparent 2.5px),
+  linear-gradient(175deg,#14161E 0%,#3A3A4A 55%,#C87A3A 100%)}
+.profile-sides[data-finish="atlanta"],.lib-room[data-finish="atlanta"]{--room-sky:radial-gradient(ellipse at 50% 78%,rgba(255,235,200,.38),transparent 62%),
+  linear-gradient(175deg,#2E2A4A 0%,#D0806A 55%,#F4C08A 100%)}
+.profile-sides[data-finish="new-orleans"],.lib-room[data-finish="new-orleans"]{--room-sky:radial-gradient(circle at 24% 38%,rgba(255,213,138,.95) 0 6px,rgba(255,200,120,.35) 7px 40px,transparent 90px),linear-gradient(180deg,transparent 30%,rgba(230,215,180,.22) 70%,transparent 100%),
+  linear-gradient(175deg,#1E2A22 0%,#4A5A3A 55%,#C89A4A 100%)}
+.profile-sides[data-finish="houston"],.lib-room[data-finish="houston"]{--room-sky:radial-gradient(ellipse at 50% 78%,rgba(255,235,200,.38),transparent 62%),
+  linear-gradient(175deg,#2A3A5A 0%,#C8A060 55%,#F4D8A0 100%)}
+.profile-sides[data-finish="denver"],.lib-room[data-finish="denver"]{--room-sky:radial-gradient(circle at 82% 16%,rgba(255,246,216,.95) 0 16px,rgba(255,250,220,.35) 17px 50px,transparent 100px),
+  linear-gradient(175deg,#1A3A6A 0%,#5A8AC0 55%,#E8D8B8 100%)}
+.profile-sides[data-finish="san-francisco"],.lib-room[data-finish="san-francisco"]{--room-sky:linear-gradient(180deg,transparent 25%,rgba(235,235,235,.32) 60%,rgba(235,235,235,.1) 100%),
+  linear-gradient(175deg,#3A4A5A 0%,#8A9AA8 55%,#E0D8D0 100%)}
+.profile-sides[data-finish="seattle"],.lib-room[data-finish="seattle"]{--room-sky:repeating-linear-gradient(100deg,transparent 0 9px,rgba(220,235,230,.12) 9px 10px),
+  linear-gradient(175deg,#1E2A2A 0%,#3E5A56 55%,#90A8A0 100%)}
+.profile-sides[data-finish="mexico-city"],.lib-room[data-finish="mexico-city"]{--room-sky:radial-gradient(circle at 12% 18%,#D9B8F0 0 3px,transparent 4px),radial-gradient(circle at 48% 12%,#D9B8F0 0 3px,transparent 4px),radial-gradient(circle at 82% 20%,#D9B8F0 0 3px,transparent 4px),radial-gradient(circle at 30% 34%,#D9B8F0 0 2px,transparent 3px),radial-gradient(circle at 66% 28%,#D9B8F0 0 2px,transparent 3px),
+  linear-gradient(175deg,#3A2A5C 0%,#7E5AA8 55%,#E6B8D8 100%)}
+.profile-sides[data-finish="sao-paulo"],.lib-room[data-finish="sao-paulo"]{--room-sky:repeating-linear-gradient(100deg,transparent 0 9px,rgba(220,235,230,.12) 9px 10px),
+  linear-gradient(175deg,#2A3238 0%,#5E6E74 55%,#A8B4B0 100%)}
+.profile-sides[data-finish="london"],.lib-room[data-finish="london"]{--room-sky:radial-gradient(circle at 24% 38%,rgba(255,213,138,.95) 0 6px,rgba(255,200,120,.35) 7px 40px,transparent 90px),linear-gradient(180deg,transparent 30%,rgba(230,215,180,.22) 70%,transparent 100%),
+  linear-gradient(175deg,#2A2A30 0%,#6A6050 55%,#C8A86A 100%)}
+.profile-sides[data-finish="lagos"],.lib-room[data-finish="lagos"]{--room-sky:radial-gradient(ellipse at 50% 78%,rgba(255,235,200,.38),transparent 62%),
+  linear-gradient(175deg,#5A3A22 0%,#C08A4A 55%,#EBD3A0 100%)}
+.profile-sides[data-finish="kinshasa"],.lib-room[data-finish="kinshasa"]{--room-sky:linear-gradient(180deg,transparent 68%,rgba(170,120,60,.4) 76%,transparent 84%),
+  linear-gradient(175deg,#1E2A1E 0%,#4A6A3A 55%,#C89A5A 100%)}
+.profile-sides[data-finish="johannesburg"],.lib-room[data-finish="johannesburg"]{--room-sky:radial-gradient(ellipse at 30% 22%,rgba(20,24,34,.75),transparent 40%),radial-gradient(ellipse at 72% 16%,rgba(20,24,34,.7),transparent 38%),
+  linear-gradient(175deg,#1E2430 0%,#4A5468 55%,#E0A060 100%)}
+.profile-sides[data-finish="mumbai"],.lib-room[data-finish="mumbai"]{--room-sky:repeating-linear-gradient(105deg,transparent 0 6px,rgba(210,245,235,.18) 6px 7px),
+  linear-gradient(175deg,#1A3238 0%,#2E6A6A 55%,#9AC8B8 100%)}
+.profile-sides[data-finish="tokyo"],.lib-room[data-finish="tokyo"]{--room-sky:linear-gradient(0deg,rgba(255,120,180,.22),transparent 32%),
+  linear-gradient(175deg,#10142A 0%,#3A2A5A 55%,#D05A8A 100%)}
+.profile-sides[data-finish="sydney"],.lib-room[data-finish="sydney"]{--room-sky:radial-gradient(circle at 82% 16%,rgba(255,246,216,.95) 0 16px,rgba(255,250,220,.35) 17px 50px,transparent 100px),
+  linear-gradient(175deg,#1A4A8A 0%,#3A8AC8 55%,#BFE4F0 100%)}

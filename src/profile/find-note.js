@@ -28,6 +28,7 @@ const MOMENT = {
   focus: album => `It turned up as ${album} played through in Focus.`,
   rain: album => `It turned up as ${album} finished in the rain.`,
   snow: album => `It turned up as ${album} finished in the snow.`,
+  city: (album, place) => `It turned up as ${album} finished near ${place}.`,
 };
 
 // How each turntable is found (history/sessions.js, ST4). Standard comes
@@ -102,7 +103,8 @@ export function findNoteText(c){
       body: `It reached ${METAL_PLAYS[c.entry.tier]} whole plays, and its record now spins in ${c.entry.tier}.`};
   }
   const album = c.entry.album ? c.entry.album : 'a record';
-  return {title: `A new room colour: ${shelfFinishInfo(c.id).label}`, body: MOMENT[c.entry.how](album)};
+  const label = shelfFinishInfo(c.id).label;
+  return {title: `A new room colour: ${label}`, body: MOMENT[c.entry.how](album, label)};
 }
 
 function readNoted(store){

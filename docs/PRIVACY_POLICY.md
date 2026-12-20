@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: December 18, 2026**
+**Last updated: December 20, 2026**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -72,7 +72,11 @@ optional account features (sign-in, backup, social).
   Nychthemeron appearance (light by day, dark by night), the only thing
   kept from this is today's sunrise and sunset *times* — never your
   coordinates — so the app can pick the right look before the page even
-  finishes loading.
+  finishes loading. Your device also uses your location to tell which
+  of 24 cities you're nearest, for the city room colours. Only the city
+  rooms you find are kept, with your other room colours (and in your
+  account backup if you're signed in), never your location. A city
+  room's name does show a city you've been near.
 - **Contacts, analytics, advertising identifiers, or tracking of any
   kind.** Miziki makes no requests to any third party at all, other than
   your own Supabase project (the service that stores the account data

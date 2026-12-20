@@ -6,8 +6,10 @@ import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish, friendRoomColour }
 // the room colours.
 // PS10 added Night sky. FR1 (docs/51_FREE.md): no colour is bought.
 // WX1 (docs/53_WEATHER.md) added Weather.
-test('SHELF_FINISHES: seven colours, none of them flagged for a paid tier', () => {
-  assert.deepEqual(SHELF_FINISHES.map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink', 'Night sky', 'Weather']);
+// CR1 (docs/60_CITY_ROOMS.md): the twenty-four city rooms follow the seven.
+test('SHELF_FINISHES: seven colours, then the city rooms, none of them flagged for a paid tier', () => {
+  assert.deepEqual(SHELF_FINISHES.slice(0, 7).map(f => f.label), ['Sundown', 'Midnight', 'Ember', 'Sea glass', 'Ink', 'Night sky', 'Weather']);
+  assert.equal(SHELF_FINISHES.length, 31);
   SHELF_FINISHES.forEach(f => assert.equal('deluxe' in f, false, f.id));
 });
 

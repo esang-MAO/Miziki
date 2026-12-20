@@ -97,7 +97,7 @@ function renderShelfFinishSheet(){
   currentInfo.appendChild(el('span', 'shelf-finish-current-name', cur.label));
   currentInfo.appendChild(el('span', 'shelf-finish-current-note', cur.note));
   // FR1: when this colour was found, and how. None for Sundown/Midnight.
-  const line = foundLine((S.roomsFound || {})[cur.id]);
+  const line = foundLine((S.roomsFound || {})[cur.id], Date.now(), cur.label);
   if(line) currentInfo.appendChild(el('span', 'shelf-finish-current-found', line));
   // WX1 (docs/53_WEATHER.md): the credit Open-Meteo asks for.
   if(cur.id === 'weather') currentInfo.appendChild(el('span', 'shelf-finish-current-credit', WEATHER_CREDIT));
