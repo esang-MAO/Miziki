@@ -8,11 +8,15 @@
    - its constellation as well, when the tags carry the month and day,
    - Yin Yang or the Bagua instead, when there's no date at all.
 
+   PS3: the same twelve play-throughs earn an album one of the 24 Kongo
+   cosmology pressings, picked by the album's own hash (a date can't pick
+   one), so it's the same in every crate.
+
    Nothing here is saved: the signs are worked out from the session count
    and the tags each time, the way an album's metal is, so a history clear
    takes them away and a backup brings them back with the counts. */
 import { S } from '../state.js';
-import { albumKey, albumPressingTrack, selectTaoVariant } from './tiers.js';
+import { albumKey, albumPressingTrack, selectTaoVariant, selectKongoVariant } from './tiers.js';
 
 export const SIGN_PLAYS_TO_EARN = 12;
 
@@ -78,4 +82,9 @@ export function albumSigns(t){
   const albumId = albumKey(t);
   if(!signsEarned(albumId)) return [];
   return signsForDate(t, albumReleaseDate(albumId));
+}
+
+// PS3: the Kongo pressing an album has earned, null until it has
+export function albumKongo(t){
+  return signsEarned(albumKey(t)) ? selectKongoVariant(t) : null;
 }

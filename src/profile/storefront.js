@@ -2,7 +2,7 @@ import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { makeSwitch } from '../ui/switch.js';
 import { normKey } from '../util/text.js';
-import { albumKey, trackTier, albumPressingTrack, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS, VARIANT_DEFS, variantBackground, selectVariant, selectVariantForAlbum, getVariantDef } from '../record-art/tiers.js';
+import { albumKey, trackTier, albumPressingTrack, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS, KONGO_IDS, VARIANT_DEFS, variantBackground, selectVariant, selectVariantForAlbum, getVariantDef } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
 import { discLook } from '../record-art/looks.js';
 import { mostRecentlySpunAlbum, crateFlatAlbumOrder, crateLetterFor, decadeKeyFor } from '../crate/model.js';
@@ -1314,6 +1314,7 @@ const PRESSING_FAMILIES = [
   {label:'Rare', ids:RARE_IDS},
   {label:'Zoetropes', ids:ZOETROPE_IDS},
   {label:'Signs', ids:SIGN_IDS},   // PS2 (docs/59_PRESSINGS_250.md)
+  {label:'Kongo', ids:KONGO_IDS},  // PS3
 ];
 export function renderPressingCard(ownedIds, opts = {}){
   const interactive = !!opts.interactive;

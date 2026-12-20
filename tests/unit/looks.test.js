@@ -418,3 +418,16 @@ test('PS2: the look picker lists each earned sign under Signs', () => {
   assert.ok(texts.some(x => x[0] === 'Signs' && x[1] === 'Scorpio'), JSON.stringify(texts));
   assert.ok(texts.some(x => x[0] === 'Signs' && x[1] === 'Snake'), JSON.stringify(texts));
 });
+
+test('PS3: at twelve, the Kongo pressing is a look too, under Kongo, behind the signs', () => {
+  const t = datedTrack(1, 'Kongo Look Album', '1977-10-28');
+  resetState({ tracks: [t], sessionCounts: { [albumKey(t)]: 12 } });
+  assert.equal(resolveLook(t), 'constellation');
+  S.albumLookPref[albumKey(t)] = 'kongo';
+  const look = discLook(t);
+  assert.equal(look.look, 'kongo');
+  assert.ok(look.signId.startsWith('kongo-'));
+  openLookPicker(t);
+  const texts = elCache.get('#lookOptions').children.map(b => b.children[1].children.map(c => c.textContent));
+  assert.ok(texts.some(x => x[0] === 'Kongo'), JSON.stringify(texts));
+});

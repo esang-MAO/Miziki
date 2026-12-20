@@ -111,3 +111,31 @@ test('PS2: nothing until twelve play-throughs, then the signs, from the merged c
   reset([t], { [id]: 12 }, { sessionCounts: { [id]: 4 } });
   assert.deepEqual(albumSigns(t), []);
 });
+
+/* ---- PS3: the Kongo cosmology, twelve play-throughs, one per album ---- */
+const { albumKongo } = await import('../../src/record-art/signs.js');
+const { KONGO_IDS, selectKongoVariant } = await import('../../src/record-art/tiers.js');
+
+test('PS3: the 24 Kongo pressings, grouped as the book lays them out', () => {
+  assert.equal(KONGO_IDS.length, 24);
+  const groups = {};
+  for(const id of KONGO_IDS) groups[VARIANT_DEFS[id].group] = (groups[VARIANT_DEFS[id].group] || 0) + 1;
+  assert.deepEqual(groups, { cosmogram: 5, creation: 5, planets: 3, vees: 4, living: 7 });
+});
+
+test('PS3: twelve play-throughs earn an album one Kongo pressing, the same one every time', () => {
+  const t = track('Kongo Album', { year: 1977, releaseDate: '1977-10-28' });
+  const id = albumKey(t);
+  reset([t], { [id]: 11 });
+  assert.equal(albumKongo(t), null);
+  reset([t], { [id]: 12 });
+  assert.equal(albumKongo(t), selectKongoVariant(t));
+  assert.ok(KONGO_IDS.includes(albumKongo(t)));
+});
+
+test('PS3: across many albums, every Kongo pressing turns up, none far more than the rest', () => {
+  const n = {};
+  for(let i = 0; i < 4800; i++){ const k = selectKongoVariant(track('Kongo ' + i, {})); n[k] = (n[k] || 0) + 1; }
+  assert.equal(Object.keys(n).length, 24);
+  for(const [k, v] of Object.entries(n)) assert.ok(v > 120 && v < 280, k + ' ' + v);
+});

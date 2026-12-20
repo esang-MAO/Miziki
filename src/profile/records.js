@@ -6,7 +6,7 @@ import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import { metalBackground } from '../record-art/metals.js';
 import { thumbURL } from '../library/thumbs.js';
 import { peekBackgroundFor } from '../record-art/peek.js';
-import { achievementsList, ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds } from '../history/achievements.js';
+import { achievementsList, ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds, ownedKongoPressingIds } from '../history/achievements.js';
 import { navRow, segmented } from '../ui/parts.js';
 // BD19: this file no longer imports back from screens.js (it used to, for
 // renderProfile() -- see CLAUDE.md's src/profile/ entry for the remaining
@@ -269,7 +269,7 @@ export function renderRecordsScreen(body){
   // records has no card of its own to share.
   if(filter === 'pressings'){
     const ownedSolidEffect = ownedPressingIds(), ownedRare = ownedRarePressingIds(), ownedZoetrope = ownedZoetropePressingIds();
-    const owned = new Set([...ownedSolidEffect, ...ownedRare, ...ownedZoetrope, ...ownedSignPressingIds()]);
+    const owned = new Set([...ownedSolidEffect, ...ownedRare, ...ownedZoetrope, ...ownedSignPressingIds(), ...ownedKongoPressingIds()]);
     // SH4 item 6: hidden, not just disabled, until the first pressing is
     // discovered -- nothing to share yet.
     if(owned.size){
@@ -326,7 +326,7 @@ function renderPressings(wrap){
   // PRESSINGS_110 PR8 (§7): the chart card's own owned set grew from
   // solid/effect alone to all four families — merge the three counters
   // that each own one family rather than teaching any of them the others.
-  const owned = new Set([...ownedPressingIds(), ...ownedRarePressingIds(), ...ownedZoetropePressingIds(), ...ownedSignPressingIds()]);
+  const owned = new Set([...ownedPressingIds(), ...ownedRarePressingIds(), ...ownedZoetropePressingIds(), ...ownedSignPressingIds(), ...ownedKongoPressingIds()]);
   wrap.appendChild(renderPressingCard(owned, {interactive: true, metals: reachedMetals()}));
   const coll = Object.values(S.collection).sort((a, b) => pressingName(a).localeCompare(pressingName(b)));
   const asItem = rec => ({name: rec.name, artist: rec.artist, art: albumArt(rec.albumId, rec.art), albumId: rec.albumId,

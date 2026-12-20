@@ -14,7 +14,7 @@ import { albumMetalFor, trackMetalFor, metalPlatterBackground, metalLightOverlay
 import { persistAlbumLookPref } from '../library/thumbs.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { RPM_45 } from './format.js';
-import { albumSigns } from './signs.js';
+import { albumSigns, albumKongo } from './signs.js';
 import { isTestPressing } from '../pressing/test-pressing.js';
 
 /* ================= look switching =================
@@ -52,6 +52,7 @@ function availableLooks(t){
   if(S.zoetropesEnabled && S.zoetropeUnlocked[albumId]) looks.push('zoetrope');
   if(S.rareUnlocked[albumId] && t.art) looks.push('rare');
   for(const id of albumSigns(t)) looks.push(getVariantDef(id).group);
+  if(albumKongo(t)) looks.push('kongo');   // PS3
   // PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR B.3.1 point 5): album
   // first, then the specific track — a record's look is an album-level
   // choice, and this is the order the gatefold's own pressing track (the
@@ -97,6 +98,7 @@ export function resolveLook(t, forceLook){
   // PS2: a sign comes ahead of a metal, as the rare does; the constellation
   // first where an album has both signs
   for(const kind of SIGN_LOOKS) if(looks.includes(kind)) return kind;
+  if(looks.includes('kongo')) return 'kongo';
   if(looks.includes('metal')) return 'metal';
   return 'variant';
 }
@@ -133,6 +135,10 @@ function buildLookOptionContent(kind, t){
   if(SIGN_LOOKS.includes(kind)){
     const def = getVariantDef(signIdFor(t, kind));
     return { group: 'Signs', name: def.name, sub: def.sub, note: def.note };
+  }
+  if(kind === 'kongo'){
+    const def = getVariantDef(albumKongo(t));
+    return { group: 'Kongo', name: def.name, sub: def.sub, note: def.note };
   }
   if(kind === 'metal'){
     const m = albumMetalFor(albumKey(t)) || trackMetalFor(trackIdentityKey(t));
@@ -295,8 +301,8 @@ export function discLook(t, forceLook, size){
     return { look, rare: true, rareId, tier: null, variant: null, metal: null, bg, lightOverlay: null, labelKind: 'amber', paperLabel: false };
   }
   // PS2: a sign paints the way a patterned rare does, seeded from the album
-  if(SIGN_LOOKS.includes(look)){
-    const signId = signIdFor(t, look);
+  if(SIGN_LOOKS.includes(look) || look === 'kongo'){
+    const signId = look === 'kongo' ? albumKongo(t) : signIdFor(t, look);
     if(signId){
       return { look, rare: false, rareId: null, signId, tier: null, variant: signId, metal: null,
         bg: variantBackground(getVariantDef(signId), null, albumId, size), lightOverlay: null, labelKind: 'amber', paperLabel: false };

@@ -1,4 +1,4 @@
-import { getVariantDef, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS } from '../record-art/tiers.js';
+import { getVariantDef, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS, KONGO_IDS } from '../record-art/tiers.js';
 import {
   SHARE_FORMATS, shareFitText, roundRectPath,
   resolveShareStyle, drawDiagonalWordmark, loadImageEl, drawCover, fillShareDisc, fillVariantSwatch, drawShareFooter,
@@ -60,6 +60,7 @@ const PRESSING_FAMILIES = [
   {label:'COLORS', ids:SOLID_IDS}, {label:'EFFECTS', ids:EFFECT_IDS},
   {label:'RARE', ids:RARE_IDS}, {label:'ZOETROPES', ids:ZOETROPE_IDS},
   {label:'SIGNS', ids:SIGN_IDS},   // PS2 (docs/59_PRESSINGS_250.md)
+  {label:'KONGO', ids:KONGO_IDS},  // PS3
 ];
 
 // the families that have at least one owned pressing, each with only its
