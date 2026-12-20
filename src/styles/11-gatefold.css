@@ -532,6 +532,32 @@
   color:#3B3229;transform:rotate(-2deg);opacity:0;transition:opacity .3s;pointer-events:none}
 .gf-sleeve-disc-wrap.gf-disc-empty .gf-disc-on-platter{opacity:1}
 
+/* CG3 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): a tap on a sleeve
+   plays that disc (gatefold/view.js gatefoldPlaySleeve()). .gf-sleeve
+   itself stays pointer-events:none so the spread's drags still pass
+   through around the sleeves; only a settled spread's sleeves take taps,
+   and the empty one (on the platter) doesn't. */
+.gatefold.gf-chrome-in .gf-sleeve-disc-wrap{pointer-events:auto;cursor:pointer}
+.gatefold.gf-chrome-in .gf-sleeve-disc-wrap.gf-disc-empty{pointer-events:none;cursor:default}
+.gf-sleeve-disc-wrap:active .gf-disc-own-sleeve{filter:brightness(.94)}
+/* CG4: "Disc 2" penciled on the sleeve band, in the same hand lettering
+   and ink as "on the platter" -- only on records with more than one disc
+   (empty, so hidden, else); it lifts away with the disc. */
+.gf-disc-pencil{position:absolute;left:0;right:0;top:33.3333%;height:33.3334%;
+  display:flex;align-items:flex-end;padding:0 0 6% 8%;pointer-events:none;
+  font-family:var(--hand);font-weight:600;font-size:clamp(14px,calc(var(--gf-row-disc-size,156px) * .13),22px);line-height:1;
+  color:rgba(59,50,41,.78);transform:rotate(-2deg);transform-origin:left bottom;transition:opacity .3s}
+.gf-disc-pencil:empty{display:none}
+.gf-sleeve-disc-wrap.gf-disc-empty .gf-disc-pencil{opacity:0}
+/* CG5: the sleeves rise into place from behind the mini player as the
+   spread settles -- once per open (.gf-sleeves-rise is a one-shot class,
+   view.js gatefoldChromeIn()). translate, not transform, so it never
+   fights .gf-disc-out's own pull; .gf-sleeve's overflow:hidden clips them
+   at the mini player's top edge while they're below it. */
+@keyframes gfSleeveRise{from{translate:0 100%}to{translate:0 0}}
+.gatefold.gf-sleeves-rise .gf-sleeve-disc-wrap{animation:gfSleeveRise .4s cubic-bezier(.2,.8,.2,1) .12s backwards}
+@media (prefers-reduced-motion:reduce){ .gatefold.gf-sleeves-rise .gf-sleeve-disc-wrap{animation:none} }
+
 /* Box-set follow-up to CC5 (docs/34_CARE_AND_CONTROL.md point 5, Ken
    2026-11-09): a real tagged album with more than 2 discs gets
    additional rows of 2, straight back -- replacing the old horizontally-

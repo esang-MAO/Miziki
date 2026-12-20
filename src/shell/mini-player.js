@@ -128,6 +128,13 @@ export function updateChromeInset(){
     // -- right on top of the mini player, or of the tab bar while nothing
     // has played yet (10-crate.css .crate-info).
     document.documentElement.style.setProperty('--dock-bottom', (tabH + miniH) + 'px');
+    // CG1 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): the mini player
+    // sits on the tab bar's measured height (08-shell.css), not a fixed
+    // 58px guess -- the bar measures ~54px, so a strip showed between
+    // them (about 2px with Larger text). Removed with no tab bar to sit
+    // on (desktop, Focus) so the CSS fallback applies as before.
+    if(tabH) document.documentElement.style.setProperty('--tabbar-h', tabH + 'px');
+    else document.documentElement.style.removeProperty('--tabbar-h');
     if(typeof applyCrateMiniInset === 'function') applyCrateMiniInset();
     if(typeof centerEmptyState === 'function' && !S.tracks.length && isLibraryRouteVisible()) centerEmptyState();
     // #libBody's own internal-scroll height (the Library scroll lock,

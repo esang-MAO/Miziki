@@ -921,7 +921,37 @@ function gatefoldBuildSleevePockets(discGroups){
     applyRow(clone, k);
     pockets.appendChild(clone);
   }
+  // CG4: each sleeve's disc number, in reading order, only when there's
+  // more than one to tell apart.
+  gatefoldSleevePocketEls().forEach((wrap, k) => {
+    const pencil = wrap.querySelector('.gf-disc-pencil');
+    if(pencil) pencil.textContent = discGroups.length > 1 ? 'Disc ' + (k + 1) : '';
+  });
   gatefoldLayoutSleeveRows(layout);
+}
+
+// CG3 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): a tap on a sleeve
+// plays that disc from its first track -- exactly a tap on that track's
+// own row (gatefoldPlayTrack(): the same pull-out, or the same hand-off
+// to the full player when that's on and a different record is playing).
+// The empty sleeve of the disc already on the platter does nothing, and
+// neither does any sleeve while Track order or Select is open.
+export function gatefoldPlaySleeve(wrap){
+  if(!GF || GF.reordering || GF.selecting || !wrap || wrap.classList.contains('gf-disc-empty')) return;
+  const disc = Number(wrap.getAttribute('data-disc'));
+  const group = (GF.discGroups || []).find(g => g.disc === disc);
+  if(!group || !group.idx.length) return;
+  gatefoldPlayTrack(GF.trackIdx, group.idx[0]);
+}
+
+// CG5: the sleeves rise into place from behind the mini player once, as
+// the spread settles -- a one-shot class (11-gatefold.css), so pockets
+// rebuilt later (the next record, GX3) don't rise again on their own.
+const GF_SLEEVE_RISE_MS = 700;
+function gatefoldChromeIn(overlay){
+  if(overlay.classList.contains('gf-chrome-in')) return;
+  overlay.classList.add('gf-chrome-in', 'gf-sleeves-rise');
+  setTimeout(() => overlay.classList.remove('gf-sleeves-rise'), GF_SLEEVE_RISE_MS);
 }
 
 // gatefoldBuildSleevePockets() runs before the overlay is visible
@@ -1899,7 +1929,7 @@ function gatefoldSkipToSettled(mode){
   const overlay = $('#gatefold');
   overlay.style.transition = 'opacity ' + GATEFOLD_ANIM.skipMs + 'ms linear';
   gatefoldSettledState(mode);
-  overlay.classList.add('gf-chrome-in');
+  gatefoldChromeIn(overlay);
   requestAnimationFrame(() => { $('#gfTracklist').focus({ preventScroll: true }); });
 }
 
@@ -1951,13 +1981,13 @@ async function runGatefoldOpen(mode){
       camera.style.transition = 'transform ' + GATEFOLD_ANIM.pushMs + 'ms ' + GATEFOLD_ANIM.swingEasing;
       camera.style.setProperty('--gf-s', '1'); camera.style.setProperty('--gf-cx', GF.geom.panDistance + 'px');
     }
-    overlay.classList.add('gf-chrome-in');
+    gatefoldChromeIn(overlay);
     await sleep(GATEFOLD_ANIM.pushMs);
     if(!GF || GF.seq !== seq) return;
   }
   overlay.removeEventListener('pointerdown', skip, {capture:true});
   gfSkipHandler = null;
-  overlay.classList.add('gf-chrome-in');
+  gatefoldChromeIn(overlay);
   $('#gfTracklist').focus({ preventScroll: true });
 }
 

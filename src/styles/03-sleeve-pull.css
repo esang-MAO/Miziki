@@ -96,6 +96,19 @@
   text-transform:uppercase;color:var(--muted)}
 .now-kicker:empty{display:none}
 #playerOverflowBtn{margin-left:auto}
+/* CG6 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): easy to find in
+   Light and Dark. The dots had no size or fill of their own, so they drew
+   in the SVG default black, all but invisible on the dark player. They
+   take the title's color now (--paper: cream in Dark, ink in Light, and
+   the night phase's softer cream), at 22px, on a faint round chip of the
+   same color, in a 44px tap area. The negative margins keep the row's own
+   height and the button's right edge where the 26px button had them. */
+#playerOverflowBtn{position:relative;width:44px;height:44px;margin:-9px -11px calc(var(--sp-1) - 9px) auto;color:var(--paper)}
+#playerOverflowBtn::before{content:'';position:absolute;inset:6px;border-radius:50%;
+  background:color-mix(in srgb,var(--paper) 12%,transparent);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--paper) 14%,transparent);transition:background .15s}
+#playerOverflowBtn[aria-expanded="true"]::before{background:color-mix(in srgb,var(--paper) 22%,transparent)}
+#playerOverflowBtn svg{position:relative;width:22px;height:22px;fill:currentColor}
 /* title row is just the title now -- Credits/notes, Favorite and Share
    moved into the overflow menu (point 1). */
 .now-title-row{display:flex;align-items:center;justify-content:center}

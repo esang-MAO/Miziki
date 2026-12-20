@@ -12,7 +12,7 @@ import {
   openGatefoldMoreMenu, isGatefoldMoreMenuOpen,
   gatefoldMoreMenuPin, gatefoldMoreMenuTrackOrder, gatefoldMoreMenuRemoveAlbum,
   gatefoldMoreMenuKeepFor, gatefoldKeepForPick, gatefoldMoreMenuSelect, gatefoldMoreMenuLook,
-  gatefoldPlayRecord, gatefoldStepRecord,
+  gatefoldPlayRecord, gatefoldStepRecord, gatefoldPlaySleeve,
 } from '../gatefold/view.js';
 import { cropSquareImage, CUSTOM_COVER_PX } from '../library/edit.js';
 import { setAlbumBackCoverImage, clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
@@ -38,6 +38,13 @@ export function wireGatefold(){
   $('#gfRightCue').addEventListener('click', () => gatefoldSwitchPanel('right'));
   $('#gfTurnOver').addEventListener('click', gatefoldToggleTurnedOver);
   $('#gfPlayRecordBtn').addEventListener('click', gatefoldPlayRecord);
+  // CG3 (docs/58_CRATE_GATEFOLD_POLISH.md): a tap on a sleeve plays that
+  // disc. One listener on the pockets' wrapper, since every pocket after
+  // the first is rebuilt on each open.
+  $('#gfSleevePockets').addEventListener('click', e => {
+    const wrap = e.target.closest && e.target.closest('.gf-sleeve-disc-wrap');
+    if(wrap) gatefoldPlaySleeve(wrap);
+  });
   // GX3 (docs/47_GATEFOLD_EXITS.md): next and previous record.
   $('#gfPrevRecord').addEventListener('click', () => gatefoldStepRecord('prev'));
   $('#gfNextRecord').addEventListener('click', () => gatefoldStepRecord('next'));

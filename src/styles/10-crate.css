@@ -477,6 +477,13 @@
     background:var(--chrome);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border:1px solid var(--line);border-bottom-color:rgba(239,233,223,.10)}
   .crate-info:empty{display:none}
+  /* CG2 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): the docked row
+     (z-index 40) sat over the open gatefold (30) and covered its sleeves.
+     It fades out while a gatefold is open and back once it has closed --
+     both closeGatefold() and closeGatefoldInstant() drop .open. */
+  .crate-info{transition:opacity .2s ease,visibility 0s linear 0s}
+  body:has(#gatefold.open) .crate-info{opacity:0;visibility:hidden;pointer-events:none;
+    transition:opacity .2s ease,visibility 0s linear .2s}
   /* a record: the cream card's parts restyled as one row */
   .crate-info .crate-catalog-card{grid-column:1 / -1;background:none;color:var(--paper);
     box-shadow:none;border-radius:0;padding:0;overflow:visible}
