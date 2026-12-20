@@ -183,31 +183,34 @@ test('migrateChartVersion: persists the re-drawn record through storage.collecti
 // CHART_VERSION 5 -> 6. A record stamped 5 whose album now draws one of
 // the new marbles is re-drawn once, its found log follows, and a second
 // launch leaves it alone; a record already stamped 6 is never touched.
-const NEW_MARBLES = ['lavender-marble', 'creamsicle', 'oxblood-smoke', 'storm-grey'];
-function albumDrawingANewMarble(){
+// PS1 (docs/59_PRESSINGS_250.md): the shelf grew to 142 and the odds
+// changed, so a version 6 record re-draws once; an album that now draws
+// one of the six new techniques stands in for "a record that moves".
+const PS1_PATTERNS = ['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split'];
+function albumDrawingANewTechnique(){
   for(let i = 0; i < 2000; i++){
-    const t = hiResTrack('PX3 album ' + i);
-    if(NEW_MARBLES.includes(selectVariant(t).variant)) return t;
+    const t = hiResTrack('PS1 album ' + i);
+    if(PS1_PATTERNS.includes(VARIANT_DEFS[selectVariant(t).variant].pattern)) return t;
   }
-  throw new Error('no album in 2000 draws a new marble');
+  throw new Error('no album in 2000 draws a new technique');
 }
 
-test('PX3: CHART_VERSION is 6', () => {
-  assert.equal(CHART_VERSION, 6);
+test('PS1: CHART_VERSION is 7', () => {
+  assert.equal(CHART_VERSION, 7);
 });
 
-test('PX3: a version 5 record is re-drawn once onto its new marble, and its found log follows', async () => {
+test('PS1: a version 6 record is re-drawn once onto its new pressing, and its found log follows', async () => {
   const puts = [];
   const originalPut = collection.put;
   collection.put = async (rec) => { puts.push(rec); };
   try {
-    const t = albumDrawingANewMarble();
+    const t = albumDrawingANewTechnique();
     const id = keyFor(t);
     const fresh = selectVariant(t);
     resetState({
       tracks: [t],
       collection: {
-        [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 42, chartVersion: 5 },
+        [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 42, chartVersion: 6 },
       },
       playedThrough: {
         'p\u00001\u0000A': { id: 'p\u00001\u0000A', albumId: id, found: 'sodalite', side: 'A', at: 1 },
@@ -215,10 +218,9 @@ test('PX3: a version 5 record is re-drawn once onto its new marble, and its foun
     });
     await migrateChartVersion();
     const rec = S.collection[id];
-    assert.ok(NEW_MARBLES.includes(rec.variant));
+    assert.ok(PS1_PATTERNS.includes(rec.pattern));
     assert.equal(rec.variant, fresh.variant);
-    assert.equal(rec.pattern, 'marble');
-    assert.equal(rec.chartVersion, 6);
+    assert.equal(rec.chartVersion, 7);
     assert.equal(rec.discoveredAt, 42);
     assert.equal(S.playedThrough['p\u00001\u0000A'].found, fresh.variant, 'the found log follows the changed pressing');
     assert.equal(puts.length, 1);
@@ -229,16 +231,16 @@ test('PX3: a version 5 record is re-drawn once onto its new marble, and its foun
   }
 });
 
-test('PX3: a version 6 record is left as it is', async () => {
-  const t = albumDrawingANewMarble();
+test('PS1: a version 7 record is left as it is', async () => {
+  const t = albumDrawingANewTechnique();
   const id = keyFor(t);
   resetState({
     tracks: [t],
     collection: {
-      [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 8, chartVersion: 6 },
+      [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 8, chartVersion: 7 },
     },
   });
   await migrateChartVersion();
   assert.equal(S.collection[id].variant, 'sodalite');
-  assert.equal(S.collection[id].chartVersion, 6);
+  assert.equal(S.collection[id].chartVersion, 7);
 });

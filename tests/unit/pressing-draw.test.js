@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 // sample of synthetic album names.
 const {
   selectVariantForAlbum, selectRareVariant, selectZoetropeVariant,
-  SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS, albumKey,
+  SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS, albumKey, bandShares, TIER_MIX,
 } = await import('../../src/record-art/tiers.js');
 
 const N = 50000;
@@ -71,7 +71,7 @@ function withinTolerance(actual, expected, tolerancePct){
     `expected ~${(expected * 100).toFixed(1)}%, got ${(actual * 100).toFixed(1)}%`);
 }
 
-test('pressing draw: tier-2 mix is ~15% Jet / 10% effect / 75% solid', () => {
+test('pressing draw: tier-2 mix is ~10% Jet / 35% effect / 55% solid (PS1)', () => {
   let jet = 0, effect = 0, solid = 0;
   for(const name of NAMES){
     const { variant } = selectVariantForAlbum('Fixed Artist', name, 2);
@@ -79,12 +79,12 @@ test('pressing draw: tier-2 mix is ~15% Jet / 10% effect / 75% solid', () => {
     else if(EFFECT_IDS.includes(variant)) effect++;
     else solid++;
   }
-  withinTolerance(jet / N, 0.15, 0.02);
-  withinTolerance(effect / N, 0.10, 0.02);
-  withinTolerance(solid / N, 0.75, 0.02);
+  withinTolerance(jet / N, 0.10, 0.02);
+  withinTolerance(effect / N, 0.35, 0.02);
+  withinTolerance(solid / N, 0.55, 0.02);
 });
 
-test('pressing draw: tier-3 mix is ~5% Jet / 40% solid / 55% effect', () => {
+test('pressing draw: tier-3 mix is ~3% Jet / 20% solid / 77% effect (PS1)', () => {
   let jet = 0, solid = 0, effect = 0;
   for(const name of NAMES){
     const { variant } = selectVariantForAlbum('Fixed Artist', name, 3);
@@ -92,12 +92,18 @@ test('pressing draw: tier-3 mix is ~5% Jet / 40% solid / 55% effect', () => {
     else if(SOLID_IDS.includes(variant)) solid++;
     else effect++;
   }
-  withinTolerance(jet / N, 0.05, 0.02);
-  withinTolerance(solid / N, 0.40, 0.02);
-  withinTolerance(effect / N, 0.55, 0.02);
+  withinTolerance(jet / N, 0.03, 0.02);
+  withinTolerance(solid / N, 0.20, 0.02);
+  withinTolerance(effect / N, 0.77, 0.02);
 });
 
-test('pressing draw: among non-Jet tier-2 draws, bands split ~50/35/15', () => {
+// PS1: each band's share is its size times BAND_WEIGHT, so tier 2's split
+// is the solid and effect pools' shares mixed by TIER_MIX[2]
+test('pressing draw: among non-Jet tier-2 draws, bands split by their weighted sizes (PS1)', () => {
+  const pool = ids => { const b = { common: [], uncommon: [], scarce: [] }; ids.forEach(id => b[VARIANT_DEFS[id].band].push(id)); return b; };
+  const sh = bandShares(pool(SOLID_IDS)), eh = bandShares(pool(EFFECT_IDS)), m = TIER_MIX[2];
+  const ws = m.solid / (m.solid + m.effect), we = m.effect / (m.solid + m.effect);
+  const want = b => ws * sh[b] + we * eh[b];
   const counts = { common: 0, uncommon: 0, scarce: 0 };
   let total = 0;
   for(const name of NAMES){
@@ -106,9 +112,9 @@ test('pressing draw: among non-Jet tier-2 draws, bands split ~50/35/15', () => {
     counts[VARIANT_DEFS[variant].band]++;
     total++;
   }
-  withinTolerance(counts.common / total, 0.50, 0.02);
-  withinTolerance(counts.uncommon / total, 0.35, 0.02);
-  withinTolerance(counts.scarce / total, 0.15, 0.02);
+  withinTolerance(counts.common / total, want('common'), 0.02);
+  withinTolerance(counts.uncommon / total, want('uncommon'), 0.02);
+  withinTolerance(counts.scarce / total, want('scarce'), 0.02);
 });
 
 test('pressing draw: band and colour draws are independent -- the whole common list is reachable, not a slice of it', () => {
@@ -147,11 +153,11 @@ test('pressing draw: two keys that normalize the same way draw the same variant'
 });
 
 // CO3 (docs/37_COLOUR.md): a snapshot of the tier-2 draw for 50 fixed
-// album ids, pinned under CHART_VERSION 6 (PX3 moved four uncommon or
-// scarce effect entries, 4, 8, 37 and 45, when four marbles joined). Guards against a future change
-// accidentally moving a tier-2 draw outside the 0.15-0.25 mixFrac slice
-// CO3 touches (e.g. a `mixFrac < 0.15`/`< 0.25` typo, or a pool/salt
-// change) going unnoticed.
+// album ids, pinned under CHART_VERSION 7 (PS1: the effects shelf grew to
+// 142, tier 2 became 10/35/55 Jet/effect/solid and bands follow their
+// weighted sizes, so every tier-2 draw moved once). Guards against a
+// future change accidentally moving a tier-2 draw (a TIER_MIX typo, or a
+// pool/salt change) going unnoticed.
 test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', () => {
   const snapshot = [];
   for(let i = 0; i < 50; i++){
@@ -159,17 +165,17 @@ test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', (
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    'isabelline', 'aquamarine', 'chalk', 'coral-in-prussian', 'olive',
-    'pine', 'grape', 'blush-cloud', 'fuchsia', 'isabelline',
-    'soot', 'terracotta', 'indigo', 'jet', 'jet',
-    'prussian-bone', 'ultramarine-verdigris', 'verdigris', 'ochre-jet-terracotta', 'paynesgrey',
-    'turquoise', 'heliotrope', 'viridian', 'heliotrope', 'blush',
-    'cobalt', 'umber', 'indigo', 'tyrian', 'powderblue',
-    'ochre', 'petrol', 'celadon', 'heliotrope', 'sepia',
-    'caramel', 'lavender-marble', 'rose', 'tyrian', 'sienna',
-    'cobalt', 'oxblood', 'ochre', 'jet', 'tyrian-burst',
-    'smoke', 'umber', 'teal', 'jet', 'mauve',
-  ], 'tier-2 draw for fixed album ids moved — check CHART_VERSION and the 0.15/0.25 mixFrac boundaries');
+    'isabelline', 'aquamarine', 'chalk', 'amethyst', 'cobalt-pinwheel',
+    'sepia', 'grape', 'indigo-butterfly', 'umber', 'teal-saffron',
+    'pine-split', 'madder', 'dusk-haze', 'jet', 'spiderweb-turquoise',
+    'jet-bone', 'teal-saffron', 'pine-saffron-plum', 'pine-ring', 'paynesgrey',
+    'amethyst', 'heliotrope', 'viridian', 'heliotrope', 'pine-split',
+    'violet-smoke', 'coral', 'indigo', 'tyrian', 'powderblue',
+    'ochre', 'petrol', 'cobalt-burst', 'jet-in-saffron', 'sepia',
+    'bone', 'verdigris-corona', 'madder', 'grape', 'sienna',
+    'cobalt', 'oxblood', 'ochre', 'jet', 'coral-cloud',
+    'graphite', 'coral', 'madder-quad', 'jet', 'mauve',
+  ], 'tier-2 draw for fixed album ids moved — check CHART_VERSION and TIER_MIX[2]');
   // every snapshot entry is a real catalogue key, so this also confirms
   // tier 2 now genuinely reaches the effects catalogue, not just solids/Jet.
   const effectHits = snapshot.filter(v => EFFECT_IDS.includes(v));

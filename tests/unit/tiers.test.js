@@ -18,7 +18,7 @@ mock.module(new URL('../../src/sundown/arc.js', import.meta.url).href, {
 const {
   trackTier, albumKey, VARIANT_DEFS, OLD_VARIANT_ID_MAP, BAND_NAMES, ZOETROPE_IDS,
   selectVariant, selectRareVariant, selectZoetropeVariant, resolveVariantId, getVariantDef, variantBackground,
-  albumPressingTrack,
+  albumPressingTrack, bandShares, TIER_MIX, BAND_WEIGHT,
 } = await import('../../src/record-art/tiers.js');
 const { S } = await import('../../src/state.js');
 
@@ -64,19 +64,19 @@ test('CR7 catalogue: every solid/effect has a band, jet/rares/zoetropes do not',
 
 // PX3 (docs/48_PRESSINGS_REDESIGN.md): four new marbles, two uncommon and
 // two scarce, took the effects from 54 (24/22/8) to 58 (24/24/10).
-test('SZ2 catalogue: counts hold (20/14/6 solids, 24/24/10 effects, 8 rare, 9 zoetrope = 115)', () => {
+test('PS1 catalogue: counts hold (20/14/6 solids, 58/60/24 effects, 8 rare, 9 zoetrope = 199)', () => {
   const countBand = (defs, band) => defs.filter(d => d.band === band).length;
   assert.equal(SOLID_DEFS.length, 40);
   assert.equal(countBand(SOLID_DEFS, 'common'), 20);
   assert.equal(countBand(SOLID_DEFS, 'uncommon'), 14);
   assert.equal(countBand(SOLID_DEFS, 'scarce'), 6);
-  assert.equal(EFFECT_DEFS.length, 58);
-  assert.equal(countBand(EFFECT_DEFS, 'common'), 24);
-  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 24);
-  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 10);
+  assert.equal(EFFECT_DEFS.length, 142);
+  assert.equal(countBand(EFFECT_DEFS, 'common'), 58);
+  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 60);
+  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 24);
   assert.equal(RARE_DEFS.length, 8);
   assert.equal(ZOETROPE_DEFS.length, 9);
-  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length, 115);
+  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length, 199);
 });
 
 test('CR7 draw: the same album always lands on the same variant', () => {
@@ -87,7 +87,26 @@ test('CR7 draw: the same album always lands on the same variant', () => {
   for(let i=0;i<20;i++) assert.equal(selectRareVariant(t), r1);
 });
 
-test('CR7 draw: band shares converge to 50/35/15 over a large synthetic library (CC6)', () => {
+// PS1 (docs/59_PRESSINGS_250.md): a band's share follows its size times
+// BAND_WEIGHT, so the expected hi-res split is the two pools' shares
+// mixed by TIER_MIX[3] (Jet excluded).
+test('PS1: band weights favour common, then uncommon, then scarce', () => {
+  assert.deepEqual(BAND_WEIGHT, { common: 1, uncommon: 0.85, scarce: 0.7 });
+  const shares = bandShares({ common: [1, 2], uncommon: [1, 2], scarce: [1, 2] });
+  assert.ok(shares.common > shares.uncommon && shares.uncommon > shares.scarce);
+  assert.ok(Math.abs(shares.common + shares.uncommon + shares.scarce - 1) < 1e-9);
+});
+
+function expectedBands(tier){
+  const solids = { common: [], uncommon: [], scarce: [] }, effects = { common: [], uncommon: [], scarce: [] };
+  for(const d of SOLID_DEFS) solids[d.band].push(d);
+  for(const d of EFFECT_DEFS) effects[d.band].push(d);
+  const s = bandShares(solids), e = bandShares(effects), m = TIER_MIX[tier];
+  const ws = m.solid / (m.solid + m.effect), we = m.effect / (m.solid + m.effect);
+  return Object.fromEntries(['common', 'uncommon', 'scarce'].map(b => [b, ws * s[b] + we * e[b]]));
+}
+test('CR7 draw: band shares converge to their weighted sizes over a large synthetic library (PS1)', () => {
+  const want = expectedBands(3);
   const tally = { common: 0, uncommon: 0, scarce: 0 };
   const N = 6000;
   for(let i=0;i<N;i++){
@@ -98,9 +117,9 @@ test('CR7 draw: band shares converge to 50/35/15 over a large synthetic library 
   }
   const total = tally.common + tally.uncommon + tally.scarce;
   assert.ok(total > N * 0.9, 'most hi-res draws should land in a banded pool');
-  assert.ok(Math.abs(tally.common / total - 0.5) < 0.04);
-  assert.ok(Math.abs(tally.uncommon / total - 0.35) < 0.04);
-  assert.ok(Math.abs(tally.scarce / total - 0.15) < 0.03);
+  assert.ok(Math.abs(tally.common / total - want.common) < 0.04);
+  assert.ok(Math.abs(tally.uncommon / total - want.uncommon) < 0.04);
+  assert.ok(Math.abs(tally.scarce / total - want.scarce) < 0.03);
 });
 
 test('CR7 tier mixes: lossy is always Jet, lossless/hi-res mixes sum to 100', () => {
@@ -110,7 +129,7 @@ test('CR7 tier mixes: lossy is always Jet, lossless/hi-res mixes sum to 100', ()
     const t = albumTrack('Lossy ' + i, { lossless: false, bits: 16, rate: 44100 });
     assert.deepEqual(selectVariant(t), { tier: 1, variant: 'jet' });
   }
-  // tier 2: 75% solid / 10% effect / 15% Jet (CO3, was 85/15 solid-only)
+  // tier 2: 55% solid / 35% effect / 10% Jet (PS1, was 75/10/15)
   let jet2 = 0, solid2 = 0, effect2 = 0;
   for(let i=0;i<N;i++){
     const t = albumTrack('Lossless ' + i, { lossless: true, bits: 16, rate: 44100 });
@@ -120,11 +139,11 @@ test('CR7 tier mixes: lossy is always Jet, lossless/hi-res mixes sum to 100', ()
     else if(VARIANT_DEFS[variant].family === 'effects') effect2++;
     else solid2++;
   }
-  assert.ok(Math.abs(jet2 / N - 0.15) < 0.03);
-  assert.ok(Math.abs(effect2 / N - 0.10) < 0.03);
-  assert.ok(Math.abs(solid2 / N - 0.75) < 0.03);
+  assert.ok(Math.abs(jet2 / N - 0.10) < 0.03);
+  assert.ok(Math.abs(effect2 / N - 0.35) < 0.03);
+  assert.ok(Math.abs(solid2 / N - 0.55) < 0.03);
   assert.equal(jet2 + solid2 + effect2, N);
-  // tier 3: 55% effect / 40% solid / 5% Jet (CC6, was 70/25/5)
+  // tier 3: 77% effect / 20% solid / 3% Jet (PS1, was 55/40/5)
   let jet3 = 0, solid3 = 0, effect3 = 0;
   for(let i=0;i<N;i++){
     const t = albumTrack('HiRes ' + i, { lossless: true, bits: 24, rate: 96000 });
@@ -134,9 +153,9 @@ test('CR7 tier mixes: lossy is always Jet, lossless/hi-res mixes sum to 100', ()
     else if(VARIANT_DEFS[variant].family === 'effects') effect3++;
     else solid3++;
   }
-  assert.ok(Math.abs(jet3 / N - 0.05) < 0.02);
-  assert.ok(Math.abs(solid3 / N - 0.40) < 0.03);
-  assert.ok(Math.abs(effect3 / N - 0.55) < 0.03);
+  assert.ok(Math.abs(jet3 / N - 0.03) < 0.02);
+  assert.ok(Math.abs(solid3 / N - 0.20) < 0.03);
+  assert.ok(Math.abs(effect3 / N - 0.77) < 0.03);
   assert.equal(jet3 + solid3 + effect3, N);
 });
 

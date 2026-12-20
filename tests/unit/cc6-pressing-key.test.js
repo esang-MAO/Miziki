@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   pressingKey, selectVariant, selectVariantForAlbum, selectRareVariant, selectZoetropeVariant,
-  SOLID_IDS, VARIANT_DEFS, albumKey,
+  SOLID_IDS, EFFECT_IDS, VARIANT_DEFS, albumKey, bandShares, TIER_MIX,
 } from '../../src/record-art/tiers.js';
 
 function track(artist, album, overrides){
@@ -50,7 +50,7 @@ test('CC6 point 6: rare and zoetrope draws are unchanged by the artist -- still 
   assert.equal(selectZoetropeVariant(t1), selectZoetropeVariant(t2));
 });
 
-test('CC6 point 6: over 100,000 synthetic hi-res keys, the tier-3 mix lands within +/-1 point of 5/40/55', () => {
+test('CC6 point 6 (PS1 odds): over 100,000 synthetic hi-res keys, the tier-3 mix lands within +/-1 point of 3/20/77', () => {
   const N = 100000;
   let jet = 0, solid = 0, effect = 0;
   for(let i = 0; i < N; i++){
@@ -60,12 +60,16 @@ test('CC6 point 6: over 100,000 synthetic hi-res keys, the tier-3 mix lands with
     else effect++;
   }
   const tol = 0.01;
-  assert.ok(Math.abs(jet / N - 0.05) <= tol, `jet ${(jet / N * 100).toFixed(2)}%`);
-  assert.ok(Math.abs(solid / N - 0.40) <= tol, `solid ${(solid / N * 100).toFixed(2)}%`);
-  assert.ok(Math.abs(effect / N - 0.55) <= tol, `effect ${(effect / N * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(jet / N - 0.03) <= tol, `jet ${(jet / N * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(solid / N - 0.20) <= tol, `solid ${(solid / N * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(effect / N - 0.77) <= tol, `effect ${(effect / N * 100).toFixed(2)}%`);
 });
 
-test('CC6 point 6: over 100,000 synthetic hi-res keys, non-Jet bands land within +/-1 point of 50/35/15', () => {
+test('CC6 point 6 (PS1 bands): over 100,000 synthetic hi-res keys, non-Jet bands land within +/-1 point of their weighted sizes', () => {
+  const pool = ids => { const b = { common: [], uncommon: [], scarce: [] }; ids.forEach(id => b[VARIANT_DEFS[id].band].push(id)); return b; };
+  const sh = bandShares(pool(SOLID_IDS)), eh = bandShares(pool(EFFECT_IDS)), m = TIER_MIX[3];
+  const ws = m.solid / (m.solid + m.effect), we = m.effect / (m.solid + m.effect);
+  const want = b => ws * sh[b] + we * eh[b];
   const N = 100000;
   const counts = { common: 0, uncommon: 0, scarce: 0 };
   let total = 0;
@@ -76,7 +80,10 @@ test('CC6 point 6: over 100,000 synthetic hi-res keys, non-Jet bands land within
     total++;
   }
   const tol = 0.01;
-  assert.ok(Math.abs(counts.common / total - 0.50) <= tol, `common ${(counts.common / total * 100).toFixed(2)}%`);
-  assert.ok(Math.abs(counts.uncommon / total - 0.35) <= tol, `uncommon ${(counts.uncommon / total * 100).toFixed(2)}%`);
-  assert.ok(Math.abs(counts.scarce / total - 0.15) <= tol, `scarce ${(counts.scarce / total * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(counts.common / total - want('common')) <= tol, `common ${(counts.common / total * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(counts.uncommon / total - want('uncommon')) <= tol, `uncommon ${(counts.uncommon / total * 100).toFixed(2)}%`);
+  assert.ok(Math.abs(counts.scarce / total - want('scarce')) <= tol, `scarce ${(counts.scarce / total * 100).toFixed(2)}%`);
+  // a scarce effect stays about 0.7 times as likely as a common one
+  const perCommon = eh.common / pool(EFFECT_IDS).common.length, perScarce = eh.scarce / pool(EFFECT_IDS).scarce.length;
+  assert.ok(Math.abs(perScarce / perCommon - 0.7) < 1e-9);
 });

@@ -44,8 +44,9 @@ beforeEach(() => {
   paint.setCanvasMaker(() => fakeCanvas());
 });
 
-test('PX2: all five splatter pressings are painted', () => {
-  assert.deepEqual(SPLATTERS.map(([id]) => id).sort(), ['coral-teal', 'ember', 'mauve-measles', 'soot', 'verdigris-jet']);
+test('PX2 + PS1: all eleven splatter pressings are painted', () => {
+  assert.deepEqual(SPLATTERS.map(([id]) => id).sort(), ['chalk-indigo', 'coral-teal', 'ember', 'ink-bone', 'mauve-measles',
+    'pine-chalk', 'rose-petrol', 'saffron-jet', 'soot', 'verdigris-jet', 'vermilion-chalk']);
   for(const [id, def] of SPLATTERS){
     assert.ok(paint.paints(def), id);
     const url = paint.pressingImage(def, 'artist|album', 'large');
@@ -128,7 +129,8 @@ test('PX2: a canvas that throws falls back too, and is not cached', () => {
 
 test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
-    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice'].includes(def.pattern)) continue;
+    if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice',
+      'quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split'].includes(def.pattern)) continue;
     if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }
@@ -170,10 +172,11 @@ function ringAlphas(img){
   return alphas;
 }
 
-test('PX3: all eleven marbles, old and new, are painted', () => {
+test('PX3 + PS1: all nineteen marbles, old and new, are painted', () => {
   assert.deepEqual(MARBLES.map(([id]) => id).sort(), [
-    'creamsicle', 'jasper', 'lapis', 'lavender-marble', 'malachite', 'moonstone',
-    'oxblood-smoke', 'rhodonite', 'serpentine', 'sodalite', 'storm-grey',
+    'amethyst', 'carnelian', 'creamsicle', 'jasper', 'labradorite', 'lapis', 'lavender-marble', 'malachite',
+    'moonstone', 'moss-agate', 'oxblood-smoke', 'rhodonite', 'rose-quartz', 'serpentine', 'snowflake-obsidian',
+    'sodalite', 'spiderweb-turquoise', 'storm-grey', 'tigers-eye',
   ]);
   for(const [id, def] of MARBLES){
     assert.ok(paint.paints(def), id);
@@ -268,10 +271,10 @@ function paintEffectPixels(def, size, seed){
   return ctx.out.img;
 }
 
-test('RP1: all 21 swirl, smoke, cloud, galaxy and Aurora pressings paint', () => {
+test('RP1 + PS1: all 37 swirl, smoke, cloud, galaxy and Aurora pressings paint', () => {
   const counts = {};
   for(const [, d] of RP1) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
-  assert.deepEqual(counts, { swirl: 8, smoke: 4, cloud: 4, galaxy: 4, aurora: 1 });
+  assert.deepEqual(counts, { swirl: 15, smoke: 7, cloud: 7, galaxy: 7, aurora: 1 });
   for(const [id, def] of RP1){
     assert.ok(paint.paints(def), id);
     const img = paintEffectPixels(def, 40, paint.seedFrom(id));
@@ -389,8 +392,9 @@ test('RP1: variantBackground() uses the painted pressing, and keeps today\'s CSS
 
 const BURSTS = Object.entries(VARIANT_DEFS).filter(([, d]) => d.pattern === 'burst');
 
-test('RP2: all four bursts paint, as JPEGs at the splatter sizes', () => {
-  assert.deepEqual(BURSTS.map(([id]) => id).sort(), ['cobalt-burst', 'emerald-burst', 'tyrian-burst', 'vermilion-burst']);
+test('RP2 + PS1: all seven bursts paint, as JPEGs at the splatter sizes', () => {
+  assert.deepEqual(BURSTS.map(([id]) => id).sort(), ['cobalt-burst', 'emerald-burst', 'indigo-burst', 'rose-burst',
+    'saffron-burst', 'tyrian-burst', 'vermilion-burst']);
   let px = 0;
   paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
   for(const [id, def] of BURSTS){
@@ -438,14 +442,19 @@ test('RP2: variantBackground() uses the painted burst, and keeps the spokes with
 });
 
 test('RP2: the splatter notes describe streaks, not spots', () => {
-  assert.deepEqual(Object.fromEntries(SPLATTERS.map(([id, d]) => [id, d.note])), {
+  const OLD = ['mauve-measles', 'soot', 'verdigris-jet', 'coral-teal', 'ember'];
+  assert.deepEqual(Object.fromEntries(SPLATTERS.filter(([id]) => OLD.includes(id)).map(([id, d]) => [id, d.note])), {
     'mauve-measles': 'Purple streaks fanning out across a pale field.',
     soot: 'Black streaks fanning out across chalk.',
     'verdigris-jet': 'Sea-glass green streaks fanning out across jet.',
     'coral-teal': 'Warm coral streaks fanning out across blue-green.',
     ember: 'Gold streaks fanning out across deep red, like sparks from coal.',
   });
-  for(const [id, d] of SPLATTERS) assert.ok(!/spot/i.test(d.note), id);
+  // PS1's six new splatters follow the same wording
+  for(const [id, d] of SPLATTERS){
+    assert.ok(!/spot/i.test(d.note), id);
+    assert.ok(/streaks fanning out/.test(d.note), id);
+  }
 });
 
 /* ================= plan 49 RP3: seams ================= */
@@ -460,10 +469,10 @@ function zonePixels(def, size, seed, opts){
 const px = (img, fx, fy) => { const S = img.width, x = Math.round(fx * (S - 1)), y = Math.round(fy * (S - 1)), o = (y * S + x) * 4; return [img.data[o], img.data[o + 1], img.data[o + 2]]; };
 const near = (p, hex, tol = 24) => { const [r, g, b] = paint.parseColor(hex); return Math.abs(p[0] - r) <= tol && Math.abs(p[1] - g) <= tol && Math.abs(p[2] - b) <= tol; };
 
-test('RP3: all 19 split, tri-split, pinwheel, ring, core and target pressings paint as opaque JPEGs', () => {
+test('RP3 + PS1: all 38 split, tri-split, pinwheel, ring, core and target pressings paint as opaque JPEGs', () => {
   const counts = {};
   for(const [, d] of ZONED) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
-  assert.deepEqual(counts, { split: 6, 'tri-split': 3, pinwheel: 4, ring: 3, core: 2, target: 1 });
+  assert.deepEqual(counts, { split: 10, 'tri-split': 8, pinwheel: 8, ring: 5, core: 4, target: 3 });
   for(const [id, def] of ZONED){
     assert.ok(paint.paints(def), id);
     const img = zonePixels(def, 48, paint.seedFrom(id));
@@ -716,5 +725,97 @@ test('RP5: variantBackground() uses the painted rare, and keeps today\'s CSS wit
   paint.setCanvasMaker(() => null);
   for(const [id, css] of Object.entries(today)){
     assert.ok(variantBackground(getVariantDef(id), null, 'a|b', 'small').startsWith(css), id);
+  }
+});
+
+/* ================= PS1 (docs/59_PRESSINGS_250.md): six new techniques ================= */
+
+const PS1_KINDS = ['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split'];
+const PS1 = Object.entries(VARIANT_DEFS).filter(([, d]) => PS1_KINDS.includes(d.pattern));
+const PS1_PAINT = { quad: paint.paintQuad, butterfly: paint.paintButterfly, haze: paint.paintHaze, spiral: paint.paintSpiral,
+  corona: paint.paintCorona, 'speckle-split': paint.paintSpeckleSplit };
+// a pixel ctx that also takes the fleck strokes Corona and Speckle split lay on top
+function ps1Ctx(){
+  const ctx = pixelCtx();
+  ctx.out.flecks = 0;
+  Object.assign(ctx, { save(){}, restore(){}, beginPath(){}, fill(){}, ellipse(){ ctx.out.flecks++; } });
+  return ctx;
+}
+function ps1Pixels(def, size, seed, opts){
+  const ctx = ps1Ctx();
+  PS1_PAINT[def.pattern](ctx, def, size, seed, opts);
+  return ctx.out;
+}
+
+test('PS1: the 32 pressings in the six new techniques are effects, at their counts', () => {
+  const counts = {};
+  for(const [, d] of PS1) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
+  assert.deepEqual(counts, { quad: 6, butterfly: 6, haze: 6, spiral: 4, corona: 6, 'speckle-split': 4 });
+  for(const [id, d] of PS1) assert.equal(d.family, 'effects', id);
+});
+
+test('PS1: every new technique paints, at the marble sizes, as a JPEG or (a see-through haze) a PNG', () => {
+  let px = 0;
+  paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
+  for(const [id, def] of PS1){
+    assert.ok(paint.paints(def), id);
+    const clear = def.pattern === 'haze' && def.finish === 'translucent';
+    const url = paint.pressingImage(def, 'artist|album', 'small');
+    assert.ok(url && url.startsWith(clear ? 'data:image/png' : 'data:image/jpeg'), id + ' ' + (url || '').slice(0, 20));
+    assert.equal(px, paint.MARBLE_SIZES.small, id);
+  }
+});
+
+test('PS1: each painter fills every pixel, and the same seed paints the same disc', () => {
+  for(const [id, def] of PS1){
+    const a = ps1Pixels(def, 40, paint.seedFrom(id));
+    assert.equal(a.img.data.length, 40 * 40 * 4, id);
+    assert.ok(a.img.data.every(n => Number.isFinite(n)), id);
+    assert.deepEqual(a.img.data, ps1Pixels(def, 40, paint.seedFrom(id)).img.data, id);
+    assert.notDeepEqual(a.img.data, ps1Pixels(def, 40, paint.seedFrom(id + '|other')).img.data, id);
+  }
+});
+
+test('PS1: opaque techniques stay opaque; a see-through haze is partly clear but still reads as its colour', () => {
+  for(const [id, def] of PS1){
+    const alphas = ringAlphas(ps1Pixels(def, 48, paint.seedFrom(id)).img);
+    if(def.pattern === 'haze' && def.finish === 'translucent'){
+      assert.ok(alphas.some(a => a < 255), id + ' should be partly see-through');
+      assert.ok(alphas.every(a => a > 120), id + ' should still read as its colour');
+    } else {
+      assert.ok(alphas.every(a => a === 255), id + ' should be opaque');
+    }
+  }
+});
+
+test('PS1: a quad shows all its inks; a spiral and a butterfly show both of theirs', () => {
+  for(const [id, def] of PS1.filter(([, d]) => ['quad', 'spiral', 'butterfly'].includes(d.pattern))){
+    const img = ps1Pixels(def, 64, paint.seedFrom(id), { across: true }).img;
+    const pts = [];
+    for(let i = 0; i < 48; i++){
+      const th = i / 48 * Math.PI * 2;
+      for(const f of [0.62, 0.72, 0.82]) pts.push(px(img, 0.5 + Math.cos(th) * f / 2, 0.5 + Math.sin(th) * f / 2));
+    }
+    for(const ink of new Set(def.inks)) assert.ok(pts.some(p => near(p, ink, 40)), id + ' is missing ' + ink);
+  }
+});
+
+test('PS1: Corona and Speckle split lay their flecks over the seams', () => {
+  for(const [id, def] of PS1.filter(([, d]) => d.pattern === 'corona' || d.pattern === 'speckle-split')){
+    assert.ok(def.ink, id + ' has no fleck ink');
+    const out = ps1Pixels(def, 64, paint.seedFrom(id));
+    assert.ok(out.flecks > 300, id + ' laid ' + out.flecks + ' flecks');
+  }
+});
+
+test('PS1: variantBackground() uses the painted disc, and keeps a CSS fallback with no canvas', () => {
+  for(const [id, def] of PS1){
+    assert.ok(variantBackground(def, null, 'a|b', 'small').startsWith('url("data:image/'), id);
+  }
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => null);
+  for(const [id, def] of PS1){
+    const bg = variantBackground(def, null, 'a|b', 'small');
+    assert.ok(/gradient\(/.test(bg) && !bg.startsWith('url('), id + ' ' + bg.slice(0, 40));
   }
 });

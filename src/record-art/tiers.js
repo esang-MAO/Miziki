@@ -184,7 +184,12 @@ const F = (ring, body, rim) => [ring, body, rim];
 // and scarce effect records move to a different pressing. Lossy and solid
 // records don't change. migrateChartVersion() re-draws once at launch and
 // moves the found log with it, as before.
-export const CHART_VERSION = 6;
+//
+// PS1 (docs/59_PRESSINGS_250.md): bumped 6 -> 7 — the effects shelf grows
+// 58 -> 142, tier 2 and tier 3 get new mixes, and a band's share now
+// follows its size (BAND_WEIGHT below), so lossless and hi-res records
+// re-draw once. Lossy records are still always Jet.
+export const CHART_VERSION = 7;
 
 export const VARIANT_DEFS = {
   // ---- tier 1: the one lossy pressing ----
@@ -318,6 +323,98 @@ export const VARIANT_DEFS = {
   'storm-grey':        {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'cloud', body:'#B4B7BE', veins:'#2A2C33', rim:'#5C5F66',
     swirlInks:[{color:'#2A2C33', mode:'cloud', at:.52, soft:.16, alpha:.8, scale:1}, {color:'#111216', mode:'vein', sharp:12, alpha:.6, scale:1.5}, {color:'#EEF0F4', mode:'cloud', at:.62, soft:.1, alpha:.5, scale:1.8}],
     colors:F('#B4B7BE','#2A2C33','#5C5F66'), name:'Storm Grey', sub:null, note:'Pale smoky marble with black storm clouds.'},
+
+  // ---- PS1 (docs/59_PRESSINGS_250.md, Ken Dec 20): 84 new effects, bringing
+  // the shelf from 58 to 142. 52 are new colourways of the eleven existing
+  // techniques; the rest use six new ones, each with its own painter in
+  // pressing-paint.js: quad (four quarters), butterfly (a mirrored blot),
+  // haze (a fade from label to rim, two of them see-through), spiral,
+  // corona (a core with a sprayed edge) and speckle-split (a split with
+  // flecks). Colours from the shelf's own pigment palette; no name repeats. ----
+  'madder-saffron': {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#9A3328', '#E8A33A'], rim:'#4E1712', colors:F('#9A3328','#E8A33A','#4E1712'), name:'Madder & Saffron', sub:null, note:'Warm red streaked through saffron gold.'},
+  'indigo-chalk': {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#3B4080', '#E6E2DA'], rim:'#1A1C3A', colors:F('#3B4080','#E6E2DA','#1A1C3A'), name:'Indigo & Chalk', sub:null, note:'Deep blue-violet feathered through chalk white.'},
+  'moss-rose': {family:'effects', finish:'opaque', band:'uncommon', pattern:'swirl', inks:['#4A5527', '#D97A96'], rim:'#2B3115', colors:F('#4A5527','#D97A96','#2B3115'), name:'Moss & Rose', sub:null, note:'Dusty green swirled with soft pink.'},
+  'cobalt-lemon': {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#3660BE', '#FFF59E'], rim:'#1A2E5E', colors:F('#3660BE','#FFF59E','#1A2E5E'), name:'Cobalt & Lemon', sub:null, note:'Bright blue streaked through pale lemon.'},
+  'plum-copper': {family:'effects', finish:'opaque', band:'scarce', pattern:'swirl', inks:['#5B1A3C', '#B8662E'], rim:'#2E0D1E', colors:F('#5B1A3C','#B8662E','#2E0D1E'), name:'Plum & Copper', sub:null, note:'Dark plum swirled with burnished copper.'},
+  'teal-saffron': {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#28868B', '#E8A33A'], rim:'#123F42', colors:F('#28868B','#E8A33A','#123F42'), name:'Teal & Saffron', sub:null, note:'Teal streaked through warm saffron.'},
+  'jet-rose': {family:'effects', finish:'opaque', band:'uncommon', pattern:'swirl', inks:['#1A1716', '#D97A96'], rim:'#0C0B0A', colors:F('#1A1716','#D97A96','#0C0B0A'), name:'Jet & Rose', sub:null, note:'Black feathered through soft pink.'},
+  'cobalt-coral-split': {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#3660BE', '#E8806A'], rim:'#1A2E5E', colors:F('#3660BE','#E8806A','#1A2E5E'), name:'Cobalt & Coral', sub:null, note:'A seam of bright blue against warm coral.'},
+  'jet-vermilion-split': {family:'effects', finish:'opaque', band:'uncommon', pattern:'split', inks:['#1A1716', '#C4302B'], rim:'#0C0B0A', colors:F('#1A1716','#C4302B','#0C0B0A'), name:'Jet & Vermilion', sub:null, note:'Half black, half vermilion, split clean.'},
+  'sage-plum-split': {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#9FB8A4', '#5B1A3C'], rim:'#3A0F26', colors:F('#9FB8A4','#5B1A3C','#3A0F26'), name:'Sage & Plum', sub:null, note:'A seam of pale sage against deep plum.'},
+  'saffron-indigo-split': {family:'effects', finish:'opaque', band:'common', pattern:'split', inks:['#E8A33A', '#3B4080'], rim:'#1A1C3A', colors:F('#E8A33A','#3B4080','#1A1C3A'), name:'Saffron & Indigo', sub:null, note:'A seam of saffron against indigo.'},
+  'indigo-bone-ochre': {family:'effects', finish:'opaque', band:'uncommon', pattern:'tri-split', inks:['#3B4080', '#DED7C7', '#9A6E22'], rim:'#A9A69B', colors:F('#3B4080','#DED7C7','#A9A69B'), name:'Indigo Bone Ochre', sub:null, note:'Indigo and ochre either side of a pale bone band.'},
+  'rose-jet-nile': {family:'effects', finish:'opaque', band:'scarce', pattern:'tri-split', inks:['#D97A96', '#1C1A1E', '#BFFFE6'], rim:'#0A090B', colors:F('#D97A96','#1C1A1E','#0A090B'), name:'Rose Jet Nile', sub:null, note:'Pink and sea-green bracketing a black middle band.'},
+  'teal-sulphur-madder': {family:'effects', finish:'opaque', band:'common', pattern:'tri-split', inks:['#28868B', '#F5F5B8', '#9A3328'], rim:'#A9A69B', colors:F('#28868B','#F5F5B8','#A9A69B'), name:'Teal Sulphur Madder', sub:null, note:'Teal and madder squared off around a sulphur band.'},
+  'coral-chalk-cobalt': {family:'effects', finish:'opaque', band:'common', pattern:'tri-split', inks:['#E8806A', '#E6E2DA', '#3660BE'], rim:'#A9A69B', colors:F('#E8806A','#E6E2DA','#A9A69B'), name:'Coral Chalk Cobalt', sub:null, note:'Coral and cobalt either side of a chalk band.'},
+  'pine-saffron-plum': {family:'effects', finish:'opaque', band:'uncommon', pattern:'tri-split', inks:['#2A6A4F', '#E8A33A', '#5B1A3C'], rim:'#2E0D1E', colors:F('#2A6A4F','#E8A33A','#2E0D1E'), name:'Pine Saffron Plum', sub:null, note:'Pine and plum around a saffron middle band.'},
+  'cobalt-pinwheel': {family:'effects', finish:'opaque', band:'common', pattern:'pinwheel', inks:['#3660BE', '#E6E2DA'], rim:'#1A2E5E', colors:F('#3660BE','#E6E2DA','#1A2E5E'), name:'Cobalt Pinwheel', sub:null, note:'Six wedges of bright blue and chalk.'},
+  'jet-pinwheel': {family:'effects', finish:'opaque', band:'uncommon', pattern:'pinwheel', inks:['#1A1716', '#E8A33A'], rim:'#0C0B0A', colors:F('#1A1716','#E8A33A','#0C0B0A'), name:'Jet Pinwheel', sub:null, note:'Black and saffron in six alternating wedges.'},
+  'rose-pinwheel': {family:'effects', finish:'opaque', band:'common', pattern:'pinwheel', inks:['#D97A96', '#2A6A4F'], rim:'#7A2E48', colors:F('#D97A96','#2A6A4F','#7A2E48'), name:'Rose Pinwheel', sub:null, note:'Pink and deep pine, cut into six wedges.'},
+  'saffron-pinwheel': {family:'effects', finish:'opaque', band:'uncommon', pattern:'pinwheel', inks:['#E8A33A', '#5B1A3C'], rim:'#2E0D1E', colors:F('#E8A33A','#5B1A3C','#2E0D1E'), name:'Saffron Pinwheel', sub:null, note:'Saffron and plum in six wedges.'},
+  'madder-quad': {family:'effects', finish:'opaque', band:'common', pattern:'quad', inks:['#9A3328', '#EBD999'], rim:'#5C1A14', colors:F('#9A3328','#EBD999','#5C1A14'), name:'Madder Quad', sub:null, note:'Four quarters, madder and ivory buff in turn.'},
+  'prussian-quad': {family:'effects', finish:'opaque', band:'common', pattern:'quad', inks:['#2B5586', '#E6E2DA'], rim:'#122540', colors:F('#2B5586','#E6E2DA','#122540'), name:'Prussian Quad', sub:null, note:'Four quarters of deep blue and chalk.'},
+  'four-seasons': {family:'effects', finish:'opaque', band:'scarce', pattern:'quad', inks:['#2A6A4F', '#E8A33A', '#C4302B', '#B9D9EB'], rim:'#2E2D2C', colors:F('#2A6A4F','#E8A33A','#2E2D2C'), name:'Four Seasons', sub:null, note:'A quarter each of pine, saffron, vermilion and frost blue.'},
+  'jet-rose-quad': {family:'effects', finish:'opaque', band:'uncommon', pattern:'quad', inks:['#1A1716', '#D97A96'], rim:'#0C0B0A', colors:F('#1A1716','#D97A96','#0C0B0A'), name:'Jet & Rose Quad', sub:null, note:'Black and pink in four quarters.'},
+  'teal-quad': {family:'effects', finish:'opaque', band:'common', pattern:'quad', inks:['#28868B', '#F5F5B8'], rim:'#123F42', colors:F('#28868B','#F5F5B8','#123F42'), name:'Teal Quad', sub:null, note:'Four quarters of teal and sulphur.'},
+  harlequin: {family:'effects', finish:'opaque', band:'scarce', pattern:'quad', inks:['#C4302B', '#1A1716', '#E8A33A', '#3660BE'], rim:'#0C0B0A', colors:F('#C4302B','#1A1716','#0C0B0A'), name:'Harlequin', sub:null, note:'A quarter each of red, black, saffron and cobalt.'},
+  'spiderweb-turquoise': {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#3FB8B0', veins:'#3B2E22', rim:'#1F6B66', swirlInks:[{color:'#2E9E97', mode:'cloud', at:0.5, soft:0.14, alpha:0.6, scale:1}, {color:'#3B2E22', mode:'vein', sharp:16, alpha:0.8, scale:1.7}, {color:'#8FE0D8', mode:'cloud', at:0.66, soft:0.1, alpha:0.45, scale:1.5}], colors:F('#3FB8B0','#3B2E22','#1F6B66'), name:'Spiderweb Turquoise', sub:null, note:'Sky-blue stone webbed with thin brown veins.'},
+  'snowflake-obsidian': {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'cloud', body:'#1C1A1E', veins:'#E6E2DA', rim:'#0A090B', swirlInks:[{color:'#2E2B31', mode:'cloud', at:0.5, soft:0.15, alpha:0.7, scale:1}, {color:'#E6E2DA', mode:'cloud', at:0.74, soft:0.05, alpha:0.85, scale:3}, {color:'#5A5660', mode:'vein', sharp:14, alpha:0.35, scale:1.5}], colors:F('#1C1A1E','#E6E2DA','#0A090B'), name:'Snowflake Obsidian', sub:null, note:'Black glass with soft white blooms scattered through it.'},
+  'rose-quartz': {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#E9B8C0', veins:'#FFFFFF', rim:'#B47A86', swirlInks:[{color:'#D9939F', mode:'cloud', at:0.52, soft:0.18, alpha:0.55, scale:1}, {color:'#FFFFFF', mode:'cloud', at:0.62, soft:0.12, alpha:0.6, scale:1.6}, {color:'#FFF4F6', mode:'vein', sharp:10, alpha:0.5, scale:1.3}], colors:F('#E9B8C0','#FFFFFF','#B47A86'), name:'Rose Quartz', sub:null, note:'Milky pink stone with white clouds.'},
+  'tigers-eye': {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#7A4A1C', veins:'#D9A441', rim:'#3E240C', swirlInks:[{color:'#D9A441', mode:'vein', sharp:6, alpha:0.85, scale:0.9}, {color:'#3E240C', mode:'vein', sharp:10, alpha:0.6, scale:1.3}, {color:'#F0C870', mode:'vein', sharp:18, alpha:0.5, scale:2}], colors:F('#7A4A1C','#D9A441','#3E240C'), name:'Tiger\'s Eye', sub:null, note:'Banded brown and gold, like the stone.'},
+  'moss-agate': {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#DDE3D2', veins:'#3F6B3A', rim:'#8FA083', swirlInks:[{color:'#3F6B3A', mode:'cloud', at:0.62, soft:0.06, alpha:0.85, scale:1.6}, {color:'#6E8F5A', mode:'cloud', at:0.56, soft:0.1, alpha:0.5, scale:2.4}, {color:'#2A4426', mode:'vein', sharp:16, alpha:0.45, scale:2}], colors:F('#DDE3D2','#3F6B3A','#8FA083'), name:'Moss Agate', sub:null, note:'Pale stone with green moss-like growth inside.'},
+  carnelian: {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'cloud', body:'#C4562A', veins:'#F0C8A0', rim:'#6E2A10', swirlInks:[{color:'#A03E1A', mode:'cloud', at:0.5, soft:0.16, alpha:0.6, scale:1}, {color:'#F0C8A0', mode:'cloud', at:0.64, soft:0.1, alpha:0.55, scale:1.6}, {color:'#7A2A10', mode:'vein', sharp:12, alpha:0.4, scale:1.4}], colors:F('#C4562A','#F0C8A0','#6E2A10'), name:'Carnelian', sub:null, note:'Glowing orange stone with paler clouds.'},
+  labradorite: {family:'effects', finish:'opaque', band:'scarce', pattern:'marble', swirl:'vein', body:'#3A4650', veins:'#6FB8D8', rim:'#1C2228', swirlInks:[{color:'#2A333B', mode:'cloud', at:0.5, soft:0.15, alpha:0.7, scale:1}, {color:'#6FB8D8', mode:'cloud', at:0.68, soft:0.06, alpha:0.75, scale:1.4}, {color:'#A8E0C0', mode:'vein', sharp:14, alpha:0.4, scale:1.8}], colors:F('#3A4650','#6FB8D8','#1C2228'), name:'Labradorite', sub:null, note:'Dark grey stone with flashes of blue.'},
+  amethyst: {family:'effects', finish:'opaque', band:'uncommon', pattern:'marble', swirl:'vein', body:'#7A5AA8', veins:'#E8DDF4', rim:'#3E2A60', swirlInks:[{color:'#5E3E8E', mode:'cloud', at:0.5, soft:0.16, alpha:0.6, scale:1}, {color:'#E8DDF4', mode:'vein', sharp:10, alpha:0.7, scale:1.4}, {color:'#B9A0DA', mode:'cloud', at:0.64, soft:0.1, alpha:0.45, scale:1.8}], colors:F('#7A5AA8','#E8DDF4','#3E2A60'), name:'Amethyst', sub:null, note:'Violet stone with pale crystal veins.'},
+  'ink-bone': {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#DED7C7', ink:'#2B4A7A', rim:'#A9A69B', colors:F('#DED7C7','#2B4A7A','#A9A69B'), name:'Ink on Bone', sub:null, note:'Dusty blue streaks fanning out across pale bone.'},
+  'saffron-jet': {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#1A1716', ink:'#E8A33A', rim:'#0C0B0A', colors:F('#1A1716','#E8A33A','#0C0B0A'), name:'Saffron on Jet', sub:null, note:'Saffron gold streaks fanning out across black.'},
+  'vermilion-chalk': {family:'effects', finish:'opaque', band:'uncommon', pattern:'splatter', base:'#E6E2DA', ink:'#C4302B', rim:'#B9B5AC', colors:F('#E6E2DA','#C4302B','#B9B5AC'), name:'Vermilion on Chalk', sub:null, note:'Bright red streaks fanning out across chalk.'},
+  'rose-petrol': {family:'effects', finish:'opaque', band:'uncommon', pattern:'splatter', base:'#2C5E68', ink:'#F0A3B8', rim:'#13303A', colors:F('#2C5E68','#F0A3B8','#13303A'), name:'Rose on Petrol', sub:null, note:'Pink streaks fanning out across petrol teal.'},
+  'pine-chalk': {family:'effects', finish:'opaque', band:'common', pattern:'splatter', base:'#E6E2DA', ink:'#2A6A4F', rim:'#B9B5AC', colors:F('#E6E2DA','#2A6A4F','#B9B5AC'), name:'Pine on Chalk', sub:null, note:'Deep green streaks fanning out across chalk.'},
+  'chalk-indigo': {family:'effects', finish:'opaque', band:'uncommon', pattern:'splatter', base:'#3B4080', ink:'#E6E2DA', rim:'#1A1C3A', colors:F('#3B4080','#E6E2DA','#1A1C3A'), name:'Chalk on Indigo', sub:null, note:'White streaks fanning out across indigo.'},
+  'amber-smoke': {family:'effects', finish:'translucent', band:'uncommon', pattern:'smoke', tones:['#8A5A1C', '#C48A3A', '#4E3010'], drift:'#F0C27A', rim:'#4E3010', colors:F('#8A5A1C','#C48A3A','#4E3010'), name:'Amber Smoke', sub:null, note:'A see-through honey haze.'},
+  'violet-smoke': {family:'effects', finish:'translucent', band:'scarce', pattern:'smoke', tones:['#4A3A6B', '#7A62A0', '#2A1E40'], drift:'#C9B8E8', rim:'#2A1E40', colors:F('#4A3A6B','#7A62A0','#2A1E40'), name:'Violet Smoke', sub:null, note:'A see-through violet haze, drifting slowly.'},
+  'ember-smoke': {family:'effects', finish:'translucent', band:'uncommon', pattern:'smoke', tones:['#6B1F1C', '#A8402A', '#3E1210'], drift:'#F0A070', rim:'#3E1210', colors:F('#6B1F1C','#A8402A','#3E1210'), name:'Ember Smoke', sub:null, note:'A see-through red haze, like smoke over coals.'},
+  'cobalt-ring': {family:'effects', finish:'opaque', band:'common', pattern:'ring', inner:'#3660BE', outer:'#E8A33A', rim:'#8A5A1C', colors:F('#3660BE','#E8A33A','#8A5A1C'), name:'Cobalt ring', sub:null, note:'A bright blue ring set inside saffron.'},
+  'pine-ring': {family:'effects', finish:'opaque', band:'common', pattern:'ring', inner:'#2A6A4F', outer:'#EBD999', rim:'#9A8A5A', colors:F('#2A6A4F','#EBD999','#9A8A5A'), name:'Pine ring', sub:null, note:'A deep green ring set inside ivory buff.'},
+  'sulphur-in-plum': {family:'effects', finish:'opaque', band:'uncommon', pattern:'core', inner:'#F5F5B8', outer:'#5B1A3C', rim:'#3A0F26', colors:F('#F5F5B8','#5B1A3C','#3A0F26'), name:'Sulphur in Plum', sub:null, note:'A pale sulphur core inside a deep plum rim.'},
+  'jet-in-saffron': {family:'effects', finish:'opaque', band:'uncommon', pattern:'core', inner:'#1A1716', outer:'#E8A33A', rim:'#8A5A1C', colors:F('#1A1716','#E8A33A','#8A5A1C'), name:'Jet in Saffron', sub:null, note:'A black core inside a saffron rim.'},
+  'jet-target': {family:'effects', finish:'opaque', band:'common', pattern:'target', base:'#E6E2DA', ink:'#1A1716', rim:'#B9B5AC', colors:F('#1A1716','#E6E2DA','#B9B5AC'), name:'Jet Target', sub:null, note:'Three black bands on chalk.'},
+  'cobalt-target': {family:'effects', finish:'opaque', band:'uncommon', pattern:'target', base:'#F5F5B8', ink:'#3660BE', rim:'#B8B07A', colors:F('#3660BE','#F5F5B8','#B8B07A'), name:'Cobalt Target', sub:null, note:'Three bright blue bands on pale sulphur.'},
+  'plum-galaxy': {family:'effects', finish:'opaque', band:'uncommon', pattern:'galaxy', tones:['#3A1530', '#5B1A3C'], specks:['#F0C27A'], rim:'#1E0A18', colors:F('#3A1530','#5B1A3C','#1E0A18'), name:'Plum Galaxy', sub:null, note:'A dark plum swirl with gold specks.'},
+  'moss-galaxy': {family:'effects', finish:'opaque', band:'scarce', pattern:'galaxy', tones:['#1E2A16', '#4A5527'], specks:['#E6E2DA', '#BFFFE6'], rim:'#10160B', colors:F('#1E2A16','#4A5527','#10160B'), name:'Moss Galaxy', sub:null, note:'A deep green swirl flecked with chalk and sea-green.'},
+  'teal-galaxy': {family:'effects', finish:'opaque', band:'uncommon', pattern:'galaxy', tones:['#0E2A2C', '#1F5A62'], specks:['#F5F5B8', '#E8806A'], rim:'#081A1C', colors:F('#0E2A2C','#1F5A62','#081A1C'), name:'Teal Galaxy', sub:null, note:'A deep teal swirl flecked with lemon and coral.'},
+  'saffron-burst': {family:'effects', finish:'opaque', band:'uncommon', pattern:'burst', base:'#1A1716', ink:'#E8A33A', rim:'#0C0B0A', colors:F('#1A1716','#1A1716','#0C0B0A'), name:'Saffron Burst', sub:null, note:'Gold rays fanning out across black.'},
+  'rose-burst': {family:'effects', finish:'opaque', band:'common', pattern:'burst', base:'#E6E2DA', ink:'#D97A96', rim:'#B9B5AC', colors:F('#E6E2DA','#E6E2DA','#B9B5AC'), name:'Rose Burst', sub:null, note:'Pink rays fanning out across chalk.'},
+  'indigo-burst': {family:'effects', finish:'opaque', band:'common', pattern:'burst', base:'#F5F5B8', ink:'#3B4080', rim:'#B8B07A', colors:F('#F5F5B8','#F5F5B8','#B8B07A'), name:'Indigo Burst', sub:null, note:'Indigo rays fanning out across pale sulphur.'},
+  'sulphur-cloud': {family:'effects', finish:'translucent', band:'common', pattern:'cloud', base:'#3B4080', ink:'#F5F5B8', rim:'#1A1C3A', colors:F('#3B4080','#3B4080','#1A1C3A'), name:'Sulphur Cloud', sub:null, note:'Pale yellow islands in see-through indigo.'},
+  'coral-cloud': {family:'effects', finish:'translucent', band:'uncommon', pattern:'cloud', base:'#9FB8A4', ink:'#E8806A', rim:'#5E7A66', colors:F('#9FB8A4','#9FB8A4','#5E7A66'), name:'Coral Cloud', sub:null, note:'Coral islands in see-through sage.'},
+  'jet-cloud': {family:'effects', finish:'translucent', band:'scarce', pattern:'cloud', base:'#E9B8C0', ink:'#1A1716', rim:'#B47A86', colors:F('#E9B8C0','#E9B8C0','#B47A86'), name:'Jet Cloud', sub:null, note:'Black islands in see-through rose.'},
+  'teal-butterfly': {family:'effects', finish:'opaque', band:'uncommon', pattern:'butterfly', inks:['#28868B', '#EBD999'], rim:'#123F42', colors:F('#28868B','#EBD999','#123F42'), name:'Teal Butterfly', sub:null, note:'Teal and ivory mirrored across a swirled seam.'},
+  'oxblood-butterfly': {family:'effects', finish:'opaque', band:'common', pattern:'butterfly', inks:['#6B1F1C', '#E3B8AE'], rim:'#3E1210', colors:F('#6B1F1C','#E3B8AE','#3E1210'), name:'Oxblood Butterfly', sub:null, note:'Deep red and blush, mirrored like wings.'},
+  'indigo-butterfly': {family:'effects', finish:'opaque', band:'uncommon', pattern:'butterfly', inks:['#3B4080', '#E8A33A'], rim:'#1A1C3A', colors:F('#3B4080','#E8A33A','#1A1C3A'), name:'Indigo Butterfly', sub:null, note:'Indigo and saffron, mirrored across the middle.'},
+  'moss-butterfly': {family:'effects', finish:'opaque', band:'common', pattern:'butterfly', inks:['#4A5527', '#F5F5B8'], rim:'#2B3115', colors:F('#4A5527','#F5F5B8','#2B3115'), name:'Moss Butterfly', sub:null, note:'Olive and sulphur, mirrored like wings.'},
+  'cobalt-butterfly': {family:'effects', finish:'opaque', band:'common', pattern:'butterfly', inks:['#3660BE', '#E6E2DA'], rim:'#1A2E5E', colors:F('#3660BE','#E6E2DA','#1A2E5E'), name:'Cobalt Butterfly', sub:null, note:'A bright blue blot mirrored across chalk.'},
+  'plum-butterfly': {family:'effects', finish:'opaque', band:'uncommon', pattern:'butterfly', inks:['#5B1A3C', '#E8A33A'], rim:'#2E0D1E', colors:F('#5B1A3C','#E8A33A','#2E0D1E'), name:'Plum Butterfly', sub:null, note:'A plum blot mirrored across saffron.'},
+  'dusk-haze': {family:'effects', finish:'opaque', band:'common', pattern:'haze', inner:'#E8806A', outer:'#3B4080', rim:'#1A1C3A', colors:F('#E8806A','#3B4080','#1A1C3A'), name:'Dusk Haze', sub:null, note:'Coral near the label fading out to indigo at the edge.'},
+  'lagoon-haze': {family:'effects', finish:'translucent', band:'uncommon', pattern:'haze', inner:'#BFFFE6', outer:'#28868B', rim:'#123F42', colors:F('#BFFFE6','#28868B','#123F42'), name:'Lagoon Haze', sub:null, note:'See-through sea-green deepening to teal at the edge.'},
+  'ember-haze': {family:'effects', finish:'opaque', band:'uncommon', pattern:'haze', inner:'#E8A33A', outer:'#6B1F1C', rim:'#3E1210', colors:F('#E8A33A','#6B1F1C','#3E1210'), name:'Ember Haze', sub:null, note:'Gold at the label glowing out to deep red.'},
+  'lilac-haze': {family:'effects', finish:'translucent', band:'scarce', pattern:'haze', inner:'#F4F1FF', outer:'#7A62A0', rim:'#4A3A6B', colors:F('#F4F1FF','#7A62A0','#4A3A6B'), name:'Lilac Haze', sub:null, note:'See-through white fading out to lilac.'},
+  'sunrise-haze': {family:'effects', finish:'opaque', band:'uncommon', pattern:'haze', inner:'#FFF59E', outer:'#C4302B', rim:'#5C1512', colors:F('#FFF59E','#C4302B','#5C1512'), name:'Sunrise Haze', sub:null, note:'Pale lemon at the label warming to red at the edge.'},
+  'tide-haze': {family:'effects', finish:'translucent', band:'common', pattern:'haze', inner:'#E6E2DA', outer:'#2B5586', rim:'#122540', colors:F('#E6E2DA','#2B5586','#122540'), name:'Tide Haze', sub:null, note:'See-through chalk deepening to Prussian blue.'},
+  'madder-spiral': {family:'effects', finish:'opaque', band:'common', pattern:'spiral', inks:['#9A3328', '#EBD999'], rim:'#5C1A14', colors:F('#9A3328','#EBD999','#5C1A14'), name:'Madder Spiral', sub:null, note:'Two arms of madder and ivory buff winding out from the label.'},
+  'teal-spiral': {family:'effects', finish:'opaque', band:'uncommon', pattern:'spiral', inks:['#28868B', '#1A1716'], rim:'#0C0B0A', colors:F('#28868B','#1A1716','#0C0B0A'), name:'Teal Spiral', sub:null, note:'Teal and black, wound into a spiral.'},
+  'rose-spiral': {family:'effects', finish:'opaque', band:'common', pattern:'spiral', inks:['#D97A96', '#E6E2DA'], rim:'#7A2E48', colors:F('#D97A96','#E6E2DA','#7A2E48'), name:'Rose Spiral', sub:null, note:'Pink and chalk turning out to the edge.'},
+  'saffron-spiral': {family:'effects', finish:'opaque', band:'scarce', pattern:'spiral', inks:['#E8A33A', '#3B4080'], rim:'#1A1C3A', colors:F('#E8A33A','#3B4080','#1A1C3A'), name:'Saffron Spiral', sub:null, note:'Saffron and indigo, wound tight from the label.'},
+  'coral-corona': {family:'effects', finish:'opaque', band:'common', pattern:'corona', ink:'#F5F5B8', inner:'#E8806A', outer:'#1A1716', rim:'#0C0B0A', colors:F('#E8806A','#1A1716','#0C0B0A'), name:'Coral Corona', sub:null, note:'A coral core in black, its edge sprayed with sulphur.'},
+  'cobalt-corona': {family:'effects', finish:'opaque', band:'uncommon', pattern:'corona', ink:'#C4302B', inner:'#3660BE', outer:'#E6E2DA', rim:'#B9B5AC', colors:F('#3660BE','#E6E2DA','#B9B5AC'), name:'Cobalt Corona', sub:null, note:'A blue core in chalk, its edge sprayed with red.'},
+  'verdigris-corona': {family:'effects', finish:'opaque', band:'uncommon', pattern:'corona', ink:'#E6E2DA', inner:'#5BAA99', outer:'#1E2229', rim:'#0C0D10', colors:F('#5BAA99','#1E2229','#0C0D10'), name:'Verdigris Corona', sub:null, note:'A sea-glass core in slate, its edge sprayed with chalk.'},
+  'saffron-corona': {family:'effects', finish:'opaque', band:'scarce', pattern:'corona', ink:'#E6E2DA', inner:'#E8A33A', outer:'#5B1A3C', rim:'#2E0D1E', colors:F('#E8A33A','#5B1A3C','#2E0D1E'), name:'Saffron Corona', sub:null, note:'A gold core in plum, its edge sprayed with chalk.'},
+  'rose-corona': {family:'effects', finish:'opaque', band:'common', pattern:'corona', ink:'#E6E2DA', inner:'#D97A96', outer:'#1A1716', rim:'#0C0B0A', colors:F('#D97A96','#1A1716','#0C0B0A'), name:'Rose Corona', sub:null, note:'A pink core in black, its edge sprayed with chalk.'},
+  'sulphur-corona': {family:'effects', finish:'opaque', band:'uncommon', pattern:'corona', ink:'#C4302B', inner:'#F5F5B8', outer:'#2A6A4F', rim:'#102A20', colors:F('#F5F5B8','#2A6A4F','#102A20'), name:'Sulphur Corona', sub:null, note:'A pale yellow core in pine, its edge sprayed with red.'},
+  'jet-bone-speckle': {family:'effects', finish:'opaque', band:'common', pattern:'speckle-split', inks:['#1A1716', '#DED7C7'], ink:'#C4302B', rim:'#0C0B0A', colors:F('#1A1716','#DED7C7','#0C0B0A'), name:'Jet & Bone Speckle', sub:null, note:'Black and bone split down the middle, flecked all over with red.'},
+  'cobalt-sulphur-speckle': {family:'effects', finish:'opaque', band:'uncommon', pattern:'speckle-split', inks:['#3660BE', '#F5F5B8'], ink:'#1A1716', rim:'#1A2E5E', colors:F('#3660BE','#F5F5B8','#1A2E5E'), name:'Cobalt & Sulphur Speckle', sub:null, note:'Blue and pale yellow halves, flecked with black.'},
+  'pine-coral-speckle': {family:'effects', finish:'opaque', band:'common', pattern:'speckle-split', inks:['#2A6A4F', '#E8806A'], ink:'#F4F1EA', rim:'#102A20', colors:F('#2A6A4F','#E8806A','#102A20'), name:'Pine & Coral Speckle', sub:null, note:'Evergreen and coral halves, flecked with white.'},
+  'plum-rose-speckle': {family:'effects', finish:'opaque', band:'scarce', pattern:'speckle-split', inks:['#5B1A3C', '#E9B8C0'], ink:'#E8A33A', rim:'#2E0D1E', colors:F('#5B1A3C','#E9B8C0','#2E0D1E'), name:'Plum & Rose Speckle', sub:null, note:'Plum and soft pink halves, flecked with gold.'},
 
   // ---- rare: session unlock only, never from the file ----
   'ultra-clear': {family:'rare', finish:'translucent', band:null, pattern:'clear',
@@ -480,9 +577,21 @@ const EFFECT_BY_BAND = {common: poolByBand(EFFECT_IDS, 'common'), uncommon: pool
 // nearly the same number (see frac32()'s own comment).
 // CC6 (decision 5): 60/30/10 -> 50/35/15 — pickBand() is shared across
 // every tier, so lossless solids get the gentler bands too.
-function pickBand(frac){
-  if(frac < 0.5) return 'common';
-  if(frac < 0.85) return 'uncommon';
+// PS1 (docs/59_PRESSINGS_250.md): the bands' shares now follow how many
+// pressings each holds, each weighted, so a scarce pressing stays about
+// 0.7 times as likely as a common one (and an uncommon about 0.85) however
+// big a shelf grows. The fixed 50/35/15 split made each scarce effect more
+// likely than each common one once the common band outgrew the others.
+export const BAND_WEIGHT = { common: 1, uncommon: 0.85, scarce: 0.7 };
+export function bandShares(byBand){
+  const w = BAND_NAMES.map(b => byBand[b].length * BAND_WEIGHT[b]);
+  const total = w.reduce((a, b) => a + b, 0);
+  return Object.fromEntries(BAND_NAMES.map((b, i) => [b, w[i] / total]));
+}
+function pickBand(frac, byBand){
+  const share = bandShares(byBand);
+  if(frac < share.common) return 'common';
+  if(frac < share.common + share.uncommon) return 'uncommon';
   return 'scarce';
 }
 function pickFromPool(pool, frac){ return pool[Math.min(pool.length - 1, Math.floor(frac * pool.length))]; }
@@ -503,15 +612,21 @@ function fmix32(h){
 function frac32(key, salt){ return fmix32(hash32(salt + key)) / 4294967296; }
 
 function drawFromCatalogue(key, byBand){
-  const band = pickBand(frac32(key, '\u0001'));
+  const band = pickBand(frac32(key, '\u0001'), byBand);
   const pool = byBand[band];
   return pickFromPool(pool, frac32(key, '\u0002'));
 }
 
-// Tier mixes (README): lossy = Jet only; lossless = 75% solid / 10% effect
-// / 15% Jet (CO3 — was 85/15, solid-only); hi-res = 55% effect / 40% solid
-// / 5% Jet (CC6, decision 5 — was 70/25/5). A third, independent hash
-// slice decides the mix so it never correlates with the band/colour draw.
+// Tier mixes (README): lossy = Jet only; lossless = 55% solid / 35% effect
+// / 10% Jet (PS1 — was 75/10/15, CO3); hi-res = 77% effect / 20% solid /
+// 3% Jet (PS1 — was 55/40/5, CC6), so the 142-effect shelf can be seen
+// in about 1,080 hi-res albums, near the ~1,040 even odds would take. A
+// third, independent hash slice decides the mix so it never correlates
+// with the band/colour draw.
+export const TIER_MIX = {
+  2: { jet: 0.10, effect: 0.35, solid: 0.55 },
+  3: { jet: 0.03, solid: 0.20, effect: 0.77 },
+};
 //
 // Split out of selectVariant() (CR11, docs/13_CRATE.md point 1) so a
 // pressing can be drawn from a bare tier + identity key, not just from a
@@ -524,13 +639,15 @@ function selectVariantForTierKey(tier, key){
   if(tier === 1) return {tier, variant: 'jet'};
   const mixFrac = frac32(key, '\u0000');
   if(tier === 2){
-    if(mixFrac < 0.15) return {tier, variant: 'jet'};
-    if(mixFrac < 0.25) return {tier, variant: drawFromCatalogue(key, EFFECT_BY_BAND)};
+    const m = TIER_MIX[2];
+    if(mixFrac < m.jet) return {tier, variant: 'jet'};
+    if(mixFrac < m.jet + m.effect) return {tier, variant: drawFromCatalogue(key, EFFECT_BY_BAND)};
     return {tier, variant: drawFromCatalogue(key, SOLID_BY_BAND)};
   }
   // tier 3
-  if(mixFrac < 0.05) return {tier, variant: 'jet'};
-  if(mixFrac < 0.45) return {tier, variant: drawFromCatalogue(key, SOLID_BY_BAND)};
+  const m = TIER_MIX[3];
+  if(mixFrac < m.jet) return {tier, variant: 'jet'};
+  if(mixFrac < m.jet + m.solid) return {tier, variant: drawFromCatalogue(key, SOLID_BY_BAND)};
   return {tier, variant: drawFromCatalogue(key, EFFECT_BY_BAND)};
 }
 // CC6: draws from pressingKey() (artist+album), not variantHashKey()
@@ -782,6 +899,49 @@ export function variantBackground(def, format, seed, size){
         + 'radial-gradient(circle at 52% 74%,' + ink + ' 0 9%,transparent 23%),'
         + 'radial-gradient(circle at 24% 66%,' + ink + ' 0 5%,transparent 15%),'
         + 'radial-gradient(circle at 50% 50%,' + base + ' 0 90%,' + rim + ' 92% 100%)';
+    }
+    // ---- PS1 (docs/59_PRESSINGS_250.md): the six new techniques, painted
+    // in pressing-paint.js; each CSS below is only the no-canvas fallback ----
+    case 'quad': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const inks = def.inks || [a, b];
+      const q = i => inks[i % inks.length];
+      return 'conic-gradient(from 20deg,' + q(0) + ' 0deg 90deg,' + q(1) + ' 90deg 180deg,' + q(2) + ' 180deg 270deg,' + q(3) + ' 270deg 360deg)';
+    }
+    case 'butterfly': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const [i1, i2] = def.inks || [a, b];
+      return 'radial-gradient(ellipse 22% 40% at 38% 50%,' + i1 + ' 0 70%,transparent 72%),'
+        + 'radial-gradient(ellipse 22% 40% at 62% 50%,' + i1 + ' 0 70%,transparent 72%),'
+        + 'radial-gradient(circle at 50% 50%,' + i2 + ' 0 90%,' + (def.rim || c) + ' 92% 100%)';
+    }
+    case 'haze': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const inner = def.inner || a, outer = def.outer || b;
+      return 'radial-gradient(circle at 50% 50%,' + inner + ' 0 34%,' + outer + ' 92%,' + (def.rim || c) + ' 100%)';
+    }
+    case 'spiral': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const [i1, i2] = def.inks || [a, b];
+      return 'repeating-conic-gradient(from 0deg,' + i1 + ' 0deg 45deg,' + i2 + ' 45deg 90deg)';
+    }
+    case 'corona': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const inner = def.inner || a, outer = def.outer || b, ink = def.ink || c;
+      return 'radial-gradient(circle at 50% 50%,' + inner + ' 0 62%,' + ink + ' 62% 66%,' + outer + ' 66% 100%)';
+    }
+    case 'speckle-split': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const [i1, i2] = def.inks || [a, b];
+      const ink = def.ink || c, dots = [[22,30],[64,18],[78,62],[36,74],[54,44],[18,58],[70,84]];
+      return dots.map(([x, y]) => 'radial-gradient(circle at ' + x + '% ' + y + '%,' + ink + ' 0 1.5%,transparent 2.5%)').join(',')
+        + ',conic-gradient(from 0deg,' + i1 + ' 0deg 180deg,' + i2 + ' 180deg 360deg)';
     }
     // ---- PRESSINGS_110 PR3: the four new rares. Moonstone reuses the
     // existing 'marble' case outright (its def sets body/veins/rim
