@@ -12,6 +12,9 @@
 //                     snowing where you are (docs/53_WEATHER.md, WX1) --
 //                     weatherFindFor() below, since the weather is only
 //                     known once src/weather/weather.js has answered
+//   City rooms        a whole record that finishes with location on finds
+//                     the room of the nearest of the 24 cities
+//                     (docs/60_CITY_ROOMS.md, CR1; src/profile/city-rooms.js)
 //
 // Sundown (walnut) and Midnight (oak) are everyone's from the start.
 //
@@ -22,6 +25,8 @@
 // beside the colours, as `livesky` with `how: 'days'`, so it is saved,
 // backed up and merged with them; it is never a room colour itself
 // (shelf-finish.js knows no such id, so nothing can show it as one).
+
+import { nearestCityRoom } from './city-rooms.js';
 
 export const ROOMS_FROM_THE_START = ['walnut', 'oak'];
 
@@ -47,7 +52,8 @@ function near(t, event){
 // -> [{id, how}] for one finished whole record. `sun` is S.sun's shape
 // ({ok, rise, set, noon} as Dates); with no sun (no location yet) only
 // Ink can be found. `focusWhole` is true when Focus was on as every track
-// finished.
+// finished. CR1: with a real location (S.sun.lat/lon, only set once the
+// user lets Sundown use it) the nearest city's room is found too.
 export function roomFindsFor({startedAt, endedAt, sun, focusWhole}){
   const out = [];
   if(sun && sun.ok){
@@ -56,6 +62,8 @@ export function roomFindsFor({startedAt, endedAt, sun, focusWhole}){
     if(crossedSolarMidnight(startedAt, endedAt, sun.noon)) out.push({id: 'sky', how: 'midnight'});
   }
   if(focusWhole) out.push({id: 'black', how: 'focus'});
+  const city = sun ? nearestCityRoom(sun.lat, sun.lon) : null;
+  if(city) out.push({id: city, how: 'city'});
   return out;
 }
 
@@ -96,16 +104,18 @@ export function roomsHad(found){
   return new Set([...ROOMS_FROM_THE_START, ...Object.keys(found || {})]);
 }
 
-const HOW_WORDS = {sunset: 'at sundown', sunrise: 'at sunrise', midnight: 'past solar midnight', focus: 'in Focus', rain: 'in the rain', snow: 'in the snow'};
+const HOW_WORDS = {sunset: 'at sundown', sunrise: 'at sunrise', midnight: 'past solar midnight', focus: 'in Focus', rain: 'in the rain', snow: 'in the snow', city: 'nearby'};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 // The picker's line under the current colour ("Found Dec 18, at sundown").
 // None for the colours everyone starts with or one kept from before
-// (`how: 'kept'`).
-export function foundLine(entry, now = Date.now()){
+// (`how: 'kept'`). CR1: a city room's line names the city when `place`
+// (its label) is passed ("Found Dec 20, near Lagos").
+export function foundLine(entry, now = Date.now(), place = ''){
   if(!entry || !HOW_WORDS[entry.how] || !entry.foundAt) return '';
   const d = new Date(entry.foundAt);
   const sameYear = d.getFullYear() === new Date(now).getFullYear();
   const date = `${MONTHS[d.getMonth()]} ${d.getDate()}${sameYear ? '' : ', ' + d.getFullYear()}`;
-  return `Found ${date}, ${HOW_WORDS[entry.how]}.`;
+  const how = entry.how === 'city' && place ? `near ${place}` : HOW_WORDS[entry.how];
+  return `Found ${date}, ${how}.`;
 }

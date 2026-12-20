@@ -522,6 +522,57 @@ button.pressing-chip{cursor:pointer}
    34-weather.css draws the weather where you are over it. */
 [data-finish="weather"]{--room-shape:#1C2630;--room-shape-2:#121A22;--room-edge:rgba(230,238,245,.5);
   --room-sky:linear-gradient(175deg,#3E78B8 0%,#7FB0DC 60%,#D6E6F0 100%)}
+/* CR1 (docs/60_CITY_ROOMS.md): the twenty-four city rooms, after the seven
+   above. Each one's touch of weather or light is drawn over its sky by
+   36-city-rooms.css (profile and library only). */
+[data-finish="new-york"]{--room-shape:#1A1A24;--room-shape-2:#121219;--room-edge:rgba(255,190,130,.6);
+  --room-sky:linear-gradient(175deg,#1B2340 0%,#5A4A6E 55%,#E28A5A 100%)}
+[data-finish="los-angeles"]{--room-shape:#2A1C28;--room-shape-2:#1E141D;--room-edge:rgba(255,200,160,.6);
+  --room-sky:linear-gradient(175deg,#2E3A6A 0%,#D2708A 55%,#F7C27A 100%)}
+[data-finish="washington"]{--room-shape:#221E34;--room-shape-2:#18152A;--room-edge:rgba(255,210,225,.6);
+  --room-sky:linear-gradient(175deg,#2E2A48 0%,#A07AA0 55%,#F2C8D4 100%)}
+[data-finish="philadelphia"]{--room-shape:#241614;--room-shape-2:#1A100E;--room-edge:rgba(255,180,130,.55);
+  --room-sky:linear-gradient(175deg,#2A1E2A 0%,#7A3E3A 55%,#D88A5A 100%)}
+[data-finish="chicago"]{--room-shape:#121C28;--room-shape-2:#0C141E;--room-edge:rgba(200,225,245,.55);
+  --room-sky:linear-gradient(175deg,#1C2A3E 0%,#4A6A8A 55%,#A8C0D0 100%)}
+[data-finish="detroit"]{--room-shape:#101218;--room-shape-2:#0A0C10;--room-edge:rgba(255,170,100,.55);
+  --room-sky:linear-gradient(175deg,#14161E 0%,#3A3A4A 55%,#C87A3A 100%)}
+[data-finish="atlanta"]{--room-shape:#2A1A1A;--room-shape-2:#1E1212;--room-edge:rgba(255,200,160,.6);
+  --room-sky:linear-gradient(175deg,#2E2A4A 0%,#D0806A 55%,#F4C08A 100%)}
+[data-finish="miami"]{--room-shape:#0C1630;--room-shape-2:#081024;--room-edge:rgba(140,240,230,.6);
+  --room-sky:linear-gradient(175deg,#12204A 0%,#1E8A9A 55%,#F29AC0 100%)}
+[data-finish="new-orleans"]{--room-shape:#16201A;--room-shape-2:#0F1712;--room-edge:rgba(240,200,120,.55);
+  --room-sky:linear-gradient(175deg,#1E2A22 0%,#4A5A3A 55%,#C89A4A 100%)}
+[data-finish="houston"]{--room-shape:#241C14;--room-shape-2:#1A140E;--room-edge:rgba(255,225,170,.6);
+  --room-sky:linear-gradient(175deg,#2A3A5A 0%,#C8A060 55%,#F4D8A0 100%)}
+[data-finish="denver"]{--room-shape:#1A2230;--room-shape-2:#121824;--room-edge:rgba(240,230,210,.6);
+  --room-sky:linear-gradient(175deg,#1A3A6A 0%,#5A8AC0 55%,#E8D8B8 100%)}
+[data-finish="phoenix"]{--room-shape:#2A1410;--room-shape-2:#1E0E0A;--room-edge:rgba(255,190,120,.6);
+  --room-sky:linear-gradient(175deg,#3A2240 0%,#C8603A 55%,#F4B060 100%)}
+[data-finish="san-francisco"]{--room-shape:#2A1E1C;--room-shape-2:#1E1614;--room-edge:rgba(255,190,160,.55);
+  --room-sky:linear-gradient(175deg,#3A4A5A 0%,#8A9AA8 55%,#E0D8D0 100%)}
+[data-finish="seattle"]{--room-shape:#142020;--room-shape-2:#0E1717;--room-edge:rgba(200,230,220,.5);
+  --room-sky:linear-gradient(175deg,#1E2A2A 0%,#3E5A56 55%,#90A8A0 100%)}
+[data-finish="mexico-city"]{--room-shape:#241A36;--room-shape-2:#1A1228;--room-edge:rgba(230,200,255,.6);
+  --room-sky:linear-gradient(175deg,#3A2A5C 0%,#7E5AA8 55%,#E6B8D8 100%)}
+[data-finish="sao-paulo"]{--room-shape:#1A2024;--room-shape-2:#12171A;--room-edge:rgba(210,230,225,.5);
+  --room-sky:linear-gradient(175deg,#2A3238 0%,#5E6E74 55%,#A8B4B0 100%)}
+[data-finish="london"]{--room-shape:#1C1C20;--room-shape-2:#141417;--room-edge:rgba(255,210,140,.5);
+  --room-sky:linear-gradient(175deg,#2A2A30 0%,#6A6050 55%,#C8A86A 100%)}
+[data-finish="lagos"]{--room-shape:#2E1E12;--room-shape-2:#22160D;--room-edge:rgba(255,220,160,.6);
+  --room-sky:linear-gradient(175deg,#5A3A22 0%,#C08A4A 55%,#EBD3A0 100%)}
+[data-finish="kinshasa"]{--room-shape:#142014;--room-shape-2:#0E170E;--room-edge:rgba(230,210,140,.55);
+  --room-sky:linear-gradient(175deg,#1E2A1E 0%,#4A6A3A 55%,#C89A5A 100%)}
+[data-finish="cairo"]{--room-shape:#2A1E1A;--room-shape-2:#1F1612;--room-edge:rgba(255,215,160,.6);
+  --room-sky:linear-gradient(175deg,#3A2A4A 0%,#B07A5A 55%,#F0C890 100%)}
+[data-finish="johannesburg"]{--room-shape:#161A22;--room-shape-2:#0F1218;--room-edge:rgba(255,200,130,.55);
+  --room-sky:linear-gradient(175deg,#1E2430 0%,#4A5468 55%,#E0A060 100%)}
+[data-finish="mumbai"]{--room-shape:#10221F;--room-shape-2:#0B1816;--room-edge:rgba(190,240,220,.5);
+  --room-sky:linear-gradient(175deg,#1A3238 0%,#2E6A6A 55%,#9AC8B8 100%)}
+[data-finish="tokyo"]{--room-shape:#0C0E1C;--room-shape-2:#080A14;--room-edge:rgba(255,140,190,.55);
+  --room-sky:linear-gradient(175deg,#10142A 0%,#3A2A5A 55%,#D05A8A 100%)}
+[data-finish="sydney"]{--room-shape:#0E2A40;--room-shape-2:#0A1F30;--room-edge:rgba(220,245,255,.6);
+  --room-sky:linear-gradient(175deg,#1A4A8A 0%,#3A8AC8 55%,#BFE4F0 100%)}
 
 .shelf-unit-floor-shadow{position:absolute;left:1.754%;right:1.754%;bottom:0;border-radius:50%;
   background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.55) 0%,rgba(0,0,0,0) 70%)}

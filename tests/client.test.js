@@ -266,6 +266,14 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(psql(`select shelf_finish from profiles where id='${UID}'`),'weather');
    const back=await M.updateProfile({shelfFinish:'sky'});
    assert.equal(back.ok,true,JSON.stringify(back)); });
+ // CR1 (docs/60_CITY_ROOMS.md, migration 034): a city room colour can be
+ // published like Weather.
+ await t('CR1: updateProfile publishes a city room colour',async()=>{
+   const r=await M.updateProfile({shelfFinish:'kinshasa'});
+   assert.equal(r.ok,true,JSON.stringify(r));
+   assert.equal(psql(`select shelf_finish from profiles where id='${UID}'`),'kinshasa');
+   const back=await M.updateProfile({shelfFinish:'sky'});
+   assert.equal(back.ok,true,JSON.stringify(back)); });
  await t('PS10: an unknown shelf wood is refused by the database',async()=>{
    const r=await M.updateProfile({shelfWood:'mahogany'});
    assert.equal(r.ok,false,JSON.stringify(r));

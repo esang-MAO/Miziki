@@ -27,7 +27,13 @@
 // (location off, or no answer yet): src/profile/weather-room.js draws the
 // weather where the user is over it.
 
+// CR1 (docs/60_CITY_ROOMS.md): then the twenty-four city rooms, found by
+// finishing a whole record nearest that city (src/profile/city-rooms.js
+// holds them, with where each city is). They need migration 034 to widen
+// profiles.shelf_finish before the social side comes back.
+
 import { roomsHad } from './room-finds.js';
+import { CITY_ROOMS } from './city-rooms.js';
 
 export const SHELF_FINISHES = [
   {id: 'walnut', label: 'Sundown', note: 'A dusk sky, purple to amber. The default.',
@@ -51,6 +57,7 @@ export const SHELF_FINISHES = [
   {id: 'weather', label: 'Weather', note: 'The weather where you are, right now: sun, cloud, rain, storm, snow or fog.',
     shape: '#1C2630', shape2: '#121A22', edge: 'rgba(230,238,245,.5)',
     sky: 'linear-gradient(175deg,#3E78B8 0%,#7FB0DC 60%,#D6E6F0 100%)'},
+  ...CITY_ROOMS.map(({id, label, note, shape, shape2, edge, sky}) => ({id, label, note, shape, shape2, edge, sky})),
 ];
 
 const BY_ID = Object.fromEntries(SHELF_FINISHES.map(f => [f.id, f]));
