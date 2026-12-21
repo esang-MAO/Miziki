@@ -145,6 +145,7 @@ Three voices, one hand: every text rule in `src/styles` is `var(--body)` (Archiv
 Tracking is one of three tokens, never a literal: `--track-caps` (`.08em`, caps, ~130% word space), `--track-display` (`-.01em`, Antonio ≥28px), `--track-numeral` (`-.015em`, Antonio ≥44px) — lowercase is never tracked, and reversed (dark-theme) text takes `+.01em` over its light-theme value. The one hand-tuned exception is the launch wordmark lockup. Antonio stays to no more than two sizes per screen.
 
 Hierarchy by tone before size: in any list, title at `--paper`, secondary at `rgba(paper,.85)`, tertiary at `--muted`; `--muted-2` only at `--fs-body` (14px) and up.
+Readability in both themes (docs/63_READABILITY.md, TX1): words on a `var(--paper)` fill use `--on-paper`, never `--on-accent`; text tinted by the time of day uses `--phase-ink`; a colour that must change at night or in light theme is a token with a light value in `22-theme.css`, never a literal in the rule. `tests/unit/readability.test.js` checks the phases and room skies.
 
 **Spacing:** `--sp-1` 4px · `--sp-2` 8px · `--sp-3` 12px · `--sp-4` 16px · `--sp-5` 24px · `--sp-6` 32px · `--sp-7` 48px · `--sp-8` 64px. A heading sits closer to what it heads than to what's above it. **Radii:** `--radius-control` 4px, `--radius-card` 12px; circles stay plain `50%`.
 

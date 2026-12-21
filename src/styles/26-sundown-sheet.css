@@ -19,6 +19,12 @@
 .mini-sun-btn[data-phase="dawn"]{ --phase-color:#CFA0AD }
 .mini-sun-btn[data-phase="morning"]{ --phase-color:#98C2CE }
 .mini-sun-btn svg{ width:20px; height:20px; fill:none; stroke:var(--phase-color); stroke-width:1.6; stroke-linecap:round; stroke-linejoin:round }
+/* TX1 (docs/63_READABILITY.md): the phase colours are pale, so on light's
+   pale chrome the glyph is half ink -- 3:1 or better at every phase. */
+:root[data-theme="light"] .mini-sun-btn svg{ stroke:color-mix(in srgb,var(--phase-color) 50%,var(--paper)) }
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .mini-sun-btn svg{ stroke:color-mix(in srgb,var(--phase-color) 50%,var(--paper)) }
+}
 
 /* the player's own line-two spec text — a sibling of #trackSpec, not a
    child (see miziki.html's own comment for why), collapsed to nothing

@@ -98,6 +98,13 @@
      (FS1 point 2's "stickers and paper slips lift to #FBF7EE"), since a
      popover is the same kind of paper-on-paper surface in light theme. */
   --popover:#FBF7EE;
+  /* TX1 (docs/63_READABILITY.md): light's own values for the 00-base.css
+     tokens of the same name. */
+  --on-paper:#FFFDF8;
+  --night-paper:#3D3542; --night-muted:#4A4250; --night-cream:#FFFDF8;
+  --pill-edge:rgba(38,32,44,.28); --pill-fill:rgba(38,32,44,.04);
+  --float-fill:rgba(255,252,246,.92);
+  --phase-ink:color-mix(in srgb,var(--phase-color,var(--paper)) 30%,var(--paper));
   color-scheme:light;
 }
 
@@ -124,6 +131,12 @@
     --switch-off-track:rgba(38,32,44,.14);
     --switch-on-knob:var(--cream);
     --popover:#FBF7EE;
+    /* TX1 */
+    --on-paper:#FFFDF8;
+    --night-paper:#3D3542; --night-muted:#4A4250; --night-cream:#FFFDF8;
+    --pill-edge:rgba(38,32,44,.28); --pill-fill:rgba(38,32,44,.04);
+    --float-fill:rgba(255,252,246,.92);
+    --phase-ink:color-mix(in srgb,var(--phase-color,var(--paper)) 30%,var(--paper));
     color-scheme:light;
   }
 }
@@ -164,6 +177,11 @@
   --stock-card:#EFE6D2;
   --switch-off-track:rgba(239,233,223,.16);
   --switch-on-knob:#14110F;
+  --on-paper:#2A1B38;
+  --night-paper:#DCD6CC; --night-muted:#A39A90; --night-cream:#DCD6CC;
+  --pill-edge:rgba(239,233,223,.32); --pill-fill:rgba(239,233,223,.06);
+  --float-fill:rgba(16,26,32,.7);
+  --phase-ink:var(--phase-color,var(--muted));
   color-scheme:dark;
 }
 /* TY1 (audit point 7)/TY5: the explicit dark reassertion, same reasoning as

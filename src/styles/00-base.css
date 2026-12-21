@@ -65,6 +65,21 @@
      asserts the light value clears 4.5:1 on --sky1/--sky2/--stock-card. */
   --accent-text:var(--amber);
   --on-accent:#2A1B38;
+  /* TX1 (docs/63_READABILITY.md): words on a var(--paper) fill -- a
+     switched-on chip or button. Dark's paper is cream, so its words are
+     the same aubergine --on-accent always gave them; light's paper is
+     ink, so light's words turn light (22-theme.css). */
+  --on-paper:#2A1B38;
+  /* TX1: the full player's own "after dark" dim (03-sleeve-pull.css),
+     per theme -- light's are a softer ink, not dark's dimmed cream. */
+  --night-paper:#DCD6CC; --night-muted:#A39A90; --night-cream:#DCD6CC;
+  /* TX1: a pill's or floating button's own edge and fill on the sky. */
+  --pill-edge:rgba(239,233,223,.32); --pill-fill:rgba(239,233,223,.06);
+  --float-fill:rgba(16,26,32,.7);
+  /* TX1: small text tinted by the time of day (--phase-color, written by
+     player/clock.js). The phase colours are pale, so light mixes them
+     with ink (22-theme.css). */
+  --phase-ink:var(--phase-color,var(--muted));
   --shadow:rgba(0,0,0,.45);
   /* FS1: a popover/menu surface distinct from --panel/--chrome -- new,
      used by FS4's popovers and menus (#addMenu, #playerOverflowMenu) and

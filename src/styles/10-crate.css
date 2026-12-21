@@ -456,7 +456,7 @@
    an ink disc with a paper glyph, not a cream fill, since it sits on the
    paper-colored catalog card rather than the app's dark chrome. */
 .crate-catalog-play{flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:none;
-  background:#1A1410;color:var(--paper);font-size:16px;line-height:1;
+  background:#1A1410;color:#EFE9DF;font-size:16px;line-height:1;   /* TX1: fixed cream -- the card is paper in both themes */
   display:grid;place-content:center;cursor:pointer}
 
 /* FT4 (docs/41_FIT.md, Ken Dec 15): on phones the record card folds into

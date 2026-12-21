@@ -415,8 +415,16 @@ button.pressing-chip{cursor:pointer}
    and its lists sit on the dark. The turn is a 3D turn of
    about 400ms (decision 10), a crossfade with reduced motion; data-turn
    is set only by the control and the swipe. */
+/* TX1 (docs/63_READABILITY.md): side A's words sit right on the sky, and
+   many skies are bright in their lower half, so a shade that deepens
+   toward the bottom sits over every sky all day (--room-shade), with a
+   further one over a bright daytime Weather sky (--room-deepen), the same
+   as the library's (35-library-room.css). White text clears 4.5:1 over
+   every room this way (tests/unit/readability.test.js). */
 .profile-sides{position:relative;z-index:0;
-  --room-back-a:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-sky);
+  --room-shade:linear-gradient(rgba(16,26,32,.15) 0%,rgba(16,26,32,.55) 50%,rgba(16,26,32,.75) 100%);
+  --room-back-a:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),
+    linear-gradient(rgba(16,26,32,var(--room-deepen,0)),rgba(16,26,32,var(--room-deepen,0))),var(--room-shade),var(--room-sky);
   --room-back-b:linear-gradient(175deg,rgba(16,26,32,0) 0%,rgba(16,26,32,.55) 40%,#101A20 100%),var(--room-sky)}
 .profile-sides[data-side="a"] > .profile-side--b,
 .profile-sides[data-side="b"] > .profile-side--a{display:none}
@@ -509,7 +517,7 @@ button.pressing-chip{cursor:pointer}
   box-shadow:0 2px 6px rgba(0,0,0,.4);transform:rotate(-3deg)}
 .shelf-face img{width:100%;height:100%;object-fit:cover;display:block;border-radius:inherit}
 .cube-empty{align-items:center;justify-content:center}
-.cube-empty-label{font-family:var(--body);font-weight:600;font-size:var(--fs-caption);color:rgba(239,233,223,.45)}
+.cube-empty-label{font-family:var(--body);font-weight:600;font-size:var(--fs-caption);color:rgba(239,233,223,.7)}
 /* GS11: the shelves' own "Browse all," shown once storeShelvesSection()
    truncates to its 6-cube preview -- same full-width ghost-button treatment
    the records screen's old "Show all N records" row used. */
