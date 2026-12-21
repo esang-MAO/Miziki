@@ -136,7 +136,7 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
 .overflow-menu-row-check::after{content:'';width:18px;height:18px;flex:0 0 auto;border-radius:50%;
   border:1px solid var(--line)}
 .overflow-menu-row-check[aria-checked="true"]::after{content:'✓';display:grid;place-content:center;
-  font-size:var(--fs-caption);line-height:1;background:var(--paper);border-color:var(--paper);color:var(--on-accent)}
+  font-size:var(--fs-caption);line-height:1;background:var(--paper);border-color:var(--paper);color:var(--on-paper)}
 .overflow-menu-row-chev{justify-content:space-between}
 .overflow-menu-row-chev .g-chev{color:var(--muted)}
 

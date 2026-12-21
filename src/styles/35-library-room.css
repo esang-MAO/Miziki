@@ -24,6 +24,9 @@
 /* the Weather room's moving layers (rain, snow, cloud) stay on the profile */
 .lib-room > .wx{display:none}
 .lib-room[data-finish="weather"][data-wx-day="1"]{--lib-deepen:.45}
+/* TX1 (docs/63_READABILITY.md): the stand-in sky, until the weather is
+   known, is as bright at the top as a daytime one. */
+.lib-room[data-finish="weather"]:not([data-weather]){--lib-deepen:.45}
 /* outdoors: no indoor phase dim, the same as .profile-sides */
 .lib-room[data-finish="sky"],.lib-room[data-weather]{--room-dim:transparent}
 :root[data-theme="light"] .lib-room{background:var(--room-sky);opacity:.35}

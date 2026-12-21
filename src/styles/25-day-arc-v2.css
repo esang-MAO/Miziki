@@ -224,7 +224,7 @@
    by dial-view.js's renderDialView(), the same "repaint reflects state"
    shape every other readout on this view already uses. */
 .sd-now-btn.previewing{
-  background:var(--paper); border-color:var(--paper); color:var(--on-accent);
+  background:var(--paper); border-color:var(--paper); color:var(--on-paper);
 }
 
 
@@ -361,7 +361,7 @@
   font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.02em;
   cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none;
 }
-.sd-audition-btn[aria-pressed="true"]{ background:var(--paper); color:var(--on-accent); border-color:var(--paper); }
+.sd-audition-btn[aria-pressed="true"]{ background:var(--paper); color:var(--on-paper); border-color:var(--paper); }
 /* UN4 (docs/36_UNIFORMITY.md point 7): "Hear it without Vinyl" becomes a
    full-width secondary button (.p-btn's own look, 05-parts.css) -- its
    own rule rather than the small per-card "Hear it alone" chip look

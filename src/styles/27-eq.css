@@ -43,7 +43,7 @@
 .eq-preset-chip{font-family:var(--body);font-size:var(--fs-body);font-weight:500;
   padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;
   color:var(--muted)}
-.eq-preset-chip.active{background:var(--paper);color:var(--on-accent);border-color:var(--paper)}
+.eq-preset-chip.active{background:var(--paper);color:var(--on-paper);border-color:var(--paper)}
 .eq-preset-chip-saved{border-style:dashed}
 
 .eq-slider-row{margin-bottom:var(--sp-4)}

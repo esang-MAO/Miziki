@@ -161,8 +161,8 @@
 /* FS10 (docs/25_FROM_SCRATCH.md point 1): "outlined (1px rgba(239,233,
    223,.32), 6% fill), three-ring icon, 'Focus'." */
 .now-focus-pill{display:flex;align-items:center;gap:6px;font-family:var(--body);font-size:var(--fs-caption);
-  font-weight:500;color:var(--paper);border:1px solid rgba(239,233,223,.32);
-  background:rgba(239,233,223,.06);border-radius:999px;padding:6px 14px}
+  font-weight:500;color:var(--paper);border:1px solid var(--pill-edge);
+  background:var(--pill-fill);border-radius:999px;padding:6px 14px}
 .now-focus-pill svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.5}
 
 /* FS5 point 8: "after dark" -- night only, the player's own cream/muted
@@ -172,7 +172,10 @@
    overlay that already reads var(--cream)/var(--muted) picks this up for
    free, the same "redefine the token locally" approach the theme-
    transition rule elsewhere in this app already uses. */
-.player-overlay[data-phase="night"]{--cream:#DCD6CC;--muted:#A39A90;--paper:#DCD6CC}
+/* TX1 (docs/63_READABILITY.md): the three values come from per-theme
+   tokens (00-base.css/22-theme.css) -- dark's dimmed cream was also being
+   used in light, where it turned the player's text almost white. */
+.player-overlay[data-phase="night"]{--cream:var(--night-cream);--muted:var(--night-muted);--paper:var(--night-paper)}
 .player-overlay[data-phase="night"] .label{filter:brightness(.8)}
 
 .icon-btn{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-content:center;
@@ -213,7 +216,7 @@
    docs/30_GROOVES_AND_SHELF.md) rather than adding a new one -- outlined,
    not the solid everyday .cta. #runoutPutAwayBtn is already a borderless
    .link-btn, so it needs no Focus-mode override of its own. */
-.player-overlay.focus-on #flipPrompt{background:none;border:1px solid rgba(239,233,223,.32);color:var(--paper)}
+.player-overlay.focus-on #flipPrompt{background:none;border:1px solid var(--pill-edge);color:var(--paper)}
 .focus-status-line{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:var(--sp-1) 0 0}
 .focus-status-line:empty{display:none}
 
@@ -228,7 +231,7 @@
    treatment -- this just takes current phase colour over the shared
    token (player/clock.js's global --phase-color), never amber, per
    CLAUDE.md's "amber never signals state". */
-.resting-kicker{color:var(--phase-color,var(--muted))}
+.resting-kicker{color:var(--phase-ink)}   /* TX1: mixed with ink in light (22-theme.css) */
 /* RW4: "Side A · ended 6:31 PM," mono, on the right -- the --data
    whitelist's own "share-card timestamps" case (CLAUDE.md). */
 .resting-meta{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);flex:0 0 auto;white-space:nowrap}

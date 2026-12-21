@@ -13,6 +13,10 @@
    The library's room layer (.lib-room, 35-library-room.css,
    docs/54_LIBRARY_ROOM.md) shares the twelve skies, without the layers. */
 .profile-sides[data-weather]{--room-dim:transparent}
+/* TX1 (docs/63_READABILITY.md): a daytime sky is the one bright room, so
+   side A's words get the further shade the library's room already gives
+   it (35-library-room.css's --lib-deepen). */
+.profile-sides[data-finish="weather"][data-wx-day="1"]{--room-deepen:.45}
 .lib-room[data-finish="weather"][data-weather="clear"][data-wx-day="1"],.profile-sides[data-finish="weather"][data-weather="clear"][data-wx-day="1"]{--room-sky:radial-gradient(circle at 82% 16%,rgba(255,244,210,.95) 0 18px,rgba(255,236,180,.35) 19px 60px,transparent 120px),linear-gradient(175deg,#2F6DB3 0%,#6EA6DA 58%,#CFE3F1 100%)}
 .lib-room[data-finish="weather"][data-weather="clear"][data-wx-day="0"],.profile-sides[data-finish="weather"][data-weather="clear"][data-wx-day="0"]{--room-sky:radial-gradient(circle at 72% 18%,rgba(240,236,220,.9) 0 9px,rgba(240,236,220,.18) 10px 40px,transparent 80px),linear-gradient(175deg,#0B1228 0%,#1A2848 60%,#2E3E5E 100%)}
 .lib-room[data-finish="weather"][data-weather="cloudy"][data-wx-day="1"],.profile-sides[data-finish="weather"][data-weather="cloudy"][data-wx-day="1"]{--room-sky:linear-gradient(175deg,#6F86A0 0%,#9FB2C4 60%,#D3DCE3 100%)}
