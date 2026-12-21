@@ -30,6 +30,31 @@ export function pickArtist(searchJson, name){
   return null;
 }
 
+// LC1 (docs/64_CREDIT_LINKS.md): the artist whose legal name a credit is,
+// from an alias search (`alias:"..."`). Only an alias MusicBrainz types
+// "Legal name", equal to the credit after normalization, counts, and only
+// when exactly one artist has it: a shared legal name is a miss, the same
+// "a wrong artist is worse than none" rule as pickArtist(). A credit that
+// already is the artist's own name needs no link, so it's a miss too.
+export function stageNameFrom(searchJson, legalName){
+  const want = normName(legalName);
+  if(!want) return null;
+  const hits = ((searchJson && searchJson.artists) || []).filter(a => a && a.id && a.name &&
+    (a.aliases || []).some(x => x && x.type === 'Legal name' && normName(x.name) === want));
+  if(new Set(hits.map(a => a.id)).size !== 1) return null;
+  if(normName(hits[0].name) === want) return null;
+  return { mbid: hits[0].id, name: hits[0].name };
+}
+
+// LC1: the alias search for one credited name. Quotes and backslashes are
+// dropped so the name stays one Lucene phrase.
+export function legalNameQuery(name){
+  return 'alias:"' + String(name || '').replace(/["\\]/g, '').trim() + '"';
+}
+
+// LC1: at most this many names in one request to the edge function.
+export const LEGAL_BATCH = 10;
+
 // How a related artist relates to the page's artist, from one MusicBrainz
 // artist-artist relationship. Returns null for every relationship type
 // the shelf doesn't use (teachers, tributes, voice actors, ...).

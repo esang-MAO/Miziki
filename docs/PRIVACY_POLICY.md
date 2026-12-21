@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: December 20, 2026**
+**Last updated: December 21, 2026**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -90,7 +90,10 @@ optional account features (sign-in, backup, social).
   name up on MusicBrainz (musicbrainz.org, a free music encyclopedia) to
   find related artists' records. Your phone doesn't contact MusicBrainz,
   and only the artist's name is sent: never who you are or what you
-  listen to.
+  listen to. In the same way, when a record's credits name someone who
+  isn't an artist in your library and isn't in that cache yet, the
+  server asks MusicBrainz whether the name is an artist's legal name, so
+  the credit can open that artist's page. Only the name is sent.
 
 ## Who can see what
 

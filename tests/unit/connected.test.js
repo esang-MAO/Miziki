@@ -6,6 +6,7 @@ import {
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated, onTracksByReleaseGroup,
   mainLabelsFrom, labelArtistsFrom, VARIOUS_ARTISTS, NO_LABEL,
   BUSY_RETRIES, BUSY_WAIT_MAX_MS, busyWaitMs, FRESH_DAYS, PARTIAL_REFRESH_DAYS, fetchedAtFor,
+  stageNameFrom, legalNameQuery, LEGAL_BATCH,
 } from '../../supabase/functions/_shared/mb-connections.js';
 
 // connected.js's only wide import is credits.js (DOM, queue, routes...);
@@ -301,4 +302,31 @@ test('fetchedAtFor: a full lookup is stamped now, a partial one goes stale the n
   // Still fresh for the rest of today (the 30-day window), stale after one day.
   assert.ok(now - partial < FRESH_DAYS * day);
   assert.ok(now + PARTIAL_REFRESH_DAYS * day - partial >= FRESH_DAYS * day);
+});
+
+// LC1 (docs/64_CREDIT_LINKS.md): a credited legal name to the artist's
+// stage name, from an alias search.
+const legalHit = (id, name, aliases) => ({ id, name, score: 100, aliases });
+test('LC1: stageNameFrom finds the one artist with that legal name', () => {
+  const json = { artists: [
+    legalHit('k1', 'Kendrick Lamar', [{ name: 'Kendrick Lamar Duckworth', type: 'Legal name' }, { name: 'K-Dot', type: 'Artist name' }]),
+    legalHit('x1', 'Someone Else', [{ name: 'Kendrick Duckworth Jr', type: 'Legal name' }]),
+  ] };
+  assert.deepEqual(stageNameFrom(json, 'Kendrick Lamar Duckworth'), { mbid: 'k1', name: 'Kendrick Lamar' });
+  assert.deepEqual(stageNameFrom(json, 'kendrick lamar duckworth'), { mbid: 'k1', name: 'Kendrick Lamar' });
+});
+test('LC1: stageNameFrom misses on another alias type, a shared legal name, or the stage name itself', () => {
+  assert.equal(stageNameFrom({ artists: [legalHit('k1', 'Kendrick Lamar', [{ name: 'K-Dot', type: 'Artist name' }])] }, 'K-Dot'), null);
+  const shared = { artists: [
+    legalHit('a', 'One', [{ name: 'John Smith', type: 'Legal name' }]),
+    legalHit('b', 'Two', [{ name: 'John Smith', type: 'Legal name' }]),
+  ] };
+  assert.equal(stageNameFrom(shared, 'John Smith'), null);
+  assert.equal(stageNameFrom({ artists: [legalHit('c', 'Nina Simone', [{ name: 'Nina Simone', type: 'Legal name' }])] }, 'Nina Simone'), null);
+  assert.equal(stageNameFrom(null, 'x'), null);
+  assert.equal(stageNameFrom({ artists: [] }, ''), null);
+});
+test('LC1: legalNameQuery keeps the name one phrase', () => {
+  assert.equal(legalNameQuery('Mark "Sounwave" Spears\\'), 'alias:"Mark Sounwave Spears"');
+  assert.ok(LEGAL_BATCH >= 5 && LEGAL_BATCH <= 20);
 });
