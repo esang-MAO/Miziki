@@ -247,6 +247,25 @@ test('deleteTracks: removes the given tracks and nothing else', async () => {
   DB.db.close();
 });
 
+// player/buffers.js releases a decoded song only while it's on S.lru, by its
+// place in S.tracks. Emptying the list here left every decoded survivor in
+// memory for good.
+test('deleteTracks: songs still decoded stay on the list, at their new places', async () => {
+  await openFresh();
+  const song = (n, buffer) => fakeTrack({ id:'t' + n, buffer, tags:{ title:'S' + n, artist:'A', album:'Al', albumArtist:'A', track:n } });
+  resetState({
+    tracks: [song(0, null), song(1, 'one'), song(2, 'two'), song(3, 'three')],
+    queue: [0, 1, 2, 3], baseQueue: [0, 1, 2, 3], index: 3, qpos: 3, lru: [3, 1, 2],
+  });
+
+  const deleting = deleteTracks(['t0', 't1']);
+  assert.deepEqual(S.lru, [1, 0]);   // right as soon as the songs move, not only once the delete is done
+  await deleting;
+
+  assert.deepEqual(S.lru.map(i => S.tracks[i].id), ['t3', 't2']);   // newest first, the deleted one gone
+  DB.db.close();
+});
+
 // LY3 (docs/43_LYRICS.md, decision 9): a .lrc file's words go with their song.
 test('deleteTracks: drops the deleted track\'s saved .lrc lyrics and leaves the others', async () => {
   await openFresh();

@@ -88,7 +88,11 @@ export async function deleteTracks(idsToDelete){
   const removedAlbumIds = new Set();
   S.tracks.forEach(t => { if(idSet.has(t.id)) removedAlbumIds.add(albumKey(t)); });
   const removedTracks = S.tracks.filter(t => idSet.has(t.id));
+  const decodedIds = S.lru.map(idOf).filter(Boolean);
   S.tracks = S.tracks.filter(t => !idSet.has(t.id));
+  // The songs still decoded move with the splice, before any await: one
+  // that isn't on this list is never released (player/buffers.js).
+  S.lru = decodedIds.map(idxOf).filter(i => i >= 0);
   // BM1 (docs/46_BOOKMARKS.md decision 15): a deleted song's marks go with
   // it, unless another file still has the same identity
   if(dropMarksForDeleted(removedTracks, S.tracks)) queueSave();
@@ -143,7 +147,6 @@ export async function deleteTracks(idsToDelete){
     if(after.length) S.albumOrder[a] = after; else delete S.albumOrder[a];
     touchBackupKey('albumOrder', a);
   });
-  S.lru = [];
 
   if(removingCurrent){
     S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null; S.platterEmpty = false;
