@@ -60,7 +60,7 @@ export function plainSleeveKind(i){
   return PLAIN_ORDER[((i % PLAIN_ORDER.length) + PLAIN_ORDER.length) % PLAIN_ORDER.length];
 }
 
-function buildArt(kind, pressingDef, format){
+function buildArt(kind, pressingDef, format, size){
   const art = document.createElement('div');
   art.className = 'house-sleeve-art';
   if(kind === 'wordmark'){
@@ -76,7 +76,7 @@ function buildArt(kind, pressingDef, format){
   } else if(kind === 'diecut'){
     const disc = document.createElement('div');
     disc.className = 'house-sleeve-diecut-disc';
-    if(pressingDef) disc.style.background = variantBackground(pressingDef, format);
+    if(pressingDef) disc.style.background = variantBackground(pressingDef, format, undefined, size);
     art.appendChild(disc);
     art.appendChild(buildDiecutCover());
   }
@@ -164,16 +164,17 @@ function buildSticker(title, artist){
 // empty crate pass `plain:true` since neither stands for any one record.
 // `pressingDef`/`format` only matter for `kind:'diecut'` (the record's own
 // pressing shows through the cut-out) -- harmless to omit for every other kind.
+// `size:'small'` paints that pressing at the size for a grid of little sleeves.
 // `kind:'test'` (TP3) takes `title` and `sub` and never gets the sticker,
 // since the name is written on the jacket itself.
-export function buildHouseSleeve(kind, { title, artist, sub, pressingDef, format, plain } = {}){
+export function buildHouseSleeve(kind, { title, artist, sub, pressingDef, format, plain, size } = {}){
   const sleeve = document.createElement('div');
   sleeve.className = 'house-sleeve house-sleeve-' + kind;
   if(kind === 'test'){
     sleeve.appendChild(buildTestFace(title, sub));
     return sleeve;
   }
-  sleeve.appendChild(buildArt(kind, pressingDef, format));
+  sleeve.appendChild(buildArt(kind, pressingDef, format, size));
   if(!plain){
     const sticker = buildSticker(title, artist);
     if(sticker) sleeve.appendChild(sticker);

@@ -1342,7 +1342,7 @@ export function renderPressingCard(ownedIds, opts = {}){
     owned.forEach(id => {
       const def = VARIANT_DEFS[id];
       const chip = el(interactive ? 'button' : 'div', 'pressing-chip owned');
-      chip.style.background = variantBackground(def);
+      chip.style.background = variantBackground(def, undefined, undefined, 'small');
       chip.setAttribute('aria-label', def.name);
       if(def.band === 'scarce') chip.appendChild(el('span','pressing-chip-dot'));
       if(interactive){

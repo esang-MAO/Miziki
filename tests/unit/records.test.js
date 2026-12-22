@@ -428,3 +428,13 @@ test('PS1: the Profile row is just "Pressings & metals", with no second line', (
   const row = R.storePressingsTeaserRow(() => {});
   assert.equal(byClass(row, 'p-nav-value').length, 0);
 });
+
+test('pressingDisc: painted at the small size, since every disc it draws is a little one', async () => {
+  const paint = await import('../../src/record-art/pressing-paint.js');
+  const widths = [];
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => ({ set width(w){ widths.push(w); }, height: 0, getContext(){ return {}; } }));
+  try{ R.pressingDisc({variant: 'soot'}); }
+  finally{ paint.setCanvasMaker(() => null); }
+  assert.deepEqual(widths, [paint.PRESSING_SIZES.small]);
+});

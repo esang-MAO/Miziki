@@ -1159,6 +1159,9 @@ export const PRESSING_SIZES = { large: 768, small: 192 };
 export const MARBLE_SIZES = { large: 512, small: 160 };
 const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
+// Small ones are kept apart, and enough of them for the whole Pressings
+// chart: with one list of 80, a longer chart was painted again every time.
+export const SMALL_CACHE_LIMIT = 320;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
@@ -1203,9 +1206,9 @@ export function paintedCanvas(def, seed, px, opts){
   }catch(_e){ return null; }
 }
 
-const cache = new Map();
-export function pressingCacheSize(){ return cache.size; }
-export function clearPressingCache(){ cache.clear(); }
+const largeCache = new Map(), smallCache = new Map();
+export function pressingCacheSize(){ return largeCache.size + smallCache.size; }
+export function clearPressingCache(){ largeCache.clear(); smallCache.clear(); }
 
 export function paints(def){
   if(!def || !PAINTERS[def.pattern]) return false;
@@ -1224,6 +1227,8 @@ export function pressingImage(def, seed, size, opts){
   // Nychthemeron's day and night paintings are cached apart (decision 7)
   const key = def.pattern + '|' + def.name + '|' + seedStr + '|' + px
     + (def.pattern === 'nychthemeron' ? (opts?.night ? '|night' : '|day') : '');
+  const small = size === 'small';
+  const cache = small ? smallCache : largeCache;
   if(cache.has(key)){
     const hit = cache.get(key);
     cache.delete(key);
@@ -1246,6 +1251,7 @@ export function pressingImage(def, seed, size, opts){
   }catch(_e){ return null; }
   if(!url || url.indexOf('data:image') !== 0) return null;
   cache.set(key, url);
-  while(cache.size > PRESSING_CACHE_LIMIT) cache.delete(cache.keys().next().value);
+  const limit = small ? SMALL_CACHE_LIMIT : PRESSING_CACHE_LIMIT;
+  while(cache.size > limit) cache.delete(cache.keys().next().value);
   return url;
 }
