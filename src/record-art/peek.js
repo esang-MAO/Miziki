@@ -15,9 +15,10 @@ import { wearStage } from './wear.js';
 
 // t is a track from the album being peeked, or null for the Miziki sleeve
 // (an empty library), which always presses plain Jet.
-export function peekBackgroundFor(t){
+// size is discLook()'s own: 'large' unless the disc is drawn little.
+export function peekBackgroundFor(t, size){
   if(!t) return variantBackground(getVariantDef('jet'));
-  try{ return discLook(t).bg; }
+  try{ return discLook(t, undefined, size).bg; }
   catch(_e){ return variantBackground(getVariantDef('jet')); }
 }
 

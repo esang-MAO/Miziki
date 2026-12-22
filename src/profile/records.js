@@ -46,18 +46,21 @@ function albumArt(albumId, fallback){
   return (t && t.art) || null;
 }
 
+// The discs these two draw are all under 100px across, so they're painted
+// at the small size. Painting them large held the page up for seconds.
+//
 // A rare has no metal gradient of its own — its disc is the album's own
 // rare look, read through the same resolver the platter uses.
 export function metalDisc(rec){
   if(rec.tier === 'rare'){
     const t = albumPressingTrack(rec.albumId);
-    return t ? peekBackgroundFor(t) : RARE_FALLBACK_BG;
+    return t ? peekBackgroundFor(t, 'small') : RARE_FALLBACK_BG;
   }
   return metalBackground(rec.tier) || RARE_FALLBACK_BG;
 }
 
 export function pressingDisc(rec){
-  return variantBackground(getVariantDef(rec.variant)) || RARE_FALLBACK_BG;
+  return variantBackground(getVariantDef(rec.variant), undefined, undefined, 'small') || RARE_FALLBACK_BG;
 }
 
 export function pressingName(rec){
@@ -154,7 +157,7 @@ function recordSleeveHouseFace(opts){
   const t = opts.albumId ? albumPressingTrack(opts.albumId) : null;
   const pressingDef = t ? getVariantDef(selectVariant(t).variant) : null;
   const kind = houseSleeveKind(opts.artist, opts.name, pressingDef);
-  return buildHouseSleeve(kind, { pressingDef, plain: true });
+  return buildHouseSleeve(kind, { pressingDef, plain: true, size: 'small' });
 }
 
 // opts: {name, artist, art, albumId, disc, label, pulled, showText, pressingFirst, opens, found}

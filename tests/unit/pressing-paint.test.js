@@ -87,17 +87,32 @@ test('PX2: a cached image is reused, not painted again', () => {
 
 test('PX2: the cache stops at its limit, dropping the least recently used', () => {
   const def = getVariantDef('coral-teal');
-  const first = paint.pressingImage(def, 'album-0', 'small');
+  const first = paint.pressingImage(def, 'album-0', 'large');
   for(let i = 1; i < paint.PRESSING_CACHE_LIMIT + 20; i++){
-    paint.pressingImage(def, 'album-' + i, 'small');
-    if(i === 5) paint.pressingImage(def, 'album-0', 'small');   // keep album-0 fresh for a while
+    paint.pressingImage(def, 'album-' + i, 'large');
+    if(i === 5) paint.pressingImage(def, 'album-0', 'large');   // keep album-0 fresh for a while
   }
   assert.equal(paint.pressingCacheSize(), paint.PRESSING_CACHE_LIMIT);
   let made = 0;
   paint.setCanvasMaker(() => { made++; return fakeCanvas(); });
-  paint.pressingImage(def, 'album-1', 'small');
+  paint.pressingImage(def, 'album-1', 'large');
   assert.equal(made, 1, 'an early entry should have been dropped and painted again');
   assert.ok(first);
+});
+
+test('small paintings are kept apart: a whole chart of them stays, and drops no large one', () => {
+  const def = getVariantDef('coral-teal');
+  paint.pressingImage(def, 'on the platter', 'large');
+  const chart = Object.keys(VARIANT_DEFS).length;
+  assert.ok(paint.SMALL_CACHE_LIMIT >= chart, 'room for every pressing there is');
+  for(let i = 0; i < chart; i++) paint.pressingImage(def, 'chip-' + i, 'small');
+  let made = 0;
+  paint.setCanvasMaker(() => { made++; return fakeCanvas(); });
+  for(let i = 0; i < chart; i++) paint.pressingImage(def, 'chip-' + i, 'small');
+  paint.pressingImage(def, 'on the platter', 'large');
+  assert.equal(made, 0);
+  for(let i = 0; i < paint.SMALL_CACHE_LIMIT; i++) paint.pressingImage(def, 'more-' + i, 'small');
+  assert.equal(paint.pressingCacheSize(), paint.SMALL_CACHE_LIMIT + 1);
 });
 
 test('PX2: no seed falls back to the pressing\'s own name', () => {

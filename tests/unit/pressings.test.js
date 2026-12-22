@@ -527,3 +527,13 @@ test('PS3: ownedKongoPressingIds() holds an album\'s Kongo pressing at twelve, a
   const rows = familyRows(renderPressingCard(new Set(['bagua', 'kongo-dikenga'])));
   assert.deepEqual(rows.map(familyLabel), ['Signs', 'Kongo']);
 });
+
+test('renderPressingCard: a chip is painted at the small size, not the platter\'s', async () => {
+  const paint = await import('../../src/record-art/pressing-paint.js');
+  const widths = [];
+  paint.clearPressingCache();
+  paint.setCanvasMaker(() => ({ set width(w){ widths.push(w); }, height: 0, getContext(){ return {}; } }));
+  try{ renderPressingCard(new Set(['lapis', 'soot']), {interactive: true}); }
+  finally{ paint.setCanvasMaker(() => null); }
+  assert.deepEqual(widths.sort((a, b) => a - b), [paint.MARBLE_SIZES.small, paint.PRESSING_SIZES.small]);
+});
