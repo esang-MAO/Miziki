@@ -4,24 +4,37 @@
    this codebase (the AudioWorklet files elsewhere are a different
    mechanism, Web Audio's own render-thread processors).
 
-   Both audio/loudness.js's measureTrack() and audio/hook.js's
-   detectHook() are already pure, zero-import leaves — no DOM, no S, no
-   AudioContext — exactly the shape a Worker can import and run directly,
-   nothing to strip out or stub. One message in, one message out: the
-   caller sends the already-decoded channel Float32Arrays (transferred,
-   not copied — see analysis-client.js for why it copies before transfer)
-   plus the sample rate; this returns plain numbers/objects only, never
-   anything that needs structured-clone of a complex class instance. */
-import { measureTrack } from './loudness.js';
-import { detectHook } from './hook.js';
+   LM1 (docs/66_LONG_TRACK_MEMORY.md): a track arrives in pieces --
+   `begin`, then one `push` per piece, then `end` -- and audio/
+   track-analyzer.js keeps only running totals between them. Every message
+   is answered (an empty reply, or the result for `end`), which is how the
+   client knows to send the next piece. `drop` forgets a track part way
+   through. Replies carry plain numbers and objects only. */
+import { createTrackAnalyzer } from './track-analyzer.js';
+
+const jobs = new Map();
 
 self.onmessage = (e) => {
-  const { id, channels, sampleRate } = e.data;
+  const { id, op, job } = e.data;
   try{
-    const loudness = measureTrack(channels, sampleRate);
-    const hook = detectHook(channels, sampleRate);
-    self.postMessage({ id, loudness, hook });
+    if(op === 'begin'){
+      jobs.set(job, createTrackAnalyzer(e.data.sampleRate, e.data.channelCount));
+      self.postMessage({ id });
+    } else if(op === 'push'){
+      const a = jobs.get(job);
+      if(!a) throw new Error('unknown analysis');
+      a.push(e.data.channels);
+      self.postMessage({ id });
+    } else if(op === 'end'){
+      const a = jobs.get(job);
+      jobs.delete(job);
+      if(!a) throw new Error('unknown analysis');
+      const { loudness, hook } = a.finish();
+      self.postMessage({ id, loudness, hook });
+    } else if(op === 'drop'){
+      jobs.delete(job);
+    }
   }catch(err){
-    self.postMessage({ id, error: String((err && err.message) || err) });
+    if(op !== 'drop') self.postMessage({ id, error: String((err && err.message) || err) });
   }
 };
