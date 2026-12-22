@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TURNTABLE_LINEUP, TURNTABLE_IDS, turntableInfo, turntableModelLabel, turntablesHad, displayTurntable } from '../../src/profile/turntable.js';
+import { TURNTABLE_LINEUP, TURNTABLE_IDS, turntableInfo, turntablesHad, displayTurntable } from '../../src/profile/turntable.js';
 
 test('TURNTABLE_LINEUP lists all eleven models, Standard first', () => {
   assert.equal(TURNTABLE_IDS.length, 11);
@@ -10,11 +10,6 @@ test('TURNTABLE_LINEUP lists all eleven models, Standard first', () => {
 
 test('turntableInfo falls back to standard for an unknown id', () => {
   assert.equal(turntableInfo('jukebox').id, 'standard');
-});
-
-test('turntableModelLabel reads the label off the lineup', () => {
-  assert.equal(turntableModelLabel('console'), 'Console');
-  assert.equal(turntableModelLabel('jukebox'), 'Standard');
 });
 
 test('turntablesHad: Standard is always had, nothing else without a found entry', () => {

@@ -4,7 +4,7 @@ import { getVariantDef } from '../record-art/tiers.js';
 import {
   SHARE_FORMATS, shareFitText, shareFitLines, loadImageEl, drawCover,
   roundRectPath, resolveShareStyle, drawDiagonalWordmark,
-  fillShareDisc, fillVariantSwatch, drawSunIcon, drawShareFooter,
+  fillShareDisc, fillVariantSwatch, drawSunIcon, drawShareFooter, shadowed,
 } from './styles.js';
 import { spinPhaseWording } from '../sundown/spin-wording.js';
 import { RPM_45 } from '../record-art/format.js';
@@ -93,12 +93,6 @@ export function nowPlayingLayout(format, rare){
   }
   return { story, w, left, right, side, jx, jy, ledgeY, ledgeThick: story ? 30 : 24,
     cx, cy: ledgeY - r, r, textTop: ledgeY + (story ? 285 : 150), footerLineY: story ? 1598 : 960 };
-}
-
-function shadowed(ctx, blur, dy, alpha, draw){
-  ctx.save();
-  ctx.shadowColor = 'rgba(0,0,0,' + alpha + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
-  draw(); ctx.restore();
 }
 
 // the record's drop shadow on the ledge and jacket -- its own call so the

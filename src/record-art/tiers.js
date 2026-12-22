@@ -778,7 +778,7 @@ export function selectKongoVariant(t){
 }
 
 // PRESSINGS_110 PR5: `format` is new, optional and additive — every
-// existing call site (profile/storefront.js, profile/badges.js,
+// existing call site (profile/storefront.js,
 // profile/records.js, record-art/peek.js, record-art/looks.js, plus every
 // test call site) passes none at all and is unaffected; it exists solely
 // so the one new 'zoetrope' case below can pick disc_45 over disc_lp for

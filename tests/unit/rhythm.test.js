@@ -174,7 +174,7 @@ test('RHYTHM_WINDOW_DAYS/RHYTHM_PRUNE_KEEP_DAYS: the prune window is comfortably
 // QC2 (docs/24_QUIET_COUNTS.md) — windowedCounts(), windowedPhaseCounts()'s
 // generic sibling for S.albumPlayCountsByDay (arbitrary keys, not the
 // fixed PHASES set), underlying the Season share card's "most played this
-// season" row (history/achievements.js's topAlbumsInWindow()).
+// season" row (history/achievements.js's topAlbumsFromCounts()).
 test('windowedCounts: sums only the buckets within the window, over whatever keys a bucket actually holds', () => {
   const now = new Date(2026, 5, 15).getTime(); // June 15, 2026
   const byDay = {

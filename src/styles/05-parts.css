@@ -41,14 +41,11 @@
    the storefront moves to .p-label directly -- it's #homeBody's own
    small-mono-kicker override of the same heading that already pointed
    this direction first. UN13 (docs/36_UNIFORMITY.md point 1, "Card labels
-   use .p-label, not mono caps") folds .profile-section-head (17-
-   profile.css, "Most spun"/"Played through") and .rhythm-card-head
-   ("Listening rhythm") in the same way -- each already matched this
-   font/case/color, just via its own near-duplicate declaration;
-   layout-only rules (flex/border/margin) stay local to each class. */
+   use .p-label, not mono caps") folds .rhythm-card-head ("Listening
+   rhythm") in the same way. .profile-section-head ("Most spun") is not
+   here: it takes the later shared label in 25-day-arc-v2.css. */
 .p-label,
 .store-section-head h2,
-.profile-section-head,
 .rhythm-card-head{
   font-family:var(--body); font-weight:600; font-size:var(--fs-caption); letter-spacing:var(--track-caps);
   text-transform:uppercase; color:var(--muted); margin:0;

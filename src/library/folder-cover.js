@@ -9,7 +9,7 @@
    track's record. A cover the user picks still wins over this: the edit
    overlay (loadOverlayFor()) applies after the track is built. */
 import { groupSidecarCandidatesByAlbumFolder, shouldUseFolderCover } from './sidecar.js';
-import { cropSquareImage } from './edit.js';
+import { cropSquareImage } from '../util/image-scale.js';
 
 // the same size a picked cover is saved at -- covers the gatefold's 350pt
 // panel on a 3x iPhone

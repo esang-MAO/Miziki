@@ -14,7 +14,8 @@ import {
   gatefoldMoreMenuKeepFor, gatefoldKeepForPick, gatefoldMoreMenuSelect, gatefoldMoreMenuLook,
   gatefoldPlayRecord, gatefoldStepRecord, gatefoldPlaySleeve,
 } from '../gatefold/view.js';
-import { cropSquareImage, CUSTOM_COVER_PX } from '../library/edit.js';
+import { CUSTOM_COVER_PX } from '../library/edit.js';
+import { cropSquareImage } from '../util/image-scale.js';
 import { setAlbumBackCoverImage, clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
 import { toggleSealedFrontTurnedOver, commitPeel } from '../gatefold/sealed-front.js';
 import { closeLayer } from '../shell/nav-stack.js';

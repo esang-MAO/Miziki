@@ -88,9 +88,6 @@ export const GROOVE = { ms: 2500, fadeInMs: 150, thumpEverySec: 1.8, spinDownMs:
 // §3, side flip: a shorter groove, then about 700 ms of lift and turn.
 export const FLIP = { grooveMs: 2000, liftMs: 350, turnMs: 350 };
 
-// When the new sleeve lands, measured from the start of the change.
-export function changeLandsAt(t = CHANGE_TIMELINE){ return t.arriveStart + t.arriveMs; }
-
 // Thump times (seconds) inside a groove of durSec: one per revolution,
 // starting half a revolution in so the first one isn't masked by the fade-in.
 export function grooveThumpTimes(durSec, period = GROOVE.thumpEverySec){

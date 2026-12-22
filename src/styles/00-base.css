@@ -168,13 +168,12 @@
   --amber-tint:#F8E2C2;
   --amber-shade:#C47F1E;
   /* Secondaries (shades only, never full saturation beside amber) — the
-     README's own four-colour family plus Olive's own deep variant and a
-     warm grey for rules/disabled text. */
+     README's own four-colour family plus a warm grey for
+     rules/disabled text. */
   --prussian:#2B5586;
   --verdigris:#3F8C7E;
   --puce:#7E555A;
   --olive:#6B6A3A;
-  --olive-deep:#3E3D22;
   --warm-grey:#8C8279;
   /* Stock: the crate's own cardboard/paper family. --stock-divider-1/2
      and --stock-lip/--stock-manila/--stock-card already existed as the

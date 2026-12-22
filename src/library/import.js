@@ -89,7 +89,7 @@ export function shouldSealOnImport(albumName, aid, isFirstImport, existingAlbumI
 
 // The first few file names, then how many more: a message on screen has
 // room for a handful, not for every file in a large folder.
-export function nameList(names, max = 5){
+function nameList(names, max = 5){
   if(names.length <= max) return names.join(', ');
   return names.slice(0, max).join(', ') + ' and ' + (names.length - max) + ' more';
 }

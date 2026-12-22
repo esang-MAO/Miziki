@@ -9,7 +9,7 @@ mock.module(new URL('../../src/record-art/looks.js', import.meta.url).href, { na
 mock.module(new URL('../../src/crate/model.js', import.meta.url).href, { namedExports: { lastSpunLabel(){ return ''; } } });
 mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, { namedExports: { PHASE_LABEL: {} } });
 
-const { topTracksFor, topPhase, historyFor, pressingLabel, PHASE_MIN_PLAYS, topRecordsFor } =
+const { topPhase, historyFor, pressingLabel, PHASE_MIN_PLAYS, topRecordsFor } =
   await import('../../src/library/artist-shelves.js');
 const { trackIdentityKey, albumKey, getVariantDef } = await import('../../src/record-art/tiers.js');
 
@@ -24,21 +24,6 @@ const tracks = [
 ];
 const idx = tracks.map((_, i) => i);
 const key = i => trackIdentityKey(tracks[i]);
-
-test('topTracksFor: most played first, played only, one row per identity', () => {
-  const plays = { [key(0)]: 48, [key(1)]: 37, [key(2)]: 41, [key(3)]: 29 };
-  const top = topTracksFor(idx, tracks, plays, {});
-  assert.deepEqual(top.map(x => tracks[x.i].tags.title), ['Electric Relaxation', 'Check the Rhime', 'Award Tour', 'Scenario']);
-  assert.equal(top.find(x => x.key === key(1)).i, 1, 'the first file wins over its duplicate');
-  assert.equal(topTracksFor(idx, tracks, plays, {}, 2).length, 2);
-  assert.deepEqual(topTracksFor(idx, tracks, {}, {}), []);
-});
-
-test('topTracksFor: equal play counts go to the most recently played', () => {
-  const plays = { [key(0)]: 5, [key(2)]: 5 };
-  const last = { [key(0)]: 100, [key(2)]: 200 };
-  assert.deepEqual(topTracksFor(idx, tracks, plays, last).map(x => x.i), [2, 0]);
-});
 
 test('topPhase: highest count, ties to the earlier phase, null when empty', () => {
   assert.equal(topPhase({ golden: 9, twilight: 12, morning: 3 }), 'twilight');

@@ -3,7 +3,6 @@ import { albumKey, trackTier, trackIdentityKey, VARIANT_DEFS, selectVariant, sel
 import { albumMetalFor } from '../record-art/metals.js';
 import { albumSigns, albumKongo } from '../record-art/signs.js';
 import { albumExpectedOrder } from './sessions.js';
-import { windowedCounts, RHYTHM_WINDOW_DAYS } from '../sundown/rhythm.js';
 import { idxOf } from '../library/model.js';
 import { achievements, collection } from '../storage/repo.js';
 import { thumbURL, persistable } from '../library/thumbs.js';
@@ -209,21 +208,6 @@ export function achievementsList(){
   return Object.values(S.achievements).sort((a,b) => METAL_RANK[b.tier] - METAL_RANK[a.tier] || b.updatedAt - a.updatedAt);
 }
 
-// QC2 (docs/24_QUIET_COUNTS.md): the Season share card's "most played this
-// season" row — the top n albums by plays within the last windowDays
-// (default the same RHYTHM_WINDOW_DAYS the rhythm verdict uses), summed
-// from S.albumPlayCountsByDay via sundown/rhythm.js's generic
-// windowedCounts(). Not merged cross-device (that counter is device-only,
-// state.js's own S.albumPlayCountsByDay comment) — a season is what this
-// device heard lately, the same posture the rhythm card already has.
-// FS8 (docs/25_FROM_SCRATCH.md): the Season share card's header count --
-// "Sep – Nov · 41 records" -- is how many distinct albums were played in
-// the window, not the ring's own total (plays). Same windowedCounts() data
-// topAlbumsInWindow() above reads, just counting keys instead of mapping them.
-export function recordsInWindowCount(windowDays = RHYTHM_WINDOW_DAYS){
-  return Object.keys(windowedCounts(S.albumPlayCountsByDay, Date.now(), windowDays)).length;
-}
-
 // GS9 (docs/30_GROOVES_AND_SHELF.md point 2): "Most spun" needs the same
 // top-n-by-plays shape for an arbitrary {albumId: count} map, not just
 // the rolling window below -- a past calendar season's own counts
@@ -240,13 +224,3 @@ export function topAlbumsFromCounts(counts, n){
     .slice(0, n);
 }
 
-export function topAlbumsInWindow(n, windowDays = RHYTHM_WINDOW_DAYS){
-  return topAlbumsFromCounts(windowedCounts(S.albumPlayCountsByDay, Date.now(), windowDays), n);
-}
-
-// colors / splits / splatter as distinct groups, per PROFILE spec §9
-export function collectionGroups(){
-  const groups = {solid:[], split:[], splatter:[], swirl:[]};
-  Object.values(S.collection).forEach(rec => { (groups[rec.pattern] || (groups[rec.pattern] = [])).push(rec); });
-  return groups;
-}

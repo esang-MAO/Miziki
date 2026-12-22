@@ -99,7 +99,7 @@ mock.module(new URL('../../src/share/sheet.js', import.meta.url).href, {
 // launch/intro.js and from there a raw .svg import Vite handles but this
 // runner can't -- stopped at the door the same way as everything above.
 mock.module(new URL('../../src/crate/model.js', import.meta.url).href, {
-  namedExports: { mostRecentlySpunAlbum(){ return null; }, lastSpunPhrase(){ return ''; }, crateFlatAlbumOrder(){ return []; }, crateLetterFor(){ return 'A'; }, decadeKeyFor(){ return 'undated'; } },
+  namedExports: { mostRecentlySpunAlbum(){ return null; }, crateFlatAlbumOrder(){ return []; }, crateLetterFor(){ return 'A'; }, decadeKeyFor(){ return 'undated'; } },
 });
 
 // storefront.js's shelf turntable opens the full player on a tap; the

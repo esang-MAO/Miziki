@@ -26,9 +26,9 @@
 
 .profile-section{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:14px;
   text-align:left;margin-top:18px;padding:var(--sp-4)}
-/* font/case/color now live on .p-label (05-parts.css); this stays for
-   the layout (space-between) and the row's own underline. */
-.profile-section-head{display:flex;align-items:center;justify-content:space-between;
+/* Its font, case and colour are the shared section label's
+   (25-day-arc-v2.css). */
+.profile-section-head{margin:0;font-weight:600;display:flex;align-items:center;justify-content:space-between;
   padding-bottom:10px;border-bottom:1px solid var(--line)}
 /* Both the Achievements div and the Collection button share the bordered
    card look above now (one style for the whole tab); this rule is just
@@ -38,12 +38,6 @@
    relies on it (button.profile-section vs div.profile-section) to place
    one in the two-column band and keep the other full width. */
 button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;margin-bottom:2px}
-.profile-badge-cell{display:flex;flex-direction:column;align-items:center;gap:5px}
-.profile-badge{width:100%;aspect-ratio:1;border-radius:50%;position:relative;overflow:hidden;
-  box-shadow:var(--sh-2)}
-.profile-badge img{position:absolute;inset:22%;border-radius:50%;object-fit:cover;box-shadow:0 0 0 1px rgba(0,0,0,.4)}
-.profile-badge-label{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
-  color:var(--muted);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 /* BD11 (docs/38_BEFORE_THE_DOMAIN.md): "Share this season" (and the
    crate/season cards behind it) is gone -- .profile-share-stack's own
    vertical-stack wrapper went with it. .profile-share itself survives,
@@ -91,8 +85,7 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
   color:#5A4A3A;margin-top:4px}
 
 .settings-section{margin-top:22px}
-.settings-section-head{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
-  color:var(--muted);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:var(--sp-3)}
+.settings-section-head{font-weight:500;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:var(--sp-3)}
 /* DA4 (docs/DAY_ARC.md, docs/design/day-arc/README.md): a 2x2 grid once
    Nychthemeron made this a four-button row — "the grid gives the long
    word room at 320-390px." Overrides .seg's own display:flex (16-

@@ -21,19 +21,17 @@ import { drawTime } from '../player/clock.js';
 import { invalidateActiveSessionIfAny, persistAlbumFormat, persistAlbumKeptFor } from '../history/sessions.js';
 import { rebuildPeopleIndex, clearAlbumLinerNoteOverride } from './credits.js';
 import { applyDiscVariant } from '../record-art/looks.js';
-import { applyDeadWaxEtching } from '../record-art/etchings.js';
 import { persistSealedAlbums } from './sealed.js';
 import { clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
 import { queueSave } from '../storage/meta.js';
 import { clearSpinDown } from '../shell/put-away.js';
-import { forceCloseLayer } from '../shell/nav-stack.js';
+import { showEmptyPlatter } from '../shell/empty-platter.js';
 import { renderMiniPlayer } from '../shell/mini-player.js';
 import { deleteCrateArtTiers } from '../crate/tiers.js';
 import { invalidateCrateModel } from '../crate/model.js';
 import { renderTracks } from './view.js';
 import { pruneThumbs, persistAlbumLookPref } from './thumbs.js';
 import { dropMarksForDeleted } from '../player/marks.js';
-import { renderMarks } from '../player/marks-ui.js';
 export { formatBytes } from '../util/text.js';
 
 export function countForAlbum(albumId){ return S.tracks.filter(t => albumKey(t) === albumId).length; }
@@ -107,25 +105,11 @@ export async function deleteTracks(idsToDelete){
     } else {
       setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
       MizikiSocial.stopSpinning();
-      $('#trackName').textContent = 'Nothing on the platter';
-      $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
-      $('#nowSideKicker').textContent = '';
-      $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
-      $('#labelTitle').textContent = '';
-      applyDeadWaxEtching(null, '');
       applyDiscVariant(null);
-      // closePlayer()'s interrupt unconditionally un-hides the disc (skipping
-      // "lands" the record) — order matters here since there's no record to
-      // land, the library is empty, so disc-hidden must be (re-)applied after
-      if(S.playerOpen) forceCloseLayer('player');
-      $('#platterBox').classList.add('disc-hidden');
-      $('#playerShareIconBtn').style.display = 'none';
-      $('#queueBtn').style.display = 'none';
-      $('#playerQueueBtn').style.display = 'none';
-      $('#sleepTimerBtn').style.display = 'none';
-      $('#trackInfoBtn').style.display = 'none';
-      renderMarks(null);
-      $('#playerFavBtn').style.display = 'none';
+      showEmptyPlatter();
+      // closing the player can finish putting the record away, so this is
+      // set again after it, the same as forgetLibrary() below
+      S.platterEmpty = false; clearSpinDown();
       stopSleepState();
     }
   } else {
@@ -242,27 +226,12 @@ export async function forgetLibrary(){
   // playlists, albumOrder/albumSort, S.sealed, every listening-stats field
   // on S, settings and the profile are deliberately left exactly as they
   // were — see this function's own header comment
-  $('#trackName').textContent = 'Nothing on the platter';
-  $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
-  $('#nowSideKicker').textContent = '';
-  $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
-  $('#labelTitle').textContent = '';
-  applyDeadWaxEtching(null, '');
   applyDiscVariant(null);
-  forceCloseLayer('player');
-  // closePlayer()'s interrupt may have just finished putting a record away
+  showEmptyPlatter();
+  // closing the player may have just finished putting a record away
   // (S.platterEmpty true) or landed one instantly — either way there's no
   // library left, so the empty-platter look is reasserted unconditionally
   S.platterEmpty = false; clearSpinDown();
-  $('#sleeve').style.display = 'none';
-  $('#platterBox').classList.add('disc-hidden');
-  $('#playerShareIconBtn').style.display = 'none';
-  $('#queueBtn').style.display = 'none';
-  $('#playerQueueBtn').style.display = 'none';
-  $('#sleepTimerBtn').style.display = 'none';
-  $('#trackInfoBtn').style.display = 'none';
-  renderMarks(null);
-  $('#playerFavBtn').style.display = 'none';
   stopSleepState();
   renderTracks(); drawTime(); renderMiniPlayer();
 }

@@ -252,13 +252,13 @@ async function restoreLibrary(){
   } else {
     note.textContent = 'Your library will be kept on this device. Add it to your Home Screen so iOS does not clear it.';
   }
-  // Dynamic import, not a static one, for the same reason as the
-  // ?social=demo import below: SOCIAL_SUPABASE_URL/ANON_KEY are empty for
-  // every real user today, so supabase-js (bundled, not CDN-loaded — see
-  // CLAUDE.md's security hardening note) should never be in what they
-  // download. Only fetched once both keys are actually set.
-  const supabaseLib = (SOCIAL_SUPABASE_URL && SOCIAL_SUPABASE_ANON_KEY)
-    ? await import('@supabase/supabase-js')
+  // supabase-js (bundled, not CDN-loaded — see CLAUDE.md's security
+  // hardening note) is a dynamic import that MizikiSocial runs only when
+  // it needs the client: at once if this device has a saved sign-in,
+  // otherwise when someone signs in or an artist page asks the shared
+  // cache. With either key empty it's never built in at all.
+  const loadSupabase = (SOCIAL_SUPABASE_URL && SOCIAL_SUPABASE_ANON_KEY)
+    ? () => import('@supabase/supabase-js')
     : undefined;
   await MizikiSocial.init({ url: SOCIAL_SUPABASE_URL, anonKey: SOCIAL_SUPABASE_ANON_KEY, socialOn: SOCIAL_ON,
     env: { S, DB, albumKey, trackTier, albumMetalFor, albumCreditPairs,
@@ -273,7 +273,7 @@ async function restoreLibrary(){
       albumFormatFor: tracks => (tracks.some(t => (t.duration || 0) > 0)
         ? formatWireCode(computeAlbumFormat(tracks.map((_, i) => i), tracks))
         : null)
-    }, supabaseLib });
+    }, loadSupabase });
   // sync/backup.js deliberately doesn't import library/view.js itself (see
   // its own applyMerged() comment) — main.js already has renderTracks for
   // the boot sequence, so it's the one place that connects the two.

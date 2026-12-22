@@ -8,6 +8,7 @@
    its old `crate640:` name so nothing already built is orphaned. */
 import { S } from '../state.js';
 import { sleep } from '../util/async.js';
+import { cropSquareImage } from '../util/image-scale.js';
 import { albumKey } from '../record-art/tiers.js';
 import { artwork } from '../storage/repo.js';
 
@@ -36,45 +37,6 @@ export function crateTierIsCurrent(rec, tier){
   return had >= want;
 }
 
-// halves repeatedly so a big reduction doesn't alias the way a single
-// drawImage step does (spec §B3) -- the same rule cropSquareImage()
-// follows since HD2 (docs/42_SHARP.md), kept as its own copy here
-function cropSquareImageStepped(file, maxDim, quality){
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-      const out = Math.min(maxDim, side);   // never upscale
-      let canvas = document.createElement('canvas');
-      canvas.width = side; canvas.height = side;
-      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, side, side);
-      URL.revokeObjectURL(img.src);
-      let curSize = side;
-      while(curSize > out * 2){
-        const next = Math.max(out, Math.round(curSize / 2));
-        const nextCanvas = document.createElement('canvas');
-        nextCanvas.width = next; nextCanvas.height = next;
-        const nextCx = nextCanvas.getContext('2d');
-        nextCx.imageSmoothingEnabled = true; nextCx.imageSmoothingQuality = 'high';
-        nextCx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, next, next);
-        canvas = nextCanvas; curSize = next;
-      }
-      if(curSize !== out){
-        const finalCanvas = document.createElement('canvas');
-        finalCanvas.width = out; finalCanvas.height = out;
-        const finalCx = finalCanvas.getContext('2d');
-        finalCx.imageSmoothingEnabled = true; finalCx.imageSmoothingQuality = 'high';
-        finalCx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, out, out);
-        canvas = finalCanvas;
-      }
-      canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', quality);
-    };
-    img.onerror = () => reject(new Error('could not read image'));
-    img.src = URL.createObjectURL(file);
-  });
-}
-
 // the album's best available source art — first track with art wins (a
 // user edit already wins inside t.art itself, see applyEdit()); always cut
 // from this original, never from an existing 800px thumbnail (spec §B3)
@@ -98,7 +60,7 @@ export async function buildCrateTier(albumId, tier){
     const blob = await (await fetch(srcUrl)).blob();
     const px = tier === 'L' ? CRATE_TIER_L_PX : CRATE_TIER_S_PX;
     const q = tier === 'L' ? CRATE_TIER_L_Q : CRATE_TIER_S_Q;
-    const out = await cropSquareImageStepped(blob, px, q);
+    const out = await cropSquareImage(blob, px, q);
     await artwork.put({id: key, blob: out, px});
     if(existing) revokeCrateArtTier(albumId, tier);   // HD4: drop a cached URL to the old, smaller copy
     return true;

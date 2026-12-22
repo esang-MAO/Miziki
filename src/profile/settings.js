@@ -1,6 +1,7 @@
 import { S } from '../state.js';
 import { el, $ } from '../util/dom.js';
-import { timeAgoShort, signInCard } from './storefront.js';
+import { signInCard } from './storefront.js';
+import { timeAgo } from '../util/text.js';
 import { renderProfile } from './screens.js';
 import { renderHome, clearHomeFeedCache } from '../social/screens/home.js';
 import { socialFeaturesOn } from '../social/social-on.js';
@@ -247,7 +248,7 @@ function socialSyncStatusLine(status){
   if(status.sync === 'offline') return 'Offline — will retry automatically.';
   if(status.sync === 'error') return 'Couldn’t sync' + (status.lastError ? ': ' + status.lastError.message : '.');
   if(status.sync === 'needsReview') return 'Paused — review removed records below.';
-  if(status.lastSyncedAt) return 'Synced ' + timeAgoShort(Date.now() - status.lastSyncedAt);
+  if(status.lastSyncedAt) return 'Synced ' + timeAgo(Date.now() - status.lastSyncedAt);
   return 'Not synced yet.';
 }
 
@@ -267,7 +268,7 @@ function accountBackupStatusLine(){
   // this device), so it's surfaced ahead of the ordinary sync status.
   if(st.newerVersionSeen) return 'Another device has a newer Miziki.';
   if(st.waiting) return 'Backed up · syncing…';
-  if(st.lastSyncedAt) return 'Backed up · ' + timeAgoShort(Date.now() - st.lastSyncedAt) + ' ago';
+  if(st.lastSyncedAt) return 'Backed up · ' + timeAgo(Date.now() - st.lastSyncedAt);
   return 'Waiting for connection.';
 }
 
@@ -308,7 +309,7 @@ function renderDeviceList(body){
       if(d.isStale){ renderStaleDeviceNotice(body, d, () => renderSocialSettingsScreen(body)); return; }
       const row = el('div','social-setting-row');
       row.appendChild(el('span', null, d.label + (d.isThisDevice ? ' (this device)' : '')));
-      row.appendChild(el('em', null, d.updatedAt ? 'Synced ' + timeAgoShort(Date.now() - d.updatedAt) + ' ago' : 'Never synced'));
+      row.appendChild(el('em', null, d.updatedAt ? 'Synced ' + timeAgo(Date.now() - d.updatedAt) : 'Never synced'));
       body.appendChild(row);
     });
   });

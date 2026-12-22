@@ -23,12 +23,13 @@
    uploaded file safe to cache forever: its name never needs to change
    without its content changing too.
 
-   DOM-dependent (Image/canvas), like every other image-prep function in
-   this codebase (cropSquareImage in library/edit.js, the crate tiers'
-   own stepped downscale) — not unit-testable directly, same accepted gap
-   share/styles.js's canvas drawing already has. sha256Hex alone is pure
-   and tested (tests/unit/images.test.js). No main.js import, no DOM-free
-   module import either — this file is a leaf. */
+   DOM-dependent (Image/canvas), so not unit-testable directly, same
+   accepted gap share/styles.js's canvas drawing already has. sha256Hex
+   alone is pure and tested (tests/unit/images.test.js). Imports only
+   util/image-scale.js, itself a leaf, to stay clear of the wide import
+   chains backup.js's own "never import" note describes. */
+
+import { cropSquareImage } from '../util/image-scale.js';
 
 const COVER_MAX_PX = 1200, COVER_Q = 0.85;
 const AVATAR_PX = 512, AVATAR_Q = 0.85;
@@ -43,55 +44,11 @@ export async function sha256Hex(bytes){
   return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
-// A center-cropped square, downscaled in halving steps rather than one big
-// drawImage() call — the same anti-aliasing approach src/crate/tiers.js's
-// cropSquareImageStepped already uses for its own 640/1200px tiers.
-// Duplicated here in miniature rather than imported from crate/tiers.js:
-// this file stays a leaf with no import of its own, which is what lets
-// every module that calls into src/sync/ stay just as free of the
-// library/view.js-sized import chains this engagement has hit before
-// (see backup.js's own "never import" note).
-function cropSquareStepped(blob, maxDim, quality){
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-      const out = Math.min(maxDim, side);   // never upscale
-      let canvas = document.createElement('canvas');
-      canvas.width = side; canvas.height = side;
-      canvas.getContext('2d').drawImage(img, sx, sy, side, side, 0, 0, side, side);
-      URL.revokeObjectURL(img.src);
-      let curSize = side;
-      while(curSize > out * 2){
-        const next = Math.max(out, Math.round(curSize / 2));
-        const nextCanvas = document.createElement('canvas');
-        nextCanvas.width = next; nextCanvas.height = next;
-        const nextCx = nextCanvas.getContext('2d');
-        nextCx.imageSmoothingEnabled = true; nextCx.imageSmoothingQuality = 'high';
-        nextCx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, next, next);
-        canvas = nextCanvas; curSize = next;
-      }
-      if(curSize !== out){
-        const finalCanvas = document.createElement('canvas');
-        finalCanvas.width = out; finalCanvas.height = out;
-        const finalCx = finalCanvas.getContext('2d');
-        finalCx.imageSmoothingEnabled = true; finalCx.imageSmoothingQuality = 'high';
-        finalCx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, out, out);
-        canvas = finalCanvas;
-      }
-      canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', quality);
-    };
-    img.onerror = () => reject(new Error('could not read image'));
-    img.src = URL.createObjectURL(blob);
-  });
-}
-
 // Prepares a custom cover for upload: square, capped at 1200px, ~0.85
 // quality (point 3). Returns the re-encoded blob plus its own hash, which
 // is also the filename backup.js uploads it under.
 export async function prepareCoverUpload(blob){
-  const out = await cropSquareStepped(blob, COVER_MAX_PX, COVER_Q);
+  const out = await cropSquareImage(blob, COVER_MAX_PX, COVER_Q);
   const hash = await sha256Hex(out);
   return { blob: out, hash };
 }
@@ -99,7 +56,7 @@ export async function prepareCoverUpload(blob){
 // Prepares the profile picture / public avatar: square, 512px, ~0.85
 // quality (point 3).
 export async function prepareAvatarUpload(blob){
-  const out = await cropSquareStepped(blob, AVATAR_PX, AVATAR_Q);
+  const out = await cropSquareImage(blob, AVATAR_PX, AVATAR_Q);
   const hash = await sha256Hex(out);
   return { blob: out, hash };
 }

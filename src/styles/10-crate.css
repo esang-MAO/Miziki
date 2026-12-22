@@ -29,15 +29,8 @@
   --crate-light:rgba(255,235,200,.2);
   /* CR3 (docs/13_CRATE.md): "the stock and ink colours are tokens" — the
      sticker system's own kit (docs/design/crate/README.md, "Sleeve
-     anatomy and stickers"). --sticker-cream is reused by the catalog
-     card's own SEALED tag (point 3's "becomes the cream tag at 60%") —
-     the crate card's own seal overlay/sticker is still the existing
-     12-sealed-records.css film, CR6's job to redesign, so no new token
-     touches that file in this PR. The metal dot reuses METAL_COLORS
+     anatomy and stickers"). The metal dot reuses METAL_COLORS
      (record-art/metals.js) rather than a duplicate set of hexes. */
-  --sticker-cream:#F2E8D2;
-  --sticker-butter:#F3DC86;
-  --sticker-pink:#F7B6C8;
   --sticker-blue:#0077B6;
   --sticker-ink:#2A1B38;
 }

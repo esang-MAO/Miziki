@@ -23,28 +23,11 @@ import { PHASES } from '../sundown/rhythm.js';
 import { PHASE_LABEL } from '../profile/rhythm-card.js';
 import { lastSpunLabel } from '../crate/model.js';
 
-export const TOP_TRACKS = 5;
 export const TOP_RECORDS = 5;
 // Below this many phase-counted plays, "mostly spun at" is noise.
 export const PHASE_MIN_PLAYS = 5;
 
 /* ---- pure model ---- */
-
-// One entry per distinct track identity (a re-imported duplicate file
-// doesn't list twice), most-played first, ties broken by most recently
-// played. Only tracks you've actually played.
-export function topTracksFor(idx, tracks, playCounts, lastPlayed, n = TOP_TRACKS){
-  const seen = new Map();
-  idx.forEach(i => {
-    const t = tracks[i];
-    if(!t) return;
-    const key = trackIdentityKey(t);
-    const plays = playCounts[key] || 0;
-    if(!plays || seen.has(key)) return;
-    seen.set(key, { i, key, plays, last: lastPlayed[key] || 0 });
-  });
-  return [...seen.values()].sort((a, b) => b.plays - a.plays || b.last - a.last).slice(0, n);
-}
 
 // LB8 (docs/36A_LIBRARY_AND_LAUNCH.md decision 9/point 4): "Your most
 // spun" shows one line per *record*, not per track -- full plays

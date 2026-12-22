@@ -637,7 +637,7 @@ export async function drawShareFooter(ctx, kit, {left, right, lineY, format, own
 // arbitrarily in just one of the two card modules. Each sat physically
 // between the two composer functions in the pre-step-6d main.js, with no
 // sub-header of its own, since neither composer "owned" them outright.
-export function hexMix(hex, target, amt){
+function hexMix(hex, target, amt){
   const c = parseInt(hex.slice(1), 16), t = parseInt(target.slice(1), 16);
   const mix = (shift) => Math.round(((c>>shift & 255) * (1-amt)) + ((t>>shift & 255) * amt));
   return 'rgb(' + mix(16) + ',' + mix(8) + ',' + mix(0) + ')';
@@ -658,6 +658,13 @@ const diagonalWordmarkImg = (() => {
     return p;
   };
 })();
+
+// Draws whatever `draw` draws with a soft shadow `dy` pixels below it.
+export function shadowed(ctx, blur, dy, alpha, draw){
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,' + alpha + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
+  draw(); ctx.restore();
+}
 
 // Black square with the mark tilted diagonally across it — the fallback
 // jacket when a track has no art at all (see LIBRARY spec §2)

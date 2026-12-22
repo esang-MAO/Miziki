@@ -24,6 +24,7 @@
      'offline'     the device is offline; nothing sent
      'error'       no answer within 8 seconds, a refusal, or a reply we can't read */
 import { S } from '../state.js';
+import { isOffline } from '../util/net.js';
 
 export const OPEN_METEO_GET = 'https://api.open-meteo.com/v1/forecast';
 export const WEATHER_KINDS = ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog'];
@@ -93,8 +94,6 @@ export function lastWeather({sun = S.sun, store = globalThis.localStorage} = {})
   return c && c.lat === place.lat && c.lon === place.lon ? c : null;
 }
 
-function offline(){ return typeof navigator !== 'undefined' && navigator.onLine === false; }
-
 async function ask(url, fetchImpl){
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const timer = ctl ? setTimeout(() => ctl.abort(), TIMEOUT_MS) : null;
@@ -115,7 +114,7 @@ export async function currentWeather({maxAgeMs = 3600 * 1000, sun = S.sun, store
   if(cached && now - cached.at >= 0 && now - cached.at <= maxAgeMs){
     return {status: 'ok', kind: cached.kind, isDay: cached.isDay, at: cached.at};
   }
-  if(offline() || typeof fetchImpl !== 'function') return {status: 'offline'};
+  if(isOffline() || typeof fetchImpl !== 'function') return {status: 'offline'};
   if(inFlight) return inFlight;
   inFlight = (async () => {
     try{
