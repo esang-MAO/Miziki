@@ -5,12 +5,10 @@ import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
 import { trackTier } from '../record-art/tiers.js';
 import { applyDiscVariant } from '../record-art/looks.js';
-import { applyDeadWaxEtching } from '../record-art/etchings.js';
 import { recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
 import { renderTracks } from '../library/view.js';
 import { load, play, pause } from '../player/transport.js';
 import { drawTime } from '../player/clock.js';
-import { renderMarks } from '../player/marks-ui.js';
 import { stopSleepState } from '../player/sleep-timer.js';
 import { startRunout } from '../audio/runout.js';
 import { releaseSeed, noiseFloorScale, surfaceNoiseActive, startRunoutNoise, playNeedleLift } from '../audio/surface-noise.js';
@@ -27,6 +25,7 @@ import { sleeveArtFor, applySleeveWear } from './start-sequence.js';
 // imports endOfQueue/stopAtRecordEndCeremony from here, and this file
 // calls back into queue.js's paintRestingCard() once a ceremony lands on
 // the held sleeve.
+import { showEmptyPlatter } from './empty-platter.js';
 import { paintRestingCard, setQueueList, setQpos } from '../player/queue.js';
 
 /* ================= run-out groove, rest, side flip (docs/CEREMONY.md §2, §3) =================
@@ -88,8 +87,7 @@ export function cancelRunout(){
   if(wasWaiting){ setFlipWaitStatus(false); updateWaitUI(); }
 }
 
-// The rest state: nothing loaded, the platter empty. Same clear-out order
-// forgetLibrary()'s empty-library branch already uses (library/delete.js).
+// The rest state: nothing loaded, the platter empty (empty-platter.js).
 // Desktop keeps the player open on the empty slipmat; a phone slides it shut.
 export function clearToRest(){
   setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
@@ -103,20 +101,9 @@ export function clearToRest(){
   // clearToRest() for a real finish), so a listener never has to remember
   // it was on for a prior, unrelated session.
   S.privateSpin = false;
-  $('#trackName').textContent = 'Nothing on the platter';
-  $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
-  $('#nowSideKicker').textContent = '';
-  $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
-  $('#labelTitle').textContent = '';
-  applyDeadWaxEtching(null, '');
   applyDiscVariant(null);
-  if(S.playerOpen && !isDesktopShell()) forceCloseLayer('player');
-  $('#platterBox').classList.add('disc-hidden');
-  $('#sleeve').style.display = 'none';
+  showEmptyPlatter({ keepPlayerOpen: isDesktopShell() });
   S.platterEmpty = true;
-  ['#playerShareIconBtn', '#queueBtn', '#playerQueueBtn', '#sleepTimerBtn', '#trackInfoBtn', '#playerFavBtn']
-    .forEach(sel => { const b = $(sel); if(b) b.style.display = 'none'; });
-  renderMarks(null);   // BM2: the bookmark rows and tags hide with the rows above
   stopSleepState();
   renderMiniPlayer();
   renderPlayerSidePanel();
