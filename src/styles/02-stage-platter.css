@@ -359,8 +359,9 @@
   background:var(--plinth);border-radius:10px;padding:2px;gap:1px;
   box-shadow:inset 0 1px 0 var(--plinth-edge)}
 .speed-toggle span{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;
-  color:var(--muted);padding:3px 6px;border-radius:8px;transition:color .2s,background .2s}
-.speed-toggle span.active{color:var(--paper);background:rgba(255,255,255,.08)}
+  /* the plinth is dark in both themes, so its words are light in both */
+  color:rgba(239,233,223,.72);padding:3px 6px;border-radius:8px;transition:color .2s,background .2s}
+.speed-toggle span.active{color:var(--on-dark);background:rgba(255,255,255,.08)}
 
 /* SURFACE_NOISE §5: dead-wax etchings -- hidden at rest (the .runout fade-up
    is in 03-sleeve-pull.css, alongside the label-glow run-out rule it rides

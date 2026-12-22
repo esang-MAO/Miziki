@@ -163,6 +163,9 @@
 .gf-mode-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
   margin-bottom:var(--sp-3);padding-bottom:var(--sp-2);border-bottom:1px solid var(--line)}
 .gf-mode-bar .p-sheet-title{color:var(--on-dark)}
+/* the panel stays dark in both themes, so Done is cream in both and its
+   word is dark theme's own --on-paper in both */
+.gf-mode-bar .p-btn--primary{color:#2A1B38}
 /* Select's own Select all/Edit/Remove -- sticky to the bottom of this
    panel's own scroll area (.gf-tracklist/.gf-flat-body are both already
    overflow-y:auto), not the library's inline .select-bar look, since it
@@ -463,7 +466,7 @@
    takes --fs-caption (12px), the scale's actual floor for read text,
    instead of the literal canvas value. Flagged in the PR for Ken. */
 .gf-cue-chip span{writing-mode:vertical-rl;font-family:var(--body);font-size:var(--fs-caption);font-weight:600;
-  letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--paper)}
+  letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--on-dark)}
 .gf-left-cue .gf-cue-chip span{transform:rotate(180deg)}
 .gf-info{position:absolute;left:20px;right:20px;top:472px;opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-info{opacity:1}

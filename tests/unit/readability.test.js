@@ -265,3 +265,37 @@ test('the empty note\'s words, buttons and rings are readable on its paper, in b
   }
   assert.deepEqual(fails, []);
 });
+
+// Small parts that sit on a surface that is dark in both themes (or, for
+// the queue's dot, on the page itself), so can't take a colour that
+// changes with the theme the other way.
+test('the speed switch, the Inside tab, Done, the queue dot and a single\'s play row are readable in both themes', () => {
+  const stage = css('02-stage-platter.css'), gf = css('11-gatefold.css'), parts = css('05-parts.css');
+  const sheet = css('16-edit-sheet.css'), single = css('28-picture-sleeve.css');
+  const fails = [];
+  for(const [name, set] of [['dark', DARK], ['light', LIGHT]]){
+    const get = (v, on = set) => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? get(on[m[1]], on) : color(v); };
+    const flat = (v, base, on) => { const c = get(v, on); return over(c.c, c.a, base); };
+    const plinth = get('var(--plinth)').c;
+    const lit = block(stage, '.speed-toggle span.active');
+    const litFill = flat(lit.background, plinth);
+    const panel = { ...set, ...block(gf, '.gf-right, .gf-face, .gf-flat-tracks') };
+    const done = { ...block(parts, '.p-btn--primary'), ...block(gf, '.gf-mode-bar .p-btn--primary') };
+    const box = block(single, '.picture-sleeve-box'), inBox = { ...set, ...box };
+    const row = flat(block(single, '.picture-sleeve-play').background, get(box.background).c, inBox);
+    const dot = /li\.queue-current::after\{[^}]*background:([^;]+);/.exec(sheet)[1];
+    const checks = [
+      ['speed, off', flat(block(stage, '.speed-toggle span').color, plinth), plinth, 4.5],
+      ['speed, on', flat(lit.color, litFill), litFill, 4.5],
+      ['Inside', get(block(gf, '.gf-cue-chip span').color).c, get(block(gf, '.gf-cue-chip').background).c, 4.5],
+      ['Done', get(done.color, panel).c, get(done.background, panel).c, 4.5],
+      ['single', get('var(--paper)', inBox).c, row, 4.5],
+      ['queue dot', get(dot).c, get('var(--sky1)').c, 3],
+    ];
+    for(const [what, a, b, min] of checks){
+      const q = ratio(a, b);
+      if(q < min) fails.push(`${name} ${what}: ${q.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(fails, []);
+});
