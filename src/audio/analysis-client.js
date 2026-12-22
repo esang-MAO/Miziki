@@ -2,28 +2,18 @@
    caller — library/thumbs.js's healAnalysis() (BD4,
    docs/38_BEFORE_THE_DOMAIN.md: the sole caller since the import loop
    itself stopped awaiting this inline) — actually calls; analysis-worker.js
-   itself only speaks postMessage. One request per track returns both the
+   itself only speaks postMessage. One round trip per track returns both the
    loudness measurement and the hook detection together, since every
-   caller already wants both from the same decode.
+   caller already wants both from the same decode (the same two call
+   sites AU5's measureTrack()/AU12's detectHook() always shared).
 
-   LM1 (docs/66_LONG_TRACK_MEMORY.md): the track goes over in pieces of
-   PIECE_SEC each, one at a time -- the next is sent only once the worker
-   has taken the last -- so no second copy of the whole track ever exists.
-   This used to copy every channel whole to hand it to the worker, and the
-   worker then made float64 copies of its own: for a 15-minute song, well
-   over a gigabyte on top of the decode, enough for iOS to close the app.
-
-   Falls back to running the same analyzer directly on the main thread
-   when Workers aren't available at all (an older WebView, or a test
-   environment with no Worker global) — the same result, a piece at a time
-   with a pause between pieces so the page stays responsive. */
-import { createTrackAnalyzer } from './track-analyzer.js';
-
-export const PIECE_SEC = 10;
-
-// Thrown when `shouldStop` asks for the measurement to be dropped part way
-// (music started): the caller leaves the track unmeasured for a later pass.
-export class AnalysisStopped extends Error {}
+   Falls back to running the same two pure functions directly on the
+   main thread when Workers aren't available at all (an older WebView,
+   or a test environment with no Worker global) — the exact same result,
+   just not off the main thread; nothing downstream needs to know which
+   path ran. */
+import { measureTrack } from './loudness.js';
+import { detectHook } from './hook.js';
 
 let worker = null;
 let nextId = 1;
@@ -54,48 +44,25 @@ function ensureWorker(){
   return worker;
 }
 
-// One message to the worker, answered by one message back.
-function ask(w, msg, transfer){
+// `channels` is an array of Float32Arrays, almost always views straight
+// out of an AudioBuffer (getChannelData()) -- those can't be transferred
+// (it would detach memory the AudioBuffer itself still owns), so each one
+// is copied once here before handing its own, now-transferable, buffer
+// to the worker.
+export function analyzeTrack(channels, sampleRate){
+  const w = ensureWorker();
+  if(!w){
+    return Promise.resolve({ loudness: measureTrack(channels, sampleRate), hook: detectHook(channels, sampleRate) });
+  }
+  const copies = channels.map(c => c.slice());
   const id = nextId++;
   return new Promise((resolve, reject) => {
     pending.set(id, { resolve, reject });
-    try{ w.postMessage({ ...msg, id }, transfer || []); }
-    catch(err){ pending.delete(id); reject(err); }
+    try{
+      w.postMessage({ id, channels: copies, sampleRate }, copies.map(c => c.buffer));
+    }catch(err){
+      pending.delete(id);
+      reject(err);
+    }
   });
-}
-
-const pause = () => new Promise(r => setTimeout(r, 0));
-
-// `channels` is an array of Float32Arrays, almost always views straight
-// out of an AudioBuffer (getChannelData()). Those can't be transferred (it
-// would detach memory the AudioBuffer itself still owns), so each piece is
-// copied just before it's sent. `opts.shouldStop()`, checked between
-// pieces, drops the measurement.
-export async function analyzeTrack(channels, sampleRate, opts = {}){
-  const stop = typeof opts.shouldStop === 'function' ? opts.shouldStop : () => false;
-  const len = channels.length ? channels[0].length : 0;
-  const piece = Math.max(1, Math.round(PIECE_SEC * sampleRate));
-  const w = ensureWorker();
-  if(!w){
-    const a = createTrackAnalyzer(sampleRate, channels.length);
-    for(let at = 0; at < len; at += piece){
-      if(stop()) throw new AnalysisStopped();
-      a.push(channels.map(c => c.subarray(at, Math.min(len, at + piece))));
-      await pause();
-    }
-    return a.finish();
-  }
-  const job = nextId++;
-  await ask(w, { op: 'begin', job, sampleRate, channelCount: channels.length });
-  try{
-    for(let at = 0; at < len; at += piece){
-      if(stop()) throw new AnalysisStopped();
-      const copies = channels.map(c => c.slice(at, Math.min(len, at + piece)));
-      await ask(w, { op: 'push', job, channels: copies }, copies.map(c => c.buffer));
-    }
-    return await ask(w, { op: 'end', job });
-  }catch(err){
-    if(worker === w) w.postMessage({ op: 'drop', job });
-    throw err;
-  }
 }

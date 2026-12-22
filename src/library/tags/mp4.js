@@ -94,15 +94,7 @@ export function mp4Info(b){
       }
     }
     if(b[i]===0x6D && b[i+1]===0x70 && b[i+2]===0x34 && b[i+3]===0x61){        // 'mp4a'
-      const info = {codec:'AAC', lossless:false, gapless: mp4GaplessInfo(b)};
-      // LM2 (docs/66_LONG_TRACK_MEMORY.md): the sample entry's own channel
-      // count (after 6 reserved bytes, the 2-byte data reference index and
-      // 8 more reserved), read only from a box big enough to hold it
-      if(i + 22 <= b.length && u32be(b, i - 4) >= 36){
-        const ch = (b[i+20] << 8) | b[i+21];
-        if(ch >= 1 && ch <= 8) info.ch = ch;
-      }
-      return info;
+      return {codec:'AAC', lossless:false, gapless: mp4GaplessInfo(b)};
     }
   }
   return {codec:'MP4 audio', lossless:false};

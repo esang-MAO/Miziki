@@ -29,7 +29,7 @@
 // sample rate, so this stays correct at whatever rate the device's
 // AudioContext actually runs (AU3 fixed that rate; it's rarely 48kHz on
 // a phone's own built-in output).
-export function kWeightCoeffs(sampleRate){
+function kWeightCoeffs(sampleRate){
   const fs = sampleRate;
   // stage 1: high-frequency shelf boost (~+4dB above ~1.7kHz)
   const f0a = 1681.9744509555319, Ga = 3.99984385397, Qa = 0.7071752369554193;
@@ -73,9 +73,9 @@ function kWeight(channel, coeffs){
 
 const ABSOLUTE_GATE_LUFS = -70;
 const RELATIVE_GATE_OFFSET_DB = -10;
-export const BLOCK_SEC = 0.4, STEP_SEC = 0.1;
+const BLOCK_SEC = 0.4, STEP_SEC = 0.1;
 
-export function meanSquareToLufs(meanSq){
+function meanSquareToLufs(meanSq){
   return meanSq > 0 ? -0.691 + 10 * Math.log10(meanSq) : -Infinity;
 }
 
@@ -106,13 +106,6 @@ export function integratedLoudnessLUFS(channels, sampleRate){
     }
     blocks.push(sumSq / (blockFrames * weighted.length));
   }
-  return gatedLoudness(blocks);
-}
-
-// The two-pass gate over a track's 400 ms block mean squares. Shared with
-// audio/track-analyzer.js (LM1, docs/66_LONG_TRACK_MEMORY.md), which builds
-// the same blocks a piece at a time.
-export function gatedLoudness(blocks){
   const absGated = blocks.filter(ms => meanSquareToLufs(ms) > ABSOLUTE_GATE_LUFS);
   if(!absGated.length) return meanSquareToLufs(blocks.reduce((a,b)=>a+b,0) / blocks.length);
   const absMean = absGated.reduce((a,b)=>a+b,0) / absGated.length;
@@ -154,10 +147,6 @@ function sincPi(x){
 // that reconstructs the signal at that fractional offset from the
 // TRUE_PEAK_TAPS original samples straddling it.
 let truePeakPhaseBank = null;
-export function truePeakPhases(){
-  if(!truePeakPhaseBank) truePeakPhaseBank = buildTruePeakPhaseBank();
-  return truePeakPhaseBank;
-}
 
 function buildTruePeakPhaseBank(){
   const half = TRUE_PEAK_TAPS / 2; // 4
