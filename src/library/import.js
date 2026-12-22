@@ -86,6 +86,13 @@ export function shouldSealOnImport(albumName, aid, isFirstImport, existingAlbumI
   return !isFirstImport && albumName !== 'Unknown Album' && !existingAlbumIds.has(aid);
 }
 
+// The first few file names, then how many more: a message on screen has
+// room for a handful, not for every file in a large folder.
+export function nameList(names, max = 5){
+  if(names.length <= max) return names.join(', ');
+  return names.slice(0, max).join(', ') + ' and ' + (names.length - max) + ' more';
+}
+
 export async function addFiles(list){
   const allFiles = Array.from(list).filter(f => f.size > 0);
   if(!allFiles.length) return;
@@ -171,7 +178,7 @@ export async function addFiles(list){
   let i = 0;
   for(const f of files){
     i++;
-    setPathNote('Importing ' + i + ' of ' + files.length + ' — ' + f.name);
+    setPathNote('Importing ' + i + ' of ' + files.length + ' — ' + f.name, false, 'progress');
     const id = f.name + '|' + f.size + '|' + (f.lastModified || 0);
     if(S.tracks.some(t => t.id === id)) continue;              // already in the library
     const lrcFile = lrcByKey.get(lrcPairKey(f.webkitRelativePath, f.name)) || null;
@@ -299,13 +306,13 @@ export async function addFiles(list){
   syncAfterImportChange();
   if(failed.length || tooLong.length || notSaved.length){
     let note = 'Imported ' + (files.length - failed.length - tooLong.length) + ' of ' + files.length + '.';
-    if(failed.length) note += ' Could not decode: ' + failed.join(', ')
+    if(failed.length) note += ' Could not decode: ' + nameList(failed)
       + '. This browser may not support that format — WAV works everywhere, and FLAC works in Safari and Chrome.';
-    if(tooLong.length) note += ' Too long to play in the web version of Miziki: ' + tooLong.join(', ') + '.';
-    if(notSaved.length) note += ' Not saved: ' + notSaved.join(', ') + '.';
+    if(tooLong.length) note += ' Too long to play in the web version of Miziki: ' + nameList(tooLong) + '.';
+    if(notSaved.length) note += ' Not saved: ' + nameList(notSaved) + '.';
     setPathNote(note, true);
   } else {
-    setPathNote();
+    setPathNote('', false, 'done');
   }
   if(pendingDupes.length){
     const imported = files.length - failed.length - pendingDupes.length;
