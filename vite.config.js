@@ -95,11 +95,23 @@ function serviceWorkerPlugin() {
 // miziki.html carries about 45 KB of developer notes, over a third of the
 // page. They stay in the source and are left out of the built page. Runs
 // after Vite's own work on the page, so nothing it adds is lost.
+function withoutComments(html) {
+  let out = '', at = 0;
+  for (;;) {
+    const start = html.indexOf('<!--', at);
+    if (start < 0) return out + html.slice(at);
+    const end = html.indexOf('-->', start + 4);
+    if (end < 0) throw new Error('miziki.html has a comment that never closes');
+    out += html.slice(at, start);
+    at = end + 3;
+    if (html[at] === '\n') at++;
+  }
+}
 function stripHtmlComments() {
   return {
     name: 'strip-html-comments',
     apply: 'build',
-    transformIndexHtml: { order: 'post', handler: html => html.replace(/<!--[\s\S]*?-->\n?/g, '') },
+    transformIndexHtml: { order: 'post', handler: withoutComments },
   };
 }
 
