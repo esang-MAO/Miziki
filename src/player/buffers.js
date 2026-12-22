@@ -17,12 +17,8 @@ export const DECODE_SOLO_BYTES = 300 * 1024 * 1024;
 // streams instead of decoding whole, so this ceiling is web-only.
 export const DECODE_MAX_BYTES = 1.2 * 1024 * 1024 * 1024;
 
-// LM2 (docs/66_LONG_TRACK_MEMORY.md): a file whose header gives no channel
-// count (AAC in an .m4a, before LM2) counts as stereo, not mono -- counting
-// one channel halved the estimate, so a long song never made room before
-// its decode.
 export function decodedBytesFor(durationSec, channels, sampleRate){
-  return Math.max(0, durationSec || 0) * Math.max(1, channels || 2) * Math.max(1, sampleRate || 0) * 4;
+  return Math.max(0, durationSec || 0) * Math.max(1, channels || 0) * Math.max(1, sampleRate || 0) * 4;
 }
 
 function isSolo(buffer){
@@ -39,12 +35,6 @@ function evict(keep){
     if(S.tracks[idx]) S.tracks[idx].buffer = null;
     return false;
   });
-}
-
-// LM1: before a long track is decoded to be measured (library/thumbs.js's
-// healAnalysis()), every song kept decoded but the current one lets go.
-export function releaseDecodedExceptCurrent(){
-  evict(() => false);
 }
 
 export function touchLRU(i, maxKeep = 3){
