@@ -138,7 +138,7 @@ const RESERVED_HANDLES = new Set([
 ]);
 
 const X = {
-  enabled: false, sb: null, adapter: null, timing: { ...DEFAULT_TIMING },
+  enabled: false, sb: null, source: null, connecting: null, adapter: null, timing: { ...DEFAULT_TIMING },
   // SO1 (docs/52_SOCIAL_OFF.md): false while the social side is switched
   // off for launch -- sign-in, the account itself and backup still work,
   // but nothing is published and every friend read answers "off" without
@@ -210,7 +210,7 @@ const socialOff = () => fail('social_off', 'Sharing with friends is off for now.
 const whenSocialOn = fn => (...args) => (X.socialOn ? fn(...args) : Promise.resolve(socialOff()));
 async function guarded(fn) {
   if (!X.enabled) return fail('disabled', 'Social features are not configured.');
-  try { return await fn(); } catch (e) { return wrapErr(e); }
+  try { if (!X.sb) await connect(); return await fn(); } catch (e) { return wrapErr(e); }
 }
 async function rpc(name, args) {
   const { data, error } = await X.sb.rpc(name, args || {});
@@ -249,15 +249,48 @@ async function loadState() {
    4. starting up supabase-js
    ==================================================================== */
 /**
- * init({ url, anonKey, adapter | env, sb?, supabaseLib?, timing? })
+ * init({ url, anonKey, adapter | env, sb?, loadSupabase?, timing? })
  *   env = { S, DB, albumKey, trackTier, albumMetalFor }  → builds the Miziki adapter
  *   sb  = a ready client (tests); otherwise one is created from url/anonKey.
- *   supabaseLib = the bundled @supabase/supabase-js module — the app
- *   always passes its own bundled copy, or a real global at
- *   `root.supabase` for callers that load it another way; init() fails
- *   closed (inert, same as no keys) rather than ever reaching out to a
- *   CDN on its own.
+ *   loadSupabase = returns (a promise of) the bundled
+ *   @supabase/supabase-js module. It is called only once the client is
+ *   needed: at launch when this device has a saved sign-in, otherwise on
+ *   the first call that reaches the server (signing in, or a read of the
+ *   shared artist cache). Nothing here ever reaches out to a CDN.
  */
+// Where supabase-js keeps the signed-in session: its own default name,
+// given to it explicitly so the check below always reads the same place.
+function sessionKey(url) { return 'sb-' + new URL(url).hostname.split('.')[0] + '-auth-token'; }
+function hasSavedSession(url) {
+  try { return !!localStorage.getItem(sessionKey(url)); } catch (_e) { return false; /* no storage, so no saved sign-in */ }
+}
+// Makes the client the first time it's needed; every caller in the
+// meantime waits for the same one. A failure can be tried again.
+function connect() {
+  if (!X.connecting) X.connecting = makeClient().finally(() => { X.connecting = null; });
+  return X.connecting;
+}
+async function makeClient() {
+  const { url, anonKey, loadSupabase } = X.source || {};
+  let lib;
+  try { lib = await loadSupabase(); } catch (_e) {
+    throw { ok: false, error: { code: 'offline', message: 'Couldn’t load sign-in. Check your connection and try again.', retryable: true } };
+  }
+  X.sb = lib.createClient(url, anonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: sessionKey(url) }
+  });
+  return listenForAuth();
+}
+// Follows sign-ins and token refreshes from here on, and answers with the
+// session as it stands. supabase-js reports that first session to the
+// listener too, before getSession() answers, so it never arrives late
+// enough to undo a sign-in.
+async function listenForAuth() {
+  X.sb.auth.onAuthStateChange((event, session) => { applySession(session).catch(() => {}); });
+  const { data } = await X.sb.auth.getSession();
+  return data && data.session;
+}
+
 async function init(opts) {
   opts = opts || {};
   if (X.inited) return { ok: true, status: status() };
@@ -267,31 +300,29 @@ async function init(opts) {
   X.adapter = opts.adapter || (opts.env ? mizikiAdapter(opts.env) : null);
   if (!X.adapter) return fail('no_adapter', 'init needs an adapter or env.');
   await loadState();
-  if (!opts.sb && !(opts.url && opts.anonKey)) {
+  if (!opts.sb && !(opts.url && opts.anonKey && opts.loadSupabase)) {
     setStatus({ enabled: false });
     return { ok: true, status: status() };           // inert: app behaves exactly as before
   }
+  // on before anything can report a session: reading its profile needs it
+  X.enabled = true; X.inited = true;
+  setStatus({ enabled: true });
+  let session = null;
   try {
     if (opts.sb) {
       X.sb = opts.sb;
+      session = await listenForAuth();
     } else {
-      const lib = opts.supabaseLib || root.supabase;
-      if (!lib || !lib.createClient) throw new Error('supabase-js not available (pass supabaseLib).');
-      X.sb = lib.createClient(opts.url, opts.anonKey, {
-        auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
-      });
+      X.source = { url: opts.url, anonKey: opts.anonKey, loadSupabase: opts.loadSupabase };
+      if (hasSavedSession(opts.url)) session = await connect();
     }
   } catch (e) {
     // offline at launch is normal: stay inert this session
+    X.enabled = false; X.inited = false; X.sb = null;
     setStatus({ enabled: false, lastError: wrapErr(e).error });
     return wrapErr(e);
   }
-  X.enabled = true; X.inited = true;
-  setStatus({ enabled: true });
-
-  X.sb.auth.onAuthStateChange((event, session) => { applySession(session).catch(() => {}); });
-  const { data } = await X.sb.auth.getSession();
-  await applySession(data && data.session);
+  await applySession(session);
 
   if (typeof window !== 'undefined' && window.addEventListener) {
     window.addEventListener('online', () => scheduleSync(1000));
@@ -400,8 +431,9 @@ const deleteAccount = () => guarded(async () => {
   return { ok: true };
 });
 
-const getMyProfile = () => guarded(async () => {
-  if (!X.userId) return { ok: true, profile: null };
+// Asked on every Profile visit, so signed out it answers without a client.
+const getMyProfile = async () => (X.enabled && !X.userId ? { ok: true, profile: null } : readMyProfile());
+const readMyProfile = () => guarded(async () => {
   const row = await q(X.sb.from('profiles').select('*').eq('id', X.userId).maybeSingle());
   X.profile = row || null;
   return { ok: true, profile: X.profile };
@@ -1403,7 +1435,7 @@ function mizikiAdapter(env) {
 // not a second one — a second client would mean two separate auth
 // sessions/token refreshes racing each other for no reason. getClient()
 // returns null whenever this module itself is inert (no keys configured,
-// or init() hasn't resolved yet), the same "behaves exactly as before"
+// or init() hasn't resolved yet) or nobody has signed in on this device, the same "behaves exactly as before"
 // fallback every other public method here already guards with.
 function getClient(){ return X.enabled ? X.sb : null; }
 function gateAll(fns){ return Object.fromEntries(Object.entries(fns).map(([k, fn]) => [k, whenSocialOn(fn)])); }

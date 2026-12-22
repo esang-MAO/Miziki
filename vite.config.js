@@ -92,6 +92,17 @@ function serviceWorkerPlugin() {
   };
 }
 
+// miziki.html carries about 45 KB of developer notes, over a third of the
+// page. They stay in the source and are left out of the built page. Runs
+// after Vite's own work on the page, so nothing it adds is lost.
+function stripHtmlComments() {
+  return {
+    name: 'strip-html-comments',
+    apply: 'build',
+    transformIndexHtml: { order: 'post', handler: html => html.replace(/<!--[\s\S]*?-->\n?/g, '') },
+  };
+}
+
 module.exports = defineConfig({
   // The deployed app is saved to the home screen at this exact path
   // (https://miziki.app/miziki.html) — base stays '/' so every asset URL
@@ -107,7 +118,7 @@ module.exports = defineConfig({
   },
   // serviceWorkerPlugin must run after copyThemeBoot -- it walks dist/ to
   // build the precache list, so everything else needs to already be there.
-  plugins: [copyThemeBoot(), serviceWorkerPlugin()],
+  plugins: [stripHtmlComments(), copyThemeBoot(), serviceWorkerPlugin()],
   // src/util/debug-log.js reads this through a `typeof __BUILD_ID__ !==
   // 'undefined'` guard, so plain Node (tests/unit, not bundled by Vite)
   // just falls back to 'dev' instead of needing this define too.
