@@ -51,8 +51,10 @@ export function openPlayer(){
   if(!current() || S.playerOpen) return;
   S.playerOpen = true;
   relocateVolumeForPlayer(true);
-  openLayer('player', closePlayer, { container: $('#playerOverlay') });
+  // shown first: a closed player is visibility:hidden, and can't take the
+  // focus openLayer() moves into it
   runMorphOpen();
+  openLayer('player', closePlayer, { container: $('#playerOverlay') });
   scheduleGlance();
   wakeEveningGlance();
 }

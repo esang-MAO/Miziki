@@ -6,6 +6,7 @@
    own entry point into the gatefold/sealed sheet. */
 import { S } from '../state.js';
 import { $, el } from '../util/dom.js';
+import { pressable } from '../ui/press.js';
 import { clamp } from '../util/math.js';
 import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
@@ -447,17 +448,20 @@ function syncFlatPulledTags(host, model){
   });
 }
 
+// what a screen reader calls a record or a divider
+function cardLabel(item){
+  return item.type === 'div' ? 'Divider ' + item.label + ', ' + item.meta.toLowerCase()
+    : item.album + ', ' + item.artist + ', ' + item.trackCount + (item.trackCount===1?' track':' tracks');
+}
+
 function renderFlatList(host, model, section){
   const list = el('div','crate-flat-list');
-  list.setAttribute('role','listbox');
-  list.setAttribute('aria-label','Crate');
   model.items.slice(section.start, section.end).forEach((item, j) => {
     if(item.type === 'div'){
       list.appendChild(el('div','crate-flat-divider', item.label + ' — ' + item.meta));
       return;
     }
     const row = el('div','crate-flat-item');
-    row.setAttribute('role','option');
     row.dataset.crateIdx = String(section.start + j);
     if(isNowPlayingAlbum(item)) row.classList.add('crate-flat-current');
     const sealed = isAlbumSealed(item.albumId);
@@ -476,7 +480,7 @@ function renderFlatList(host, model, section){
       row.appendChild(im);
     }
     else { const flat = el('span','crate-flat-flat'); flat.style.background = CRATE_PALETTE[row.childElementCount % CRATE_PALETTE.length]; row.appendChild(flat); }
-    const text = el('span','t-name');
+    const text = pressable(el('span','t-name'), cardLabel(item));
     const titleEl = el('b', null, item.album);
     if(sealed) titleEl.appendChild(el('span','new-tag','NEW'));
     if(isPulledAlbum(item.albumId)) titleEl.appendChild(flatPulledTag());
@@ -809,7 +813,7 @@ export function renderCrate(host){
   stage.setAttribute('role','listbox');
   stage.setAttribute('aria-label','Crate');
   const live = el('div','sr-only'); live.id = 'crateLive'; live.setAttribute('aria-live','polite');
-  stage.appendChild(live);
+  wrap.appendChild(live);   // beside the listbox, which holds only options
   // CR14: the two side-by-side neighbour crates, a clipped sliver at each
   // edge of the stage (the spec's own "accepted" ~30px peek) — static,
   // rebuilt only on a section switch, not animated frame-by-frame during a
@@ -1115,11 +1119,18 @@ export function renderCrate(host){
     });
   }
 
+  // the crate is a listbox: its cards are the options in it
+  function labelCard(card, i){
+    card.id = 'crateCard' + i;
+    card.setAttribute('role', 'option');
+    card.setAttribute('aria-label', cardLabel(itemAt(i)));
+  }
   function announceCurrent(){
     const item = itemAt(Math.round(S.crate.pos));
     if(!item) return;
-    live.textContent = item.type === 'div' ? ('Divider ' + item.label + ', ' + item.meta.toLowerCase())
-      : (item.album + ', ' + item.artist + ', ' + item.trackCount + (item.trackCount===1?' track':' tracks'));
+    stage.setAttribute('aria-activedescendant', 'crateCard' + Math.round(S.crate.pos));
+    // with the crate focused, the line above already reads the record out
+    if(document.activeElement !== stage) live.textContent = cardLabel(item);
   }
 
   // will-change only while the stack is actually moving, dropped 150ms
@@ -1155,7 +1166,7 @@ export function renderCrate(host){
     const section = curSection();
     const lo = Math.max(section.start, Math.floor(position) - CRATE_VISIBLE_A), hi = Math.min(section.end - 1, Math.ceil(position) + CRATE_VISIBLE_A);
     for(const i of Array.from(pool.keys())) if(i < lo || i > hi){ pool.get(i).remove(); pool.delete(i); }
-    for(let i = lo; i <= hi; i++) if(!pool.has(i)){ const c = makeCardEl(i); stage.appendChild(c); pool.set(i, c); }
+    for(let i = lo; i <= hi; i++) if(!pool.has(i)){ const c = makeCardEl(i); labelCard(c, i); stage.appendChild(c); pool.set(i, c); }
     pool.forEach((card, i) => {
       const d = i - position, a = Math.abs(d);
       const pose = flowPose(a, d, speed, {originY: CRATE_ORIGIN_Y, spread: cardSpread});
@@ -1169,6 +1180,8 @@ export function renderCrate(host){
       card.style.opacity = pose.opacity;
       card.style.zIndex = flowZIndex(a);
       card.classList.toggle('crate-current', a < 0.02);
+      const selected = String(i === Math.round(position));
+      if(card.getAttribute('aria-selected') !== selected) card.setAttribute('aria-selected', selected);
       if(a <= 2 && speed < 0.5) setCardImage(i, card);
       else if(a > 2) clearCardImage(card);
     });

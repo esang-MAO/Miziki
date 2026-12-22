@@ -890,13 +890,13 @@ export function renderQueueSheet(host){
     const movers = el('span','movers sr-only');
     [['▲',-1],['▼',1]].forEach(([glyph,dir]) => {
       const b = el('button','mv',glyph);
-      b.setAttribute('aria-label', dir < 0 ? 'Move up' : 'Move down');
+      b.setAttribute('aria-label', (dir < 0 ? 'Move up: ' : 'Move down: ') + t.tags.title);
       b.addEventListener('click', e => { e.stopPropagation(); queueMove(pos, dir); });
       movers.appendChild(b);
     });
     li.appendChild(movers);
     const rm = el('button','mv','✕');
-    rm.setAttribute('aria-label','Remove from queue');
+    rm.setAttribute('aria-label','Remove ' + t.tags.title + ' from queue');
     rm.addEventListener('click', e => { e.stopPropagation(); queueRemoveAt(pos); });
     li.appendChild(rm);
     ul.appendChild(li);

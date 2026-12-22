@@ -15,6 +15,7 @@
    feature-adding PR. */
 import { S, touchBackupKey, touchBackupMembership } from '../state.js';
 import { $, el } from '../util/dom.js';
+import { pressable } from '../ui/press.js';
 import { backHeader, emptyNote, listMenu } from '../ui/parts.js';
 import { openPlaylistNameSheet } from './playlist-sheet.js';
 import { openAddToPlaylistSheet } from './add-to-playlist.js';
@@ -195,6 +196,10 @@ function trackNameNode(t){
   return name;
 }
 
+// what a screen reader calls a song's row, and its ⋯ button
+const trackLabel = t => t.tags.title + ', ' + displayArtist(t.tags.artist);
+const optionsLabel = t => 'Options for ' + t.tags.title;
+
 export function songRow(i, queue, pos, extra){
   const t = S.tracks[i];
   const li = el('li');
@@ -204,11 +209,11 @@ export function songRow(i, queue, pos, extra){
   const idx = el('span','t-idx', String(pos + 1).padStart(2,'0'));
   li.appendChild(idx);
   li.appendChild(trackArtNode(t));
-  li.appendChild(trackNameNode(t));
+  li.appendChild(pressable(trackNameNode(t), trackLabel(t), S.view.editSelecting ? S.editSelection.has(t.id) : undefined));
   li.appendChild(el('span','t-dur', fmt(t.duration)));
   if(!S.view.editSelecting){
     const editBtn = el('button','t-edit','⋯');
-    editBtn.setAttribute('aria-label','Track options');
+    editBtn.setAttribute('aria-label', optionsLabel(t));
     editBtn.addEventListener('click', e => { e.stopPropagation(); openRowMenu(t); });
     li.appendChild(editBtn);
   }
@@ -269,7 +274,8 @@ function songsTableRow(i, queue, pos){
   const artTd = el('td', 'st-art');
   artTd.appendChild(trackArtNode(t));
   tr.appendChild(artTd);
-  const titleTd = el('td', 'st-title', t.tags.title);
+  const titleTd = el('td', 'st-title');
+  titleTd.appendChild(pressable(el('span', null, t.tags.title), trackLabel(t)));
   titleTd.title = t.tags.title;
   tr.appendChild(titleTd);
   const artistName = displayArtist(t.tags.artist);
@@ -282,7 +288,7 @@ function songsTableRow(i, queue, pos){
   tr.appendChild(el('td', 'st-time', fmt(t.duration)));
   const menuTd = el('td', 'st-menu');
   const editBtn = el('button', 't-edit', '⋯');
-  editBtn.setAttribute('aria-label', 'Track options');
+  editBtn.setAttribute('aria-label', optionsLabel(t));
   editBtn.addEventListener('click', e => { e.stopPropagation(); openRowMenu(t); });
   menuTd.appendChild(editBtn);
   tr.appendChild(menuTd);
@@ -349,7 +355,10 @@ export function updateTrackRow(id){
     nameEl.innerHTML = '';
     nameEl.appendChild(el('b', null, t.tags.title));
     nameEl.appendChild(el('em', null, displayArtist(t.tags.artist) + formatSuffix(t, libCommonFormat)));
+    nameEl.setAttribute('aria-label', trackLabel(t));
   }
+  const optionsBtn = li.querySelector('.t-edit');
+  if(optionsBtn) optionsBtn.setAttribute('aria-label', optionsLabel(t));
   const durEl = li.querySelector('.t-dur');
   if(durEl) durEl.textContent = fmt(t.duration);
 
@@ -359,6 +368,8 @@ export function updateTrackRow(id){
 function toggleEditSelect(id, node){
   if(S.editSelection.has(id)) S.editSelection.delete(id); else S.editSelection.add(id);
   node.classList.toggle('picked', S.editSelection.has(id));
+  const nameEl = node.querySelector('.t-name');
+  if(nameEl) nameEl.setAttribute('aria-checked', String(S.editSelection.has(id)));
   updateSelectBar();
 }
 
@@ -974,11 +985,11 @@ function playlistSongRow(pl, i, pos, present){
 
   li.appendChild(el('span','t-idx', String(pos + 1).padStart(2,'0')));
   li.appendChild(trackArtNode(t));
-  li.appendChild(trackNameNode(t));
+  li.appendChild(pressable(trackNameNode(t), trackLabel(t)));
   li.appendChild(el('span','t-dur', fmt(t.duration)));
 
   const editBtn = el('button','t-edit','⋯');
-  editBtn.setAttribute('aria-label','Track options');
+  editBtn.setAttribute('aria-label', optionsLabel(t));
   editBtn.addEventListener('click', e => { e.stopPropagation(); openPlaylistRowMenu(pl, t); });
   li.appendChild(editBtn);
 
@@ -1201,19 +1212,18 @@ function commitAddSongs(state){
 }
 function addSongsRow(t, pos, state){
   const li = el('li','pl-row');
-  li.setAttribute('role','checkbox');
   const checked = state.ids.has(t.id);
-  li.setAttribute('aria-checked', String(checked));
+  const name = pressable(trackNameNode(t), trackLabel(t), checked);
   if(checked) li.classList.add('picked');
   li.appendChild(el('span','pl-row-handle'));
   li.appendChild(el('span','t-idx', String(pos + 1).padStart(2,'0')));
   li.appendChild(trackArtNode(t));
-  li.appendChild(trackNameNode(t));
+  li.appendChild(name);
   li.addEventListener('click', ()=>{
     const now = !state.ids.has(t.id);
     if(now) state.ids.add(t.id); else state.ids.delete(t.id);
     li.classList.toggle('picked', now);
-    li.setAttribute('aria-checked', String(now));
+    name.setAttribute('aria-checked', String(now));
     updateAddSongsBar(state);
   });
   return li;

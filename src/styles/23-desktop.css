@@ -381,7 +381,7 @@
      itself a no-op — so this line changes nothing in practice, but says
      outright "still no slide while open," rather than relying on a reader
      correctly working out that specificity math on their own. */
-  .player-overlay.open{opacity:1;visibility:visible;transform:translateY(0)}
+  .player-overlay.open{opacity:1;visibility:visible;transform:translateY(0);transition:opacity 180ms ease}
   .player-overlay.instant{transition:none}
   /* .player-dismiss is itself position:fixed (13-player-overlay.css),
      which always measures against the real viewport, not against
