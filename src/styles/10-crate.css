@@ -41,7 +41,6 @@
   --sticker-blue:#0077B6;
   --sticker-ink:#2A1B38;
 }
-.top-right{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 /* Post-CR14 revert (Ken, 2026-10-21): a body-level overflow:hidden scoped
    to Crate view (tried right after the lip removal above, same commit)
    turned out to block things it was never meant to touch — leaving the

@@ -464,11 +464,6 @@
      same display:contents it had under the old grid */
   .profile-extras{display:contents}
 
-  /* the achievements grid and the dedicated Collection screen's own full
-     grid (both .profile-grid, not .profile-grid.mini — that one stays a
-     compact preview confined to the half-width Collection card above,
-     untouched) */
-  .profile-grid{grid-template-columns:repeat(6,1fr)}
   /* unscoped on purpose — also used by a friend's crate preview
      (src/social/screens/friend-store.js), which benefits from the same
      wider grid on desktop */
@@ -484,7 +479,6 @@
 }
 
 @media (min-width:1280px){
-  .profile-grid{grid-template-columns:repeat(8,1fr)}
   .store-crate-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
   .records-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
@@ -544,8 +538,7 @@
   .player-overlay.at-rest #markFlags,
   .player-overlay.at-rest #scrub,
   .player-overlay.at-rest .times,
-  .player-overlay.at-rest .transport,
-  .player-overlay.at-rest .modes{display:none !important}
+  .player-overlay.at-rest .transport{display:none !important}
   .player-overlay.at-rest .slipmat-rest{display:grid}
   .player-overlay.at-rest .rest-hint{display:block;max-width:340px}
   .rest-eyebrow{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
@@ -597,7 +590,6 @@
   .player-overlay.glance #scrub,
   .player-overlay.glance .times,
   .player-overlay.glance .transport,
-  .player-overlay.glance .modes,
   .player-overlay.glance #nowActions,
   .player-overlay.glance .now-top-row .icon-btn{
     opacity:0;pointer-events:none;transition:opacity .25s ease-out;

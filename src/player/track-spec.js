@@ -6,19 +6,8 @@
    when it differs... no upsampling claims, ever" (specRateSuffix) and
    "tapping it adds one plain-text state" (specState/specStateLabel). */
 
-// The file's own format/bit-depth/rate words -- "FLAC · 44.1 kHz · 16-bit ·
-// stereo" (TY3, docs/22_TYPE.md) -- factored out so the player's own spec
-// line and the gatefold's format line (GF1, docs/29_GATEFOLD.md) read the
-// one same wording rather than a second copy of it.
-export function fileSpecLine(m){
-  if(!m) return '';
-  return [m.codec, m.rate ? (m.rate/1000).toFixed(1)+' kHz' : null, m.bits ? m.bits+'-bit' : null,
-    m.ch===1?'mono':'stereo', m.lossless ? null : 'lossy'].filter(Boolean).join(' · ');
-}
-
 // GS5 (docs/30_GROOVES_AND_SHELF.md): the dead-wax etching's third line
-// wants a real pressing's own short stamp -- "FLAC 24/96" -- not
-// fileSpecLine()'s full "FLAC · 48.0 kHz · 24-bit · stereo". Codec plus
+// wants a real pressing's own short stamp -- "FLAC 24/96". Codec plus
 // bit-depth/sample-rate (kHz, trimmed to a whole number when it is one)
 // only; a lossy file with no meaningful bit-depth shows the codec alone.
 export function compactFormatLabel(m){

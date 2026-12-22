@@ -95,10 +95,7 @@ function serviceWorkerPlugin() {
 module.exports = defineConfig({
   // The deployed app is saved to the home screen at this exact path
   // (https://miziki.app/miziki.html) — base stays '/' so every asset URL
-  // the build emits resolves correctly at the domain root. The old
-  // address at github.io/Miziki/ still serves the same app for now
-  // (docs/40_THE_DOMAIN.md), so deploy.yml sets MIZIKI_BASE=/Miziki/
-  // explicitly for that build.
+  // the build emits resolves correctly at the domain root.
   base: BASE,
   build: {
     outDir: 'dist',

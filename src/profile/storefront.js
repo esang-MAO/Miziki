@@ -1082,7 +1082,6 @@ export function shelfUnitRenderProps(){
 // The same capacity as shelf-unit.js's own shelf unit (CO5 took it from
 // 10 to 7; Shelf spines, docs/37_COLOUR.md, made it 9).
 const SHELF_CUBE_CAPACITY = CUBE_CAPACITY, SHELF_FACE_WIDTH = 3;
-export const SHELF_PREVIEW_CUBES = 6;
 export function storeShelvesSection(items, pinIds, onTapAlbum, opts = {}){
   const faceOut = new Set((pinIds || []).slice(3, 5));
   const section = el('div','store-section store-shelves');

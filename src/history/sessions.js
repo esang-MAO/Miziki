@@ -104,15 +104,6 @@ export async function persistAlbumFormat(keys){
   await meta.put('albumFormat', S.albumFormat);
   (Array.isArray(keys) ? keys : keys != null ? [keys] : []).forEach(k => touchBackupKey('albumFormat', k));
 }
-// GF6 (docs/29_GATEFOLD.md): the album-keyed "your own back cover" claim —
-// same per-key persist/stamp shape as persistAlbumFormat above. Called by
-// sync/backup.js's queueBackCoverUpload()/clearBackCoverClaim(), never
-// directly by UI code (same "apply immediately" posture as the format
-// override).
-export async function persistAlbumBackCover(keys){
-  await meta.put('albumBackCover', S.albumBackCover);
-  (Array.isArray(keys) ? keys : keys != null ? [keys] : []).forEach(k => touchBackupKey('albumBackCover', k));
-}
 // GF7 (docs/29_GATEFOLD.md): the album-keyed liner-notes override — same
 // per-key persist/stamp shape as persistAlbumFormat above.
 export async function persistAlbumLinerNote(keys){
@@ -498,8 +489,8 @@ export function checkRoomDays(now = Date.now()){
 }
 
 // FR1 decision 9: nobody loses anything. A room colour or turntable that
-// is saved but not found (only possible through the old dev-only Deluxe
-// switch) counts as found, marked 'kept' so the picker shows no found
+// is saved but not found (only possible in data from before colours were
+// found by listening) counts as found, marked 'kept' so the picker shows no found
 // line. Runs once restoreSessions() has both the saved prefs (restoreMeta()
 // runs first) and the found maps.
 export function keepSavedPicks(now = Date.now()){

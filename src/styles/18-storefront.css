@@ -162,16 +162,6 @@
 .store-pick-sleeve-note{font-family:var(--hand);font-weight:500;font-size:18px;line-height:1.1;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 
-/* FS7 (docs/25_FROM_SCRATCH.md point 6): "the three newest pressings
-   you've found, as discs" -- plain finished circles (the metals-row
-   shape already used elsewhere, e.g. .pressing-metal-disc), not covers. */
-.store-found-row{display:flex;gap:var(--sp-4);margin-top:10px}
-.store-found-tile{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
-.store-found-disc{width:64px;height:64px;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.4)}
-.store-found-label{min-width:0;max-width:100%}
-.store-found-label b{display:block;font-size:var(--fs-caption);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.store-found-label span{display:block;font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-dig-row{display:flex;align-items:center;gap:var(--sp-3);padding:10px;margin-top:9px;
   border:1px solid var(--line);border-radius:12px;background:var(--raised)}
 .store-dig-row:first-child{margin-top:10px}

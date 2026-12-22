@@ -10,7 +10,7 @@
      {id, sky}               Weather: the CSS gradient for the weather now
      {id, skyImageURL}       Night sky: the real sky as an SVG data URL
    Anything missing falls back to the finish's own stand-in sky. */
-import { SHELF_FINISHES, shelfFinishInfo } from '../profile/shelf-finish.js';
+import { shelfFinishInfo } from '../profile/shelf-finish.js';
 
 // the room below the ledge fades to this at the card's foot
 export const ROOM_FLOOR = '#0E1418';
@@ -114,5 +114,3 @@ export async function roomShareKit(room, loadImage){
     },
   };
 }
-
-export const ROOM_IDS = SHELF_FINISHES.map(f => f.id);

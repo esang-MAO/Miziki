@@ -1077,12 +1077,12 @@ export function updateGatefoldNowPlaying(){
 // speed, track count, length; not shared with crate/model.js's own
 // catalogLineFor(), the crate catalog card's uppercase label/catalog-
 // number wording built from no file-level data at all) on one line, and
-// the file's own year/label/codec/rate/lossy word on a second, narrower
-// than fileSpecLine() (no bit-depth or mono/stereo -- the plan's own
-// example line carries neither). GF_LINE_MAX is a judgment call, not from
-// the plan (no character count was given): long enough for the plan's own
-// example line (41 chars) with a little room, short enough that a real
-// long label still forces a drop on an ordinary phone width.
+// the file's own year/label/codec/rate/lossy word on a second, with no
+// bit-depth or mono/stereo (the plan's own example line carries neither).
+// GF_LINE_MAX is a judgment call, not from the plan (no character count
+// was given): long enough for the plan's own example line (41 chars) with
+// a little room, short enough that a real long label still forces a drop
+// on an ordinary phone width.
 const GF_LINE_MAX = 46;
 
 // "A line never starts with ·. If a line is too long, drop the label,

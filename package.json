@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.0.0",
   "license": "UNLICENSED",
-  "description": "Local-first music player for iPhone, served from GitHub Pages.",
+  "description": "Local-first music player for iPhone, served from miziki.app.",
   "engines": {
     "node": ">=22"
   },

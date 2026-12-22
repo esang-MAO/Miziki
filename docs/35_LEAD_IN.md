@@ -1,5 +1,7 @@
 # 35 · Lead-in
 
+> **Out of date on Deluxe:** Miziki is free, with no paid tier (`docs/51_FREE.md`). Ignore every Deluxe and StoreKit step below, the ones for Capacitor included.
+
 Findings from a reading pass over seven books, checked against the repo as of `319b4c4` (Nov 8, after plan 34's CC1 merge). The title comes from the strongest listening finding: much of the pleasure of a musical high point is in the seconds leading up to it, and the crate's hook previews currently skip those seconds. Like a record's lead-in groove, this plan is mostly small preparation: a security fix, three small listening features, and groundwork that makes the next big pieces (Capacitor, the crate refactor) safer.
 
 **Sources:**
