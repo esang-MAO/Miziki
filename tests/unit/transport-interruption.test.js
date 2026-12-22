@@ -194,3 +194,61 @@ test('PL4: resuming after a system pause starts fresh audio from the frozen posi
   assert.ok(S.source);                             // a fresh source was actually started
   assert.equal(S.anchor.offset, 12.5);             // ...from exactly the frozen position, not 0
 });
+
+// Two quick Next taps: load() has already moved on to the next song while
+// the one before it is still decoding, so the first play() wakes up with
+// current() no longer the song it was asked for.
+test('a play() whose song was skipped while decoding never marks the player as playing', async () => {
+  resetState();
+  const first = fakeTrack(60), second = fakeTrack(60);
+  first.buffer = null; second.buffer = null;
+  S.tracks = [first, second];
+  S.ctx = fakeCtx(100);
+  const decodes = [];
+  ensureBufferMock.mock.mockImplementation(i => new Promise(done => {
+    decodes[i] = () => { S.tracks[i].buffer = {}; done(true); };
+  }));
+  try{
+    const playFirst = play();
+    S.index = 1;                 // what load(1) does on the second tap
+    const playSecond = play();
+
+    decodes[0]();                // the skipped song finishes decoding first
+    await playFirst;
+    assert.equal(S.playing, false);   // still waiting for the second song
+    assert.equal(S.source, null);
+
+    decodes[1]();
+    await playSecond;
+    assert.equal(S.playing, true);
+    assert.ok(S.source);
+    assert.equal(S.source.buffer, second.buffer);
+    assert.equal(S.ctx._created.length, 1);   // exactly one source, never two
+  } finally {
+    ensureBufferMock.mock.mockImplementation(async () => true);
+  }
+});
+
+test('a skipped song that finishes decoding last leaves the playing song alone', async () => {
+  resetState();
+  const first = fakeTrack(60), second = fakeTrack(60);
+  first.buffer = null;
+  S.tracks = [first, second];
+  S.ctx = fakeCtx(100);
+  let finishFirst;
+  ensureBufferMock.mock.mockImplementation(i => i === 0
+    ? new Promise(done => { finishFirst = () => { first.buffer = {}; done(true); }; })
+    : Promise.resolve(true));
+  try{
+    const playFirst = play();
+    S.index = 1;
+    await play();
+    const source = S.source;
+    finishFirst();
+    await playFirst;
+    assert.equal(S.source, source);
+    assert.equal(S.ctx._created.length, 1);
+  } finally {
+    ensureBufferMock.mock.mockImplementation(async () => true);
+  }
+});
