@@ -170,7 +170,7 @@ export function renderPrivacyScreen(body){
   body.appendChild(el('h2', null, 'Backup'));
   body.appendChild(el('p','note', backupStatusLine()));
   body.appendChild(el('p','note',
-    'Your listening history is backed up privately to your account. Your music and your location never leave this device.'));
+    'Your listening history is backed up privately to your account. Your music never leaves this device. With location on, the weather lookup gets your position rounded to about 10 km, and nothing else about you.'));
 
   const dlBtn = el('button','cta ghost','Download my data');
   dlBtn.addEventListener('click', async ()=>{
