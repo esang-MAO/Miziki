@@ -8,7 +8,7 @@ import { sleepStopPlayback } from './sleep-timer.js';
 import { load, play, pause, seek, sideLetterFor, cancelPendingGapless } from './transport.js';
 import { turningPointAt } from '../sundown/arc.js';
 import { drawTime, updateFocusStatusLine } from './clock.js';
-import { ensureBuffer } from './buffers.js';
+import { ensureBuffer, releaseBesideSolo } from './buffers.js';
 import { invalidateActiveSessionIfAny } from '../history/sessions.js';
 import { runStartSequence } from '../shell/start-sequence.js';
 import { openPlayerViaSheet, wakeEveningGlance } from '../shell/player-overlay.js';
@@ -107,6 +107,7 @@ export function peekNextIndex(){
 // tracks. See PLAYBACK spec §1: "no buffer underrun."
 export function preloadNextTrack(){
   const nextIdx = peekNextIndex();
+  releaseBesideSolo(nextIdx);
   if(nextIdx === null || nextIdx === undefined) return;
   if(nextIdx === S.index) return;
   const nt = S.tracks[nextIdx];

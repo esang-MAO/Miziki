@@ -18,7 +18,7 @@ mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
 });
 
 const { S } = await import('../../src/state.js');
-const { decodedBytesFor, touchLRU, ensureBuffer, DECODE_SOLO_BYTES, DECODE_MAX_BYTES } =
+const { decodedBytesFor, touchLRU, releaseBesideSolo, ensureBuffer, DECODE_SOLO_BYTES, DECODE_MAX_BYTES } =
   await import('../../src/player/buffers.js');
 
 test('decodedBytesFor: duration * channels * rate * 4 bytes/sample', () => {
@@ -95,4 +95,44 @@ test('ensureBuffer: an already-decoded track under the solo threshold keeps the 
   assert.equal(ok, true);
   assert.equal((buf.length * buf.numberOfChannels * 4) < DECODE_SOLO_BYTES, true);
   assert.deepEqual(S.lru, [0]);
+});
+
+// A song this long at 48 kHz stereo decodes to more than DECODE_SOLO_BYTES.
+const LONG_SEC = 1000;
+const longBuffer = () => ({ length: LONG_SEC * 48000, numberOfChannels: 2, duration: LONG_SEC });
+function longTrack(id){
+  return { id, stored: false, blob: { arrayBuffer: async () => new ArrayBuffer(0) },
+    duration: LONG_SEC, meta: { ch: 2 }, tags: { title: id }, buffer: null };
+}
+
+test('ensureBuffer: preparing a very long next song keeps the playing song decoded', async () => {
+  const playing = { length: 100, numberOfChannels: 2 };
+  S.ctx = { sampleRate: 48000, decodeAudioData: async () => longBuffer() };
+  S.tracks = [{ id: 'played', buffer: 'old' }, { id: 'playing', buffer: playing }, longTrack('next')];
+  S.lru = [1, 0];
+  S.index = 1;
+  assert.equal(await ensureBuffer(2), true);
+  assert.equal(S.tracks[1].buffer, playing);   // still there for a seek
+  assert.equal(S.tracks[0].buffer, null);      // anything else is still cleared to make room
+  assert.deepEqual(S.lru, [2, 1]);             // and the playing song stays on the list, so it's released later
+});
+
+test('releaseBesideSolo: once the very long song is playing, only it and the next song stay decoded', () => {
+  S.tracks = [{ buffer: 'before' }, { buffer: longBuffer() }, { buffer: 'next' }];
+  S.lru = [2, 1, 0];
+  S.index = 1;
+  releaseBesideSolo(2);
+  assert.equal(S.tracks[0].buffer, null);
+  assert.ok(S.tracks[1].buffer);
+  assert.equal(S.tracks[2].buffer, 'next');
+  assert.deepEqual(S.lru, [2, 1]);
+});
+
+test('releaseBesideSolo: does nothing while an ordinary song is playing', () => {
+  S.tracks = [{ buffer: 'a' }, { buffer: { length: 100, numberOfChannels: 2 } }, { buffer: 'c' }];
+  S.lru = [2, 1, 0];
+  S.index = 1;
+  releaseBesideSolo(2);
+  assert.deepEqual(S.lru, [2, 1, 0]);
+  assert.equal(S.tracks[0].buffer, 'a');
 });

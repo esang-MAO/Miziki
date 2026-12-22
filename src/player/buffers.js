@@ -3,9 +3,9 @@
    re-decoded from its stored file on demand. BD3 (docs/38_BEFORE_THE_DOMAIN.md):
    a track whose decode would be enormous gets a hard ceiling (never
    decoded at all, the same "file unavailable" path a missing file takes)
-   and a softer one just below it (this track becomes the only one the
-   LRU keeps decoded while it's current, so it can't be squeezed between
-   two others the LRU would otherwise also try to hold). ---- */
+   and a softer one just below it (this track clears every other decoded
+   one except the song that's playing, and once it's current only it and
+   the next song stay decoded). ---- */
 import { S } from '../state.js';
 import { tracks } from '../storage/repo.js';
 import { setPathNote } from '../ui/path-note.js';
@@ -21,20 +21,40 @@ export function decodedBytesFor(durationSec, channels, sampleRate){
   return Math.max(0, durationSec || 0) * Math.max(1, channels || 0) * Math.max(1, sampleRate || 0) * 4;
 }
 
+function isSolo(buffer){
+  return (buffer.length * buffer.numberOfChannels * 4) > DECODE_SOLO_BYTES;
+}
+
+// Drops every decoded song `keep` says no to. The current song always
+// stays, on the list as well as in memory: a seek starts a new source from
+// its buffer, and off the list it would never be released later. While it's
+// playing this costs nothing, since its source holds the buffer anyway.
+function evict(keep){
+  S.lru = S.lru.filter((idx, n) => {
+    if(idx === S.index || keep(idx, n)) return true;
+    if(S.tracks[idx]) S.tracks[idx].buffer = null;
+    return false;
+  });
+}
+
 export function touchLRU(i, maxKeep = 3){
   S.lru = [i].concat(S.lru.filter(x => x !== i));
-  while(S.lru.length > maxKeep){
-    const drop = S.lru.pop();
-    if(drop !== S.index && S.tracks[drop]) S.tracks[drop].buffer = null;
-  }
+  evict((_idx, n) => n < maxKeep);
+}
+
+// While a very long song is current, only it and the next one stay decoded.
+// A gapless change of song never reaches ensureBuffer(), so preloadNextTrack()
+// calls this to let go of the song before it.
+export function releaseBesideSolo(nextIdx){
+  const t = S.tracks[S.index];
+  if(t && t.buffer && isSolo(t.buffer)) evict(idx => idx === nextIdx);
 }
 
 export async function ensureBuffer(i){
   const t = S.tracks[i];
   if(!t) return false;
   if(t.buffer){
-    const solo = (t.buffer.length * t.buffer.numberOfChannels * 4) > DECODE_SOLO_BYTES;
-    touchLRU(i, solo ? 1 : 3);
+    touchLRU(i, isSolo(t.buffer) ? 1 : 3);
     return true;
   }
   let blob = t.blob;
@@ -53,10 +73,7 @@ export async function ensureBuffer(i){
     const solo = estBytes > DECODE_SOLO_BYTES;
     setPathNote('Decoding ' + t.tags.title + '…');
     const raw = await blob.arrayBuffer();
-    if(solo){
-      for(const idx of S.lru) if(idx !== i && S.tracks[idx]) S.tracks[idx].buffer = null;
-      S.lru = [];
-    }
+    if(solo) evict(() => false);   // make room before the decode, not after
     t.buffer = await S.ctx.decodeAudioData(raw);
     // don't clobber the already-trimmed duration (encoder delay/padding
     // excluded) with the raw buffer's — see PLAYBACK spec §1
