@@ -29,7 +29,7 @@ import { appendConnectedShelf } from './connected.js';
 import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
-import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist } from './model.js';
+import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from './model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName } from '../record-art/format.js';
 import { overlays, artwork } from '../storage/repo.js';
@@ -541,6 +541,7 @@ export function openConfirmDelete(kind, count, name, action){
     const noun = count === 1 ? 'track' : 'tracks';
     const nameBit = name ? '“' + name + '” — ' : '';
     $('#confirmBody').textContent = nameBit + count + ' ' + noun + ' will be removed from Miziki’s library. '
+      + (kind === 'album' ? removeAlbumWarning(albumArtistNames(name)) : '')
       + 'This removes ' + (count === 1 ? 'it' : 'them') + ' from the library only, not from disk — your files stay where they are.';
   }
   $('#confirmGo').textContent = kind === 'playlist' ? 'Delete' : 'Remove';
