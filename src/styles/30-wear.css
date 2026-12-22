@@ -63,12 +63,10 @@
    same muted caption treatment. */
 .gf-info-recall{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);margin:2px 0}
 
-/* per-side "SIDE A · 260 PLAYS" with a thin bar, from trackPlayCounts
-   summed per side. */
-.gf-side-wear{padding:0 var(--sp-1) var(--sp-2)}
-.gf-side-wear-label{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;
-  color:var(--muted);text-transform:uppercase}
-.gf-side-wear-bar{height:4px;border-radius:2px;margin-top:4px;background:rgba(239,233,223,.1);overflow:hidden}
+/* a thin bar under each side's heading: that side's share of the record's
+   plays, from trackPlayCounts. */
+.gf-side-wear{padding:6px var(--sp-1) var(--sp-2)}
+.gf-side-wear-bar{height:4px;border-radius:2px;background:rgba(239,233,223,.1);overflow:hidden}
 .gf-side-wear-fill{height:100%;border-radius:2px;background:rgba(239,233,223,.4)}
 
 /* ---- the player's full sleeve (03-sleeve-pull.css's .sleeve) ---- */

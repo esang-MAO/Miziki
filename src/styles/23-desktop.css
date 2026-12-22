@@ -503,28 +503,25 @@
    those descendants' own `left`s are still computed against. #gfInfo/
    #gfBackCoverStage/#gfFlipDots/#gfTurnOver all sit outside #gfCamera on
    purpose (its own pan/scale/swing must never catch them, per their own
-   existing comments), so they need their own independent centering
-   below. */
+   existing comments), so they centre themselves. The centring rules are in
+   11-gatefold.css, since an upright iPad's spread needs them too. */
 @media (min-width:1024px){
   .gatefold{left:var(--sidebar-width);right:0}
-  .gatefold.gf-wide .gf-camera{left:calc(50% - 440px)}
 
-  /* the two spec lines (.gf-info-meta, gatefold/view.js) and the primary/
-     secondary actions beneath the spread, each its own box independently
-     centred on the confined content area -- simpler and more robust than
-     reusing the spread's own 440px offset, since these don't need to
-     align to the spread's bounding box, only to the page. */
-  .gatefold.gf-wide .gf-info{left:calc(50% - 190px);text-align:center}
-  .gatefold.gf-wide .gf-play-record-btn{left:calc(50% - 190px)}
-  /* GX3: next and previous beside the centred spread (the tracklist
-     starts at 50%, the inside panel ends there). */
-  .gatefold.gf-wide .gf-step-prev{right:calc(50% + var(--gf-panel-size,350px) + 12px)}
-  .gatefold.gf-wide .gf-step-next{left:calc(50% + var(--gf-panel-size,350px) + 12px)}
   .gatefold.gf-wide .gf-turn-over-btn{
     display:block;position:absolute;left:calc(50% - 190px);
-    top:calc(620px + 44px + var(--sp-2));width:380px;min-height:44px;
+    top:calc(560px + 44px + var(--sp-2));width:380px;min-height:44px;
     text-align:center;z-index:3;
   }
+}
+
+/* only from here is there room for a title either side of the spread */
+@media (min-width:1280px){
+  /* GX3: next and previous beside the centred spread (the tracklist
+     starts at 50%, the inside panel ends there). */
+  .gatefold.gf-wide .gf-step{top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) / 2 - 22px);max-width:160px}
+  .gatefold.gf-wide .gf-step-prev{right:calc(50% + var(--gf-panel-size,350px) + 12px)}
+  .gatefold.gf-wide .gf-step-next{left:calc(50% + var(--gf-panel-size,350px) + 12px)}
 }
 
 /* CEREMONY §2 (docs/CEREMONY.md): with nothing loaded, the desktop player
