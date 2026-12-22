@@ -114,13 +114,23 @@
 /* GS2: "All N tracks" / "Fold up" -- a small pill at the foot of the panel */
 .gf-unfold{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;
   display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;
-  background:rgba(239,233,223,.16);color:var(--paper);white-space:nowrap;
+  background:color-mix(in srgb,var(--gf-tint-to,#1C1226) 80%,#EFE9DF);border:1px solid rgba(239,233,223,.28);
+  color:var(--paper);white-space:nowrap;
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;
   opacity:0;pointer-events:none;transition:opacity .15s}
 .gf-unfold[hidden]{display:none}
 .gatefold.gf-chrome-in .gf-unfold{opacity:1;pointer-events:auto}
 .gf-unfold-up .gf-unfold-chev{transform:rotate(180deg)}
 .gf-has-unfold .gf-tracklist{padding-bottom:64px}
+/* GS4 (docs/67_GATEFOLD_LESS_CROWDED.md): on a phone the panel's top edge
+   sits under the top bar (Back, Tracks | Inside, ⋯), so both sides' lists
+   start below that bar: the bar's bottom (8px + 44px under the safe area,
+   plus 8px) in the canvas's own unscaled pixels, less where the panel
+   itself starts. The bar then sits over plain cover colour, and rows
+   scrolling up stop under it. */
+.gatefold:not(.gf-wide):not(.gf-short) .gf-tracklist,
+.gatefold:not(.gf-wide):not(.gf-short) .gf-left{
+  top:max(0px, calc((env(safe-area-inset-top) + 60px) / var(--gf-page-scale, 1) - var(--gf-cover-top, 58px)))}
 /* UN7 point 1: the tab is now 24px (STRIP_WIDTH in gatefold/geometry.js),
    was 20px -- GF13's own clearance (6px beyond the tab's width) carries
    forward at 30px. */
@@ -198,7 +208,9 @@
    Done right (gatefoldModeBar(), src/gatefold/view.js). */
 .gf-mode-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
   margin-bottom:var(--sp-3);padding-bottom:var(--sp-2);border-bottom:1px solid var(--line)}
-.gf-mode-bar .p-sheet-title{color:var(--on-dark);flex:1;min-width:0;text-align:center}
+.gf-mode-bar .p-sheet-title{color:var(--on-dark);flex:1;min-width:0;text-align:center;
+  font-family:var(--body);font-size:var(--fs-row);font-weight:600;letter-spacing:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* GS1: Select all / Select none, a plain text button on the bar's left */
 .gf-mode-lead{min-height:44px;padding:0 var(--sp-1);border:0;background:none;
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
@@ -209,9 +221,16 @@
    panel's own scroll area (.gf-tracklist/.gf-flat-body are both already
    overflow-y:auto), not the library's inline .select-bar look, since it
    now reads as a bar of its own rather than a row among the settings. */
+/* GS4: the list is a column while Select is on, so the bar sits at the
+   panel's foot even with only a few rows, filled with the panel's own
+   colour (the album's tint; plain #1C1226 in the short layout's list).
+   No safe-area padding: the panel already ends above the mini player. */
+.gf-tracklist{--gf-select-fill:var(--gf-tint-to,#1C1226)}
+.gf-tracklist.gf-selecting, .gf-flat-body.gf-selecting{display:flex;flex-direction:column}
+.gf-tracklist.gf-selecting > *, .gf-flat-body.gf-selecting > *{flex-shrink:0}
 .gf-select-actions{position:sticky; bottom:0; display:flex; gap:var(--sp-2);
-  margin-top:var(--sp-2); padding:var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
-  background:linear-gradient(to top, #1C1226 60%, transparent)}
+  margin-top:auto; padding:var(--sp-4) 0 var(--sp-1);
+  background:linear-gradient(to top, var(--gf-select-fill,#1C1226) 65%, transparent)}
 .gf-select-actions .p-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .gf-select-actions .p-btn:disabled{opacity:.4}
 .gf-now-glyph{display:inline-block;width:10px}

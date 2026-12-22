@@ -1451,10 +1451,14 @@ function refreshGatefoldTracklist(){
   const opts = { reorder: GF.reordering, select: GF.selecting };
   $('#gfTracklist').innerHTML = '';
   $('#gfTracklist').appendChild(buildGatefoldTracklist(GF.item, GF.trackIdx, undefined, opts));
+  // GS4: a column while Select is on, so its bar sits at the panel's foot
+  $('#gfTracklist').classList.toggle('gf-selecting', !!GF.selecting);
+  const flat = $('#gfFlatBody');
   if(GF.mode === 'short' && GF.panel === 'right'){
-    $('#gfFlatBody').innerHTML = '';
-    $('#gfFlatBody').appendChild(buildGatefoldTracklist(GF.item, GF.trackIdx, undefined, opts));
+    flat.innerHTML = '';
+    flat.appendChild(buildGatefoldTracklist(GF.item, GF.trackIdx, undefined, opts));
   }
+  if(flat) flat.classList.toggle('gf-selecting', !!GF.selecting && GF.mode === 'short' && GF.panel === 'right');
   // GX3 decision 16: entering or leaving track order/select mode hides or
   // brings back next and previous.
   updateGatefoldStepButtons();
@@ -1746,6 +1750,7 @@ export function gatefoldSwitchPanel(panel){
     b.setAttribute('aria-pressed', String(b.dataset.panel === panel)));
   if(GF.mode === 'short'){
     $('#gfFlatBody').innerHTML = '';
+    $('#gfFlatBody').classList.remove('gf-selecting');
     if(panel === 'left') $('#gfFlatBody').appendChild(buildGatefoldLeftPanel(GF.item));
     else $('#gfFlatBody').appendChild(buildGatefoldTracklist(GF.item, GF.trackIdx));
   } else {
@@ -2110,6 +2115,10 @@ function gatefoldBuildRecord(item, trackIdx, format){
 
   $('#gfTracklist').innerHTML = ''; $('#gfTracklist').appendChild(buildGatefoldTracklist(item, trackIdx));
   $('#gfTracklist').scrollTop = 0;
+  // GS4: a record always opens out of Select
+  $('#gfTracklist').classList.remove('gf-selecting');
+  const flatBody = $('#gfFlatBody');
+  if(flatBody) flatBody.classList.remove('gf-selecting');
   $('#gfLeft').innerHTML = ''; $('#gfLeft').appendChild(buildGatefoldLeftPanel(item));
   gatefoldInfoAndSleeveHTML(item);
   gatefoldSetCoverArt(item).catch(() => {});

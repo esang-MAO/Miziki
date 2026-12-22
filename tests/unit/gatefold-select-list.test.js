@@ -108,3 +108,25 @@ test('GS3: Tracks | Inside is shown in the phone top bar, and the sideways chips
   assert.match(html, /id="gfLeftCue" aria-label="Inside left panel"/);
   assert.match(html, /id="gfRightCue" aria-label="Back to tracklist"/);
 });
+
+// GS4 (docs/67_GATEFOLD_LESS_CROWDED.md)
+test('GS4: on a phone both sides\' lists start below the top bar', () => {
+  assert.match(css, /\.gatefold:not\(\.gf-wide\):not\(\.gf-short\) \.gf-tracklist,\n\.gatefold:not\(\.gf-wide\):not\(\.gf-short\) \.gf-left\{\n  top:max\(0px, calc\(\(env\(safe-area-inset-top\) \+ 60px\) \/ var\(--gf-page-scale, 1\) - var\(--gf-cover-top, 58px\)\)\)\}/);
+});
+
+test('GS4: Select\'s bar sits at the panel\'s foot in its colour, with no safe-area band', () => {
+  const bar = /\.gf-select-actions\{([^}]*)\}/.exec(css)[1];
+  assert.match(bar, /margin-top:auto/);
+  assert.match(bar, /var\(--gf-select-fill,#1C1226\)/);
+  assert.doesNotMatch(bar, /safe-area/);
+  assert.match(css, /\.gf-tracklist\.gf-selecting, \.gf-flat-body\.gf-selecting\{display:flex;flex-direction:column\}/);
+  assert.match(view, /\$\('#gfTracklist'\)\.classList\.toggle\('gf-selecting', !!GF\.selecting\);/);
+  assert.match(view, /\$\('#gfTracklist'\)\.classList\.remove\('gf-selecting'\);/);
+});
+
+test('GS4: the mode label is the body face, and the unfold pill is solid', () => {
+  assert.match(css, /\.gf-mode-bar \.p-sheet-title\{[^}]*font-family:var\(--body\);font-size:var\(--fs-row\);font-weight:600/);
+  const pill = /\.gf-unfold\{([^}]*)\}/.exec(css)[1];
+  assert.match(pill, /background:color-mix\(in srgb,var\(--gf-tint-to,#1C1226\) 80%,#EFE9DF\)/);
+  assert.doesNotMatch(pill, /rgba\(239,233,223,\.16\)/);
+});
