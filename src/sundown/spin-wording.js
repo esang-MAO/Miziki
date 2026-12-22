@@ -45,14 +45,3 @@ export const KEPT_FOR_LABEL = {
 export function spinPhaseWording(phase){
   return SPIN_PHASE_WORDING[phase] || null;
 }
-
-/** The exact chip text the Now Playing share card draws ("SPUN AT DUSK"),
-    or null when the Include switch is off or the phase can't be worded --
-    the one function that also knows about the include flag, so the card
-    composer itself never has to special-case "include is false" vs.
-    "phase is unknown" differently. */
-export function spinChipText(phase, include){
-  if(include === false) return null;
-  const wording = spinPhaseWording(phase);
-  return wording ? ('SPUN ' + wording).toUpperCase() : null;
-}

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {
   ZOETROPE_STILL_THRESHOLD,
   frameSlotDeg,
-  strobeTickHz,
   quantizeRingAngleDeg,
   shouldQuantize,
   zoetropeRingAngleDeg,
@@ -11,23 +10,12 @@ import {
 
 // nominal rps for 33⅓ and 45, the same shape record-art/format.js's rotationHz(rpm, 1) gives
 const RPS_33 = 33.333 / 60;
-const RPS_45 = 45 / 60;
 
 test('PRESSINGS_110 PR6: frameSlotDeg is 360/N', () => {
   assert.equal(frameSlotDeg(12), 30);
   assert.equal(frameSlotDeg(16), 22.5);
   assert.equal(frameSlotDeg(24), 15);
   assert.equal(frameSlotDeg(32), 11.25);
-});
-
-test('PRESSINGS_110 PR6: strobeTickHz matches the spec\'s named tick rates', () => {
-  // 33⅓: 0.556 rps × 12 = 6.7 ticks/s
-  assert.ok(Math.abs(strobeTickHz(RPS_33, 12) - 6.7) < 0.05);
-  // 45: 0.75 rps × 16 = 12 ticks/s
-  assert.equal(strobeTickHz(RPS_45, 16), 12);
-  // Rainfall's own wider frame counts (24 LP / 32 45)
-  assert.ok(Math.abs(strobeTickHz(RPS_33, 24) - 13.3) < 0.1);
-  assert.equal(strobeTickHz(RPS_45, 32), 24);
 });
 
 test('PRESSINGS_110 PR6: quantizeRingAngleDeg snaps down to the nearest slot boundary', () => {

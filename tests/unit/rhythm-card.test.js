@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 // read against S.phasePlayCountsByDay (windowed to a rolling season,
 // RF22)/S.albumPhaseCounts (still lifetime)/S.albumDisplay — the same
 // "tiny stub element, no real document" shape tests/unit/profile.test.js
-// already uses for metalBadge/collectionBadge.
+// already uses for screens.js.
 function fakeEl(){
   const children = [];
   return {

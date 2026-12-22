@@ -27,12 +27,6 @@ export function frameSlotDeg(frameCount){
   return 360 / frameCount;
 }
 
-// The strobe tick rate for a given nominal platter speed (rps) and frame count —
-// how many frame-slot boundaries the ring crosses per second at full speed.
-export function strobeTickHz(nominalRps, frameCount){
-  return nominalRps * frameCount;
-}
-
 // Quantize a continuously-advancing disc angle (degrees, unbounded — the same
 // cumulative value the real disc's own smooth rotation already uses) down to
 // the nearest frame-slot boundary at or before it.

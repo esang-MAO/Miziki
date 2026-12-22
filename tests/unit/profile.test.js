@@ -1,10 +1,8 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
 
-// src/profile/badges.js's collectionBadge builds a small DOM tree (el()/
-// document.createElement) around an otherwise-pure background-color
-// helper (variantBackground, real here — a pure CSS string generator, no
-// DOM) — mocked to a tiny stub element, the same shape favorites.test.js/
+// src/profile/screens.js builds real DOM (el()/document.createElement) —
+// mocked to a tiny stub element, the same shape favorites.test.js/
 // queue.test.js already use, rather than pulling in a real document.
 function fakeEl(){
   const children = [];
@@ -13,7 +11,7 @@ function fakeEl(){
     appendChild(child){ children.push(child); return child; },
     get childNodes(){ return children; },
     // NV4's own renderProfile() builds real back/link buttons (addEventListener)
-    // outside of badges.js's own narrower needs — harmless no-ops here, since
+    // — harmless no-ops here, since
     // no test in this file ever fires a click.
     // FT6: keeps the click handler so a test can press a row.
     addEventListener(type, fn){ (node.on ||= {})[type] = fn; },
@@ -145,14 +143,6 @@ let mockTopAlbums = [], mockTopTracks = [], mockAchievements = [], mockOwnedPres
 mock.module(new URL('../../src/history/achievements.js', import.meta.url).href, {
   namedExports: {
     topAlbums(){ return mockTopAlbums; }, topTracks(){ return mockTopTracks; }, achievementsList(){ return mockAchievements; },
-    collectionGroups(){ return {}; },
-    // QC2 (docs/24_QUIET_COUNTS.md): the Season share card's windowed
-    // top-albums pick — this file's own tests only care that the share
-    // button exists and wires to openShareSheet, not what it's built from.
-    topAlbumsInWindow(){ return []; },
-    // FS8 (docs/25_FROM_SCRATCH.md): the Season card's "N records"
-    // header figure — same posture as topAlbumsInWindow's own mock above.
-    recordsInWindowCount(){ return 0; },
     // CR11 point 3: ownedPressingIds() has its own coverage in
     // tests/unit/pressings.test.js — mocked here since this file's own
     // renderListeningScreen() tests only care that the card gets built,
@@ -247,7 +237,6 @@ mock.module(new URL('../../src/shell/routes.js', import.meta.url).href, {
 const { renderProfile, refreshProfileHome, playedThroughLine } = await import('../../src/profile/screens.js');
 const { fmtCount } = await import('../../src/util/text.js');
 const { S } = await import('../../src/state.js');
-const { collectionBadge } = await import('../../src/profile/badges.js');
 const { METAL_COLORS } = await import('../../src/record-art/metals.js');
 const { VARIANT_DEFS } = await import('../../src/record-art/tiers.js');
 
@@ -260,15 +249,6 @@ test('fmtCount: picks the singular word for exactly 1, the plural word otherwise
   assert.equal(fmtCount(0, 'session', 'sessions'), '0 sessions');
   assert.equal(fmtCount(2, 'session', 'sessions'), '2 sessions');
   assert.equal(fmtCount(999, 'play', 'plays'), '999 plays');
-});
-
-test('collectionBadge: uses variantBackground() for the given variant and the record\'s own name as the label', () => {
-  const variant = Object.keys(VARIANT_DEFS)[0];
-  const cell = collectionBadge({variant, name: 'My Pressing'});
-  const badge = cell.childNodes[0];
-  assert.ok(badge.style.background, 'variantBackground() should produce some CSS background value');
-  const label = cell.childNodes[1];
-  assert.equal(label.textContent, 'My Pressing');
 });
 
 test('METAL_COLORS/VARIANT_DEFS sanity: every metal tier and variant badges can draw from has a defined entry', () => {

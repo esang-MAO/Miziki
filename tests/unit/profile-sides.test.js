@@ -83,7 +83,7 @@ mock.module(new URL('../../src/share/sheet.js', import.meta.url).href, {
   namedExports: { openShareSheet(){} },
 });
 mock.module(new URL('../../src/crate/model.js', import.meta.url).href, {
-  namedExports: { mostRecentlySpunAlbum(){ return null; }, lastSpunPhrase(){ return ''; }, crateFlatAlbumOrder(){ return []; }, crateLetterFor(){ return 'A'; }, decadeKeyFor(){ return 'undated'; } },
+  namedExports: { mostRecentlySpunAlbum(){ return null; }, crateFlatAlbumOrder(){ return []; }, crateLetterFor(){ return 'A'; }, decadeKeyFor(){ return 'undated'; } },
 });
 mock.module(new URL('../../src/shell/player-overlay.js', import.meta.url).href, {
   namedExports: { openPlayer(){}, openPlayerViaSheet(){}, closePlayer(){} },

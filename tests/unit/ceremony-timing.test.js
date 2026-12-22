@@ -3,14 +3,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  CHANGE_TIMELINE, GROOVE, FLIP, changeLandsAt, grooveThumpTimes, splitSides, sideTurn, spinUpShare,
+  CHANGE_TIMELINE, GROOVE, FLIP, grooveThumpTimes, splitSides, sideTurn, spinUpShare,
   sideLengthsFor, albumFormatFor, discGroupsFor, sideBoundaryAt, isLastSideEnd,
 } from '../../src/shell/ceremony-timing.js';
 
-test('the change timeline: new sleeve arrives at 1200 ms over 600 ms, landing at 1800 ms', () => {
+test('the change timeline: new sleeve arrives at 1200 ms over 600 ms', () => {
   assert.equal(CHANGE_TIMELINE.arriveStart, 1200);
   assert.equal(CHANGE_TIMELINE.arriveMs, 600);
-  assert.equal(changeLandsAt(), 1800);
 });
 
 // RC1 (docs/57_RECORD_CHANGE.md): the landing after the new sleeve parks
@@ -36,10 +35,6 @@ test('the change phases run in order, and the outgoing sleeve overlaps the arriv
   assert.ok(t.lift[0] < t.lift[1] && t.lift[1] <= t.slideIn[0]);
   assert.ok(t.slideIn[1] <= t.sleeveExit[0]);
   assert.ok(t.arriveStart > t.sleeveExit[0] && t.arriveStart < t.sleeveExit[1]);
-});
-
-test('changeLandsAt follows a custom timeline', () => {
-  assert.equal(changeLandsAt({arriveStart: 100, arriveMs: 50}), 150);
 });
 
 test('groove and flip constants match the spec', () => {

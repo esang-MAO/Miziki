@@ -99,8 +99,6 @@ export function clampParametricGainDb(db, type, freq){
 }
 export const clampPreampDb = db => clamp(db, PREAMP_MIN_DB, PREAMP_MAX_DB);
 export const clampFreqHz = hz => clamp(hz, 20, 20000);
-export const clampQ = q => clamp(q, 0.1, 18);
-
 // PL8 item 2: a narrow (high-Q), tall (big-dB) boost rings and sounds
 // whistly -- cuts keep the full Q range (a narrow notch is exactly what a
 // surgical cut wants), so this only narrows the ceiling for a *boost*

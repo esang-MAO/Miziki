@@ -35,10 +35,6 @@ export const TURNTABLE_IDS = TURNTABLE_LINEUP.map(m => m.id);
 export function turntableInfo(id){
   return BY_ID[id] || BY_ID.standard;
 }
-export function turntableModelLabel(model){
-  return turntableInfo(model).label;
-}
-
 // Every id this account currently has: whatever's in the found map.
 // Standard is always in `found` (state.js's own default), and is added
 // here too so an empty or partial map still has it. FR1

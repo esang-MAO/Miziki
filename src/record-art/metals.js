@@ -115,10 +115,9 @@ export function metalLightOverlay(name){
       + highlight + ' 302deg,' + core + ' 313deg,' + highlight + ' 324deg,' + mid + ' 360deg)';
 }
 
-// Combined, single-string form for the two call sites with no rotation to
+// Combined, single-string form for the call site with no rotation to
 // split across and no specific underlying pressing in hand — the profile
-// pressing-chart chips (profile/badges.js's metalBadge(), profile/
-// records.js's metalDisc()). Layers the fixed light on top of the
+// pressing-chart chips (profile/records.js's metalDisc()). Layers the fixed light on top of the
 // (fallback-coloured) platter layer; record-art/looks.js's discLook() is
 // the one caller that instead calls the two layers separately, since it
 // has both a real underlying pressing and a genuinely rotating disc.

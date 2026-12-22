@@ -736,8 +736,7 @@ S.phasePlayCountsByDay = {};
 // played this season" row (top 3 albums by plays in the window, replacing
 // the old metals/"N records played through" figures). Same backed-up
 // posture and pruning as phasePlayCountsByDay above (GS1); read via
-// sundown/rhythm.js's windowedCounts() and history/achievements.js's
-// topAlbumsInWindow().
+// sundown/rhythm.js's windowedCounts().
 S.albumPlayCountsByDay = {};
 // GS2 (docs/30_GROOVES_AND_SHELF.md): the played-through log -- one entry
 // per completed side, `{id: {id, albumId, side, whole, phase, at,

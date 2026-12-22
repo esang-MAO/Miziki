@@ -337,7 +337,7 @@ test('paperLabelTextLayout: each line fits its own stated max width (title/kicke
 // BD11 (docs/38_BEFORE_THE_DOMAIN.md) removed the Season card
 // (src/share/season-card.js) and its own legendOrder/verdictSentence pure
 // helpers along with it. The lock-threshold constant (RHYTHM_MIN_PLAYS)
-// and windowedCounts()/topAlbumsInWindow() they used stay covered by
+// and windowedCounts()/topAlbumsFromCounts() they used stay covered by
 // their own existing tests elsewhere (sundown/rhythm.js, history/
 // achievements.js) -- they never belonged to season-card.js itself.
 

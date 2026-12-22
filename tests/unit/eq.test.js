@@ -5,7 +5,7 @@ import {
   PARAMETRIC_BAND_MAX_DB, PREAMP_MIN_DB, PREAMP_MAX_DB, EQ_PRESETS, EQ_PRESET_KEYS,
   TREBLE_BOOST_CAP_HZ, TREBLE_BOOST_CAP_DB, BOOST_NARROW_Q_THRESHOLD_DB, BOOST_NARROW_Q_MAX,
   clamp, clampTiltDb, clampGraphicBandDb, clampParametricGainDb, clampPreampDb,
-  clampFreqHz, clampQ, clampQForBand, autoPreampDbFromPeak, combineDbCurve, sampleFrequenciesLog,
+  clampFreqHz, clampQForBand, autoPreampDbFromPeak, combineDbCurve, sampleFrequenciesLog,
   matchPreset, sanitizeParametricBand, sanitizeParametricBands,
   defaultEqState,
 } from '../../src/audio/eq.js';
@@ -21,8 +21,6 @@ test('clamp helpers hold every value inside their own stated range', () => {
   assert.equal(clampPreampDb(-100), PREAMP_MIN_DB);
   assert.equal(clampFreqHz(5), 20);
   assert.equal(clampFreqHz(99999), 20000);
-  assert.equal(clampQ(0), 0.1);
-  assert.equal(clampQ(999), 18);
   // a non-finite/garbage input never escapes as NaN/Infinity — it reads as
   // the range's own low end, same "bad input, leave something safe" shape
   // every other defensive check in this codebase already uses.

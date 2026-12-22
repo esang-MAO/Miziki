@@ -682,16 +682,16 @@ button.pressing-chip{cursor:pointer}
    (.store-wall-rail) is the same shelving. */
 .shelf-unit,.store-wall,.shelf-wood-chip{--shelf-hi:#C99A5E;--shelf-base:#B8894F;--shelf-lo:#9F7340;--shelf-top:#D7AE73;
   --shelf-back:#6E4C24;--shelf-plinth:#5E401E;
-  --shelf-grain:rgba(96,60,24,.24);--shelf-grain-2:rgba(240,200,140,.22)}
+  --shelf-grain:rgba(96,60,24,.24)}
 /* PS10: the shelf wood is a choice, oak (above) by default, set as
    data-wood on the profile's sides holder and the sheets' previews, and
    matched to src/profile/shelf-wood.js's SHELF_WOODS by a unit test. */
 [data-wood="maple"] .shelf-unit,[data-wood="maple"] .store-wall,.shelf-wood-chip[data-wood="maple"]{--shelf-hi:#E2C08F;--shelf-base:#D4AE7A;--shelf-lo:#C29A63;--shelf-top:#E9CB9C;
   --shelf-back:#8A6A44;--shelf-plinth:#6E5233;
-  --shelf-grain:rgba(130,90,40,.18);--shelf-grain-2:rgba(255,245,225,.2)}
+  --shelf-grain:rgba(130,90,40,.18)}
 [data-wood="walnut"] .shelf-unit,[data-wood="walnut"] .store-wall,.shelf-wood-chip[data-wood="walnut"]{--shelf-hi:#7A5236;--shelf-base:#6A4630;--shelf-lo:#563826;--shelf-top:#8A6242;
   --shelf-back:#3A2616;--shelf-plinth:#2A1A0F;
-  --shelf-grain:rgba(28,14,6,.35);--shelf-grain-2:rgba(160,110,70,.18)}
+  --shelf-grain:rgba(28,14,6,.35)}
 .shelf-unit-topcap{position:absolute;left:0;right:0;
   background:repeating-linear-gradient(179.5deg,var(--shelf-grain) 0px,var(--shelf-grain) 1px,transparent 1px,transparent 6px),
     linear-gradient(180deg,var(--shelf-lo) 0%,var(--shelf-top) 100%);
