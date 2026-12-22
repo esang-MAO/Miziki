@@ -646,6 +646,13 @@ export async function play(){
     await S.ctx.resume();
   }
   if(S.playing) return;
+  // A skip while this song was still decoding has already moved the player
+  // on, and the new song has its own play() waiting on its own decode.
+  // Carrying on here would mark that song as playing before it has any
+  // audio, and its own play() would then stop at the check above: Pause
+  // showing, the clock moving, no sound. The adopted path has no await, so
+  // it can never be stale.
+  if(t !== current()) return;
   S.playing = true;
   // SN5: a resume after a spun-down pause spins back up (below); a coast
   // still running from that pause fades out under the new start
