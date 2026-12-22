@@ -23,7 +23,7 @@ import {
   openPlayer, morphInFlight, interruptMorph,
   openPlayerOverflowMenu, isPlayerOverflowMenuOpen,
 } from '../shell/player-overlay.js';
-import { runStartSequence, interruptStartSequence, isShrinkWrapTarget } from '../shell/start-sequence.js';
+import { runStartSequence, interruptStartSequence, isShrinkWrapTarget, syncRestingSleeve } from '../shell/start-sequence.js';
 import { gfHandoffInFlight, interruptGatefoldHandoff } from '../shell/handoff.js';
 import { renderPlayerSidePanel } from '../shell/player-side-panel.js';
 import { showRoute } from '../shell/routes.js';
@@ -230,6 +230,7 @@ export function wireTransport(){
     if(document.visibilityState === 'hidden') touchActiveSession();
   });
 
+  document.addEventListener('miziki-playback', syncRestingSleeve);
   $('#miniTap').addEventListener('click', openPlayer);
   $('#miniPlay').addEventListener('click', async ()=>{
     if(!S.playing) bgPrime();

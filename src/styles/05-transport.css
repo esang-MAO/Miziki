@@ -1,7 +1,7 @@
 /* ---------- transport ---------- */
 /* FS5 (docs/25_FROM_SCRATCH.md point 5): more room around the larger play
    circle below (was 14px, sized for the old 60px circle). */
-.transport{display:flex;align-items:center;justify-content:center;gap:20px;margin-top:14px}
+.transport{display:flex;align-items:center;justify-content:center;gap:clamp(8px,5%,20px);margin-top:14px}
 /* FT2 (docs/41_FIT.md): less air above the transport row on shorter
    phones, scaling with height (8px short-phone value up to the full 14px
    at ~875pt) instead of switching at 700px. The 64px play circle itself
@@ -11,8 +11,9 @@
 }
 button{font-family:var(--body);color:var(--paper);background:none;border:0;cursor:pointer}
 /* point 5: prev/next glyphs at 24px (was the 14px body-text size). */
-.tbtn{width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-content:center;
+.tbtn{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-content:center;
       font-size:24px;background:rgba(255,255,255,.03)}
+.tbtn .skip-glyph{width:20px;height:20px;fill:currentColor;display:block}
 .tbtn:active{background:rgba(255,255,255,.09)}
 /* point 5: a 64px outlined circle, 1.5px cream (was 60px/1px via .tbtn's
    own border-width). */

@@ -268,15 +268,9 @@
 .gatefold.gf-chrome-in .gf-step{opacity:1;pointer-events:auto}
 .gf-step.gf-step-none{visibility:hidden}
 .gatefold.gf-chrome-in:not(.gf-wide):not(.gf-panel-dragging).gf-panel-left .gf-step{opacity:0;pointer-events:none}
-/* GX3 in the wide spread: under the seam is where the info lines sit on a
-   computer, so the two buttons stand beside the spread instead, at the
-   panels' mid-height -- prev left of the inside panel, next right of the
-   tracklist. In wide mode the tracklist starts at 440px into the overlay
-   (the camera's net +20px plus .gf-right's 420px); 23-desktop.css centres
-   the spread and moves them with it. */
-.gatefold.gf-wide .gf-step{top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) / 2 - 22px);max-width:160px}
-.gatefold.gf-wide .gf-step-prev{right:calc(100% - 440px + var(--gf-panel-size,350px) + 12px)}
-.gatefold.gf-wide .gf-step-next{left:calc(440px + var(--gf-panel-size,350px) + 12px)}
+/* GX3 in the wide spread: beside the spread, at the panels' mid-height,
+   once there's room for them (23-desktop.css, 1280px up). An upright iPad
+   has none, so they stay either side of the flip button. */
 /* GF5 point 2: one ink on plain stock, filled from the record's own data
    -- a printed jacket back, not a themed panel, so it keeps its own fixed
    colors (same reasoning as the dark sleeve-interior tokens just above,
@@ -470,8 +464,6 @@
 .gf-left-cue .gf-cue-chip span{transform:rotate(180deg)}
 .gf-info{position:absolute;left:20px;right:20px;top:472px;opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-info{opacity:1}
-.gf-info-title{font-family:var(--display);font-size:var(--fs-title);margin:0}
-.gf-info-sub{font-size:var(--fs-caption);color:var(--muted);margin:2px 0}
 /* UN8 (docs/36_UNIFORMITY.md): two lines (record facts, then file facts)
    under the flip button, centred -- margin replaces the old single line's
    lack of one so the two sit with a hairline of their own breathing room. */
@@ -591,7 +583,8 @@
    through the exact same budget/row-layout code 3+ discs already used,
    not a separate fixed-position/fixed-size path, so "flush with the
    mini player" and the scaled --gf-row-disc-size apply everywhere. */
-.gf-sleeve-disc-wrap .disc{clip-path:inset(0 0 66.6667% 0)}
+/* no shadow of its own: the clip cuts it to a faint square behind the disc */
+.gf-sleeve-disc-wrap .disc{clip-path:inset(0 0 66.6667% 0);box-shadow:none}
 .gf-disc-own-sleeve{display:block;position:absolute;left:0;right:0;top:33.3333%;height:33.3334%;
   border-radius:2px;overflow:hidden;
   background:linear-gradient(135deg,var(--stock-divider-1) 0%,var(--stock-divider-1) 55%,var(--stock-divider-2) 55%,var(--stock-divider-2) 100%);
@@ -621,8 +614,13 @@
 .gf-flat-tracks.show{display:flex}
 .gatefold.gf-chrome-in .gf-flat-tracks{opacity:1}
 .gf-flat-head{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) var(--sp-4) 10px}
+/* the short layout has its own back button in its head, and leaves room at
+   the right for #gfMoreBtn, which stays over it */
+.gatefold.gf-short #gfBack,.gatefold.gf-short .gf-info{display:none}
+.gatefold.gf-short .gf-sleeve{visibility:hidden}
+.gf-flat-head{padding-right:60px}
 .gf-flat-head .gf-flat-seg{margin-left:auto;display:flex;gap:var(--sp-1)}
-.gf-flat-seg button{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;padding:var(--sp-1) 10px;
+.gf-flat-seg button{min-height:44px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;padding:var(--sp-1) 10px;
   border-radius:10px;color:var(--muted)}
 .gf-flat-seg button[aria-pressed="true"]{color:#1C1226;background:var(--cream)}
 /* Ken, 2026-12-17: the short layout's list covers the whole screen, but
@@ -643,13 +641,18 @@
    "both panels side by side") */
 .gatefold.gf-wide .gf-cover{left:420px}
 .gatefold.gf-wide .gf-sleeve,.gatefold.gf-wide .gf-left-cue,.gatefold.gf-wide .gf-right-cue{display:none}
-.gatefold.gf-wide .gf-info{left:20px;top:450px;right:auto;width:380px}
+/* the spread is 700px wide around x 440 of the camera's own box, so moving
+   the camera by the difference centres it on any width (23-desktop.css has
+   the long version). .gf-info and the buttons below sit outside the camera
+   and centre themselves. */
+.gatefold.gf-wide .gf-camera{left:calc(50% - 440px)}
+.gatefold.gf-wide .gf-info{left:calc(50% - 190px);right:auto;width:380px;text-align:center}
 /* GF12 (docs/29_GATEFOLD.md) point 3: one primary "Play the record"
-   button under the left info column, replacing the retired desktop
+   button under the info lines, replacing the retired desktop
    detail panel's own Play affordance -- hidden entirely outside gf-wide,
    where a phone/short viewport's own track rows already cover playing. */
 .gatefold .gf-play-record-btn{display:none}
-.gatefold.gf-wide .gf-play-record-btn{display:block;position:absolute;left:20px;top:620px;width:380px;
+.gatefold.gf-wide .gf-play-record-btn{display:block;position:absolute;left:calc(50% - 190px);top:560px;width:380px;
   min-height:44px;text-align:center;z-index:3}
 /* UN17.4: the secondary "Turn it over" button, same posture as the primary
    Play button above -- hidden by default (phone/short viewports), shown

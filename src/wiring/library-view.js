@@ -99,12 +99,6 @@ export function wireLibraryView(){
     applyLibraryRoom();
   });
 
-  // Library tools disclosure panel (S1 §5)
-  $('#libToolsToggle').addEventListener('click', ()=>{
-    const open = $('#libToolsPanel').classList.toggle('open');
-    $('#libToolsToggle').setAttribute('aria-expanded', String(open));
-  });
-
   // UN3 (docs/36_UNIFORMITY.md point 6, decision 11): the library
   // header's own "···" opens Library tools directly now (shell/header.js's
   // openLibraryToolsPanel()) -- #libOverflowMenu and its scrim are gone.

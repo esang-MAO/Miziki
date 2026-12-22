@@ -29,7 +29,7 @@ mock.module(new URL('../../src/social/social-on.js', import.meta.url).href, {
   namedExports: { socialFeaturesOn(){ return true; } },
 });
 mock.module(new URL('../../src/shell/header.js', import.meta.url).href, {
-  namedExports: { updateHeaderActionsAvailability(){}, isSearchFieldOpen(){ return false; }, isAddMenuOpen(){ return false; } },
+  namedExports: { updateHeaderActionsAvailability(){}, isSearchFieldOpen(){ return false; } },
 });
 mock.module(new URL('../../src/gatefold/view.js', import.meta.url).href, {
   namedExports: { GF: { item: {} } },
@@ -83,8 +83,6 @@ function fakeEl(id){
 
 const routeEls = { 'route-library': fakeEl('route-library'), 'route-home': fakeEl('route-home'), 'route-profile': fakeEl('route-profile') };
 const appHeader = fakeEl('appHeader');
-const libToolsPanel = fakeEl('libToolsPanel');
-const libToolsToggle = fakeEl('libToolsToggle');
 const tabbarBtns = [
   { dataset: { route: 'library' }, setAttribute(){} },
   { dataset: { route: 'home' }, setAttribute(){} },
@@ -114,8 +112,6 @@ globalThis.document = {
   },
   querySelector(sel){
     if(sel === '#appHeader') return appHeader;
-    if(sel === '#libToolsPanel') return libToolsPanel;
-    if(sel === '#libToolsToggle') return libToolsToggle;
     if(sel === '.sundown-sheet-body') return sundownSheetBody;
     return null;
   },

@@ -164,12 +164,10 @@ test('updateFavoriteButtons reflects favorite state for the current track', () =
   resetState({ index: 0 });
   assert.equal(isFavorite('a'), false);
   updateFavoriteButtons();
-  assert.equal(playerFavBtnEl.getAttribute('aria-pressed'), 'false');
-  assert.equal(playerFavBtnEl.textContent, '♡ Favorite');
+  assert.equal(playerFavBtnEl.textContent, 'Favorite');
   toggleFavorite('a');
   updateFavoriteButtons();
-  assert.equal(playerFavBtnEl.getAttribute('aria-pressed'), 'true');
   // FS5 (docs/25_FROM_SCRATCH.md point 1): a real label now, not a bare
   // glyph -- the menu row this moved into needs text, not an icon alone.
-  assert.equal(playerFavBtnEl.textContent, '♥ Favorite');
+  assert.equal(playerFavBtnEl.textContent, 'Remove from Favorites');
 });

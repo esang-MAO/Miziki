@@ -71,7 +71,6 @@ test('openLibraryToolsPanel reparents #libTools out of the stash into the sheet 
   openLibraryToolsPanel();
   assert.equal($('#libTools').parentNode, $('#libToolsSheetBody'));
   assert.ok($('#libToolsSheetOverlay').classList.contains('open'));
-  assert.ok($('#libToolsPanel').classList.contains('open'));
   assert.ok(isLibraryToolsPanelOpen());
 });
 
@@ -81,7 +80,6 @@ test('closeLibraryToolsPanel hands #libTools back to the stash and closes the sh
   closeLibraryToolsPanel();
   assert.equal($('#libTools').parentNode, $('#libToolsStash'));
   assert.ok(!$('#libToolsSheetOverlay').classList.contains('open'));
-  assert.ok(!$('#libToolsPanel').classList.contains('open'));
   assert.ok(!isLibraryToolsPanelOpen());
 });
 

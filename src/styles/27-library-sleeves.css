@@ -167,6 +167,9 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
 .crate-artist-link,
 .by-artist{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;
   display:inline;cursor:pointer;text-align:inherit;letter-spacing:inherit}
+/* a 44px tap area around the name in the player */
+.by-artist{position:relative}
+.by-artist::after{content:'';position:absolute;inset:-14px -8px -10px}
 
 /* LN1: pressings wrap into rows, so the records shelf above is the artist
    page's only sideways scroller. */

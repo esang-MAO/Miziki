@@ -81,15 +81,7 @@
 .eq-bottom-row .cta{flex:1}
 .eq-hold-flat[aria-pressed="true"]{background:var(--sel)}
 
-/* EQ fix (Ken, 2026-12-16): while the switch is off, everything below the
-   head row reads as inactive, so a curve and sliders that don't reach the
-   sound no longer look like they do. The controls stay live -- an edit
-   turns the EQ on (player/eq-label.js's wakeEq()) and the dim fades out.
-   The pinned bottom row isn't dimmed as a whole, since its own background
-   would turn see-through; Hold to hear flat dims on its own instead. */
-#eqSheetBody > :not(.eq-head-row):not(.eq-bottom-row){transition:opacity .25s ease}
-#eqSheetBody.eq-off > :not(.eq-head-row):not(.eq-bottom-row){opacity:.45}
+/* the controls keep their full strength while the EQ is off, since they
+   work then: moving one turns it on (player/eq-label.js's wakeEq()). Only
+   Hold to hear flat dims, with nothing to compare against. */
 .eq-hold-flat:disabled{opacity:.45}
-@media (prefers-reduced-motion:reduce){
-  #eqSheetBody > :not(.eq-head-row):not(.eq-bottom-row){transition:none}
-}

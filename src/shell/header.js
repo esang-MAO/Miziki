@@ -11,17 +11,18 @@ import { sheetHeader } from '../ui/parts.js';
 /* ================= navigation shell: header actions, search field, add menu =================
    isLibraryRouteVisible, updateHeaderActionsAvailability,
    updateLibTabsForLayout, refreshLibraryTools, the header search field
-   (openSearchField/closeSearchField/isSearchFieldOpen), the header + menu
-   (openAddMenu/closeAddMenu/isAddMenuOpen), and showRoute. */
+   (openSearchField/closeSearchField/isSearchFieldOpen), and the Library
+   tools sheet, which also adds songs. */
 
 // the library tabs row (icons + the Songs/Crate/Artists/Playlists group)
 // only ever shows on the library route; the icons stay even with an empty
-// library (the + button is how you add your first files), but the tab
+// library (⋯ adds songs), but the tab
 // buttons and the search icon itself only make sense once there's something
 // to switch between or search (S1 §2.1)
 export function updateHeaderActionsAvailability(){
   const isLibrary = isLibraryRouteVisible();
-  $('#libNav').style.display = isLibrary ? 'flex' : 'none';
+  // the search field takes this row's place while it's open
+  $('#libNav').style.display = isLibrary && !isSearchFieldOpen() ? 'flex' : 'none';
   $('#libNavTabs').style.display = (isLibrary && S.tracks.length) ? 'flex' : 'none';
   $('#hdrSearchBtn').style.display = (isLibrary && S.tracks.length) ? '' : 'none';
 }
@@ -118,45 +119,14 @@ export function closeSearchField(){
   // whatever search results were showing a moment ago.
   $('#librarySearch').dispatchEvent(new Event('input', { bubbles: true }));
   restoreScrollPosition('search-entry', $('#libBody'));
-  updateHeaderActionsAvailability();
   $('#hdrSearchRow').style.display = 'none';
+  updateHeaderActionsAvailability();
   $('#hdrSearchBtn').classList.remove('active');
   $('#searchChips').style.display = 'none';
   $('#searchHint').style.display = 'none';
 }
 export function isSearchFieldOpen(){
   return $('#hdrSearchRow').style.display !== 'none';
-}
-
-// header + menu: Add songs / Add folder popover (S1 §3)
-export function openAddMenu(){
-  // positioned from the button's own rect rather than a fixed CSS offset,
-  // since the button now lives on the library tabs row instead of a fixed
-  // header height above it
-  const btn = $('#hdrAddBtn'), r = btn.getBoundingClientRect();
-  const menu = $('#addMenu');
-  menu.style.top = Math.round(r.bottom + window.scrollY + 8) + 'px';
-  menu.style.right = Math.round(window.innerWidth - r.right) + 'px';
-  $('#addScrim').style.top = Math.round(r.bottom) + 'px';   // position:fixed, so viewport-relative
-  $('#addScrim').classList.add('open');
-  menu.classList.add('open');
-  btn.classList.add('add-open');
-  btn.setAttribute('aria-expanded', 'true');
-  // Both the menu and its own scrim are top-level siblings here, not one
-  // nested inside the other -- container has to protect both, or the
-  // scrim gets marked inert as "just another background sibling" and
-  // silently loses the tap-to-dismiss its own CSS gives it (see the
-  // Sundown sheet's own identical fix, src/shell/sundown-sheet.js).
-  openLayer('add-menu', closeAddMenu, { container: [menu, $('#addScrim')] });
-}
-export function closeAddMenu(){
-  $('#addScrim').classList.remove('open');
-  $('#addMenu').classList.remove('open');
-  $('#hdrAddBtn').classList.remove('add-open');
-  $('#hdrAddBtn').setAttribute('aria-expanded', 'false');
-}
-export function isAddMenuOpen(){
-  return $('#addMenu').classList.contains('open');
 }
 
 // UN3 (docs/36_UNIFORMITY.md point 6, decision 11): the library header's
@@ -178,9 +148,8 @@ export function openLibraryToolsPanel(){
   // 3); profile/screens.js's own parkLibraryTools()/renderAppSettingsScreen()
   // do the same unconditional re-grab shape on their side.
   if(libTools && bodyHost && libTools.parentNode !== bodyHost) bodyHost.appendChild(libTools);
-  // the disclosure is Settings-only here -- always expanded in this sheet
-  $('#libToolsPanel').classList.add('open');
-  $('#libToolsToggle').setAttribute('aria-expanded', 'true');
+  // nothing to select in an empty library
+  $('#libToolsSelectRow').style.display = S.tracks.length ? '' : 'none';
   refreshLibraryTools();
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
@@ -194,8 +163,6 @@ export function closeLibraryToolsPanel(){
   // Settings already re-grabbed it (can't happen on the same route, but
   // guarded per point 4 anyway), leave it where it is.
   if(libTools && stash && libTools.parentNode === bodyHost) stash.appendChild(libTools);
-  $('#libToolsPanel').classList.remove('open');
-  $('#libToolsToggle').setAttribute('aria-expanded', 'false');
   overlay.classList.remove('open');
   overlay.setAttribute('aria-hidden', 'true');
   $('#hdrOverflowBtn').setAttribute('aria-expanded', 'false');

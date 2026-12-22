@@ -745,6 +745,8 @@ export function recordPlayIdx(item){
   return t ? albumPlayOrder(t.tags.album, item.idx) : item.idx.slice();
 }
 
+// What the crate calls the record on the platter: a paused one isn't playing.
+export function onPlatterLabel(){ return S.playing ? 'Now playing' : 'Paused'; }
 export function isNowPlayingAlbum(item){ return item.type === 'rec' && S.index >= 0 && item.idx.includes(S.index); }
 
 let crateAnchorSaveTimer = null;

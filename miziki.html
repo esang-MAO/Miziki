@@ -128,23 +128,6 @@
     <p class="search-hint" id="searchHint" style="display:none"></p>
   </header>
 
-  <!-- + menu: Add songs / Add folder (S1 §3). UN3 (docs/36_UNIFORMITY.md
-       point 7): restyled onto the shared list-menu card look
-       (05-parts.css's .p-list-menu) -- the icons stay, since both items
-       have one, the one menu in the app where that's true. -->
-  <div class="add-scrim" id="addScrim"></div>
-  <div class="add-menu p-list-menu" id="addMenu" role="menu">
-    <button class="add-menu-row" id="addSongsRow" role="menuitem">
-      <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>
-      <span><b>Add songs</b><em>Pick files from this device</em></span>
-    </button>
-    <div class="p-list-menu-divider"></div>
-    <button class="add-menu-row" id="addFolderRow" role="menuitem">
-      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-      <span><b>Add folder</b><em>Everything inside it</em></span>
-    </button>
-  </div>
-
   <!-- LIBRARY: landing route -->
   <section class="route on" id="route-library" role="main">
     <!-- LA4 (docs/36A_LIBRARY_AND_LAUNCH.md decision 20): the empty
@@ -181,7 +164,7 @@
     <input id="file" type="file" accept="audio/*,.flac,.wav,.aiff,.aif,.m4a,.alac,.mp3,.lrc" multiple>
     <input id="folderFile" type="file" webkitdirectory multiple>
 
-    <!-- one header row: tabs on the left, search/+/overflow on the right -->
+    <!-- one header row: tabs on the left, search and ⋯ on the right -->
     <div class="lib-tabs" id="libNav" style="display:none">
       <div class="lib-tabs-group" id="libNavTabs" style="display:none">
         <button data-view="songs" aria-pressed="true">Songs</button>
@@ -197,10 +180,7 @@
           <button class="hdr-icon-btn" id="hdrSearchBtn" aria-label="Search">
             <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
           </button>
-          <button class="hdr-icon-btn" id="hdrAddBtn" aria-label="Add music" aria-haspopup="menu" aria-expanded="false">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button class="hdr-icon-btn" id="hdrOverflowBtn" aria-label="More" aria-haspopup="menu" aria-expanded="false">
+          <button class="hdr-icon-btn" id="hdrOverflowBtn" aria-label="Add songs and library tools" aria-haspopup="dialog" aria-expanded="false">
             <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
           </button>
         </div>
@@ -219,7 +199,15 @@
          saying where Select goes; flagged in the PR. -->
     <div class="edit-overlay" id="libToolsSheetOverlay" role="dialog" aria-modal="true" aria-label="Library tools" aria-hidden="true">
       <div class="edit-sheet" id="libToolsSheetBox">
-        <div class="p-sheet-header" id="libToolsSheetHead"></div>
+        <div id="libToolsSheetHead"></div>
+        <button class="p-nav-row" id="addSongsRow">
+          <span class="p-nav-label">Add songs</span>
+          <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
+        </button>
+        <button class="p-nav-row" id="addFolderRow">
+          <span class="p-nav-label">Add folder</span>
+          <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
+        </button>
         <button class="p-nav-row" id="libToolsSelectRow">
           <span class="p-nav-label">Select</span>
           <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
@@ -240,8 +228,8 @@
     <div class="crumb" id="crumb" style="display:none"></div>
     <!-- UN3 (docs/36_UNIFORMITY.md point 5): the artist page's own ⋯
          menu, opened from library/view.js's own backHeader() row
-         (openArtistMoreMenu()) -- same small-popover shape as #gfMoreMenu/
-         #addMenu. "Share artist" is left out, see view.js's own comment
+         (openArtistMoreMenu()) -- same small-popover shape as #gfMoreMenu.
+         "Share artist" is left out, see view.js's own comment
          above openArtistMoreMenu() for why. -->
     <div class="overflow-scrim" id="artistMoreMenuScrim"></div>
     <div class="overflow-menu p-list-menu" id="artistMoreMenu" role="menu">
@@ -297,12 +285,7 @@
     <!-- LIBRARY TOOLS: see docs/19_PLAYER_HTML_NOTES.md#libtoolsstashlibtools-profile -->
     <div id="libToolsStash" style="display:none">
     <div class="lib-tools" id="libTools">
-      <button class="lib-tools-row" id="libToolsToggle" aria-expanded="false" aria-controls="libToolsPanel">
-        <span class="lib-tools-plus">+</span>
-        <span class="lib-tools-label">Library tools</span>
-        <span class="lib-tools-preview">View · Duplicates · History</span>
-      </button>
-      <div class="lib-tools-panel" id="libToolsPanel">
+      <div id="libToolsPanel">
         <div id="libToolsBody">
           <p class="lib-tools-caption">View</p>
           <div class="lib-tools-row2">
@@ -364,7 +347,7 @@
       <!-- UN4 (docs/36_UNIFORMITY.md point 3): every on/off row reads as
            toggleRow()'s shape (src/ui/parts.js/05-parts.css) -- the label
            on the left, the existing .switch (31-switch.css) on the right,
-           no explanation under it. Kept as static markup (not built by
+           one plain line under it where the name alone doesn't say. Kept as static markup (not built by
            toggleRow() itself) so src/wiring/character.js's boot-time
            listeners on these exact button ids are untouched. -->
       <div class="p-toggle-row">
@@ -374,6 +357,7 @@
           </div>
           <button id="scratchBtn" class="switch" role="switch" aria-checked="true" aria-label="Scratch"><span class="switch-track"><i></i></span></button>
         </div>
+        <p class="p-toggle-desc">Turning the record by hand plays the sound under the needle. Vinyl only.</p>
       </div>
 
       <div class="p-toggle-row">
@@ -383,6 +367,7 @@
           </div>
           <button id="sleevePullBtn" class="switch" role="switch" aria-checked="true" aria-label="Sleeve Pull"><span class="switch-track"><i></i></span></button>
         </div>
+        <p class="p-toggle-desc">The record slides out of its sleeve before it plays.</p>
       </div>
 
       <div class="p-toggle-row">
@@ -392,6 +377,7 @@
           </div>
           <button id="launchIntroBtn" class="switch" role="switch" aria-checked="true" aria-label="Launch intro"><span class="switch-track"><i></i></span></button>
         </div>
+        <p class="p-toggle-desc">A short stack of your records when the app opens.</p>
       </div>
 
       <div class="p-toggle-row">
@@ -411,6 +397,7 @@
           </div>
           <button id="paperLabelBtn" class="switch" role="switch" aria-checked="false" aria-label="Paper label on lossy files"><span class="switch-track"><i></i></span></button>
         </div>
+        <p class="p-toggle-desc">MP3s and other lossy files play with a plain paper label.</p>
       </div>
 
       <!-- off freezes day-progress/unlocks (no data loss) and stops
@@ -422,6 +409,7 @@
           </div>
           <button id="zoetropesBtn" class="switch" role="switch" aria-checked="true" aria-label="Zoetropes earned"><span class="switch-track"><i></i></span></button>
         </div>
+        <p class="p-toggle-desc">Show the moving records you find by playing an album through on 7 different days.</p>
       </div>
 
       <!-- AU5 (docs/16_AUDIO.md §4): Off/Track/Album/Auto, now a real
@@ -1046,9 +1034,11 @@
            a look's own name. A sibling, not a child, of #trackSpec --
            load() sets that one's textContent wholesale on every track
            change, which would wipe this out; drawSun() keeps this one
-           live instead. --accent-text ink: printed amber, same posture
+           live instead. A tap opens the look picker (openLookPicker()) when
+           the record has more than one look; disabled otherwise.
+           --accent-text ink: printed amber, same posture
            as the phase label, never a state colour. -->
-      <div class="spec" id="trackSpecPhase"></div>
+      <button type="button" class="spec" id="trackSpecPhase" aria-label="Record look" aria-haspopup="dialog" disabled></button>
       <!-- RW3 (docs/23_RHYTHM_AND_WEAR.md): shown instead of the ordinary
            spec/actions while paused at a record boundary (This record
            only, or Stop between records at sunset/midnight) -- S.resting,
@@ -1081,7 +1071,6 @@
         <button class="p-btn" id="restingBackBtn">Back to the crate</button>
       </div>
       <div class="stack" id="nowActions" style="justify-content:center;margin-top:10px">
-        <button class="cta ghost" id="lookBtn" style="display:none">Look</button>
         <!-- docs/15_SURFACE_NOISE.md §4: shown only while waiting in the
              run-out for the user to flip (shell/runout.js's
              S.runout.kind === 'wait'); Lift needle only for "Until I
@@ -1140,7 +1129,7 @@
       <button class="p-list-menu-item" id="trackInfoBtn" style="display:none" role="menuitem">Credits and notes</button>
       <button class="p-list-menu-item edit-current" id="editCurrentBtn" role="menuitem">Edit info</button>
       <div class="p-list-menu-divider"></div>
-      <button class="p-list-menu-item" id="playerFavBtn" style="display:none" role="menuitem" aria-pressed="false">Favorite</button>
+      <button class="p-list-menu-item" id="playerFavBtn" style="display:none" role="menuitem">Favorite</button>
       <button class="p-list-menu-item" id="playerShareIconBtn" style="display:none" role="menuitem">Share</button>
       <!-- AU6: not gated behind a loaded track like #queueBtn/#sleepTimerBtn --
            EQ settings are meaningful with nothing playing -->
@@ -1196,9 +1185,9 @@
       <button class="tbtn mini" id="shuffle" aria-pressed="false" title="Shuffle off" aria-label="Shuffle">
         <svg viewBox="0 0 24 24"><path d="M3 6h4l3.5 5M3 18h4l10-14h4"/><path d="M14 20h3M17 4l3 2-3 2M17 16l3 2-3 2"/><path d="M13.5 13.5 17 18"/></svg>
       </button>
-      <button class="tbtn" id="prev" aria-label="Previous track">◀◀</button>
+      <button class="tbtn" id="prev" aria-label="Previous track"><svg class="skip-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5.5v13L3 12zM21 5.5v13L12 12z"/></svg></button>
       <button class="tbtn play" id="play" aria-label="Play">▶</button>
-      <button class="tbtn" id="next" aria-label="Next track">▶▶</button>
+      <button class="tbtn" id="next" aria-label="Next track"><svg class="skip-glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5.5v13L12 12zM12 5.5v13L21 12z"/></svg></button>
       <button class="tbtn mini" id="repeat" aria-pressed="false" data-mode="off" title="Repeat off" aria-label="Repeat">
         <svg viewBox="0 0 24 24"><path d="M4 9V7a3 3 0 0 1 3-3h10l-2.5-2.5M20 15v2a3 3 0 0 1-3 3H7l2.5 2.5"/><path d="M17 4l-2.5 2.5M7 20l2.5-2.5"/></svg>
         <span class="rep-one" id="repeatOne" style="display:none">1</span>
@@ -1541,7 +1530,7 @@
      one is available; switching is silent and immediate, no confirmation
      (see METAL spec §5). Options are built dynamically since the count
      varies. PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR B): opened
-     either from the full player's own #lookBtn (current()'s album) or from
+     either from the full player's own #trackSpecPhase (current()'s album) or from
      the gatefold's "···" menu (that album, whether or not it's playing) --
      each option now carries a small disc swatch of its own art. Dims the
      screen behind it less than every other sheet (.35 instead of .72, see
@@ -1880,7 +1869,7 @@
     <button class="p-list-menu-item" id="gfMorePinBtn" role="menuitem">Pin to crate</button>
     <button class="p-list-menu-item overflow-menu-row-chev" id="gfMoreKeepForBtn" role="menuitem">Keep for…</button>
     <!-- PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR B): opens the
-         same #lookOverlay sheet the full player's #lookBtn does, for this
+         same #lookOverlay sheet the full player's #trackSpecPhase does, for this
          album rather than whatever's on the platter -- shown only once
          there's a real choice (src/gatefold/view.js's hasLookChoice()
          check, re-run every time this menu opens). The small disc swatch

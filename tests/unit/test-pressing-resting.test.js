@@ -62,7 +62,7 @@ mock.module(new URL('../../src/record-art/tiers.js', import.meta.url).href, {
 });
 
 const { S } = await import('../../src/state.js');
-const { sleeveArtFor } = await import('../../src/shell/start-sequence.js');
+const { sleeveArtFor, syncRestingSleeve } = await import('../../src/shell/start-sequence.js');
 const { playingJacket, nextSideLine, jacketFront } = await import('../../src/pressing/test-pressing.js');
 
 const song = (title, artist, album, duration) => ({ id: title, tags: { title, artist, album }, duration });
@@ -143,4 +143,33 @@ test('TP4: the next side\'s line names its songs, its length and its first song'
   const many = Array.from({ length: 12 }, () => 1);
   S.tracks[1].duration = 20;
   assert.equal(nextSideLine(many), '12 more songs, 4 minutes, starting with Blue Hour.');
+});
+
+test('a loaded, paused song rests in its cover until its record is on the platter', () => {
+  reset();
+  S.index = 3; S.platterEmpty = true;
+  syncRestingSleeve();
+  assert.equal($('#platterStage').classList.contains('sleeve-resting'), true);
+  assert.equal($('#sleeve').style.display, 'flex');
+  assert.equal($('#sleeveArt').src, 'blob:cover');
+
+  S.index = 0;   // skipped to another song while paused
+  syncRestingSleeve();
+  assert.equal($('#sleeve').classList.contains('has-art'), false);
+  assert.equal(sleeveBuilds.length, 1);
+  syncRestingSleeve();
+  assert.equal(sleeveBuilds.length, 1, 'the same cover is not built again');
+
+  S.platterEmpty = false;
+  syncRestingSleeve();
+  assert.equal($('#platterStage').classList.contains('sleeve-resting'), false);
+  assert.equal($('#sleeve').style.display, 'none');
+});
+
+test('a sleeve a ceremony is moving is left alone', () => {
+  reset();
+  S.index = 3; S.platterEmpty = false;
+  $('#sleeve').style.display = 'flex';
+  syncRestingSleeve();
+  assert.equal($('#sleeve').style.display, 'flex');
 });

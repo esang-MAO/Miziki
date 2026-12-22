@@ -499,9 +499,8 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
       if(showWear && totalPlays > 0){
         // QC4 (docs/24_QUIET_COUNTS.md point 2): the bar still shows each
         // side's share of the record's plays (shares[si].pct), but nothing
-        // numeric is ever drawn next to it -- side.label alone, no play count.
+        // is ever written next to it: the side's own heading is just above.
         const wrap = el('div','gf-side-wear');
-        wrap.appendChild(el('span','gf-side-wear-label', side.label));
         const bar = el('div','gf-side-wear-bar');
         const fill = el('div','gf-side-wear-fill');
         fill.style.width = shares[si].pct + '%';
@@ -881,6 +880,9 @@ function gatefoldLayoutSleeveRows(layout){
   const size = Math.max(GF_SLEEVE_MIN_DISC, Math.min(GF_SLEEVE_MAX_DISC, widthCap, heightCap));
 
   const rowStep = size * GF_SLEEVE_ROW_STEP_RATIO;
+  // A small phone (375x667) has less room than even the smallest row, so
+  // the sleeves step aside instead of covering the format lines.
+  gfSleeve.style.visibility = heightCap < GF_SLEEVE_MIN_DISC ? 'hidden' : '';
   const sleeveHeight = size * GF_SLEEVE_FRONT_VISIBLE_RATIO + (numRows - 1) * rowStep;
   gfSleeve.style.height = sleeveHeight + 'px';
   gfSleeve.style.top = (budget.bottom - sleeveHeight) + 'px';
@@ -1370,17 +1372,8 @@ function gatefoldInfoAndSleeveHTML(item){
   // album) is now a fixed top-corner button (#gfMoreBtn, miziki.html),
   // wired once in src/wiring/gatefold.js -- not rebuilt into this title
   // row every open the way it used to be.
-  // UN8 (docs/36_UNIFORMITY.md): dropped everywhere else -- the
-  // tracklist panel (buildGatefoldTracklist()'s own .gf-tl-head/.gf-tl-
-  // title) already shows artist/album, and outside wide mode the panel-
-  // visibility CSS never hides #gfInfo under it, so both titles were on
-  // screen together. Wide mode shows both panels side by side on purpose
-  // (11-gatefold.css), with this caption sitting in its own left column
-  // rather than stacked under the tracklist's header, so it keeps them.
-  if(GF && GF.mode === 'wide'){
-    info.appendChild(el('h3','gf-info-title', item.album));
-    info.appendChild(el('p','gf-info-sub', item.artist + (item.year ? ' · ' + item.year : '')));
-  }
+  // UN8 (docs/36_UNIFORMITY.md): no title or artist here -- the tracklist
+  // panel already shows both, beside or above this caption in every mode.
   // GF11 point 1: "hides ... the format line and the wear line" after
   // sunset -- "fewer lines under the panel: just the record" (the design
   // mock's own wording). GF.night is computed once when the gatefold
@@ -2182,6 +2175,7 @@ export function openGatefold(item, opts){
 
   const overlay = $('#gatefold');
   overlay.classList.toggle('gf-wide', mode === 'wide');
+  overlay.classList.toggle('gf-short', mode === 'short');
   overlay.classList.remove('gf-chrome-in');
   overlay.classList.add('gf-panel-right');
   overlay.classList.remove('gf-panel-left', 'gf-panel-dragging');

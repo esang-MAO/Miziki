@@ -61,7 +61,7 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-menu-sub{margin:2px 0 0;font-size:var(--fs-body);color:var(--muted);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-input[type=text],.pl-input[type=number]{width:100%}
+.pl-input[type=text],.pl-input[type=number],.pl-input[type=email]{width:100%}
 
 /* FT1 (docs/41_FIT.md): sits a gutter above the real bottom chrome
    (--chrome-h, 00-base.css), not a fixed 128px that only just cleared it. */
@@ -77,7 +77,7 @@
    scoped to the Songs list's own row (.tracklist li) rather than widening
    the shared .t-edit rule above, which crate/view.js's flat-list play
    button and the playlist page's own row also reuse unchanged. */
-.tracklist li .t-edit{width:44px;height:44px}
+.tracklist li .t-edit,.pl-tracklist li .t-edit{width:44px;height:44px}
 .select-bar{display:flex;flex-direction:column;gap:var(--sp-2);padding:10px 0;border-bottom:1px solid var(--line)}
 .select-bar .stack{margin-top:0}
 /* FS13 (docs/25_FROM_SCRATCH.md): "ghost buttons as outlined pills, the
@@ -156,17 +156,17 @@ input[type=file]{display:none}
    lists" -- no border-bottom here any more; .tracklist li:active's own
    --sel tint (00-base.css) is what marks a row's boundary now. */
 .tracklist li{display:flex;align-items:center;gap:var(--sp-3);padding:11px 0}
-.tracklist .t-name{flex:1;min-width:0}
+.tracklist .t-name,.pl-tracklist .t-name{flex:1;min-width:0}
 /* FS13 (docs/25_FROM_SCRATCH.md): "title in Archivo 16/500, secondary
    text in Archivo 14 muted" -- was 14/500 title, 12 secondary. */
-.tracklist .t-name b{display:block;font-weight:500;font-size:var(--fs-row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tracklist .t-name b,.pl-tracklist .t-name b{display:block;font-weight:500;font-size:var(--fs-row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* LB7 (docs/36A_LIBRARY_AND_LAUNCH.md decision 8): "one line each, ending
    with '…'" -- the artist line had no overflow handling of its own
    before, so a long one could wrap onto a second/third line; it's
    display:block (not inline) for white-space/ellipsis to apply at all. */
-.tracklist .t-name em{display:block;font-style:normal;font-family:var(--body);font-size:var(--fs-body);color:var(--muted);
+.tracklist .t-name em,.pl-tracklist .t-name em{display:block;font-style:normal;font-family:var(--body);font-size:var(--fs-body);color:var(--muted);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tracklist .t-idx{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);width:18px}
+.tracklist .t-idx,.pl-tracklist .t-idx{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);width:18px}
 .tracklist li[aria-current="true"] .t-idx{color:var(--paper)}
 /* FS15 (docs/25_FROM_SCRATCH.md): "the current track marked by weight and
    a small disc, not amber" -- the queue's own current-track row (it has
@@ -206,7 +206,7 @@ input[type=file]{display:none}
    vertical drag from also scrolling the sheet underneath it. Hidden from
    assistive tech (aria-hidden, unfocusable) since the real ▲▼ movers,
    just below, are what VoiceOver reorders a row with instead. */
-.drag-handle{width:28px;height:30px;flex:0 0 auto;color:var(--muted);font-size:var(--fs-row);
+.drag-handle{width:44px;height:44px;margin:-7px -8px;flex:0 0 auto;color:var(--muted);font-size:var(--fs-row);
   cursor:grab;touch-action:none}
 .tracklist li.dragging{position:relative;z-index:5;background:var(--panel);box-shadow:var(--sh-2);
   border-radius:var(--radius-control)}

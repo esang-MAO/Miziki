@@ -32,6 +32,7 @@ import { initLocationPrompt, fallbackSun, scheduleMidnightRecompute } from './su
 import { setMode } from './audio/mode.js';
 import { scheduleDriftRecompute } from './audio/engine.js';
 import { drawSun, frame } from './player/clock.js';
+import { wireFrameWake } from './player/frame-wake.js';
 import { DB } from './storage/idb.js';
 import { storage, tracks } from './storage/repo.js';
 import { restoreMeta } from './storage/meta.js';
@@ -141,6 +142,7 @@ if(typeof ResizeObserver === 'function' && $('#tabbar')) new ResizeObserver(upda
 // Called after updateChromeInset() above so --chrome-inset is already set
 // by the time updateLibBodyInset() reads it.
 showRoute('library');
+wireFrameWake();
 requestAnimationFrame(frame);
 restoreLibrary();   // runs underneath the launch intro below; never waits on it
 // document.hidden is known synchronously; S.launchIntro/S.lastLaunchAt

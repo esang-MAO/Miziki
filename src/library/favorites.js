@@ -61,10 +61,9 @@ export function updateFavoriteButtons(){
   const b = $('#playerFavBtn');
   if(b){
     b.style.display = t ? '' : 'none';
-    b.setAttribute('aria-pressed', String(fav));
     // FS5 (docs/25_FROM_SCRATCH.md point 1): a text row in the overflow
-    // menu now, not a standalone glyph button -- the heart still marks
-    // the state, just as a prefix on a real label.
-    b.textContent = (fav ? '♥ ' : '♡ ') + 'Favorite';
+    // menu now, not a standalone glyph button, in the same plain words as
+    // the rows around it.
+    b.textContent = fav ? 'Remove from Favorites' : 'Favorite';
   }
 }

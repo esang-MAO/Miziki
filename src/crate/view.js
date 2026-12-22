@@ -6,6 +6,7 @@
    own entry point into the gatefold/sealed sheet. */
 import { S } from '../state.js';
 import { $, el } from '../util/dom.js';
+import { pressable } from '../ui/press.js';
 import { clamp } from '../util/math.js';
 import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
@@ -17,7 +18,6 @@ import { setQueue } from '../player/queue.js';
 import { crateCountLabel } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { isLibraryRouteVisible } from '../shell/routes.js';
-import { openAddMenu } from '../shell/header.js';
 import { getCrateArtURL, prewarmCrateAnchorL } from './tiers.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { buildPeekDisc } from '../record-art/peek.js';
@@ -26,7 +26,7 @@ import { buildRailTicks } from '../ui/letter-rail.js';
 import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
-  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, persistCrateAnchor,
+  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
@@ -176,7 +176,7 @@ export function openCrateAlbum(item, opts){
   // docs/17_SINGLES.md: a single — one side, one track — opens the flat,
   // fading picture sleeve instead of the gatefold's two-panel swing.
   // Sealing (above) takes precedence over this check.
-  if(isSingleRecord(item)){ openPictureSleeve(item); return; }
+  if(isSingleRecord(item)){ openPictureSleeve(item, { origin: opts.origin }); return; }
   // CR10 (docs/13_CRATE.md) point 1: "Tap still opens the gatefold" — the
   // side panel follows the front record on its own (onSettled(), below)
   // with nothing to tap first, so a tap's only job is what it's always
@@ -210,9 +210,10 @@ function buildCrateCatalogCard(item, sealed){
   const card = el('div', playing ? 'crate-catalog-card is-playing' : 'crate-catalog-card');
   card.appendChild(el('div','crate-catalog-rule'));
   const body = el('div','crate-catalog-body');
+  if(playing) body.dataset.platter = onPlatterLabel();   // the docked phone row's own words (10-crate.css)
   const text = el('div');
   const h3 = el('h3', null, item.album);
-  if(playing) h3.appendChild(el('span','crate-now-chip','● Now playing'));
+  if(playing) h3.appendChild(el('span','crate-now-chip','● ' + onPlatterLabel()));
   text.appendChild(h3);
   // FT4: artist and catalog line share a wrapper so the docked phone row
   // can run them as one line ending in "…"; stacked as before elsewhere.
@@ -347,6 +348,19 @@ function buildSectionChips(sections, activeIdx, onJump){
 // empty crate clears it. Nothing here plays anything (decision 5).
 let crateHandle = null;
 
+// Play and pause change what the crate calls the record on the platter,
+// without a redraw. Set by each render, like crateHandle.
+let onPlatterChange = null;
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('miziki-playback', () => { if(onPlatterChange) onPlatterChange(); });
+}
+function relabelPlatterCard(root){
+  const body = root.querySelector('.is-playing .crate-catalog-body');
+  if(!body || body.dataset.platter === onPlatterLabel()) return;
+  body.dataset.platter = onPlatterLabel();
+  body.querySelector('.crate-now-chip').textContent = '● ' + onPlatterLabel();
+}
+
 function pullCandidatesFor(model){
   const playing = model.items.find(isNowPlayingAlbum);
   return {nowMs: Date.now(), phase: realDayPosition().phase,
@@ -447,17 +461,20 @@ function syncFlatPulledTags(host, model){
   });
 }
 
+// what a screen reader calls a record or a divider
+function cardLabel(item){
+  return item.type === 'div' ? 'Divider ' + item.label + ', ' + item.meta.toLowerCase()
+    : item.album + ', ' + item.artist + ', ' + item.trackCount + (item.trackCount===1?' track':' tracks');
+}
+
 function renderFlatList(host, model, section){
   const list = el('div','crate-flat-list');
-  list.setAttribute('role','listbox');
-  list.setAttribute('aria-label','Crate');
   model.items.slice(section.start, section.end).forEach((item, j) => {
     if(item.type === 'div'){
       list.appendChild(el('div','crate-flat-divider', item.label + ' — ' + item.meta));
       return;
     }
     const row = el('div','crate-flat-item');
-    row.setAttribute('role','option');
     row.dataset.crateIdx = String(section.start + j);
     if(isNowPlayingAlbum(item)) row.classList.add('crate-flat-current');
     const sealed = isAlbumSealed(item.albumId);
@@ -476,7 +493,7 @@ function renderFlatList(host, model, section){
       row.appendChild(im);
     }
     else { const flat = el('span','crate-flat-flat'); flat.style.background = CRATE_PALETTE[row.childElementCount % CRATE_PALETTE.length]; row.appendChild(flat); }
-    const text = el('span','t-name');
+    const text = pressable(el('span','t-name'), cardLabel(item));
     const titleEl = el('b', null, item.album);
     if(sealed) titleEl.appendChild(el('span','new-tag','NEW'));
     if(isPulledAlbum(item.albumId)) titleEl.appendChild(flatPulledTag());
@@ -602,7 +619,7 @@ export function applyCrateMiniInset(){
 
 export function renderCrate(host){
   const model = ensureCrateModel();
-  crateHandle = null;
+  crateHandle = null; onPlatterChange = null;
   onPulledChange(null);
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
   // yet, not a bare caption. library/view.js shows its own #empty screen
@@ -614,13 +631,11 @@ export function renderCrate(host){
     const stage = el('div','crate-stage');
     empty.appendChild(stage);
     const card = el('div','crate-empty-card');
-    const untagged = S.tracks.length > 0;
-    card.appendChild(el('p','crate-empty-title', untagged ? 'No albums yet' : 'Fill the crate'));
-    card.appendChild(el('p','crate-empty-sub', untagged
-      ? 'Your songs have no album or artist name, so they’re in Songs.' : 'No albums to show yet.'));
-    const addBtn = el('button','cta', untagged ? 'Open Songs' : '+ Add songs');
-    addBtn.addEventListener('click', () => { if(untagged) $('[data-view="songs"]').click(); else openAddMenu(); });
-    card.appendChild(addBtn);
+    card.appendChild(el('p','crate-empty-title', 'No albums yet'));
+    card.appendChild(el('p','crate-empty-sub', 'Your songs have no album or artist name, so they’re in Songs.'));
+    const songsBtn = el('button','cta', 'Open Songs');
+    songsBtn.addEventListener('click', () => $('[data-view="songs"]').click());
+    card.appendChild(songsBtn);
     empty.appendChild(card);
     host.appendChild(empty);
     return;
@@ -749,7 +764,7 @@ export function renderCrate(host){
   // screen instead (see wrap.appendChild order below), which is what the
   // spec actually asked for.
   const nowPlayingBtn = el('button','crate-topbar');
-  nowPlayingBtn.setAttribute('aria-label','Scroll to the album that is now playing');
+  nowPlayingBtn.setAttribute('aria-label','Scroll to the record on the platter');
   const nowPlayingIcon = document.createElementNS(SVGNS, 'svg');
   nowPlayingIcon.setAttribute('class','crate-topbar-icon');
   nowPlayingIcon.setAttribute('viewBox','0 0 16 16');
@@ -809,7 +824,7 @@ export function renderCrate(host){
   stage.setAttribute('role','listbox');
   stage.setAttribute('aria-label','Crate');
   const live = el('div','sr-only'); live.id = 'crateLive'; live.setAttribute('aria-live','polite');
-  stage.appendChild(live);
+  wrap.appendChild(live);   // beside the listbox, which holds only options
   // CR14: the two side-by-side neighbour crates, a clipped sliver at each
   // edge of the stage (the spec's own "accepted" ~30px peek) — static,
   // rebuilt only on a section switch, not animated frame-by-frame during a
@@ -1048,7 +1063,7 @@ export function renderCrate(host){
     topbarShown = shouldShow;
     if(shouldShow){
       const item = itemAt(nowPlayingIdx);
-      const text = 'Now playing: ' + item.album;
+      const text = onPlatterLabel() + ': ' + item.album;
       nowPlayingBtn.classList.add('show');
       // called on every scroll frame, so only re-measure the ticker when
       // the pill appears or its text changes
@@ -1115,11 +1130,18 @@ export function renderCrate(host){
     });
   }
 
+  // the crate is a listbox: its cards are the options in it
+  function labelCard(card, i){
+    card.id = 'crateCard' + i;
+    card.setAttribute('role', 'option');
+    card.setAttribute('aria-label', cardLabel(itemAt(i)));
+  }
   function announceCurrent(){
     const item = itemAt(Math.round(S.crate.pos));
     if(!item) return;
-    live.textContent = item.type === 'div' ? ('Divider ' + item.label + ', ' + item.meta.toLowerCase())
-      : (item.album + ', ' + item.artist + ', ' + item.trackCount + (item.trackCount===1?' track':' tracks'));
+    stage.setAttribute('aria-activedescendant', 'crateCard' + Math.round(S.crate.pos));
+    // with the crate focused, the line above already reads the record out
+    if(document.activeElement !== stage) live.textContent = cardLabel(item);
   }
 
   // will-change only while the stack is actually moving, dropped 150ms
@@ -1155,7 +1177,7 @@ export function renderCrate(host){
     const section = curSection();
     const lo = Math.max(section.start, Math.floor(position) - CRATE_VISIBLE_A), hi = Math.min(section.end - 1, Math.ceil(position) + CRATE_VISIBLE_A);
     for(const i of Array.from(pool.keys())) if(i < lo || i > hi){ pool.get(i).remove(); pool.delete(i); }
-    for(let i = lo; i <= hi; i++) if(!pool.has(i)){ const c = makeCardEl(i); stage.appendChild(c); pool.set(i, c); }
+    for(let i = lo; i <= hi; i++) if(!pool.has(i)){ const c = makeCardEl(i); labelCard(c, i); stage.appendChild(c); pool.set(i, c); }
     pool.forEach((card, i) => {
       const d = i - position, a = Math.abs(d);
       const pose = flowPose(a, d, speed, {originY: CRATE_ORIGIN_Y, spread: cardSpread});
@@ -1169,6 +1191,8 @@ export function renderCrate(host){
       card.style.opacity = pose.opacity;
       card.style.zIndex = flowZIndex(a);
       card.classList.toggle('crate-current', a < 0.02);
+      const selected = String(i === Math.round(position));
+      if(card.getAttribute('aria-selected') !== selected) card.setAttribute('aria-selected', selected);
       if(a <= 2 && speed < 0.5) setCardImage(i, card);
       else if(a > 2) clearCardImage(card);
     });
@@ -1266,6 +1290,7 @@ export function renderCrate(host){
     rafHandle = requestAnimationFrame(step);
   }
   crateHandle = {model, sectionIdx: () => activeSectionIdx, moveTo: riffleTo};
+  onPlatterChange = () => { relabelPlatterCard(info); updateNowPlayingTopBar(S.crate.pos); };
   onPulledChange(() => pool.forEach((card, i) => syncCardSticker(card, itemAt(i))));
 
   // ---- CR14 (docs/14_CRATE_SECTIONS.md PR 2): horizontal section swipe ----
