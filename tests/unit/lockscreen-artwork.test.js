@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 // door the same way tests/unit/clock.test.js already does for the same
 // module — mocking each real import flat, rather than loading it, is what
 // lets thumbs.js load here at all with no browser.
+mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
+  namedExports: { queueSave(){} },
+});
 mock.module(new URL('../../src/main.js', import.meta.url).href, {
   namedExports: { queueSave(){} },
 });

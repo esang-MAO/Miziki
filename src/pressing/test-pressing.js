@@ -38,7 +38,7 @@ export function isTestPressing(i){
 // song with no album.
 export function recordTracks(t, i){
   if(isTestPressing(i)) return S.testPressing.idx;
-  return t && t.tags && t.tags.album ? albumTracks(t.tags.album) : null;
+  return t && t.tags && t.tags.album ? albumTracks(albumKey(t)) : null;
 }
 
 // splitSides()'s answer for whichever record that is. A test pressing

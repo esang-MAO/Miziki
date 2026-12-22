@@ -176,9 +176,7 @@ export function resolveLastPlayedAlbum(){
 // within that album, the track key with the largest S.trackLastPlayed value;
 // falls back to the album's first track (by the same order the Albums tab uses)
 export function resolveLastPlayedTrackIndex(albumId){
-  const sample = S.tracks.find(t => albumKey(t) === albumId);
-  if(!sample) return -1;
-  const idx = albumTracks(sample.tags.album);
+  const idx = albumTracks(albumId);
   if(!idx.length) return -1;
   let best = idx[0], bestTime = -1;
   idx.forEach(i => {

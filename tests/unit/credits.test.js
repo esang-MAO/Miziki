@@ -305,66 +305,66 @@ test('albumLinerNotes picks the longest qualifying comment across the album', ()
   const short = emptyDetails(); short.comment = 'A note that is exactly long enough to qualify for display here.';
   const long = emptyDetails(); long.comment = 'A much longer liner note that should win because it has more characters than the other one by a wide margin.';
   resetState({ tracks: [fakeTrack('a', { details: short }), fakeTrack('b', { details: long })] });
-  assert.equal(albumLinerNotes('Album'), long.comment);
+  assert.equal(albumLinerNotes('album'), long.comment);
 });
 
 test('albumLinerNotes returns empty string when no track has qualifying notes', () => {
   resetState({ tracks: [fakeTrack('a')] });
-  assert.equal(albumLinerNotes('Album'), '');
+  assert.equal(albumLinerNotes('album'), '');
 });
 
 // GF7 (docs/29_GATEFOLD.md)
 test('GF7: albumLinerNotes returns your own override instead of the file pick once one is set', () => {
   const d = emptyDetails(); d.comment = 'A file comment that is definitely long enough to qualify here.';
   resetState({ tracks: [fakeTrack('a', { details: d })] });
-  setAlbumLinerNoteOverride('Album', 'Your own liner notes, typed by hand.');
-  assert.equal(albumLinerNotes('Album'), 'Your own liner notes, typed by hand.');
-  assert.ok(albumLinerNoteIsOverride('Album'));
+  setAlbumLinerNoteOverride('album', 'Your own liner notes, typed by hand.');
+  assert.equal(albumLinerNotes('album'), 'Your own liner notes, typed by hand.');
+  assert.ok(albumLinerNoteIsOverride('album'));
 });
 
 test('GF7: clearAlbumLinerNoteOverride ("use the notes from the files") reverts to the file pick', () => {
   const d = emptyDetails(); d.comment = 'A file comment that is definitely long enough to qualify here.';
   resetState({ tracks: [fakeTrack('a', { details: d })] });
-  setAlbumLinerNoteOverride('Album', 'Your own liner notes, typed by hand.');
-  clearAlbumLinerNoteOverride('Album');
-  assert.equal(albumLinerNotes('Album'), d.comment);
-  assert.equal(albumLinerNoteIsOverride('Album'), false);
+  setAlbumLinerNoteOverride('album', 'Your own liner notes, typed by hand.');
+  clearAlbumLinerNoteOverride('album');
+  assert.equal(albumLinerNotes('album'), d.comment);
+  assert.equal(albumLinerNoteIsOverride('album'), false);
 });
 
 test('GF7: setAlbumLinerNoteOverride trims and caps at 4,000 characters', () => {
   resetState({ tracks: [fakeTrack('a')] });
-  setAlbumLinerNoteOverride('Album', '  padded with space  ');
-  assert.equal(albumLinerNotes('Album'), 'padded with space');
-  setAlbumLinerNoteOverride('Album', 'x'.repeat(5000));
-  assert.equal(albumLinerNotes('Album').length, 4000);
+  setAlbumLinerNoteOverride('album', '  padded with space  ');
+  assert.equal(albumLinerNotes('album'), 'padded with space');
+  setAlbumLinerNoteOverride('album', 'x'.repeat(5000));
+  assert.equal(albumLinerNotes('album').length, 4000);
 });
 
 test('GF7: saving an empty/whitespace-only override reverts instead of saving a blank claim', () => {
   resetState({ tracks: [fakeTrack('a')] });
-  setAlbumLinerNoteOverride('Album', 'something');
-  setAlbumLinerNoteOverride('Album', '   ');
-  assert.equal(albumLinerNoteIsOverride('Album'), false);
+  setAlbumLinerNoteOverride('album', 'something');
+  setAlbumLinerNoteOverride('album', '   ');
+  assert.equal(albumLinerNoteIsOverride('album'), false);
 });
 
 test('GF7: albumLinerNotesSource names the track whose comment was picked, independent of any override', () => {
   const d = emptyDetails(); d.comment = 'A file comment that is definitely long enough to qualify here.';
   resetState({ tracks: [fakeTrack('01 Track One.flac|123|0', { details: d })] });
-  setAlbumLinerNoteOverride('Album', 'Your own liner notes.');
-  const source = albumLinerNotesSource('Album');
+  setAlbumLinerNoteOverride('album', 'Your own liner notes.');
+  const source = albumLinerNotesSource('album');
   assert.equal(source.text, d.comment);
   assert.equal(source.fileName, '01 Track One.flac');
 });
 
 test('GF7: albumLinerNotesSource is null when no file has a qualifying comment', () => {
   resetState({ tracks: [fakeTrack('a')] });
-  assert.equal(albumLinerNotesSource('Album'), null);
+  assert.equal(albumLinerNotesSource('album'), null);
 });
 
 test('albumCreditRoll de-duplicates the same person+role across every track on the album', () => {
   const d1 = emptyDetails(); d1.producers = ['Jane Doe'];
   const d2 = emptyDetails(); d2.producers = ['Jane Doe', 'John Roe'];
   resetState({ tracks: [fakeTrack('a', { details: d1 }), fakeTrack('b', { details: d2 })] });
-  const roll = albumCreditRoll('Album');
+  const roll = albumCreditRoll('album');
   assert.deepEqual(roll.get('Producer'), ['Jane Doe', 'John Roe']);
 });
 
@@ -395,7 +395,7 @@ test('albumCreditPairs flattens albumCreditRoll into normalized {name, role} pai
   const d1 = emptyDetails(); d1.producers = ['Jane Doe'];
   const d2 = emptyDetails(); d2.composers = ['John Roe'];
   resetState({ tracks: [fakeTrack('a', { details: d1 }), fakeTrack('b', { details: d2 })] });
-  const pairs = albumCreditPairs('Album');
+  const pairs = albumCreditPairs('album');
   assert.deepEqual(pairs.sort((a,b) => a.role.localeCompare(b.role)), [
     { name: normKey('John Roe'), role: 'Composer' },
     { name: normKey('Jane Doe'), role: 'Producer' },
@@ -404,7 +404,7 @@ test('albumCreditPairs flattens albumCreditRoll into normalized {name, role} pai
 
 test('albumCreditPairs returns an empty array for an album with no credits', () => {
   resetState({ tracks: [fakeTrack('a')] });
-  assert.deepEqual(albumCreditPairs('Album'), []);
+  assert.deepEqual(albumCreditPairs('album'), []);
 });
 
 test('renderPersonView appends no friends line when signed out / MizikiSocial is absent', async () => {

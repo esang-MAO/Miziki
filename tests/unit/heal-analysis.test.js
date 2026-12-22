@@ -17,6 +17,9 @@ import { DB } from '../../src/storage/idb.js';
 // profile/screens.js, crate/model.js, audio/engine.js) is stopped at the
 // door the same way tests/unit/lockscreen-artwork.test.js already does for
 // the same module.
+mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
+  namedExports: { queueSave(){} },
+});
 mock.module(new URL('../../src/main.js', import.meta.url).href, {
   namedExports: { queueSave(){} },
 });

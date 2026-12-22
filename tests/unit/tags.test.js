@@ -95,7 +95,7 @@ mock.module(new URL('../../src/record-art/looks.js', import.meta.url).href, {
   namedExports: { applyDiscVariant(){} },
 });
 mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
-  namedExports: { restoreThumbs: async () => {}, pruneThumbs: async () => {}, persistable(rec){ return rec; },
+  namedExports: { async updateAlbumSplits(){}, restoreThumbs: async () => {}, pruneThumbs: async () => {}, persistable(rec){ return rec; },
     healAnalysis: async () => {}, persistAlbumLookPref: async () => {} },
 });
 mock.module(new URL('../../src/player/transport.js', import.meta.url).href, {

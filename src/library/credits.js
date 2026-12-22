@@ -9,7 +9,7 @@
    runs, never per-render — so tapping a name is a map lookup, not a scan. */
 import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
-import { normKey } from '../util/text.js';
+import { normKey, nameKey } from '../util/text.js';
 import { byName, albumTracks } from './model.js';
 import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
@@ -45,8 +45,8 @@ export function trackHasCreditsContent(t){
 // duplicate scan (see CREDITS spec §2); if the name is already a library
 // artist, that artist view is the more useful destination
 function artistExists(name){
-  const key = normKey(name);
-  return S.tracks.some(t => normKey(t.tags.artist) === key || normKey(t.tags.albumArtist) === key);
+  const key = nameKey(name);
+  return S.tracks.some(t => nameKey(t.tags.artist) === key || nameKey(t.tags.albumArtist) === key);
 }
 // exported for the artist page's Connected shelf (library/connected.js),
 // which links a related artist's name only when they're in this library
@@ -222,9 +222,9 @@ export function updateCreditsButtonForCurrent(){
 // GF7 (docs/29_GATEFOLD.md): the longest-qualifying file comment -- what
 // albumLinerNotes() always returned before the override existed, and
 // still the fallback once a tombstone (revert) removes the override.
-function fileLinerNotes(album){
+function fileLinerNotes(albumId){
   let best = '';
-  albumTracks(album).forEach(i => {
+  albumTracks(albumId).forEach(i => {
     const d = S.tracks[i].details;
     if(!d) return;
     splitComments(d.comment).filter(commentQualifies).forEach(c => { if(c.length > best.length) best = c; });
@@ -234,19 +234,19 @@ function fileLinerNotes(album){
 
 // GF7: every reader (gatefold, desktop side panel, picture sleeve) goes
 // through this one function -- S.albumLinerNote's override, keyed by
-// normKey(album) the same way S.albumFormat is, wins when present;
+// albumKey() the same way S.albumFormat is, wins when present;
 // otherwise the pick above. A tombstoned (reverted) key is absent from
 // the map entirely (sync/merge.js's mergeKeyedLastWriteWins drops it), so
 // there's no separate "tombstone" branch to check here.
-export function albumLinerNotes(album){
-  const override = S.albumLinerNote && S.albumLinerNote[normKey(album)];
-  return override != null ? override : fileLinerNotes(album);
+export function albumLinerNotes(albumId){
+  const override = S.albumLinerNote && S.albumLinerNote[albumId];
+  return override != null ? override : fileLinerNotes(albumId);
 }
 
 // GF7: is today's text yours, or the file's own pick? Drives the "· yours"
 // label and the edit sheet's Save/"Use the notes from the files" state.
-export function albumLinerNoteIsOverride(album){
-  return !!(S.albumLinerNote && S.albumLinerNote[normKey(album)] != null);
+export function albumLinerNoteIsOverride(albumId){
+  return !!(S.albumLinerNote && S.albumLinerNote[albumId] != null);
 }
 
 // GF7: the file pick plus which track's comment it came from, for the
@@ -254,9 +254,9 @@ export function albumLinerNoteIsOverride(album){
 // regardless of whether an override is currently active. t.id is
 // '<filename>|<size>|<lastModified>' (library/import.js), so its first
 // segment is the original file name the design calls for.
-export function albumLinerNotesSource(album){
+export function albumLinerNotesSource(albumId){
   let best = '', track = null;
-  albumTracks(album).forEach(i => {
+  albumTracks(albumId).forEach(i => {
     const d = S.tracks[i].details;
     if(!d) return;
     splitComments(d.comment).filter(commentQualifies).forEach(c => {
@@ -270,18 +270,16 @@ const LINER_NOTE_MAX = 4000;
 // GF7: trims and caps to a generous length, same shape the design doc
 // calls for; '' (empty after trim) is treated as "nothing typed," not a
 // zero-length override, so it reverts rather than saving an empty claim.
-export function setAlbumLinerNoteOverride(album, text){
-  const key = normKey(album);
+export function setAlbumLinerNoteOverride(albumId, text){
   const trimmed = String(text || '').trim().slice(0, LINER_NOTE_MAX);
-  if(!trimmed){ clearAlbumLinerNoteOverride(album); return; }
-  S.albumLinerNote[key] = trimmed;
-  persistAlbumLinerNote(key);
+  if(!trimmed){ clearAlbumLinerNoteOverride(albumId); return; }
+  S.albumLinerNote[albumId] = trimmed;
+  persistAlbumLinerNote(albumId);
 }
-export function clearAlbumLinerNoteOverride(album){
-  const key = normKey(album);
-  if(!(key in S.albumLinerNote)) return;
-  delete S.albumLinerNote[key];
-  persistAlbumLinerNote(key);
+export function clearAlbumLinerNoteOverride(albumId){
+  if(!(albumId in S.albumLinerNote)) return;
+  delete S.albumLinerNote[albumId];
+  persistAlbumLinerNote(albumId);
 }
 
 // D6 (docs/DESKTOP_LAYOUT.md): the desktop side panel's own "Liner notes"
@@ -297,27 +295,25 @@ export function clearAlbumLinerNoteOverride(album){
 // AU10 (docs/16_AUDIO.md §5): "the format under the title in the liner
 // notes (12″ EP · 45 RPM)" -- only ever shown for a 45 (a 33⅓ LP is the
 // unremarkable default, the same restraint crate/model.js's own
-// catalogLineFor()/crate45ChipFor() already apply). S.albumFormat is keyed
-// by albumKey() (normKey(tags.album)), not the raw album title this
-// function's own `album` param already is everywhere else in this file.
-function albumFormatLine(album){
-  const idx = albumTracks(album);
+// catalogLineFor()/crate45ChipFor() already apply).
+function albumFormatLine(albumId){
+  const idx = albumTracks(albumId);
   if(!idx.length) return '';
-  const override = (S.albumFormat && S.albumFormat[normKey(album)]) || 'auto';
+  const override = (S.albumFormat && S.albumFormat[albumId]) || 'auto';
   const format = albumFormatFor(idx, S.tracks, override);
   return format.speed === RPM_45 ? (formatRecordName(format) + ' · ' + formatSpeedText(format.speed) + ' RPM') : '';
 }
 
-export function renderLinerNotes(host, album){
+export function renderLinerNotes(host, albumId){
   host.innerHTML = '';
-  const fmtLine = album ? albumFormatLine(album) : '';
+  const fmtLine = albumId != null ? albumFormatLine(albumId) : '';
   if(fmtLine) host.appendChild(el('p','credit-format-line', fmtLine));
-  const text = album ? albumLinerNotes(album) : '';
+  const text = albumId != null ? albumLinerNotes(albumId) : '';
   // UN5 point 1: this tab has no phone call site -- it's the desktop side
   // panel's own "Liner notes" tab (player-side-panel.js) -- so its one
   // empty state can move onto emptyNote() unconditionally, no action.
   host.appendChild(text ? el('p','credit-note', text) : emptyNote({ head: 'No liner notes.', sub: "These files don't carry any." }));
-  const note = album ? albumDynamicsNote(album) : null;
+  const note = albumId != null ? albumDynamicsNote(albumId) : null;
   if(note) host.appendChild(buildDynamicsNoteEl(note));
 }
 
@@ -331,8 +327,8 @@ export function renderLinerNotes(host, album){
 // nothing rather than a guess. Informational only: this never ranks,
 // sorts or changes a pressing tier (CREDITS/SEALED's own tiers stay
 // exactly what they always were).
-export function albumDynamicsNote(album){
-  const entries = albumTracks(album).map(i => S.tracks[i]).filter(t => t && t.details);
+export function albumDynamicsNote(albumId){
+  const entries = albumTracks(albumId).map(i => S.tracks[i]).filter(t => t && t.details);
   const measured = entries.filter(t => t.details.loudness && t.details.loudness.measured);
   if(!measured.length) return null;
   const clipRuns = measured.reduce((sum, t) => sum + (t.details.loudness.clipRuns || 0), 0);
@@ -364,16 +360,16 @@ export function buildDynamicsNoteEl(note){
 }
 
 // de-duplicated by role + normKey(name) across every track on the album
-export function albumCreditRoll(album){
+export function albumCreditRoll(albumId){
   const seen = new Set(), byRole = new Map();
   const addCredit = (label, name) => {
-    const key = label + '|' + normKey(name);
-    if(!name || !normKey(name) || seen.has(key)) return;
+    const key = label + '|' + nameKey(name);
+    if(!nameKey(name) || seen.has(key)) return;
     seen.add(key);
     if(!byRole.has(label)) byRole.set(label, []);
     byRole.get(label).push(name);
   };
-  albumTracks(album).forEach(i => {
+  albumTracks(albumId).forEach(i => {
     const d = S.tracks[i].details;
     if(!d) return;
     CREDIT_ROLE_BUCKETS.forEach(([key,label]) => (d[key]||[]).forEach(n => addCredit(label, n)));
@@ -392,9 +388,9 @@ export function albumCreditRoll(album){
 // under). Normalizing the name here, not server-side, keeps the match
 // rule (normKey()) in the one place the rest of the credits code already
 // trusts it.
-export function albumCreditPairs(album){
+export function albumCreditPairs(albumId){
   const pairs = [];
-  albumCreditRoll(album).forEach((names, role) => {
+  albumCreditRoll(albumId).forEach((names, role) => {
     names.forEach(name => { const n = normKey(name); if(n) pairs.push({ name: n, role }); });
   });
   return pairs;
@@ -407,7 +403,7 @@ export function rebuildPeopleIndex(){
   peopleIndex = new Map();
   const addPerson = (name, role, trackIdx) => {
     const n = (name || '').trim(); if(!n) return;
-    const key = normKey(n); if(!key) return;
+    const key = nameKey(n); if(!key) return;
     if(!peopleIndex.has(key)) peopleIndex.set(key, {name:n, entries:[]});
     peopleIndex.get(key).entries.push({trackIdx, role});
   };
@@ -422,7 +418,7 @@ export function rebuildPeopleIndex(){
 // named accessor rather than exporting the Map itself — keeps peopleIndex
 // private to this module (search.js is the one other caller, for the
 // "People" result group)
-export function personEntryFor(name){ return peopleIndex.get(normKey(name)); }
+export function personEntryFor(name){ return peopleIndex.get(nameKey(name)); }
 
 // RF23 (docs/12_REFINE.md, "credits across friends") — the person view's
 // own "N friends have records [person] [role]" line, one per role
@@ -468,7 +464,7 @@ function appendCreditFriendsLine(section, name, role){
 }
 
 export function renderPersonView(host, name){
-  const entry = peopleIndex.get(normKey(name));
+  const entry = peopleIndex.get(nameKey(name));
   if(!entry || !entry.entries.length){
     host.appendChild(el('p','note','No credits found for “' + name + '”.'));
     return;

@@ -3,6 +3,21 @@ export function normKey(s){
     .replace(/[^a-z0-9]+/g,' ').trim();
 }
 
+// normKey(), except that a name with no Latin letters or digits (雨の音, ÷)
+// keeps its own characters instead of coming out blank, so two such names
+// are never taken for the same one. '|' is left out because saved keys use
+// it to join their parts.
+export function nameKey(s){
+  return normKey(s) || (s || '').normalize('NFKC').toLowerCase().replace(/[|\s]+/g, ' ').trim();
+}
+
+// What search compares: every letter and digit of any alphabet, without
+// accents. Symbols count only in a name made of nothing else.
+export function searchKey(s){
+  const flat = (s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  return flat.replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim() || flat.replace(/\s+/g, ' ').trim();
+}
+
 // Seconds -> "m:ss" (floored, zero-padded). The one time display every
 // scrubber/duration/mini-player readout and now-playing share card uses.
 export function fmt(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }

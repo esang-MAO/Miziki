@@ -205,13 +205,13 @@ test('isGatefoldOpen reads the module-private GF state (null when closed)', () =
 test('isSingleRecord: one track on the album is a single', () => {
   S.albumSort = {}; S.albumOrder = {};
   S.tracks = [{ tags: { disc: 1, album: 'Solo', title: 'Only Track' }, duration: 180 }];
-  assert.equal(isSingleRecord({ album: 'Solo' }), true);
+  assert.equal(isSingleRecord({ albumId: 'solo' }), true);
 });
 
 test('isSingleRecord: a long one-track record is still a single', () => {
   S.albumSort = {}; S.albumOrder = {};
   S.tracks = [{ tags: { disc: 1, album: 'Extended Mix', title: 'The One' }, duration: 20 * 60 }];
-  assert.equal(isSingleRecord({ album: 'Extended Mix' }), true);
+  assert.equal(isSingleRecord({ albumId: 'extended mix' }), true);
 });
 
 test('isSingleRecord: two or more tracks on the album is not a single', () => {
@@ -220,7 +220,7 @@ test('isSingleRecord: two or more tracks on the album is not a single', () => {
     { tags: { disc: 1, album: 'EP', title: 'A' }, duration: 180 },
     { tags: { disc: 1, album: 'EP', title: 'B' }, duration: 180 },
   ];
-  assert.equal(isSingleRecord({ album: 'EP' }), false);
+  assert.equal(isSingleRecord({ albumId: 'ep' }), false);
 });
 
 test('isSingleRecord: an album with no tracks at all is not a single', () => {

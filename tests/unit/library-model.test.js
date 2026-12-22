@@ -69,7 +69,7 @@ test('albumTracks: auto mode sorts by trackSort (disc/track/title)', () => {
     track('c', { album: 'Y', disc: 1, track: 1, title: 'Other album' }),
   ];
   S.albumSort = {}; S.albumOrder = {};
-  assert.deepEqual(albumTracks('X'), [1,0]);
+  assert.deepEqual(albumTracks('x'), [1,0]);
 });
 
 test('albumTracks: title mode sorts by title via byName', () => {
@@ -78,7 +78,7 @@ test('albumTracks: title mode sorts by title via byName', () => {
     track('b', { album: 'X', title: 'Alpha' }),
   ];
   S.albumSort = { X: 'title' }; S.albumOrder = {};
-  assert.deepEqual(albumTracks('X'), [1,0]);
+  assert.deepEqual(albumTracks('x'), [1,0]);
 });
 
 test('albumTracks: manual mode keeps saved order (by id) and appends newly added tracks', () => {
@@ -88,10 +88,10 @@ test('albumTracks: manual mode keeps saved order (by id) and appends newly added
   ];
   S.albumSort = { X: 'manual' };
   S.albumOrder = { X: ['b','a'] }; // saved order: b, a
-  assert.deepEqual(albumTracks('X'), [1,0]);
+  assert.deepEqual(albumTracks('x'), [1,0]);
   // a new track for the album appears without a saved position — gets appended
   S.tracks.push(track('c', { album: 'X', disc: 1, track: 3, title: 'C' }));
-  assert.deepEqual(albumTracks('X'), [1,0,2]);
+  assert.deepEqual(albumTracks('x'), [1,0,2]);
   assert.deepEqual(S.albumOrder.X, ['b','a','c']);
 });
 
@@ -102,7 +102,7 @@ test('albumTracks: manual mode hides (not drops) an id no longer in the album', 
   // reconnected — F3 spec) — it stays in the saved order but is skipped
   // when resolving to indices for display
   S.albumOrder = { X: ['a', 'gone'] };
-  assert.deepEqual(albumTracks('X'), [0]);
+  assert.deepEqual(albumTracks('x'), [0]);
   assert.deepEqual(S.albumOrder.X, ['a', 'gone']); // the id itself survives, unpruned
 });
 
@@ -156,14 +156,14 @@ test('displayArtist: hides the Unknown Artist fallback, passes a real name throu
   assert.equal(displayArtist('Alpha Lane'), 'Alpha Lane');
 });
 
-// Albums are told apart by title alone, so Remove album says whose songs
-// it would take when that's more than one artist.
+// A record can still hold more than one artist's songs, so Remove album
+// says whose it would take.
 test('removeAlbumWarning names the artists only when there is more than one', () => {
   const tr = (artist, albumArtist, album) => ({ tags: { artist, albumArtist, album } });
   S.tracks = [tr('Band One', 'Band One', 'Greatest Hits'), tr('Band Two', '', 'Greatest Hits'),
     tr('band one', 'BAND ONE', 'Greatest Hits'), tr('Else', 'Else', 'Other')];
-  assert.deepEqual(albumArtistNames('Greatest Hits'), ['Band One', 'Band Two']);
-  assert.equal(removeAlbumWarning(albumArtistNames('Greatest Hits')),
+  assert.deepEqual(albumArtistNames('greatest hits'), ['Band One', 'Band Two']);
+  assert.equal(removeAlbumWarning(albumArtistNames('greatest hits')),
     'This record holds songs by Band One and Band Two. All of them will be removed. ');
   assert.equal(removeAlbumWarning(['A', 'B', 'C', 'D', 'E']),
     'This record holds songs by A, B and 3 other artists. All of them will be removed. ');

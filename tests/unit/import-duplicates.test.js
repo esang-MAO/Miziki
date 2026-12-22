@@ -28,7 +28,7 @@ mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
 // analysis-client.js.
 const healCalls = { analysis: 0 };
 mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
-  namedExports: {
+  namedExports: { async updateAlbumSplits(){},
     healAnalysis: async () => { healCalls.analysis++; },
   },
 });

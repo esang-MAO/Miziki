@@ -11,6 +11,9 @@ import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { idxOf, albumTracks } from './model.js';
 import { albumKey } from '../record-art/tiers.js';
+import { albumTitleKey, albumArtistKey } from './album-key.js';
+import { carryAlbumSplit } from './album-splits.js';
+import { updateAlbumSplits } from './thumbs.js';
 import { storage, overlays, artwork } from '../storage/repo.js';
 import { applyDiscVariant } from '../record-art/looks.js';
 import { persistSealedAlbums } from './sealed.js';
@@ -164,6 +167,7 @@ export async function applyEdit(trackIds, fields, artBlob){
     const i = idxOf(id); if(i < 0) continue;
     const t = S.tracks[i];
     const oldAlbumId = albumKey(t);
+    const oldTitle = albumTitleKey(t), oldArtist = albumArtistKey(t);
     const existing = await overlays.get(id);
     const merged = Object.assign({}, existing && existing.fields, fields);
     // editedAt stamps this exact write for the cross-device overlay merge
@@ -172,6 +176,7 @@ export async function applyEdit(trackIds, fields, artBlob){
     // this is the only place that timestamp can be recorded.
     await overlays.put({id, fields: merged, editedAt: Date.now()});
     Object.assign(t.tags, tagFields);
+    if(albumTitleKey(t) === oldTitle) carryAlbumSplit(oldTitle, oldArtist, albumArtistKey(t));
     if(Object.keys(detailFields).length) t.details = Object.assign({}, t.details || emptyDetails(), detailFields);
     // the album id is recomputed from the (possibly just-edited) album
     // title — carry the seal state over so a retag never seals or unseals
@@ -202,8 +207,19 @@ export async function applyEdit(trackIds, fields, artBlob){
     await deleteCrateArtTiers(albumId);
     buildCrateTier(albumId, 'S').catch(() => {});
   }
+  await splitAfterEdit(fields);
   if(sealedChanged) persistSealedAlbums();
   scheduleBackupSync();
+}
+
+// New tags can put two records on one title, or a song on another record.
+// Any row on screen may be affected, so then the library is drawn again.
+async function splitAfterEdit(fields){
+  if(!['artist', 'album', 'albumArtist', 'title', 'track'].some(k => k in fields)) return;
+  const keys = () => S.tracks.map(albumKey).join('\n');
+  const before = keys();
+  await updateAlbumSplits();
+  if(keys() !== before) renderTracks();
 }
 
 // clears a track's whole overlay (fields + artwork), restoring it to
@@ -306,7 +322,7 @@ export function setAlbumFormatOverride(albumId, override){
   persistAlbumFormat(albumId);
   const t = current();
   if(t && albumKey(t) === albumId){
-    const idx = albumTracks(t.tags.album);
+    const idx = albumTracks(albumId);
     S.recordFormat = albumFormatFor(idx, S.tracks, override);
     applyWobbleRate(S.platterRate);
     applyCharacter();
@@ -335,7 +351,7 @@ function fmtMinSec(sec){
 function paintEditFormatResult(track, override){
   const summary = $('#editFormatSummary'); const note = $('#editFormatNote');
   if(!summary || !note) return;
-  const idx = albumTracks(track.tags.album);
+  const idx = albumTracks(albumKey(track));
   const format = albumFormatFor(idx, S.tracks, override);
   summary.textContent = formatRecordName(format) + ' · ' + formatSpeedText(format.speed) + ' RPM';
   const lengths = sideLengthsFor(idx, S.tracks);

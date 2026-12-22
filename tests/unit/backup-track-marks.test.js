@@ -36,6 +36,7 @@ mock.module(new URL('../../src/sync/images.js', import.meta.url).href, {
 });
 
 const { S } = await import('../../src/state.js');
+const { albumKey } = await import('../../src/library/album-key.js');
 const { toDoc, validateDoc, canonicalStringify } = await import('../../src/sync/backup-doc.js');
 const { mergeRows } = await import('../../src/sync/merge.js');
 const { trackIdentityKey } = await import('../../src/record-art/tiers.js');
@@ -157,7 +158,7 @@ test('a doc from before BM4, with no trackMarks at all, merges as no marks', () 
   assert.equal(validateDoc(a), true);
 });
 
-function pullClient(remoteDoc, checksum){
+function pullClient(remoteDoc, checksum, updatedAt = 't1'){
   return {
     auth: { getUser: async () => ({ data: { user: { id: 'user-1', email: 'a@b.test' } } }) },
     rpc(){ return Promise.resolve({ error: null }); },
@@ -165,9 +166,9 @@ function pullClient(remoteDoc, checksum){
       return {
         select(cols){
           if(cols.indexOf('checksum') >= 0){
-            return { in(){ return Promise.resolve({ data: [{ device_id: 'device-b', doc: remoteDoc, updated_at: 't1', checksum }], error: null }); } };
+            return { in(){ return Promise.resolve({ data: [{ device_id: 'device-b', doc: remoteDoc, updated_at: updatedAt, checksum }], error: null }); } };
           }
-          return Promise.resolve({ data: [{ device_id: 'device-b', updated_at: 't1' }], error: null });
+          return Promise.resolve({ data: [{ device_id: 'device-b', updated_at: updatedAt }], error: null });
         },
       };
     },
@@ -198,6 +199,25 @@ test('a pull brings another device\'s marks onto this one and saves them', async
   assert.deepEqual(marksFor(MIX), [{ n: 1, at: 725 }]);
   assert.equal('bad|key|shape' in S.trackMarks, false);
   assert.deepEqual(metaStore.get('trackMarks'), S.trackMarks);
+});
+
+test('a pull brings which record keeps a shared title, and both devices then agree', async () => {
+  freshState();
+  const live = artist => ({ id: artist, name: 'x', tags: { title: 'One', artist, albumArtist: artist, album: 'Live', track: 1, disc: 1 } });
+  S.tracks = [live('First'), live('Second')];
+  const remoteDoc = toDoc(local('device-b', {
+    albumSplits: { live: { first: 'first', second: '' }, broken: 'no' },
+    updatedAt: { albumSplits: { live: { seq: 1, at: 900 }, broken: { seq: 1, at: 900 } } },
+  }));
+  assert.equal(validateDoc(remoteDoc), true);
+  const checksum = await fakeSha256Hex(new TextEncoder().encode(canonicalStringify(remoteDoc)));
+  globalThis.MizikiSocial = { getClient(){ return pullClient(remoteDoc, checksum, 't2'); }, on(){}, status(){ return { auth: 'signedOut' }; } };
+  pullBackupOnForeground();
+  await settle();
+  assert.deepEqual(S.albumSplits, { live: { first: 'first', second: '' } });
+  assert.deepEqual(S.tracks.map(albumKey), ['live|first', 'live']);
+  assert.deepEqual(metaStore.get('albumSplits'), S.albumSplits);
+  S.albumSplits = {};
 });
 
 test('Download my data includes marks', () => {
