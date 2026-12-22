@@ -13,6 +13,7 @@
    src/gatefold/sealed-front.js. */
 import { S, current, touchBackupKey } from '../state.js';
 import { $, el } from '../util/dom.js';
+import { gatefoldSelectLabel, gatefoldCanUnfold, gatefoldTallHeight } from './select-list.js';
 import { sheetHeader } from '../ui/parts.js';
 import { sleep } from '../util/async.js';
 import { clamp } from '../util/math.js';
@@ -159,6 +160,59 @@ export function updateGatefoldScale(){
   if(!GF) return;
   const s = GF.mode === 'wide' ? 1 : Math.min(window.innerWidth / GF.geom.referenceWidth, window.innerHeight / GF.geom.referenceHeight);
   document.documentElement.style.setProperty('--gf-page-scale', s);
+  if(GF.tall) gatefoldMeasureTall();
+  else gatefoldUpdateUnfold();
+}
+
+// GS2: the taller track list. The folded panel is the square jacket (about
+// seven rows); "All N tracks" at its foot unfolds it down to just above
+// the mini player (or the tab bar, with nothing loaded), hiding the info
+// lines, the sleeves and the buttons under the cover while it's open, and
+// "Fold up" puts it back. A record always opens folded. Only the phone
+// layout has it: wide mode already shows the whole list, short mode is
+// already a flat list.
+// The pure parts (when it can unfold, how tall) are in select-list.js.
+function gatefoldMeasureTall(){
+  if(!GF) return;
+  const panel = $('.gf-right');
+  if(!panel) return;
+  const r = panel.getBoundingClientRect();
+  const h = gatefoldTallHeight(r.top, r.width, GF.geom.panelSize, gatefoldSleeveRowBudget().bottom);
+  $('#gatefold').style.setProperty('--gf-tall-h', h + 'px');
+}
+export function gatefoldSetTall(on){
+  if(!GF) return;
+  const tall = !!on && gatefoldCanUnfold(GF);
+  GF.tall = tall;
+  const overlay = $('#gatefold');
+  if(tall) gatefoldMeasureTall();
+  overlay.classList.toggle('gf-tall', tall);
+  if(!tall){ const list = $('#gfTracklist'); if(list) list.scrollTop = 0; }
+  gatefoldUpdateUnfold();
+}
+export function gatefoldToggleTall(){
+  if(GF) gatefoldSetTall(!GF.tall);
+}
+// The button shows only where it does something: folded with more tracks
+// than fit, or unfolded. Select and Track order unfold the list
+// themselves and fold it back on Done, so it hides while either is on
+// (it would sit under their own bottom bar).
+function gatefoldUpdateUnfold(){
+  const btn = $('#gfUnfold');
+  if(!btn) return;
+  const list = $('#gfTracklist');
+  const busy = !GF || GF.selecting || GF.reordering;
+  const overflows = !!list && list.scrollHeight > list.clientHeight + 4;
+  const shown = !busy && gatefoldCanUnfold(GF) && (GF.tall || overflows);
+  btn.hidden = !shown;
+  const panel = $('.gf-right');
+  if(panel) panel.classList.toggle('gf-has-unfold', shown);
+  if(!shown) return;
+  const n = GF.trackIdx.length;
+  btn.setAttribute('aria-expanded', String(!!GF.tall));
+  const label = btn.querySelector('.gf-unfold-label');
+  if(label) label.textContent = GF.tall ? 'Fold up' : 'All ' + n + ' tracks';
+  btn.classList.toggle('gf-unfold-up', !!GF.tall);
 }
 
 // same ordering albumTracks() has always returned (spec §A4)
@@ -236,7 +290,17 @@ function gatefoldTrackRow(i, pos, trackIdx, playHandler, reorderCtl, selecting){
   row.dataset.pos = pos;
   const isNow = i === S.index;
   row.classList.toggle('gf-now-playing', isNow);
-  if(selecting) row.classList.toggle('picked', GF && GF.selection.has(t.id));
+  if(selecting){
+    const picked = !!(GF && GF.selection.has(t.id));
+    row.classList.toggle('picked', picked);
+    row.setAttribute('aria-pressed', String(picked));
+    // GS1 (docs/65_GATEFOLD_SELECT_LIST.md): a round check before the
+    // number, empty until the row is picked, so every row shows it can be
+    // picked before any of them is.
+    const check = el('span','gf-check');
+    check.setAttribute('aria-hidden','true');
+    row.appendChild(check);
+  }
   const num = el('span','gf-tn');
   if(isNow) num.appendChild(gatefoldNowGlyph()); else num.textContent = String(pos).padStart(2,'0');
   row.appendChild(num);
@@ -380,8 +444,11 @@ export function gatefoldSideWearShares(sides){
 // mode's own label, left, and a primary Done, right. sheetHeader() isn't
 // quite this (its right side is a × close icon, not a text "Done"), so
 // this is its own small builder rather than bending that one to fit.
-function gatefoldModeBar(label, onDone){
+// GS1: Select puts its Select all/Select none on the bar's left (lead),
+// so the bottom bar keeps only the two actions that change anything.
+function gatefoldModeBar(label, onDone, lead){
   const bar = el('div','gf-mode-bar');
+  if(lead) bar.appendChild(lead);
   bar.appendChild(el('span','p-sheet-title', label));
   const done = el('button','p-btn p-btn--primary','Done');
   done.type = 'button';
@@ -390,10 +457,28 @@ function gatefoldModeBar(label, onDone){
   return bar;
 }
 
+// GS1: Edit N / Remove N, each with its own small icon. Both stay in
+// place (dimmed, disabled) until a track is picked, so the bar doesn't
+// jump when the first one is. Each icon is a fixed markup literal.
+function gatefoldSelectAction(cls, icon, word, n, onClick){
+  const b = el('button', cls);
+  b.type = 'button';
+  b.disabled = n === 0;
+  if(icon === 'edit') b.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M11.3 2.3l2.4 2.4-8 8L2.5 13.5l.8-3.2z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+  else b.innerHTML = '<svg width="15" height="15" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+  b.appendChild(document.createTextNode(n > 0 ? word + ' ' + n : word));
+  b.addEventListener('click', onClick);
+  return b;
+}
+
 export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
   const host = document.createDocumentFragment();
-  host.appendChild(el('p','gf-tl-head', item.artist));
-  host.appendChild(el('h2','gf-tl-title', item.album));
+  // GS2 (docs/65_GATEFOLD_SELECT_LIST.md): one line -- the album, then
+  // the artist smaller beside it -- so the list starts higher and the
+  // folded panel shows about two more tracks.
+  const title = el('h2','gf-tl-title', item.album);
+  title.appendChild(el('span','gf-tl-by', item.artist));
+  host.appendChild(title);
   if(opts && opts.reorder){
     const album = albumOrderKey(item.albumId);
     // UN5 point 6: the mode bar's label + primary Done -- gf-reorder-bar/
@@ -426,28 +511,23 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
   // and never actually reach above the real mini-player. Flagged in the
   // PR body.
   if(opts && opts.select){
-    host.appendChild(gatefoldModeBar(GF.selection.size + ' selected', gatefoldExitSelectMode));
-    trackIdx.forEach((i, k) => {
-      host.appendChild(gatefoldTrackRow(i, k + 1, trackIdx, playHandler, null, true));
-    });
-    const bar = el('div','gf-select-actions');
+    const n = GF.selection.size;
     // GF16 (Ken, 2026-11-06): the library's own select bar has a Select
     // all/Select none toggle (library/view.js's selectAllVisible()) --
     // this mirrors it for the gatefold's own GF.selection, scoped to this
     // album's trackIdx rather than the library's visibleTrackIds().
+    // GS1: it now sits on the mode bar's left as a text button.
     const allPicked = trackIdx.length > 0 && trackIdx.every(i => GF.selection.has(S.tracks[i].id));
-    const allBtn = el('button','p-btn', allPicked ? 'Select none' : 'Select all');
+    const allBtn = el('button','gf-mode-lead', allPicked ? 'Select none' : 'Select all');
     allBtn.type = 'button';
     allBtn.addEventListener('click', () => gatefoldToggleSelectAll(trackIdx));
-    const editBtn = el('button','p-btn','Edit');
-    editBtn.type = 'button';
-    editBtn.disabled = GF.selection.size === 0;
-    editBtn.addEventListener('click', gatefoldSelectEdit);
-    const removeBtn = el('button','p-btn p-btn--danger','Remove');
-    removeBtn.type = 'button';
-    removeBtn.disabled = GF.selection.size === 0;
-    removeBtn.addEventListener('click', gatefoldSelectDelete);
-    bar.appendChild(allBtn); bar.appendChild(editBtn); bar.appendChild(removeBtn);
+    host.appendChild(gatefoldModeBar(gatefoldSelectLabel(n), gatefoldExitSelectMode, allBtn));
+    trackIdx.forEach((i, k) => {
+      host.appendChild(gatefoldTrackRow(i, k + 1, trackIdx, playHandler, null, true));
+    });
+    const bar = el('div','gf-select-actions');
+    bar.appendChild(gatefoldSelectAction('p-btn', 'edit', 'Edit', n, gatefoldSelectEdit));
+    bar.appendChild(gatefoldSelectAction('p-btn p-btn--danger', 'bin', 'Remove', n, gatefoldSelectDelete));
     host.appendChild(bar);
     return host;
   }
@@ -1266,12 +1346,25 @@ export function gatefoldMoreMenuTrackOrder(){
   touchBackupKey('albumOrder', album);
   queueSave();
   GF.reordering = true;
+  gatefoldModeUnfold();
   refreshGatefoldTracklist();
 }
 export function gatefoldExitReorderMode(){
   if(!GF) return;
   GF.reordering = false;
   refreshGatefoldTracklist();
+  gatefoldModeRefold();
+}
+// GS2: Select and Track order want the whole list in view, so they open
+// it out, and Done puts it back the way it was.
+function gatefoldModeUnfold(){
+  GF.tallBeforeMode = !!GF.tall;
+  gatefoldSetTall(true);
+}
+function gatefoldModeRefold(){
+  if(!GF) return;
+  gatefoldSetTall(!!GF.tallBeforeMode);
+  GF.tallBeforeMode = false;
 }
 // GF15: "Select" re-homed from the retired renderAlbumDetail() (which
 // read the library header's own global S.view.editSelecting/
@@ -1286,6 +1379,7 @@ export function gatefoldMoreMenuSelect(){
   if(!GF) return;
   GF.selecting = true;
   GF.selection.clear();
+  gatefoldModeUnfold();
   refreshGatefoldTracklist();
 }
 export function gatefoldExitSelectMode(){
@@ -1293,6 +1387,7 @@ export function gatefoldExitSelectMode(){
   GF.selecting = false;
   GF.selection.clear();
   refreshGatefoldTracklist();
+  gatefoldModeRefold();
 }
 function gatefoldToggleTrackSelect(id){
   if(!GF) return;
@@ -1363,6 +1458,7 @@ function refreshGatefoldTracklist(){
   // GX3 decision 16: entering or leaving track order/select mode hides or
   // brings back next and previous.
   updateGatefoldStepButtons();
+  gatefoldUpdateUnfold();
 }
 
 function gatefoldInfoAndSleeveHTML(item){
@@ -1618,6 +1714,7 @@ function updateBackCoverMenuState(usingCustomImage){
 function gatefoldSetTurnedOver(on){
   if(!GF) return;
   GF.turnedOver = !!on;
+  if(GF.turnedOver && GF.tall) gatefoldSetTall(false);
   $('#gatefold').classList.toggle('gf-turned-over', GF.turnedOver);
   document.querySelectorAll('#gfFlipDots span').forEach((dot, i) =>
     dot.classList.toggle('active', (i === 1) === GF.turnedOver));
@@ -1635,6 +1732,7 @@ export function gatefoldToggleTurnedOver(){
 export function gatefoldSwitchPanel(panel){
   if(!GF) return;
   GF.panel = panel;
+  if(panel !== 'right' && GF.tall) gatefoldSetTall(false);
   const overlay = $('#gatefold');
   overlay.classList.toggle('gf-panel-left', panel === 'left');
   overlay.classList.toggle('gf-panel-right', panel === 'right');
@@ -2106,6 +2204,7 @@ export async function gatefoldStepTo(item, dir){
   // PK3 decision 15, as openCrateAlbum() does: opening another record
   // takes the "Pulled for you" tag off the pulled one.
   if(!isPulledAlbum(item.albumId)) clearPulledAlbum();
+  if(g.tall) gatefoldSetTall(false);
   const format = gatefoldItemFormat(item);
   Object.assign(g, { item, trackIdx, panel: 'right', turnedOver: false,
     geom: gatefoldGeometry(format, window.innerWidth),
@@ -2127,6 +2226,7 @@ export async function gatefoldStepTo(item, dir){
   $('#gfShadow').style.opacity = '0';
   updateGatefoldStepButtons();
   gatefoldRelayoutSleeveRows();
+  gatefoldUpdateUnfold();
   if(!REDUCED){
     const back = gatefoldSlide(parts, -s * GF_STEP_SLIDE_PX, 0, 0, 1);
     out.forEach(a => a && a.cancel());
@@ -2170,13 +2270,13 @@ export function openGatefold(item, opts){
   const night = isAfterSunset(currentDayPosition().phase);
   const origin = (opts && opts.origin) || null;
   GF = {item, trackIdx, panel:'right', seq: ++gfSeqCounter, mode, returnFocus: document.activeElement, geom, discGroups, turnedOver: false, night, reordering: false, selecting: false, selection: new Set(),
-    origin, originList: snapshotOriginList(origin)};
+    tall: false, tallBeforeMode: false, origin, originList: snapshotOriginList(origin)};
   gatefoldSetBackLabel(GF.origin);
 
   const overlay = $('#gatefold');
   overlay.classList.toggle('gf-wide', mode === 'wide');
   overlay.classList.toggle('gf-short', mode === 'short');
-  overlay.classList.remove('gf-chrome-in');
+  overlay.classList.remove('gf-chrome-in', 'gf-tall');
   overlay.classList.add('gf-panel-right');
   overlay.classList.remove('gf-panel-left', 'gf-panel-dragging');
   overlay.style.opacity = '';
@@ -2208,6 +2308,7 @@ export function openGatefold(item, opts){
   overlay.setAttribute('aria-hidden','false');
   gatefoldScrollListsToTop();
   gatefoldRelayoutSleeveRows();
+  gatefoldUpdateUnfold();
   gatefoldWireGestures();
   runGatefoldOpen(mode);
   // GX1 (docs/47_GATEFOLD_EXITS.md decision 1): the mini-player and the
@@ -2242,6 +2343,7 @@ export async function closeGatefold(){
     await sleep(Math.round(GATEFOLD_ANIM.closeMs * 0.4));
   }
   overlay.classList.remove('open','gf-wide','gf-night');
+  overlay.classList.remove('gf-tall');
   $('#gfFlatTracks').classList.remove('show');
   overlay.style.opacity = ''; overlay.style.transition = '';
   overlay.setAttribute('aria-hidden','true');
@@ -2258,6 +2360,7 @@ export function closeGatefoldInstant(){
   gatefoldTeardownGestures();
   const overlay = $('#gatefold');
   overlay.classList.remove('open','gf-wide','gf-chrome-in','gf-night');
+  overlay.classList.remove('gf-tall');
   $('#gfFlatTracks').classList.remove('show');
   overlay.style.opacity = ''; overlay.style.transition = '';
   overlay.setAttribute('aria-hidden','true');

@@ -1792,6 +1792,13 @@
         <div class="gf-tracklist" id="gfTracklist" tabindex="-1"></div>
         <div class="gf-tl-fade"></div>
         <div class="gf-shadow" id="gfShadow"></div>
+        <!-- GS2 (docs/65_GATEFOLD_SELECT_LIST.md): unfolds the track list
+             down to the mini player, and folds it back. Label and hidden
+             state are set by gatefold/view.js's gatefoldUpdateUnfold(). -->
+        <button type="button" class="gf-unfold" id="gfUnfold" aria-controls="gfTracklist" aria-expanded="false" hidden>
+          <svg class="gf-unfold-chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.5 7.5L6 4l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="gf-unfold-label">All tracks</span>
+        </button>
       </div>
       <!-- UN7 point 2: the real cover's own left edge (#gfLeftCueArt,
            src set alongside #gfCoverArt in gatefoldSetCoverArt()),
@@ -1800,15 +1807,12 @@
       <button type="button" class="gf-left-cue" id="gfLeftCue" aria-label="Inside left panel">
         <img class="gf-left-cue-art" id="gfLeftCueArt" alt="">
         <div class="gf-left-cue-no-art-face" id="gfLeftCueNoArtFace"></div>
-        <div class="gf-cue-chip"><span>‹ Inside</span></div>
       </button>
       <div class="gf-cover" id="gfCover">
         <div class="gf-face gf-face-front"><img id="gfCoverArt" alt=""><div class="gf-cover-no-art-face" id="gfCoverNoArtFace"></div></div>
         <div class="gf-face gf-face-back">
           <div class="gf-left" id="gfLeft" tabindex="-1"></div>
-          <button type="button" class="gf-right-cue" id="gfRightCue" aria-label="Back to tracklist">
-            <div class="gf-cue-chip"><span>Tracks ›</span></div>
-          </button>
+          <button type="button" class="gf-right-cue" id="gfRightCue" aria-label="Back to tracklist"></button>
         </div>
       </div>
     </div>
@@ -1882,7 +1886,7 @@
       </span>
     </button>
     <button class="p-list-menu-item" id="gfMoreTrackOrderBtn" role="menuitem">Track order</button>
-    <button class="p-list-menu-item" id="gfMoreSelectBtn" role="menuitem">Select</button>
+    <button class="p-list-menu-item" id="gfMoreSelectBtn" role="menuitem">Select tracks</button>
     <div class="p-list-menu-divider"></div>
     <button class="p-list-menu-item p-list-menu-item--danger" id="gfMoreRemoveAlbumBtn" role="menuitem">Remove album…</button>
   </div>
@@ -1978,9 +1982,14 @@
        the same gatefoldToggleTurnedOver(), never a duplicate of its
        logic. Hidden outside .gf-wide, same as the button above. -->
   <button class="cta ghost gf-turn-over-btn" id="gfTurnOverText" type="button" aria-pressed="false">Turn it over</button>
-  <div class="gf-panel-toggle sr-only" id="gfPanelToggle">
-    <button data-panel="right" aria-pressed="true">Tracks</button>
-    <button data-panel="left" aria-pressed="false">Inside</button>
+  <!-- GS3 (docs/65_GATEFOLD_SELECT_LIST.md): Tracks | Inside, shown in the
+       top bar between Back and ⋯ on a phone (it was screen-reader only,
+       and the sideways "‹ Inside" tab on the cover's edge was the only
+       way to see it). gatefoldSwitchPanel() keeps it in step with a
+       swipe. -->
+  <div class="gf-panel-toggle" id="gfPanelToggle" role="group" aria-label="Show">
+    <button type="button" data-panel="right" aria-pressed="true">Tracks</button>
+    <button type="button" data-panel="left" aria-pressed="false">Inside</button>
   </div>
 </div>
 
