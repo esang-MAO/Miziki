@@ -147,6 +147,7 @@ Tracking is one of three tokens, never a literal: `--track-caps` (`.08em`, caps,
 
 Hierarchy by tone before size: in any list, title at `--paper`, secondary at `rgba(paper,.85)`, tertiary at `--muted`; `--muted-2` only at `--fs-body` (14px) and up.
 Readability in both themes (docs/63_READABILITY.md, TX1): words on a `var(--paper)` fill use `--on-paper`, never `--on-accent`; text tinted by the time of day uses `--phase-ink`; a colour that must change at night or in light theme is a token with a light value in `22-theme.css`, never a literal in the rule. `tests/unit/readability.test.js` checks the phases and room skies.
+Long tracks (docs/66_LONG_TRACK_MEMORY.md, LM1–LM2): track analysis goes to the worker a piece at a time (`audio/track-analyzer.js`), never as a whole-track copy, and a header with no channel count is counted as stereo.
 Gatefold Select, unfold and Tracks | Inside (docs/65_GATEFOLD_SELECT_LIST.md, GS1–GS3): the dark gatefold panel holds `--ring`/`--danger` to the dark set in both themes; the track list unfolds only in the phone layout and a record always opens folded; the pure rules are in `src/gatefold/select-list.js`.
 
 **Spacing:** `--sp-1` 4px · `--sp-2` 8px · `--sp-3` 12px · `--sp-4` 16px · `--sp-5` 24px · `--sp-6` 32px · `--sp-7` 48px · `--sp-8` 64px. A heading sits closer to what it heads than to what's above it. **Radii:** `--radius-control` 4px, `--radius-card` 12px; circles stay plain `50%`.

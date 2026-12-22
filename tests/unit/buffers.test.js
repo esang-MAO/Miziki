@@ -28,7 +28,10 @@ test('decodedBytesFor: duration * channels * rate * 4 bytes/sample', () => {
 test('decodedBytesFor: missing/invalid inputs clamp to 0, never negative or NaN', () => {
   assert.equal(decodedBytesFor(null, null, null), 0);
   assert.equal(decodedBytesFor(-5, 2, 48000), 0);
-  assert.equal(decodedBytesFor(10, 0, 48000), 10 * 1 * 48000 * 4);
+  // LM2: no channel count from the header counts as stereo
+  assert.equal(decodedBytesFor(10, 0, 48000), 10 * 2 * 48000 * 4);
+  assert.equal(decodedBytesFor(10, null, 48000), 10 * 2 * 48000 * 4);
+  assert.equal(decodedBytesFor(10, 1, 48000), 10 * 1 * 48000 * 4);
 });
 
 test('touchLRU: moves the touched index to the front and evicts past maxKeep, never the current track', () => {

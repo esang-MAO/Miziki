@@ -14,7 +14,7 @@ import { invalidateCrateModel } from '../crate/model.js';
 import { decodeAudioFile } from '../audio/engine.js';
 import { TRUE_PEAK_VERSION } from '../audio/loudness.js';
 import { analyzeTrack } from '../audio/analysis-client.js';
-import { decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
+import { decodedBytesFor, DECODE_MAX_BYTES, DECODE_SOLO_BYTES, releaseDecodedExceptCurrent } from '../player/buffers.js';
 
 // BD3 (docs/38_BEFORE_THE_DOMAIN.md): healAnalysis() below re-decodes a
 // track the same way import does -- without this, a track
@@ -341,15 +341,23 @@ export async function healAnalysis(){
       const rec = await tracks.get(t.id);
       const blob = await tracks.audio(t.id);
       if(rec && blob){
-        const raw = await blob.arrayBuffer();
+        // LM1 (docs/66_LONG_TRACK_MEMORY.md): a long track's decode is
+        // hundreds of megabytes, so other songs kept decoded for quick
+        // replay are let go first (they decode again when next played).
+        if(decodedBytesFor(t.duration, t.meta && t.meta.ch, HEAL_ESTIMATE_SAMPLE_RATE) > DECODE_SOLO_BYTES) releaseDecodedExceptCurrent();
+        let raw = await blob.arrayBuffer();
         // Found 2026-10-26: decoded off the live S.ctx — see
         // decodeAudioFile()'s own comment — so this idle heal pass can't
         // contend with whatever's already playing.
         const buffer = await decodeAudioFile(raw);
+        raw = null;
         const channels = [];
         for(let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
-        // PL6 item 1: off the main thread, via the analysis worker.
-        const analysis = await analyzeTrack(channels, buffer.sampleRate);
+        // PL6 item 1: off the main thread, via the analysis worker. LM1:
+        // a piece at a time, and dropped (left for a later pass) the
+        // moment music starts, so this decode is let go before the song
+        // being played needs the memory.
+        const analysis = await analyzeTrack(channels, buffer.sampleRate, { shouldStop: () => S.playing || S.scrubbing });
         t.details.loudness = analysis.loudness;
         if(analysis.hook){
           t.details.hookStart = analysis.hook.hookStart;
