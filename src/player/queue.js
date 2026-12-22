@@ -1,6 +1,7 @@
 /* ================= queue, shuffle, repeat ================= */
 import { S, current, touchBackupKey } from '../state.js';
 import { $, el } from '../util/dom.js';
+import { timeAgo } from '../util/text.js';
 import { trackTier, trackIdentityKey } from '../record-art/tiers.js';
 import { sameRecord, recordKey, recordSides, isTestPressing, nextSideLine } from '../pressing/test-pressing.js';
 import { idOf } from '../library/model.js';
@@ -620,24 +621,6 @@ export function undoQueueChange(){
   renderQueueSheet(queueSheetHost);
 }
 
-// a small, local relative-time formatter rather than importing
-// profile/storefront.js's own timeAgoShort() -- that module sits inside a
-// wide, already-circular profile/social import cluster, and this file is
-// imported far too widely (transport.js, controls.js, main.js's own boot
-// sequence) to be worth adding an edge into it for one string formatter.
-// Same "duplicate rather than add an edge" call CLAUDE.md documents for
-// sync/images.js's own cropSquareStepped().
-function queueRelativeTime(ms){
-  const s = Math.max(0, Math.round(ms / 1000));
-  if(s < 60) return 'just now';
-  const m = Math.round(s / 60);
-  if(m < 60) return m + ' min' + (m === 1 ? '' : 's') + ' ago';
-  const h = Math.round(m / 60);
-  if(h < 24) return h + ' hour' + (h === 1 ? '' : 's') + ' ago';
-  const d = Math.round(h / 24);
-  return d + ' day' + (d === 1 ? '' : 's') + ' ago';
-}
-
 // §6: "Save queue as playlist" -- the whole current queue (already-played
 // portion included), in its current (possibly shuffled) order, deduplicated
 // by id the same way a playlist's own items array always is. LB2 (docs/
@@ -843,7 +826,7 @@ export function renderQueueSheet(host){
       name.appendChild(el('b', null, t.tags.title));
       const key = trackIdentityKey(t);
       const when = S.trackLastPlayed[key];
-      name.appendChild(el('em', null, when ? queueRelativeTime(Date.now() - when) : t.tags.artist));
+      name.appendChild(el('em', null, when ? timeAgo(Date.now() - when) : t.tags.artist));
       li.appendChild(name);
       rul.appendChild(li);
     });

@@ -1,7 +1,7 @@
 import { getVariantDef, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS, KONGO_IDS } from '../record-art/tiers.js';
 import {
   SHARE_FORMATS, shareFitText, roundRectPath,
-  resolveShareStyle, drawDiagonalWordmark, loadImageEl, drawCover, fillShareDisc, fillVariantSwatch, drawShareFooter,
+  resolveShareStyle, drawDiagonalWordmark, loadImageEl, drawCover, fillShareDisc, fillVariantSwatch, drawShareFooter, shadowed,
 } from './styles.js';
 
 /* ---- Pressings card (composePressingsShareImage) — a grid of unlocked
@@ -88,11 +88,6 @@ export function pressingsShelves(format, familyCount){
   const rowH = S.art + S.ledge + 22 + S.name + 12 + S.album + S.rowGap;
   const rowsFit = Math.max(1, Math.floor((S.footerLineY - 40 - gridTop + S.rowGap) / rowH));
   return { chipsTop, gridTop, rowH, rowsFit: Math.min(rowsFit, GRID_ROWS[fmt]) };
-}
-
-function shadowed(ctx, blur, dy, alpha, draw){
-  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,' + alpha + ')'; ctx.shadowBlur = blur; ctx.shadowOffsetY = dy;
-  draw(); ctx.restore();
 }
 
 // one shelf tile: the cover leaning at the back, the pressing standing in

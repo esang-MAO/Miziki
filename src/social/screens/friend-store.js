@@ -1,6 +1,7 @@
 import { $, el } from '../../util/dom.js';
+import { timeAgo } from '../../util/text.js';
 import {
-  storeStat, localAlbumArt, timeAgoShort, noArtCover,
+  storeStat, localAlbumArt, noArtCover,
   renderStoreError, STORE_TIER_LABEL, renderPressingCard, storeShelvesSection, profileHeaderPlate,
   storeWallSection,
 } from '../../profile/storefront.js';
@@ -187,7 +188,7 @@ function friendNowSpinningRow(full){
     text.appendChild(el('em', null, wording ? (sub + ' · ' + wording) : sub));
     card.appendChild(text);
     if(full.nowSpinning.started_at) card.appendChild(el('span','store-spin-ago',
-      timeAgoShort(Date.now() - new Date(full.nowSpinning.started_at).getTime())));
+      timeAgo(Date.now() - new Date(full.nowSpinning.started_at).getTime())));
   } else {
     text.appendChild(el('b', null, 'Nothing spinning right now'));
     card.appendChild(text);

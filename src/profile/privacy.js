@@ -11,7 +11,8 @@
    sharing, requests, blocked) show a calm "sign in to use this" row
    instead of fetching anything. */
 import { el } from '../util/dom.js';
-import { storeSwitch, timeAgoShort } from './storefront.js';
+import { storeSwitch } from './storefront.js';
+import { timeAgo } from '../util/text.js';
 import { getBackupStatus, collectDownloadData, pushOrClearListeningRhythm } from '../sync/backup.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 
@@ -20,7 +21,7 @@ function backupStatusLine(){
   if(!st.backedUp && !st.lastSyncedAt) return st.waiting ? 'Waiting for connection.' : 'Not backed up.';
   if(st.waiting) return 'Backed up · syncing…';
   if(st.lastError) return 'Backed up · last sync had trouble, will retry.';
-  return st.lastSyncedAt ? 'Backed up · ' + timeAgoShort(Date.now() - st.lastSyncedAt) + ' ago' : 'Not backed up.';
+  return st.lastSyncedAt ? 'Backed up · ' + timeAgo(Date.now() - st.lastSyncedAt) : 'Not backed up.';
 }
 
 function visibilityPicker(body, current){

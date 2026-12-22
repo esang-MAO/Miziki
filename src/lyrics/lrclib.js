@@ -26,6 +26,7 @@
    Only 'found' saves anything. */
 import { lyrics } from '../storage/repo.js';
 import { parseLrc, hasWords } from './lrc.js';
+import { isOffline } from '../util/net.js';
 
 export const LRCLIB_GET = 'https://lrclib.net/api/get';
 export const LRCLIB_CLIENT = 'Miziki (https://miziki.app)';
@@ -45,8 +46,6 @@ export function lrclibUrl(t){
   if(secs >= 1 && secs <= 3600) q.set('duration', String(secs));
   return LRCLIB_GET + '?' + q.toString();
 }
-
-function offline(){ return typeof navigator !== 'undefined' && navigator.onLine === false; }
 
 async function ask(url, fetchImpl){
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
@@ -76,7 +75,7 @@ export function pickLyrics(body){
 export async function lookUpLyrics(t, fetchImpl = globalThis.fetch, { timedOnly = false } = {}){
   const url = lrclibUrl(t);
   if(!url) return { status: 'missing' };
-  if(offline()) return { status: 'offline' };
+  if(isOffline()) return { status: 'offline' };
   let res, body;
   try{
     res = await ask(url, fetchImpl);
@@ -84,7 +83,7 @@ export async function lookUpLyrics(t, fetchImpl = globalThis.fetch, { timedOnly 
     if(!res.ok) return { status: 'error' };
     body = await res.json();
   }catch(_e){
-    return { status: offline() ? 'offline' : 'error' };
+    return { status: isOffline() ? 'offline' : 'error' };
   }
   if(body && body.instrumental === true) return { status: 'instrumental' };
   const found = pickLyrics(body);

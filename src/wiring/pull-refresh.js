@@ -5,14 +5,11 @@
 // other module that touches it already has (see src/main.js's own entry
 // in CLAUDE.md).
 import { $, el } from '../util/dom.js';
+import { isOffline } from '../util/net.js';
 import { wirePullToRefresh } from '../shell/pull-refresh.js';
 import { refreshHome } from '../social/screens/home.js';
 import { refreshProfileHome } from '../profile/screens.js';
 import { profileSide } from '../profile/sides.js';
-
-function isOffline(){
-  return typeof navigator !== 'undefined' && navigator.onLine === false;
-}
 
 function homeStatusLine(){
   if(isOffline()) return "Offline: showing what's saved";

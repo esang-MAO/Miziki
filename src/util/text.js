@@ -41,6 +41,18 @@ export function shouldAnnounceNewTrack(prevTrack, newTrack){
 // top-song lines and the crate share card use.
 export const fmtCount = (n, one, many) => n + ' ' + (n === 1 ? one : many);
 
+// How long ago, from a length of time in ms: "just now", "3 mins ago",
+// "1 day ago". The "ago" is part of it, so a caller never adds its own.
+export function timeAgo(ms){
+  const s = Math.max(0, Math.round(ms / 1000));
+  if(s < 60) return 'just now';
+  const m = Math.round(s / 60);
+  if(m < 60) return fmtCount(m, 'min', 'mins') + ' ago';
+  const h = Math.round(m / 60);
+  if(h < 24) return fmtCount(h, 'hour', 'hours') + ' ago';
+  return fmtCount(Math.round(h / 24), 'day', 'days') + ' ago';
+}
+
 // Bytes -> "N.N MB"/etc, used by both the library size line (library/delete.js)
 // and the storage-usage line (storage/usage.js) -- kept here, not in either
 // of those, so a leaf module can supply both without pulling one into the
