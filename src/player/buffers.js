@@ -50,6 +50,11 @@ export function releaseBesideSolo(nextIdx){
   if(t && t.buffer && isSolo(t.buffer)) evict(idx => idx === nextIdx);
 }
 
+// Songs being decoded right now, by track. The next song is prepared ahead of
+// time, so a tap on Next can ask for it before it's ready: that tap waits for
+// the decode already running instead of starting a second one.
+const decoding = new Map();
+
 export async function ensureBuffer(i){
   const t = S.tracks[i];
   if(!t) return false;
@@ -57,6 +62,17 @@ export async function ensureBuffer(i){
     touchLRU(i, isSolo(t.buffer) ? 1 : 3);
     return true;
   }
+  if(decoding.has(t)){
+    setPathNote('Decoding ' + t.tags.title + '…');
+    return decoding.get(t);
+  }
+  const work = decodeTrack(t);
+  decoding.set(t, work);
+  try{ return await work; }
+  finally{ decoding.delete(t); }
+}
+
+async function decodeTrack(t){
   let blob = t.blob;
   if(!blob && t.stored){ blob = await tracks.audio(t.id); }
   if(!blob){ setPathNote('The file for this track is no longer available. Add it again from Library.', true); return false; }
@@ -78,7 +94,9 @@ export async function ensureBuffer(i){
     // don't clobber the already-trimmed duration (encoder delay/padding
     // excluded) with the raw buffer's — see PLAYBACK spec §1
     t.duration = Math.max(0, t.buffer.duration - (t.gaplessDelaySec || 0) - (t.gaplessPaddingSec || 0)) || t.buffer.duration;
-    touchLRU(i, solo ? 1 : 3);
+    // a delete can move or remove the song while it decodes
+    const at = S.tracks.indexOf(t);
+    if(at >= 0) touchLRU(at, solo ? 1 : 3);
     setPathNote();
     return true;
   }catch(_e){
