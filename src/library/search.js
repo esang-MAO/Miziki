@@ -13,7 +13,7 @@
    each other by AND. An unknown field name is just treated as plain text. */
 import { S } from '../state.js';
 import { $, el } from '../util/dom.js';
-import { normKey } from '../util/text.js';
+import { searchKey } from '../util/text.js';
 import { byName, trackSort, allIdx, idxOf } from './model.js';
 import { albumKey, trackIdentityKey, trackTier } from '../record-art/tiers.js';
 import { emptyDetails } from './tags/index.js';
@@ -168,18 +168,18 @@ export function parseSearchQuery(raw){
 
 function trackMatchesField(t, field){
   const d = t.details || emptyDetails();
-  const q = normKey(field.value);
+  const q = searchKey(field.value);
   switch(field.key){
-    case 'artist': return normKey(t.tags.artist).includes(q) || normKey(t.tags.albumArtist).includes(q);
-    case 'album': return normKey(t.tags.album).includes(q);
-    case 'title': return normKey(t.tags.title).includes(q);
-    case 'genre': return normKey(d.genre).includes(q);
-    case 'label': return normKey(d.label).includes(q);
-    case 'cat': return normKey(d.catalog).includes(q);
-    case 'credit': return trackAllCreditNames(t).some(n => normKey(n).includes(q));
-    case 'composer': return (d.composers||[]).some(n => normKey(n).includes(q));
-    case 'producer': return (d.producers||[]).some(n => normKey(n).includes(q));
-    case 'format': return normKey(t.meta.codec).includes(q);
+    case 'artist': return searchKey(t.tags.artist).includes(q) || searchKey(t.tags.albumArtist).includes(q);
+    case 'album': return searchKey(t.tags.album).includes(q);
+    case 'title': return searchKey(t.tags.title).includes(q);
+    case 'genre': return searchKey(d.genre).includes(q);
+    case 'label': return searchKey(d.label).includes(q);
+    case 'cat': return searchKey(d.catalog).includes(q);
+    case 'credit': return trackAllCreditNames(t).some(n => searchKey(n).includes(q));
+    case 'composer': return (d.composers||[]).some(n => searchKey(n).includes(q));
+    case 'producer': return (d.producers||[]).some(n => searchKey(n).includes(q));
+    case 'format': return searchKey(t.meta.codec).includes(q);
     case 'year': return yearMatches(d.year, parseYearToken(field.value));
     case 'rate': return numMatches(t.meta.rate, parseNumericToken(field.value, true));
     case 'bits': return numMatches(t.meta.bits, parseNumericToken(field.value, false));
@@ -204,28 +204,35 @@ function trackMatchesField(t, field){
 // in the PR). Indices into S.playlists, not the objects themselves, same
 // "hand back an index, resolve the live object at render time" shape
 // albums/artists already follow with their own name strings.
+// Records are matched by title but handed back as their own ids
+// (albumKey()), since two records can share a title.
+const albumIdxOf = id => allIdx().filter(i => albumKey(S.tracks[i]) === id);
+function albumTitleOf(id){
+  const t = S.tracks.find(x => albumKey(x) === id);
+  return t ? t.tags.album : '';
+}
 export function searchLibrary(query){
   const parsed = parseSearchQuery(query);
-  const textQ = normKey(parsed.text);
+  const textQ = searchKey(parsed.text);
   const artists = new Set(), albums = new Set(), people = new Set(), genres = new Set(), songs = [];
   const playlists = [];
   if(textQ && !parsed.fields.length){
-    S.playlists.forEach((pl, n) => { if(normKey(pl.name).includes(textQ)) playlists.push(n); });
+    S.playlists.forEach((pl, n) => { if(searchKey(pl.name).includes(textQ)) playlists.push(n); });
   }
   S.tracks.forEach((t, i) => {
     if(!parsed.fields.every(f => trackMatchesField(t, f))) return;
     if(!textQ){ songs.push(i); return; }
     const d = t.details || emptyDetails();
-    if(normKey(t.tags.artist).includes(textQ) || normKey(t.tags.albumArtist).includes(textQ)) artists.add(t.tags.artist);
-    if(normKey(t.tags.album).includes(textQ)) albums.add(t.tags.album);
-    if(normKey(t.tags.title).includes(textQ)) songs.push(i);
-    if(d.genre && normKey(d.genre).includes(textQ)) genres.add(d.genre);
-    if((d.label && normKey(d.label).includes(textQ)) || (d.catalog && normKey(d.catalog).includes(textQ))){
+    if(searchKey(t.tags.artist).includes(textQ) || searchKey(t.tags.albumArtist).includes(textQ)) artists.add(t.tags.artist);
+    if(searchKey(t.tags.album).includes(textQ)) albums.add(albumKey(t));
+    if(searchKey(t.tags.title).includes(textQ)) songs.push(i);
+    if(d.genre && searchKey(d.genre).includes(textQ)) genres.add(d.genre);
+    if((d.label && searchKey(d.label).includes(textQ)) || (d.catalog && searchKey(d.catalog).includes(textQ))){
       if(!songs.includes(i)) songs.push(i);
     }
-    trackAllCreditNames(t).forEach(n => { if(normKey(n).includes(textQ)) people.add(n); });
+    trackAllCreditNames(t).forEach(n => { if(searchKey(n).includes(textQ)) people.add(n); });
   });
-  return { artists: [...artists].sort(byName), albums: [...albums].sort(byName), songs, playlists,
+  return { artists: [...artists].sort(byName), albums: [...albums].map(id => [id, albumTitleOf(id)]).sort((a, b) => byName(a[1], b[1])).map(([id]) => id), songs, playlists,
     people: [...people].sort(byName), genres: [...genres].sort(byName) };
 }
 
@@ -279,18 +286,18 @@ export function searchHintText(fields){
 // record or an artist is usually what a one-word query is "about" more
 // than one of its own songs, with a playlist -- a listener's own naming,
 // rather than tag data -- next); failing that, the first item of the
-// highest-priority non-empty category. `lookup` resolves an albums/artists
-// item (plain strings already) and a playlists/songs item (an index) to
-// its own comparable label, kept as parameters rather than reaching for S
+// highest-priority non-empty category. `lookup` resolves an albums item
+// (an id) and a playlists/songs item (an index) to its own comparable
+// label (an artists item is a plain string already), kept as parameters rather than reaching for S
 // directly so this stays callable with plain fixtures in a test.
 const TOP_RESULT_ORDER = ['albums', 'artists', 'playlists', 'songs'];
 export function pickTopResult(results, textQuery, lookup){
   if(!textQuery) return null;
-  const q = normKey(textQuery);
-  const labelFor = (type, item) => (type === 'albums' || type === 'artists') ? item : lookup(type, item);
+  const q = searchKey(textQuery);
+  const labelFor = (type, item) => type === 'artists' ? item : lookup(type, item);
   for(const type of TOP_RESULT_ORDER){
     const items = results[type] || [];
-    const exact = items.find(item => normKey(labelFor(type, item)) === q);
+    const exact = items.find(item => searchKey(labelFor(type, item)) === q);
     if(exact !== undefined) return { type, ref: exact };
   }
   for(const type of TOP_RESULT_ORDER){
@@ -300,6 +307,7 @@ export function pickTopResult(results, textQuery, lookup){
   return null;
 }
 function topResultLookup(type, item){
+  if(type === 'albums') return albumTitleOf(item);
   if(type === 'playlists') return S.playlists[item] ? S.playlists[item].name : '';
   if(type === 'songs') return S.tracks[item] ? S.tracks[item].tags.title : '';
   return item;
@@ -362,11 +370,11 @@ function searchSeeAllButton(n, type, label){
 // GX2 (docs/47_GATEFOLD_EXITS.md): a record opened from search names
 // Search on its back button; its next/previous are the album results shown.
 function searchOrigin(albums){
-  return libraryOrigin('search', 'Search', albums.map(album => [album, allIdx().filter(i => S.tracks[i].tags.album === album)]));
+  return libraryOrigin('search', 'Search', albums.map(id => [albumTitleOf(id), albumIdxOf(id)]));
 }
 function appendAlbumRows(host, albums, textQ){
-  albums.forEach(album => {
-    const idx = allIdx().filter(i => S.tracks[i].tags.album === album);
+  albums.forEach(id => {
+    const idx = albumIdxOf(id), album = albumTitleOf(id);
     const artist = S.tracks[idx[0]].tags.albumArtist;
     const row = groupRow(album, artist + ' · ' + idx.length + (idx.length===1?' track':' tracks'),
       idx, () => openAlbumFromLibrary(album, idx, searchOrigin(albums)));

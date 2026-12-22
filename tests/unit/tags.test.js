@@ -19,6 +19,9 @@ globalThis.window = { matchMedia(){ return { matches: false, addEventListener(){
 // import.js's real rebuildPeopleIndex import, step 5e) are all real ones
 // from src/library/view.js instead of main.js — mocked directly here,
 // same "stop the chain at the door" reasoning as the rest of this file.
+mock.module(new URL('../../src/library/album-upkeep.js', import.meta.url).href, {
+  namedExports: { async updateAlbumSplits(){} },
+});
 mock.module(new URL('../../src/library/view.js', import.meta.url).href, {
   namedExports: { renderTracks(){}, exitSelectMode(){}, songRow(){}, updateTrackRow(){ return false; } },
 });

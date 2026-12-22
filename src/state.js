@@ -68,6 +68,9 @@ export const S = {
   playlists:[], view:{mode:'songs', group:null, artistAlbum:null, playlist:null, person:null, personReturn:null,
     crateLooseIdx:null, crateLooseArtist:null, picking:false, editSelecting:false},
   editSelection: new Set(),
+  // which artists' records share an album title, and which of them keeps the
+  // title's own key (library/album-key.js); saved and backed up per title
+  albumSplits:{},
   albumSort:{}, albumOrder:{}, lru:[], librarySort:'artist',
   mode:'vinyl', auto:true, manualRate:1, target:0.80, pace:'window',
   // GS6: 'slowed' (today's behavior, default) plays the night-slowed rate
@@ -654,6 +657,7 @@ S.sealedBroken = new Set();
 S.backupUpdatedAt = {
   albumOrder:{}, albumSort:{}, albumDisplay:{}, trackDisplay:{},
   albumEdge:{}, albumLookPref:{}, albumFormat:{}, albumBackCover:{}, albumLinerNote:{}, albumKeptFor:{}, prefs:{},
+  albumSplits:{},
   playlistDefs:{}, playlistOrder:{},
   trackMarks:{},   // BM4 (docs/46_BOOKMARKS.md): one stamp per identity key
   // SO2 (docs/52_SOCIAL_OFF.md): one stamp per albumKey for your rating,

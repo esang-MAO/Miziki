@@ -195,7 +195,7 @@ test('searchLibrary: free text matches title, artist and album independently', (
   ] });
   const results = searchLibrary('purple');
   assert.deepEqual(results.songs, [0]);
-  assert.deepEqual(results.albums, ['Purple Rain']);
+  assert.deepEqual(results.albums, ['purple rain']);
 });
 
 test('searchLibrary: artist: field narrows by exact-ish artist match', () => {

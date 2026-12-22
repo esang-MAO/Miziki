@@ -510,7 +510,7 @@ function playedThroughLabel(entry){
     if(entry.side){
       const sample = S.tracks.find(t => albumKey(t) === entry.albumId);
       if(sample && sample.tags && sample.tags.album){
-        const idx = albumTracks(sample.tags.album);
+        const idx = albumTracks(entry.albumId);
         const format = albumFormatFor(idx, S.tracks, (S.albumFormat && S.albumFormat[entry.albumId]) || 'auto');
         if(format && format.size === '7"' && format.speed === RPM_45) return '7″ · both sides';
       }

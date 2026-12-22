@@ -30,12 +30,12 @@ import { appendConnectedShelf } from './connected.js';
 import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
-import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from './model.js';
+import { byName, groupBy, groupAlbums, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from './model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName } from '../record-art/format.js';
 import { overlays, artwork } from '../storage/repo.js';
 import { applyEdit, showUndoBanner, openEditSheet } from './edit.js';
-import { countForAlbum, countForArtist, deleteAlbum, deleteArtist, deleteTracks } from './delete.js';
+import { countForArtist, deleteArtist, deleteTracks } from './delete.js';
 import { isAlbumSealed } from './sealed.js';
 import { albumKey } from '../record-art/tiers.js';
 import { getCrateArtURL } from '../crate/tiers.js';
@@ -537,7 +537,7 @@ export function closeRowMenu(){
    view (CREDITS spec §2) moved to src/library/credits.js (step 5e). */
 
 export let confirmDeleteAction = null;
-export function openConfirmDelete(kind, count, name, action){
+export function openConfirmDelete(kind, count, name, action, albumId){
   $('#confirmTitle').textContent = kind === 'song' ? 'Remove song' :
     kind === 'album' ? 'Remove album' : kind === 'artist' ? 'Remove artist' :
     kind === 'playlist' ? 'Delete playlist' : 'Remove songs';
@@ -552,7 +552,7 @@ export function openConfirmDelete(kind, count, name, action){
     const noun = count === 1 ? 'track' : 'tracks';
     const nameBit = name ? '“' + name + '” — ' : '';
     $('#confirmBody').textContent = nameBit + count + ' ' + noun + ' will be removed from Miziki’s library. '
-      + (kind === 'album' ? removeAlbumWarning(albumArtistNames(name)) : '')
+      + (kind === 'album' ? removeAlbumWarning(albumArtistNames(albumId)) : '')
       + 'This removes ' + (count === 1 ? 'it' : 'them') + ' from the library only, not from disk — your files stay where they are.';
   }
   $('#confirmGo').textContent = kind === 'playlist' ? 'Delete' : 'Remove';
@@ -642,7 +642,7 @@ export function artistRow(artist, idx, onTap){
     im.loading = 'lazy'; im.decoding = 'async'; im.width = 46; im.height = 46;
     b.appendChild(im);
   } else b.appendChild(el('span','artist-photo artist-photo-fallback','◍'));
-  const albumCount = new Set(idx.map(i => S.tracks[i].tags.album)).size;
+  const albumCount = groupAlbums(idx).length;
   const box = el('span','g-text');
   box.appendChild(el('b', null, artist));
   box.appendChild(el('em', null,
@@ -1570,33 +1570,6 @@ function renderTracksBody(host){
       v.mode === 'person' ? v.person : (v.mode === 'crateLoose' ? v.crateLooseArtist :
       (v.mode === 'untaggedSongs' ? 'Songs without an artist' :
       (v.playlist !== null ? S.playlists[v.playlist].name : (atArtistAlbum ? v.artistAlbum : v.group))))));
-    // Album deletion lives right where you're looking at that album —
-    // offered even for a single-album artist, no conditional collapsing
-    // (see LIBRARY spec §4). The plain-artist-page case (UN3 point 5,
-    // "Remove artist…") is excluded from this whole block by
-    // !isArtistPage above now, and lives in openArtistMoreMenu() instead.
-    if(v.playlist === null && v.group !== null && (v.mode === 'albums' || atArtistAlbum)){
-      const removeBtn = el('button','crumb-back','Remove album…');
-      removeBtn.style.marginLeft = 'auto';
-      removeBtn.addEventListener('click', ()=>{
-        const group = v.group;
-        if(v.mode === 'albums'){
-          openConfirmDelete('album', countForAlbum(group), group, async () => { deleteAlbum(group); v.group = null; renderTracks(); });
-        } else {
-          const album = v.artistAlbum;
-          const artist = v.group;
-          openConfirmDelete('album', countForAlbum(album), album, async () => {
-            deleteAlbum(album);
-            v.artistAlbum = null;
-            // if that was the artist's last album, there's nothing left to
-            // pick from — back out to the artist list instead of an empty screen
-            if(!countForArtist(artist)) v.group = null;
-            renderTracks();
-          });
-        }
-      });
-      crumb.appendChild(removeBtn);
-    }
   }
 
   // UN3 point 5: the plain artist page's own header -- backHeader('Artists',
@@ -1623,7 +1596,7 @@ function renderTracksBody(host){
     moreBtn.addEventListener('click', ()=> openArtistMoreMenu(moreBtn));
     host.appendChild(header);
     const artistIdx = allIdx().filter(i => S.tracks[i].tags.artist === v.group);
-    const artistAlbumCount = new Set(artistIdx.map(i => S.tracks[i].tags.album)).size;
+    const artistAlbumCount = groupAlbums(artistIdx).length;
     const titleBlock = el('div','artist-page-title');
     // JUDGMENT CALL: the addendum's literal text calls for "Antonio 700
     // 30px" -- neither --fs-hero (28px) nor --fs-giant (44px) lands on
@@ -1767,17 +1740,12 @@ function renderTracksBody(host){
       // album in one flat list (CR9's own "Artist page" shelf,
       // docs/13_CRATE.md)
       const idx = allIdx().filter(i => S.tracks[i].tags.artist === v.group);
-      const albums = new Map();
-      idx.forEach(i => {
-        const album = S.tracks[i].tags.album;
-        if(!albums.has(album)) albums.set(album, []);
-        albums.get(album).push(i);
-      });
       // shelf order is release year, oldest first, like a record-store bin
       // (and the crate's own per-artist order) — undated albums last, A–Z
-      const yearOf = new Map([...albums.entries()].map(([album, aidx]) => [album, albumYearFor(aidx)]));
-      const entries = [...albums.entries()].sort((a,b) =>
-        (yearOf.get(a[0]) || 9999) - (yearOf.get(b[0]) || 9999) || byName(a[0], b[0]));
+      const albums = groupAlbums(idx);
+      const yearOf = new Map(albums.map(([, aidx, id]) => [id, albumYearFor(aidx)]));
+      const entries = albums.sort((a,b) =>
+        (yearOf.get(a[2]) || 9999) - (yearOf.get(b[2]) || 9999) || byName(a[0], b[0]));
       const flat = entries.flatMap(([, aidx]) => aidx.slice().sort(trackSort));
 
       // UN3 point 5: the action row is Play all (primary) and Shuffle
@@ -1803,7 +1771,7 @@ function renderTracksBody(host){
         creditsBody.hidden = !open;
         if(open && !creditsBody.childNodes.length){
           const roll = new Map();
-          entries.forEach(([album]) => albumCreditRoll(album).forEach((names, label) => {
+          entries.forEach(([,, albumId]) => albumCreditRoll(albumId).forEach((names, label) => {
             if(!roll.has(label)) roll.set(label, []);
             names.forEach(n => { if(!roll.get(label).includes(n)) roll.get(label).push(n); });
           }));
@@ -1816,12 +1784,12 @@ function renderTracksBody(host){
       host.appendChild(creditsBody);
 
       const shelf = el('div','artist-shelf');
-      entries.forEach(([album, aidx], k) => {
+      entries.forEach(([album, aidx, albumId], k) => {
         // docs/21_ARTIST_PAGE.md: each sleeve carries its title and year
         // underneath, so a cover doesn't have to be recognized to be found
         const item = el('div','shelf-item');
         const btn = el('button','shelf-sleeve' + (k % 2 ? ' shelf-sleeve-alt' : ''));
-        const src = thumbURL['album:' + albumKey(S.tracks[aidx[0]])] || S.tracks[aidx[0]].art;
+        const src = thumbURL['album:' + albumId] || S.tracks[aidx[0]].art;
         if(src){
           const im = el('img', null); im.src = src; im.alt = album;
           im.loading = 'lazy'; im.decoding = 'async';
@@ -1841,8 +1809,7 @@ function renderTracksBody(host){
         // table (formatRecordName()), the same one the gatefold/crate
         // stickers/liner notes already read, rather than a second
         // format-naming scheme just for this shelf.
-        const year = yearOf.get(album);
-        const albumId = albumKey(S.tracks[aidx[0]]);
+        const year = yearOf.get(albumId);
         const format = albumFormatFor(aidx, S.tracks, (S.albumFormat && S.albumFormat[albumId]) || 'auto');
         const caption = [year ? String(year) : '', format ? formatRecordName(format) : ''].filter(Boolean).join(' · ');
         if(caption) cap.appendChild(el('span', null, caption));

@@ -36,7 +36,7 @@ import { dropMarksForDeleted } from '../player/marks.js';
 import { renderMarks } from '../player/marks-ui.js';
 export { formatBytes } from '../util/text.js';
 
-export function countForAlbum(album){ return S.tracks.filter(t => t.tags.album === album).length; }
+export function countForAlbum(albumId){ return S.tracks.filter(t => albumKey(t) === albumId).length; }
 export function countForArtist(artist){ return S.tracks.filter(t => t.tags.artist === artist).length; }
 
 export function totalLibraryBytes(){ return S.tracks.reduce((sum,t) => sum + (t.sizeBytes || 0), 0); }
@@ -202,8 +202,8 @@ export async function deleteTracks(idsToDelete){
   MizikiSocial.libraryChanged();
 }
 
-export function deleteAlbum(album){
-  deleteTracks(S.tracks.filter(t => t.tags.album === album).map(t => t.id));
+export function deleteAlbum(albumId){
+  return deleteTracks(S.tracks.filter(t => albumKey(t) === albumId).map(t => t.id));
 }
 export function deleteArtist(artist){
   deleteTracks(S.tracks.filter(t => t.tags.artist === artist).map(t => t.id));

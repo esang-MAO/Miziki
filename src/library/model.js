@@ -5,7 +5,8 @@
    here reads only S.tracks and the small per-album prefs on S. */
 import { S } from '../state.js';
 import { letterKeyFor } from '../ui/letter-rail.js';
-import { normKey } from '../util/text.js';
+import { nameKey } from '../util/text.js';
+import { albumKey, isSplitKey } from './album-key.js';
 
 // Ken's 2026-11-10 call, resolving a judgment call flagged in LB7 (PR #436):
 // the letter rail (src/ui/letter-rail.js) always shows "#" after "Z", so the
@@ -28,7 +29,11 @@ export const trackSort = (a,b) => (S.tracks[a].tags.disc - S.tracks[b].tags.disc
 
 export function allIdx(){ return S.tracks.map((_,i) => i); }
 
+// [name, indices] pairs. Albums are grouped by record (albumKey()), so two
+// spellings of a title are one entry and two artists' records on one title
+// are two entries with the same name.
 export function groupBy(key){
+  if(key === 'album') return groupAlbums(allIdx());
   const m = new Map();
   S.tracks.forEach((t,i) => {
     const k = t.tags[key];
@@ -36,6 +41,18 @@ export function groupBy(key){
     m.get(k).push(i);
   });
   return [...m.entries()].sort((a,b) => byName(a[0], b[0]));
+}
+
+// [title, indices, albumId] for each record the songs in `idx` are on.
+export function groupAlbums(idx){
+  const m = new Map();
+  idx.forEach(i => {
+    const id = albumKey(S.tracks[i]);
+    if(!m.has(id)) m.set(id, []);
+    m.get(id).push(i);
+  });
+  return [...m.entries()].map(([id, own]) => [S.tracks[own[0]].tags.album, own, id])
+    .sort((a,b) => byName(a[0], b[0]) || byName(S.tracks[a[1][0]].tags.albumArtist || '', S.tracks[b[1][0]].tags.albumArtist || ''));
 }
 
 /* orders and playlists are saved as track ids, never as positions —
@@ -105,7 +122,7 @@ export function displayArtist(artist){
 
 export function mostPlayedTrackIdxFor(idx, tracks, sessionCounts, albumKeyFn){
   const albumAt = new Map();
-  idx.forEach(i => { const alb = tracks[i].tags.album; if(!albumAt.has(alb)) albumAt.set(alb, i); });
+  idx.forEach(i => { const alb = albumKeyFn(tracks[i]); if(!albumAt.has(alb)) albumAt.set(alb, i); });
   let best = null, bestPlays = -1;
   albumAt.forEach(i => {
     const plays = sessionCounts[albumKeyFn(tracks[i])] || 0;
@@ -114,13 +131,30 @@ export function mostPlayedTrackIdxFor(idx, tracks, sessionCounts, albumKeyFn){
   return best;
 }
 
+// What a record's saved order (S.albumSort/S.albumOrder) is kept under: its
+// title as the tags spell it, which is how both have always been saved and
+// backed up -- whichever spelling has one, if its songs differ. A record
+// split from another on the same title uses its own key.
+export function albumOrderKey(albumId){
+  if(isSplitKey(albumId)) return albumId;
+  let first = null;
+  for(const t of S.tracks){
+    if(albumKey(t) !== albumId) continue;
+    const title = t.tags.album;
+    if(Object.prototype.hasOwnProperty.call(S.albumSort || {}, title)) return title;
+    if(first === null) first = title;
+  }
+  return first === null ? albumId : first;
+}
+
 // The order a record plays in when it's started from outside the
 // gatefold (the crate's Play buttons): the same order the gatefold lists
 // it in -- by title, the saved Track order, or disc and track number --
 // kept to this record's own tracks. Unlike albumTracks() below it never
 // writes S.albumOrder, since `base` may be only part of the album.
-export function albumPlayOrder(album, base){
+export function albumPlayOrder(albumId, base){
   const sorted = base.slice().sort(trackSort);
+  const album = albumOrderKey(albumId);
   const mode = (S.albumSort && S.albumSort[album]) || 'auto';
   if(mode === 'title') return base.slice().sort((a,b) => byName(S.tracks[a].tags.title, S.tracks[b].tags.title));
   const ord = mode === 'manual' && S.albumOrder && S.albumOrder[album];
@@ -132,15 +166,15 @@ export function albumPlayOrder(album, base){
   return sorted;
 }
 
-// Whose songs an album title covers. Albums are told apart by title alone,
-// so two artists' "Greatest Hits" are one record, and removing it removes
-// both: the confirm names them first.
-export function albumArtistNames(album){
+// Whose songs a record holds. Two artists on one title are only told apart
+// when their track numbers repeat (library/album-splits.js), so a record can
+// still hold more than one artist's songs: the Remove confirm names them.
+export function albumArtistNames(albumId){
   const names = new Map();
   S.tracks.forEach(t => {
-    if(t.tags.album !== album) return;
+    if(albumKey(t) !== albumId) return;
     const name = t.tags.albumArtist || t.tags.artist || 'Unknown Artist';
-    const key = normKey(name) || name;
+    const key = nameKey(name);
     if(!names.has(key)) names.set(key, name);
   });
   return [...names.values()];
@@ -153,8 +187,10 @@ export function removeAlbumWarning(names){
     + '. All of them will be removed. ';
 }
 
-export function albumTracks(album){
-  const base = S.tracks.map((t,i)=>i).filter(i => S.tracks[i].tags.album === album);
+// A record's tracks, by its albumKey(), in the order it plays.
+export function albumTracks(albumId){
+  const base = allIdx().filter(i => albumKey(S.tracks[i]) === albumId);
+  const album = albumOrderKey(albumId);
   const mode = S.albumSort[album] || 'auto';
   if(mode === 'title') return base.sort((a,b) => byName(S.tracks[a].tags.title, S.tracks[b].tags.title));
   if(mode === 'manual'){

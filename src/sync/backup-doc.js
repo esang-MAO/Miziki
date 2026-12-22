@@ -435,6 +435,9 @@ export function toDoc(localState){
       // trackIdentityKey() -- same per-key last-write-wins shape as
       // albumKeptFor above, never part of the social payload.
       trackMarks: itemWriteEntries(s.trackMarks, trackMarkStamps(s.trackMarks, updatedAt.trackMarks), s.deviceId),
+      // which artist's record keeps a shared album title's key
+      // (library/album-key.js), one entry per title
+      albumSplits: itemWriteEntries(s.albumSplits, updatedAt.albumSplits, s.deviceId),
       // SO2 (docs/52_SOCIAL_OFF.md): your own star rating, sleeve note and
       // the place on the record a note is pinned to, keyed by albumKey()
       // -- the same per-key last-write-wins shape as albumKeptFor above, so
@@ -744,7 +747,7 @@ export function validateDoc(doc){
   if(!isStringArray(sealed.broken || [])) return false;
 
   const itemWrites = doc.itemWrites || {};
-  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'trackMarks', 'albumRating', 'albumSleeveNote', 'albumNoteAnchor', 'prefs', 'playlistDefs', 'playlistOrder'];
+  const itemWriteFields = ['albumOrder', 'albumSort', 'albumDisplay', 'trackDisplay', 'albumEdge', 'albumLookPref', 'albumFormat', 'albumBackCover', 'albumLinerNote', 'albumKeptFor', 'trackMarks', 'albumSplits', 'albumRating', 'albumSleeveNote', 'albumNoteAnchor', 'prefs', 'playlistDefs', 'playlistOrder'];
   if(!itemWriteFields.every(f => isItemWritesArray(itemWrites[f] || []))) return false;
 
   const playlistMembership = doc.playlistMembership || [];

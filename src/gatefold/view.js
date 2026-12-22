@@ -24,7 +24,7 @@ import { recallLineFor } from '../history/recall.js';
 import { formatRecordName, formatSpeedText, platterSizeAttr } from '../record-art/format.js';
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
-import { albumTracks, idOf, idxOf } from '../library/model.js';
+import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
 import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumCreditRoll, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
 import { isFavorite, toggleFavorite } from '../library/favorites.js';
 import { thumbURL } from '../library/thumbs.js';
@@ -162,7 +162,7 @@ export function updateGatefoldScale(){
 }
 
 // same ordering albumTracks() has always returned (spec §A4)
-export function gatefoldTrackIndices(item){ return albumTracks(item.album); }
+export function gatefoldTrackIndices(item){ return albumTracks(item.albumId); }
 
 // null (no split) or an ordered list of {label, idx:[...]} — multi-disc
 // splits by disc, a single disc of 4+ tracks splits at the midpoint, 3 or
@@ -373,7 +373,7 @@ export function gatefoldSideWearShares(sides){
 // same moveIn()/queueSave()/renderTracks() path library/view.js's own
 // playlist reordering already uses (moverCtl(), reused rather than
 // duplicated), plus the album-order bookkeeping that path doesn't need:
-// S.albumOrder[item.album] is kept in id form (same as S.albumSort's
+// S.albumOrder is kept in id form (same as S.albumSort's
 // lazy seeding in library/model.js's albumTracks()), touchBackupKey'd and
 // synced into the live queue when this album is what's playing.
 // UN5 point 6: Track order's and Select's shared mode-bar shape -- the
@@ -395,7 +395,7 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
   host.appendChild(el('p','gf-tl-head', item.artist));
   host.appendChild(el('h2','gf-tl-title', item.album));
   if(opts && opts.reorder){
-    const album = item.album;
+    const album = albumOrderKey(item.albumId);
     // UN5 point 6: the mode bar's label + primary Done -- gf-reorder-bar/
     // gf-reorder-done had no CSS of their own before this (plain unstyled
     // text/button), so this is new, not a restyle of something that
@@ -693,7 +693,7 @@ function buildLinerNotesHeading(item){
   const row = el('div','gf-liner-head');
   const label = el('p','gf-liner-label');
   label.appendChild(document.createTextNode('Liner notes'));
-  if(albumLinerNoteIsOverride(item.album)){
+  if(albumLinerNoteIsOverride(item.albumId)){
     label.appendChild(document.createTextNode(' · '));
     label.appendChild(el('span','gf-liner-yours','yours'));
   }
@@ -709,8 +709,8 @@ function buildLinerNotesHeading(item){
 export function buildGatefoldLeftPanel(item){
   const host = el('div', 'gf-left-panel');
   host.appendChild(buildLinerNotesHeading(item));
-  const liner = albumLinerNotes(item.album);
-  const roll = albumCreditRoll(item.album);
+  const liner = albumLinerNotes(item.albumId);
+  const roll = albumCreditRoll(item.albumId);
   if(!liner && !roll.size){
     host.appendChild(el('h3', null, item.album));
     const metaBits = [item.year || null, item.genre || null,
@@ -722,7 +722,7 @@ export function buildGatefoldLeftPanel(item){
     // GF1 (docs/29_GATEFOLD.md point 3): "THE MASTER block... now on the
     // phone too" -- shown whenever the album has been measured, regardless
     // of whether it has liner notes/credits of its own.
-    const minimalNote = albumDynamicsNote(item.album);
+    const minimalNote = albumDynamicsNote(item.albumId);
     if(minimalNote) host.appendChild(buildDynamicsNoteEl(minimalNote));
     host.appendChild(gatefoldSocialControlsHTML(item));
     return host;
@@ -739,7 +739,7 @@ export function buildGatefoldLeftPanel(item){
     });
   }
   // GF1 point 3: THE MASTER block, under the credits.
-  const dynamicsNote = albumDynamicsNote(item.album);
+  const dynamicsNote = albumDynamicsNote(item.albumId);
   if(dynamicsNote) host.appendChild(buildDynamicsNoteEl(dynamicsNote));
   const metaBits = [item.year || null, item.genre || null,
     item.trackCount + (item.trackCount===1?' track':' tracks')].filter(Boolean);
@@ -1202,7 +1202,7 @@ export function gatefoldMoreMenuPin(){
 export function gatefoldMoreMenuKeepFor(){
   closeLayer('gf-more-menu');
   if(!GF) return;
-  const kept = S.albumKeptFor[GF.item.album] || null;
+  const kept = S.albumKeptFor[GF.item.albumId] || null;
   KEPT_FOR_PHASES.forEach(p => $('#gfKeepFor' + keptForBtnSuffix(p) + 'Btn').setAttribute('aria-checked', String(p === kept)));
   $('#gfKeepForNoneBtn').setAttribute('aria-checked', String(!kept));
   const btn = document.querySelector('.gf-more-btn'), menu = $('#gfKeepForMenu');
@@ -1224,10 +1224,10 @@ function keptForBtnSuffix(phase){ return phase[0].toUpperCase() + phase.slice(1)
 export function gatefoldKeepForPick(phase){
   closeLayer('gf-keep-for-menu');
   if(!GF) return;
-  const album = GF.item.album;
-  if(phase) S.albumKeptFor[album] = phase;
-  else delete S.albumKeptFor[album];
-  persistAlbumKeptFor(album);
+  const albumId = GF.item.albumId;
+  if(phase) S.albumKeptFor[albumId] = phase;
+  else delete S.albumKeptFor[albumId];
+  persistAlbumKeptFor(albumId);
 }
 // GF12 point 2: "Track order" turns the tracklist into the reorder mode
 // buildGatefoldTracklist()'s own opts.reorder builds -- seeding
@@ -1259,9 +1259,9 @@ export function gatefoldMoreMenuLook(){
 export function gatefoldMoreMenuTrackOrder(){
   closeLayer('gf-more-menu');
   if(!GF) return;
-  const album = GF.item.album;
+  const album = albumOrderKey(GF.item.albumId);
   S.albumSort[album] = 'manual';
-  albumTracks(album); // seeds S.albumOrder[album] with ids if unset
+  albumTracks(GF.item.albumId); // seeds S.albumOrder[album] with ids if unset
   touchBackupKey('albumSort', album);
   touchBackupKey('albumOrder', album);
   queueSave();
@@ -1321,10 +1321,10 @@ export function gatefoldSelectDelete(){
   if(!GF) return;
   const ids = Array.from(GF.selection);
   if(!ids.length) return;
-  const album = GF.item.album;
+  const albumId = GF.item.albumId;
   openConfirmDelete('batch', ids.length, null, async () => {
     await deleteTracks(ids);
-    if(countForAlbum(album) === 0){ forceCloseLayer('gatefold'); renderTracks(); return; }
+    if(countForAlbum(albumId) === 0){ forceCloseLayer('gatefold'); renderTracks(); return; }
     gatefoldExitSelectMode();
   });
 }
@@ -1335,12 +1335,12 @@ export function gatefoldSelectDelete(){
 export function gatefoldMoreMenuRemoveAlbum(){
   closeLayer('gf-more-menu');
   if(!GF) return;
-  const album = GF.item.album;
-  openConfirmDelete('album', countForAlbum(album), album, async () => {
-    deleteAlbum(album);
+  const { albumId, album } = GF.item;
+  openConfirmDelete('album', countForAlbum(albumId), album, async () => {
+    deleteAlbum(albumId);
     forceCloseLayer('gatefold');
     renderTracks();
-  });
+  }, albumId);
 }
 
 // GF12 point 2: rebuilds the tracklist in place -- #gfTracklist always,
@@ -1563,8 +1563,8 @@ export function openLinerEditSheet(item){
   linerEditItem = item;
   $('#linerEditArtist').textContent = item.artist;
   $('#linerEditAlbum').textContent = item.album;
-  $('#linerEditText').value = albumLinerNotes(item.album);
-  const source = albumLinerNotesSource(item.album);
+  $('#linerEditText').value = albumLinerNotes(item.albumId);
+  const source = albumLinerNotesSource(item.albumId);
   const box = $('#linerEditSourceBox');
   if(source){
     box.style.display = '';
@@ -1573,7 +1573,7 @@ export function openLinerEditSheet(item){
   } else {
     box.style.display = 'none';
   }
-  $('#linerEditRevert').style.display = albumLinerNoteIsOverride(item.album) ? '' : 'none';
+  $('#linerEditRevert').style.display = albumLinerNoteIsOverride(item.albumId) ? '' : 'none';
   const overlay = $('#linerEditOverlay');
   overlay.classList.add('open');
   overlay.setAttribute('aria-hidden', 'false');
@@ -1595,14 +1595,14 @@ export function refreshLinerPanel(item){
 export function saveLinerEditSheet(){
   if(!linerEditItem) return;
   const item = linerEditItem;
-  setAlbumLinerNoteOverride(item.album, $('#linerEditText').value);
+  setAlbumLinerNoteOverride(item.albumId, $('#linerEditText').value);
   refreshLinerPanel(item);
   closeLayer('liner-edit');
 }
 export function revertLinerEditSheet(){
   if(!linerEditItem) return;
   const item = linerEditItem;
-  clearAlbumLinerNoteOverride(item.album);
+  clearAlbumLinerNoteOverride(item.albumId);
   refreshLinerPanel(item);
   closeLayer('liner-edit');
 }

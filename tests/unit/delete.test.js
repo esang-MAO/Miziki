@@ -211,8 +211,8 @@ test('countForAlbum / countForArtist count only matching tracks', () => {
       fakeTrack({ id:'t3', tags:{ title:'C', artist:'Y', album:'Other', albumArtist:'Y', track:1 } }),
     ],
   });
-  assert.equal(countForAlbum('Same'), 2);
-  assert.equal(countForAlbum('Other'), 1);
+  assert.equal(countForAlbum('same'), 2);
+  assert.equal(countForAlbum('other'), 1);
   assert.equal(countForArtist('X'), 2);
   assert.equal(countForArtist('Y'), 1);
 });

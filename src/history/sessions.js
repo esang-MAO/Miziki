@@ -67,9 +67,7 @@ export const ZOETROPE_DAYS_TO_EARN = 7;
 export const RARE_SESSIONS_TO_EARN = 35;
 
 export function albumExpectedOrder(albumId){
-  const sample = S.tracks.find(t => albumKey(t) === albumId);
-  if(!sample) return [];
-  return albumTracks(sample.tags.album).map(i => S.tracks[i].id);
+  return albumTracks(albumId).map(i => S.tracks[i].id);
 }
 
 async function persistSession(rec){ S.sessions[rec.albumId] = rec; await sessions.put(rec); }
@@ -245,7 +243,7 @@ export function sessionTrackComplete(t){
   // one-sided release (splitSides() returns null — 3 or fewer tracks,
   // Sides off, or a disc with fewer than two tracks of its own), only
   // once the whole record does.
-  const sides = splitSides(albumTracks(t.tags.album), S.tracks, S.albumSides);
+  const sides = splitSides(albumTracks(albumId), S.tracks, S.albumSides);
   const sideLabel = sides ? sideBoundaryAt(sides, completedCount) : (wholeDone ? '' : null);
   let playedThroughEntry = null;
   if(sideLabel !== null){

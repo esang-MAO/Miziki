@@ -19,6 +19,9 @@ function fakeEl(){
     setAttribute(){}, removeAttribute(){}, src: '',
   };
 }
+mock.module(new URL('../../src/library/album-upkeep.js', import.meta.url).href, {
+  namedExports: { async updateAlbumSplits(){} },
+});
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
   namedExports: { $(){ return fakeEl(); }, el(){ return fakeEl(); } },
 });

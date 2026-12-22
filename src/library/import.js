@@ -15,6 +15,8 @@
    once the batch ends. */
 import { S } from '../state.js';
 import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
+import { isSplitKey } from './album-key.js';
+import { updateAlbumSplits } from './album-upkeep.js';
 import { setPathNote } from '../ui/path-note.js';
 import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
@@ -143,7 +145,8 @@ export async function addFiles(list){
   // BD10: audio file's own folder -> the album it belongs to, built up as
   // the loop below decodes each file -- the only way to know which album
   // a sidecar back-cover candidate's shared folder actually belongs to.
-  const folderAlbumIds = new Map();
+  // Tags, not ids: an id is only final once the batch is in (settleAlbums()).
+  const folderTags = new Map();
   const failed = [];
   // BD3: stored with tags but never decoded -- too long to safely decode
   // in the web build. Named separately from `failed` since nothing about
@@ -159,6 +162,7 @@ export async function addFiles(list){
   // sealed once, regardless of how many of its files land in this same
   // batch (SEALED spec §2); loose tracks have no release identity to seal
   const existingAlbumIds = new Set(S.tracks.map(albumKey));
+  const albumIdsBefore = new Set(existingAlbumIds), batch = [];
   // RF7 (docs/12_REFINE.md): a literally-empty library opens unwrapped —
   // "new" is supposed to mean "arrived after the library already had
   // something in it," not "arrived ever," so the very first import seals
@@ -241,7 +245,7 @@ export async function addFiles(list){
         // album it belongs to is never "new" -- BD10's folder->album
         // back-cover mapping doesn't need to wait on Keep/Replace/Skip
         // either way, so it's recorded now same as a normal track's own.
-        folderAlbumIds.set(dir, albumKey({tags}));
+        folderTags.set(dir, tags);
         pendingDupes.push({
           id, tags, details, gaplessDelaySec, gaplessPaddingSec,
           duration: trimmedDuration || (buffer && buffer.duration) || 0,
@@ -274,7 +278,7 @@ export async function addFiles(list){
         }
       };
       await loadOverlayFor(t);
-      S.tracks.push(t);
+      S.tracks.push(t); batch.push(t);
       if(buffer) touchLRU(S.tracks.length - 1);
       // a backed-up edit/playlist entry that arrived (via sync) before this
       // exact file ever did ("music re-added later") waits by identity key
@@ -286,7 +290,7 @@ export async function addFiles(list){
         // BD10: this file's own folder (`dir`, above) is where a sidecar
         // back-cover image would live, so the back-cover group keyed by
         // that same folder belongs to this track's album.
-        folderAlbumIds.set(dir, aid);
+        folderTags.set(dir, tags);
       }
       if(await storeTrack(t, fileBlob)){
         t.stored = true;
@@ -302,6 +306,8 @@ export async function addFiles(list){
       failed.push(f.name);
     }
   }
+  await settleAlbums(batch, isFirstImport, albumIdsBefore);
+  const folderAlbumIds = new Map([...folderTags].map(([dir, tags]) => [dir, albumKey({tags})]));
   await storeBackCoverCandidates(backCoverCandidates, folderAlbumIds);
   syncAfterImportChange();
   if(failed.length || tooLong.length || notSaved.length){
@@ -318,9 +324,21 @@ export async function addFiles(list){
     const imported = files.length - failed.length - pendingDupes.length;
     openDuplicatesSheet(pendingDupes, imported, async (resolved) => {
       for(const { item, choice } of resolved) await finishDuplicateTrack(item, choice, isFirstImport, existingAlbumIds);
+      await updateAlbumSplits();
       syncAfterImportChange();
     });
   }
+}
+
+// Two artists' records on one title can only be told apart once their songs
+// are all in. One that turns out to be new is sealed like any other: the
+// loop above took it for the record that already had the title.
+async function settleAlbums(batch, isFirstImport, albumIdsBefore){
+  await updateAlbumSplits();
+  batch.forEach(t => {
+    const id = albumKey(t);
+    if(isSplitKey(id) && shouldSealOnImport(t.tags.album, id, isFirstImport, albumIdsBefore)) S.sealed.add(id);
+  });
 }
 
 // The same five bookkeeping steps the import loop above used to reach only

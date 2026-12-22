@@ -52,7 +52,7 @@ test('recordPlayIdx follows the order the gatefold lists: by title, or a saved T
 
 test('albumPlayOrder never writes the saved Track order', () => {
   reset({ albumSort: { Album: 'manual' } });
-  albumPlayOrder('Album', [0, 1]);
+  albumPlayOrder('album', [0, 1]);
   assert.deepEqual(S.albumOrder, {});
 });
 

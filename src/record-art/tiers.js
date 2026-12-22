@@ -1,4 +1,5 @@
-import { normKey } from '../util/text.js';
+import { normKey, nameKey } from '../util/text.js';
+import { albumKey, albumBaseKey } from '../library/album-key.js';
 // PRESSINGS_110 PR3: Nychthemeron (the one rare pressing that isn't a
 // fixed draw — it shifts Powder Blue/Indigo with the day arc) reuses the
 // exact same clock ui/theme.js's effectiveTheme() already reads for the
@@ -73,26 +74,18 @@ function hash32(str){
   for(let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return h >>> 0;
 }
-// "album" here is the same grouping key the Library view already uses (t.tags.album),
-// so session tracking, the rare-variant unlock, and variant selection below all
-// line up with what the user sees as "the album"
-//
-// The key for each album name is worked out once and kept. Looking up an
-// album walks every song, and the Profile and Records screens do that for
-// each record they draw, so in a large library the same names were being
-// normalized hundreds of thousands of times. A name always gives the same
-// key, so nothing needs updating when songs are added, edited or deleted.
-const albumKeys = new Map();
-export function albumKey(t){
-  const album = t.tags.album;
-  let key = albumKeys.get(album);
-  if(key === undefined) albumKeys.set(album, key = normKey(album));
-  return key;
-}
+// The album key lives in library/album-key.js, a leaf other modules can
+// import without this file's own imports; session tracking, the rare-variant
+// unlock and variant selection below all use it.
+export { albumKey };
 // normalized artist+album+title, independent of the file itself — lets a
 // track's play-count stats (and the metal ladder they drive) survive a
 // delete + re-import of a different file for the same song (see LIBRARY spec §1)
-export function trackIdentityKey(t){ return normKey(t.tags.artist) + '|' + albumKey(t) + '|' + normKey(t.tags.title); }
+// The album part is always the plain title key, never a split one: the artist
+// is already part of this key, so splitting an album moves no song's count.
+export function trackIdentityKey(t){
+  return normKey(t.tags.artist) + '|' + normKey(t.tags.album) + '|' + nameKey(t.tags.title);
+}
 // hash input is the album identity, not the individual track — a real pressing
 // is one physical disc per release, not a different one per song, so every
 // track on the same body of work lands on the same index into its tier's
@@ -106,7 +99,7 @@ function variantHashKey(t){ return albumKey(t); }
 // applies when it fills tags.albumArtist). Only selectVariant() uses this —
 // selectRareVariant()/selectZoetropeVariant() keep variantHashKey() so an
 // already-earned rare/zoetrope never changes kind.
-export function pressingKey(t){ return normKey(t.tags.albumArtist || t.tags.artist) + '|' + albumKey(t); }
+export function pressingKey(t){ return normKey(t.tags.albumArtist || t.tags.artist) + '|' + albumBaseKey(t); }
 
 // A pressing is one physical disc: trackTier() reads a single track's own
 // bit depth/sample rate, so two sides mastered at different rates (one
@@ -751,7 +744,7 @@ export function selectVariant(t){
 // selectVariant() would compute locally for that album — differing only
 // when the two quality_tier values actually differ.
 export function selectVariantForAlbum(artist, albumTitle, tier){
-  return selectVariantForTierKey(tier, normKey(artist) + '|' + normKey(albumTitle));
+  return selectVariantForTierKey(tier, normKey(artist) + '|' + nameKey(albumTitle));
 }
 
 // Rare pressings draw among the four session-unlock-only kinds, same

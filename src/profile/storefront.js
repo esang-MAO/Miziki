@@ -1,7 +1,7 @@
 import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { makeSwitch } from '../ui/switch.js';
-import { normKey } from '../util/text.js';
+import { nameKey } from '../util/text.js';
 import { albumKey, trackTier, albumPressingTrack, SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, SIGN_IDS, KONGO_IDS, VARIANT_DEFS, variantBackground, selectVariant, selectVariantForAlbum, getVariantDef } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
 import { discLook } from '../record-art/looks.js';
@@ -207,8 +207,8 @@ export function storeRequestsCard(requests, onChange){
 // already sits in the local library even though it never synced to the
 // server (art/audio/filenames never leave the device, per the social spec).
 export function localAlbumArt(title, artist){
-  const ta = normKey(title), aa = normKey(artist);
-  const t = S.tracks.find(x => normKey(x.tags.album) === ta && normKey(x.tags.albumArtist || x.tags.artist) === aa);
+  const ta = nameKey(title), aa = nameKey(artist);
+  const t = S.tracks.find(x => nameKey(x.tags.album) === ta && nameKey(x.tags.albumArtist || x.tags.artist) === aa);
   return t ? t.art : null;
 }
 
@@ -312,9 +312,7 @@ export function renderStoreError(host, error, retry){
 // FR2b: a record's tracks in its own order, by the album key a metal is
 // kept under -- empty once the record has left the library.
 function foundRecordTracks(albumId){
-  const sample = S.tracks.find(t => albumKey(t) === albumId);
-  if(!sample) return [];
-  return albumTracks(sample.tags.album).filter(i => albumKey(S.tracks[i]) === albumId);
+  return albumTracks(albumId);
 }
 
 export function renderStorefrontSection(body){

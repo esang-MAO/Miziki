@@ -3,7 +3,7 @@
    record per album id; loose ("Unknown Album") tracks collapse into one
    pseudo-record per artist instead of one per track. */
 import { S } from '../state.js';
-import { normKey, fmtCount } from '../util/text.js';
+import { normKey, nameKey, fmtCount } from '../util/text.js';
 import { clamp } from '../util/math.js';
 import { albumKey, trackTier, selectVariant } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
@@ -85,7 +85,7 @@ export function crateLetterFor(artist){
   const c = crateSortKey(artist).charAt(0);
   return /[a-z]/.test(c) ? c.toUpperCase() : '#';
 }
-function crateLooseArtistId(artist){ return 'loose:' + normKey(artist); }
+function crateLooseArtistId(artist){ return 'loose:' + nameKey(artist); }
 // oldest first, the way a record store files an artist's albums; 0 (no
 // year) sorts after every dated album, alphabetically among themselves —
 // so an untagged library just behaves like the plain alphabetical order
@@ -252,7 +252,7 @@ function buildCrateRecords(){
     if(t.tags.album === 'Unknown Album'){
       if(t.tags.artist === 'Unknown Artist') return;
       const artistName = t.tags.artist || 'Unknown Artist';
-      const key = normKey(artistName) || 'unknown';
+      const key = nameKey(artistName) || 'unknown';
       if(!looseByArtist.has(key)) looseByArtist.set(key, {artist:artistName, idx:[]});
       looseByArtist.get(key).idx.push(i);
       return;
@@ -741,8 +741,7 @@ export function invalidateCrateModel(){ S.crate.modelDirty = true; }
 export function recordPlayIdx(item){
   if(!item || !item.idx || !item.idx.length) return [];
   if(item.kind !== 'album') return item.idx.slice();
-  const t = S.tracks[item.idx[0]];
-  return t ? albumPlayOrder(t.tags.album, item.idx) : item.idx.slice();
+  return albumPlayOrder(item.albumId, item.idx);
 }
 
 // What the crate calls the record on the platter: a paused one isn't playing.

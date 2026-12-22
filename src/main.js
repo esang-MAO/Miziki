@@ -17,6 +17,8 @@ import { allIdx } from './library/model.js';
 import { setQueue } from './player/queue.js';
 import { restoreSessions, migrateChartVersion } from './history/sessions.js';
 import { loadOverlaysBatch } from './library/edit.js';
+import { updateAlbumSplits } from './library/album-upkeep.js';
+import { rekeySavedHistory } from './history/rekey.js';
 import { rebuildPeopleIndex, albumCreditPairs } from './library/credits.js';
 import { renderSearchFilters } from './library/search.js';
 import { restoreSealedAlbums } from './library/sealed.js';
@@ -35,7 +37,7 @@ import { drawSun, frame } from './player/clock.js';
 import { wireFrameWake } from './player/frame-wake.js';
 import { DB } from './storage/idb.js';
 import { storage, tracks } from './storage/repo.js';
-import { restoreMeta } from './storage/meta.js';
+import { restoreMeta, queueSave } from './storage/meta.js';
 import { applyLibraryRoom } from './library/room-colour.js';
 import { restoreResume } from './player/resume.js';
 import { renderMarks } from './player/marks-ui.js';
@@ -220,6 +222,9 @@ async function restoreLibrary(){
   applyLibraryRoom();   // docs/54_LIBRARY_ROOM.md: the saved room and switch
   await restoreSessions();
   await restoreSealedAlbums();
+  // before anything reads an album by its key
+  await updateAlbumSplits();
+  if(await rekeySavedHistory()) queueSave();
   rebuildPeopleIndex();
   invalidateCrateModel();
   renderTracks();
@@ -285,6 +290,8 @@ async function restoreLibrary(){
   // launch, same place onBackup('reset', ...) below reaches into
   // history/clear.js for the same kind of reason.
   onBackup('applied', async ()=>{
+    await updateAlbumSplits();
+    invalidateCrateModel();
     await migrateChartVersion();
     renderTracks();
     const t = current();
