@@ -160,3 +160,9 @@ test('Privacy says what the weather lookup is sent', () => {
   assert.doesNotMatch(text, /your location never leave/);
   assert.match(text, /rounded to about 10 km/);
 });
+
+test('the Account page offers sign-in while signed out', () => {
+  const text = readFileSync(new URL('../../src/profile/settings.js', import.meta.url), 'utf8');
+  const page = text.slice(text.indexOf('export function renderSocialSettingsScreen('));
+  assert.match(page, /status\.enabled && status\.auth !== 'ready'\) body\.appendChild\(signInCard\(/);
+});

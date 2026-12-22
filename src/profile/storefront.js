@@ -487,20 +487,26 @@ function renderLocalStorefront(host, cta){
 
   if(cta){
     const needsProfile = cta === 'needsProfile';
-    const copy = signInCardCopy(needsProfile, socialFeaturesOn());
-    const card = el('div','store-open-card');
-    card.appendChild(el('h3', null, copy.title));
-    card.appendChild(el('p', null, copy.body));
-    const btn = el('button','cta', needsProfile ? 'Finish setup' : 'Sign in');
-    btn.addEventListener('click', beginSocialSignIn);
-    card.appendChild(btn);
-    host.appendChild(card);
+    host.appendChild(signInCard(needsProfile));
   }
   // UN12 point 15: the plain "local preview" note this branch used to show
   // here is gone -- wirePrivacyLink() (profile/privacy-link.js, called
   // once per Profile-tab visit from screens.js's renderProfileHome) now
   // builds its replacement (a Privacy navRow + one muted line) right after
   // this same !soc.enabled state, so there's no empty gap left behind.
+}
+
+// The card itself, on the profile and on the Account page
+// (profile/settings.js).
+export function signInCard(needsProfile){
+  const copy = signInCardCopy(needsProfile, socialFeaturesOn());
+  const card = el('div','store-open-card');
+  card.appendChild(el('h3', null, copy.title));
+  card.appendChild(el('p', null, copy.body));
+  const btn = el('button','cta', needsProfile ? 'Finish setup' : 'Sign in');
+  btn.addEventListener('click', beginSocialSignIn);
+  card.appendChild(btn);
+  return card;
 }
 
 // The profile's sign-in card. SO1 (docs/52_SOCIAL_OFF.md): while the
