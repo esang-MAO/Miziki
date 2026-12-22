@@ -123,6 +123,10 @@
    (:root.larger-text, 00-base.css) still scales this proportionally. */
 @media (max-width:1023px){
   .now h2{font-size:calc(var(--fs-giant) - 2px)}
+  /* a title that would take more than two lines at that size
+     (shell/player-fit.js): the hero step, three lines at most */
+  .now h2.long-title{font-size:var(--fs-hero);line-height:var(--lh-title); /* 1.2: room for a g or a comma inside the clip */
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
 }
 /* FT2 (docs/41_FIT.md): the gap above the bottom row scales with the
    screen height (sp-2 on short phones up to sp-4 at ~890pt) instead of
