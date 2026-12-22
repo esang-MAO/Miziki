@@ -23,7 +23,7 @@ export function wireOverlays(){
   // openLookPicker(t, opts) now takes real arguments (t defaults to
   // current()) -- wrapped so the click Event addEventListener would
   // otherwise pass as `t` can't leak in.
-  $('#lookBtn').addEventListener('click', () => openLookPicker());
+  $('#trackSpecPhase').addEventListener('click', () => openLookPicker());
   // #queueBtn lives inside #playerOverflowMenu and opens 'queue' in its
   // place -- closeLayerThen() (nav-stack.js) waits for the menu's own
   // close to actually land before opening it, rather than racing that

@@ -34,9 +34,15 @@
    below it — never a state colour (contrast checked the same way
    03-sleeve-pull.css's own --accent-text uses already are). */
 #trackSpecPhase{
-  margin-top:2px; color:var(--accent-text);
+  display:inline-block; margin-top:2px; padding:0; color:var(--accent-text);
 }
 #trackSpecPhase:empty{ display:none }
+/* more than one look: the name opens the picker. The tap area is 44px tall
+   without moving the lines around it. */
+#trackSpecPhase:not(:disabled){ position:relative; text-decoration:underline;
+  text-decoration-thickness:1px; text-underline-offset:3px; }
+#trackSpecPhase:not(:disabled)::after{ content:''; position:absolute; inset:-6px -16px -22px; }
+#trackSpecPhase:disabled{ cursor:default }
 
 /* the sheet itself: a bottom sheet by default, half height on open,
    .full on a drag-up or picking Sound. */

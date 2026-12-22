@@ -1,4 +1,4 @@
-import { S } from '../state.js';
+import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { sleep } from '../util/async.js';
 import { REDUCED } from '../util/motion.js';
@@ -44,7 +44,8 @@ export function applySleeveWear(el, albumId){
 
 const STAGE_CLASSES =['sleeve-arriving','sleeve-exiting','disc-emerging','returning','changing','putaway-in','putaway-slide','putaway-out',
   // RC1 (docs/57_RECORD_CHANGE.md): the change's landing and the spin-up
-  'sleeve-parking','sleeve-parked','disc-parked','disc-sliding-out','sleeve-leaving','disc-dropping','spinning-up'];
+  'sleeve-parking','sleeve-parked','disc-parked','disc-sliding-out','sleeve-leaving','disc-dropping','spinning-up',
+  'sleeve-resting'];
 // RC1: the landing's own durations, from CHANGE_TIMELINE, for the CSS
 { const root = document.documentElement && document.documentElement.style;
   if(root && root.setProperty){
@@ -124,6 +125,29 @@ export function sleeveArtFor(t){
     else if(!hasArt && t && t.tags) face.appendChild(houseSleeveFor(t.tags.artist, t.tags.album, t));
   }
 }
+
+// A song that is loaded but paused, with its record still put away (the
+// app has just opened, say), shows its cover on the platter rather than an
+// empty slipmat. Runs on every 'miziki-playback' (shell/mini-player.js),
+// so skipping to another song while paused changes the cover too.
+export function syncRestingSleeve(){
+  const stage = $('#platterStage'), t = current();
+  if(!stage) return;
+  const was = stage.classList.contains('sleeve-resting');
+  if(t && S.platterEmpty){
+    const cover = t.id + '|' + (t.art || '') + '|' + recordKey(t, S.index);
+    if(was && restingCover === cover) return;
+    restingCover = cover;
+    sleeveArtFor(t);
+    applySleeveWear($('#sleeve'), recordKey(t, S.index));
+    stage.classList.add('sleeve-resting');
+    $('#sleeve').style.display = 'flex';
+  } else if(was){
+    stage.classList.remove('sleeve-resting');
+    $('#sleeve').style.display = 'none';
+  }
+}
+let restingCover = '';
 
 // info comes from updateShellAlbum(). startAudio runs immediately when
 // there's no ceremony to run at all (untagged/shuffled/same-album, the
@@ -316,6 +340,8 @@ function runShrinkWrapPeel(cancelled, seed){
 
 export async function runStartSequence(t, info, startAudio){
   const stage = $('#platterStage');
+  // the record's own cover is already on the platter (syncRestingSleeve())
+  const inPlace = stage.classList.contains('sleeve-resting') && info && info.type === 'pull';
   const token = ++S.sleeveSeq;
   const cancelled = () => token !== S.sleeveSeq;
   S.platterEmpty = false;   // a pull is starting, so the sleeve no longer covers an empty platter
@@ -420,10 +446,12 @@ export async function runStartSequence(t, info, startAudio){
     return;
   }
 
-  stage.classList.add('sleeve-arriving');
-  await waitAnimEnd($('#sleeve'), swapping ? CHANGE_TIMELINE.arriveMs : SLEEVE_ANIM.arriveMs);
-  if(cancelled()) return;
-  stage.classList.remove('sleeve-arriving', 'changing');
+  if(!inPlace){
+    stage.classList.add('sleeve-arriving');
+    await waitAnimEnd($('#sleeve'), swapping ? CHANGE_TIMELINE.arriveMs : SLEEVE_ANIM.arriveMs);
+    if(cancelled()) return;
+    stage.classList.remove('sleeve-arriving', 'changing');
+  }
   if(swapping) hideOutgoingSleeve();
 
   if(sealedForPeel){

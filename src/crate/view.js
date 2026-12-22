@@ -26,7 +26,7 @@ import { buildRailTicks } from '../ui/letter-rail.js';
 import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
-  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, persistCrateAnchor,
+  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
@@ -210,9 +210,10 @@ function buildCrateCatalogCard(item, sealed){
   const card = el('div', playing ? 'crate-catalog-card is-playing' : 'crate-catalog-card');
   card.appendChild(el('div','crate-catalog-rule'));
   const body = el('div','crate-catalog-body');
+  if(playing) body.dataset.platter = onPlatterLabel();   // the docked phone row's own words (10-crate.css)
   const text = el('div');
   const h3 = el('h3', null, item.album);
-  if(playing) h3.appendChild(el('span','crate-now-chip','● Now playing'));
+  if(playing) h3.appendChild(el('span','crate-now-chip','● ' + onPlatterLabel()));
   text.appendChild(h3);
   // FT4: artist and catalog line share a wrapper so the docked phone row
   // can run them as one line ending in "…"; stacked as before elsewhere.
@@ -346,6 +347,19 @@ function buildSectionChips(sections, activeIdx, onJump){
 // render sets it (the 3D stage or the reduced-motion flat list) and an
 // empty crate clears it. Nothing here plays anything (decision 5).
 let crateHandle = null;
+
+// Play and pause change what the crate calls the record on the platter,
+// without a redraw. Set by each render, like crateHandle.
+let onPlatterChange = null;
+if(typeof document !== 'undefined' && document.addEventListener){
+  document.addEventListener('miziki-playback', () => { if(onPlatterChange) onPlatterChange(); });
+}
+function relabelPlatterCard(root){
+  const body = root.querySelector('.is-playing .crate-catalog-body');
+  if(!body || body.dataset.platter === onPlatterLabel()) return;
+  body.dataset.platter = onPlatterLabel();
+  body.querySelector('.crate-now-chip').textContent = '● ' + onPlatterLabel();
+}
 
 function pullCandidatesFor(model){
   const playing = model.items.find(isNowPlayingAlbum);
@@ -605,7 +619,7 @@ export function applyCrateMiniInset(){
 
 export function renderCrate(host){
   const model = ensureCrateModel();
-  crateHandle = null;
+  crateHandle = null; onPlatterChange = null;
   onPulledChange(null);
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
   // yet, not a bare caption. library/view.js shows its own #empty screen
@@ -750,7 +764,7 @@ export function renderCrate(host){
   // screen instead (see wrap.appendChild order below), which is what the
   // spec actually asked for.
   const nowPlayingBtn = el('button','crate-topbar');
-  nowPlayingBtn.setAttribute('aria-label','Scroll to the album that is now playing');
+  nowPlayingBtn.setAttribute('aria-label','Scroll to the record on the platter');
   const nowPlayingIcon = document.createElementNS(SVGNS, 'svg');
   nowPlayingIcon.setAttribute('class','crate-topbar-icon');
   nowPlayingIcon.setAttribute('viewBox','0 0 16 16');
@@ -1049,7 +1063,7 @@ export function renderCrate(host){
     topbarShown = shouldShow;
     if(shouldShow){
       const item = itemAt(nowPlayingIdx);
-      const text = 'Now playing: ' + item.album;
+      const text = onPlatterLabel() + ': ' + item.album;
       nowPlayingBtn.classList.add('show');
       // called on every scroll frame, so only re-measure the ticker when
       // the pill appears or its text changes
@@ -1276,6 +1290,7 @@ export function renderCrate(host){
     rafHandle = requestAnimationFrame(step);
   }
   crateHandle = {model, sectionIdx: () => activeSectionIdx, moveTo: riffleTo};
+  onPlatterChange = () => { relabelPlatterCard(info); updateNowPlayingTopBar(S.crate.pos); };
   onPulledChange(() => pool.forEach((card, i) => syncCardSticker(card, itemAt(i))));
 
   // ---- CR14 (docs/14_CRATE_SECTIONS.md PR 2): horizontal section swipe ----

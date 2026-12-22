@@ -81,7 +81,7 @@ function availableLooks(t){
 // gatefold's "···" menu uses this to decide whether "Record look…" even
 // has anything to offer — "discovered naturally, no placeholders" means
 // the row only shows once there's a real choice, same cheap check
-// applyDiscVariant()'s own #lookBtn line already makes inline.
+// applyDiscVariant() makes for the player's own pressing name.
 export function hasLookChoice(t){ return availableLooks(t).length > 1; }
 
 export function resolveLook(t, forceLook){
@@ -168,7 +168,7 @@ export function lookPreview(t, kind){ return discLook(t, kind); }
 
 // PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR B.3.1 point 1): `t` is
 // now whichever album's picker is opening — the full player's own
-// #lookBtn still passes nothing (current() by default); the gatefold
+// #trackSpecPhase still passes nothing (current() by default); the gatefold
 // passes its own album's pressing track. `onPicked` lets the caller react
 // to the pick (the gatefold crossfades its pocket disc) without this
 // function needing to know who's calling.
@@ -247,6 +247,16 @@ export function discLookDisplayName(result){
   if(result.signId) return getVariantDef(result.signId).name;
   if(result.look === 'metal' && result.metal) return result.metal.charAt(0).toUpperCase() + result.metal.slice(1);
   return null;
+}
+
+// The player's line under the title. `choice`: there are looks to pick
+// from, so the plain pressing is named too -- the name is what opens the
+// picker, and has to be there to change back.
+export function discPressingName(result, choice){
+  const look = discLookDisplayName(result);
+  if(look || !choice || !result || !result.variant) return look;
+  const def = getVariantDef(result.variant);
+  return (def && def.name) || null;
 }
 
 // PX2 (docs/48_PRESSINGS_REDESIGN.md, decision 9): `size` is 'large' (the
@@ -436,14 +446,14 @@ export function applyDiscVariant(t, crossfade){
     if(light){ light.style.background = ''; light.classList.remove('on'); }
     setZoetropeRing(ring, finish, '');
     S.zoetropeFrameCount = null;
-    $('#lookBtn').style.display = 'none';
+    $('#trackSpecPhase').disabled = true;
     return;
   }
   // TP2 (docs/44_TEST_PRESSINGS.md): a test pressing is plain black vinyl
   // with a white label, whatever its songs' albums wear (decision 2), and
   // has no look to pick (decision 12).
   const pressing = isTestPressing(S.index);
-  $('#lookBtn').style.display = (!pressing && availableLooks(t).length > 1) ? '' : 'none';
+  $('#trackSpecPhase').disabled = pressing || !hasLookChoice(t);
   const d = pressing ? testPressingLook() : discLook(t);
   paintDiscLook(disc, label, d);
   label.classList.toggle('test-label', pressing);

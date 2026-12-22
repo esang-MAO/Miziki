@@ -13,6 +13,9 @@
 /* BD14b (docs/38_BEFORE_THE_DOMAIN.md): the mount point for the playing
    album's own house sleeve (src/ui/house-sleeve.js), filled by
    src/shell/start-sequence.js's sleeveArtFor()/showOutgoingSleeve(). */
+/* a paused song's cover resting on the platter: the speed marks belong to
+   the bare platter under it (start-sequence.js's syncRestingSleeve()) */
+.platter-stage.sleeve-resting .speed-toggle{visibility:hidden}
 .sleeve-no-art-face{position:absolute;inset:0}
 .sleeve.has-art .sleeve-no-art-face{display:none}
 /* Driven as three separate steps from JS (see runStartSequence), not one

@@ -17,7 +17,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 });
 
 const {
-  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum,
+  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel,
   persistCrateAnchor, crateRailJumpTarget, libraryHasGenres, crateGroupOptions, CRATE_GROUP_LABELS,
   stickerFor, stickerAriaLabel, catalogLineFor, playedLineFor, eraTintFor, crate45ChipFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved,
@@ -797,4 +797,11 @@ test('ensureCrateModel: a divider counts one artist and one album in the singula
     tracks: [tr('a', 'A', 'One', 'Jazz'), tr('b', 'B', 'Two', 'Rock'), tr('c', 'C', 'Three', 'Rock')] });
   const metas = ensureCrateModel().items.filter(it => it.type === 'div').map(it => it.meta);
   assert.deepEqual(metas, ['1 ARTIST · 1 ALBUM', '2 ARTISTS · 2 ALBUMS']);
+});
+
+test('onPlatterLabel: a paused record is not called now playing', () => {
+  const was = S.playing;
+  S.playing = true; assert.equal(onPlatterLabel(), 'Now playing');
+  S.playing = false; assert.equal(onPlatterLabel(), 'Paused');
+  S.playing = was;
 });

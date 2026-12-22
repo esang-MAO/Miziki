@@ -5,7 +5,7 @@ import { clamp } from '../util/math.js';
 import { fmt, scrubValueText } from '../util/text.js';
 import { sleepCheckDeadline } from './sleep-timer.js';
 import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock } from '../sundown/solar.js';
-import { discLook, discLookDisplayName } from '../record-art/looks.js';
+import { discLook, discPressingName } from '../record-art/looks.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
 import { autosaveResumeTick } from './resume.js';
@@ -22,6 +22,7 @@ import { spinUpShare } from '../shell/ceremony-timing.js';
 import { zoetropeRingAngleDeg } from '../record-art/zoetrope-motion.js';
 import { syncLyrics } from '../lyrics/view.js';
 import { heldCaption } from './caption-hold.js';
+import { FRAME_REST_MS, frameMoving, onFrameWake } from './frame-wake.js';
 
 // AU10 (docs/16_AUDIO.md §5, "the speed change"): the platter's own base
 // RPM, eased over S.rpmEase.ms when one's in flight (player/transport.js's
@@ -201,7 +202,13 @@ export function frame(now){
 
   if(now - lastUI > 90){ lastUI = now; drawTime(); }
   if(now - lastSky > 220){ lastSky = now; drawSun(); }
-  requestAnimationFrame(frame);
+  if(frameMoving(S, now)){ requestAnimationFrame(frame); return; }
+  // nothing is moving: look in four times a second (the sky, the clock's
+  // hour, the sleep timer) until something starts
+  let timer = null;
+  const next = () => { clearTimeout(timer); onFrameWake(null); requestAnimationFrame(frame); };
+  timer = setTimeout(next, FRAME_REST_MS);
+  onFrameWake(next);
 }
 let lastUI = 0, lastSky = 0;
 
@@ -522,11 +529,16 @@ export function drawSun(){
   }
   const specPhase = $('#trackSpecPhase');
   if(specPhase){
-    // Line two shows only a worn look's own name ("Gold"); the phase
-    // pill below already says what time of day it is.
+    // Line two shows a worn look's own name ("Gold"), and the plain
+    // pressing's ("Dragon") when there are looks to choose from, since a tap
+    // on the name opens the picker; the phase pill below already says what
+    // time of day it is.
     const t = current();
-    const lookName = (t && !isTestPressing(S.index)) ? discLookDisplayName(discLook(t)) : null;   // TP2: a test pressing wears no look
-    specPhase.textContent = lookName || '';
+    const lookName = ((t && !isTestPressing(S.index)) ? discPressingName(discLook(t), !specPhase.disabled) : null) || '';   // TP2: a test pressing wears no look
+    if(specPhase.textContent !== lookName){
+      specPhase.textContent = lookName;
+      specPhase.setAttribute('aria-label', 'Record look: ' + lookName);
+    }
   }
 
   // Day Arc v2 (DAY_ARC_BRIEF.md, PR 4): the dial + reading cards paint

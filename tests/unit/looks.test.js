@@ -57,7 +57,7 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
 });
 
 const {
-  hasLookChoice, discLook, discLookDisplayName, openLookPicker, resolveLook,
+  hasLookChoice, discLook, discLookDisplayName, discPressingName, openLookPicker, resolveLook,
   applyDiscVariant, testPressingLook,
 } = await import('../../src/record-art/looks.js');
 const { S } = await import('../../src/state.js');
@@ -278,7 +278,7 @@ test('CO3: a tier-1 (lossy) record keeps Jet\'s original note and the lossy hint
 // TP2 (docs/44_TEST_PRESSINGS.md): a test pressing is plain black vinyl
 // (Jet) with a white label and no look to pick (decisions 2, 12), whatever
 // the album the song comes from has earned.
-test('applyDiscVariant: a song on a test pressing gets Jet, the white label and no Look button', () => {
+test('applyDiscVariant: a song on a test pressing gets Jet, the white label and no look to pick', () => {
   const t = hiResTrack('a1', 'Gold Album');
   t.art = 'data:image/png;base64,x';   // a rare needs art (see hasLookChoice above)
   resetState({ tracks: [t, hiResTrack('a2', 'Other')], index: 0,
@@ -287,7 +287,7 @@ test('applyDiscVariant: a song on a test pressing gets Jet, the white label and 
   assert.equal(elCache.get('#label').classList.contains('test-label'), true);
   assert.equal(elCache.get('#disc').dataset.variant, 'jet');
   assert.equal(elCache.get('#disc').classList.contains('rare'), false);
-  assert.equal(elCache.get('#lookBtn').style.display, 'none');
+  assert.equal(elCache.get('#trackSpecPhase').disabled, true);
   assert.equal(testPressingLook().variant, 'jet');
   S.testPressing = null;
 });
@@ -298,7 +298,7 @@ test('applyDiscVariant: the same song played from its album keeps its own look a
   resetState({ tracks: [t], index: 0, rareUnlocked: { [albumKey(t)]: true }, testPressing: null });
   applyDiscVariant(t, false);
   assert.equal(elCache.get('#label').classList.contains('test-label'), false);
-  assert.equal(elCache.get('#lookBtn').style.display, '');
+  assert.equal(elCache.get('#trackSpecPhase').disabled, false);
 });
 
 // PX5 (docs/48_PRESSINGS_REDESIGN.md decision 14): the still grooves and
@@ -439,4 +439,11 @@ test('PS3: at twelve, a rap album\'s Kongo pressing is a look too, under Kongo, 
   openLookPicker(t);
   const texts = elCache.get('#lookOptions').children.map(b => b.children[1].children.map(c => c.textContent));
   assert.ok(texts.some(x => x[0] === 'Kongo'), JSON.stringify(texts));
+});
+
+test('discPressingName: a look by name, and the plain pressing only when there is a choice to open', () => {
+  assert.equal(discPressingName({ look: 'zoetrope', variant: 'jet' }, true), 'Zoetrope');
+  assert.equal(discPressingName({ look: 'variant', variant: 'jet' }, false), null);
+  assert.equal(discPressingName({ look: 'variant', variant: 'jet' }, true), 'Jet');
+  assert.equal(discPressingName(null, true), null);
 });

@@ -22,14 +22,14 @@ export function updateSleepUI(){
   if(!btn) return;
   if(S.sleep.mode === 'time' && S.sleep.at){
     const mins = Math.max(1, Math.ceil((S.sleep.at - Date.now())/60000));
-    btn.textContent = '🌙 Sleep: ' + mins + ' min';
-  } else if(S.sleep.mode === 'track') btn.textContent = '🌙 Sleep: End of track';
-  else if(S.sleep.mode === 'album') btn.textContent = '🌙 Sleep: End of album';
+    btn.textContent = 'Sleep: ' + mins + ' min';
+  } else if(S.sleep.mode === 'track') btn.textContent = 'Sleep: End of track';
+  else if(S.sleep.mode === 'album') btn.textContent = 'Sleep: End of album';
   // LI3 (docs/35_LEAD_IN.md): the actual side letter, captured once at
   // startSleepTimer() -- S.sleep.side is null for a one-track single (no
   // sides to letter), where this mode behaves like End of track anyway.
-  else if(S.sleep.mode === 'side') btn.textContent = '🌙 Sleep: End of side' + (S.sleep.side ? ' ' + S.sleep.side : '');
-  else btn.textContent = '🌙 Sleep Timer';
+  else if(S.sleep.mode === 'side') btn.textContent = 'Sleep: End of side' + (S.sleep.side ? ' ' + S.sleep.side : '');
+  else btn.textContent = 'Sleep timer';
 }
 
 function sleepCancelGainAutomation(){
