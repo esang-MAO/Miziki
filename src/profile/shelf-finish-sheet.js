@@ -13,6 +13,7 @@ import { WEATHER_CREDIT } from '../weather/weather.js';
 import { SHELF_WOODS, shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
 import { shelfUnitRenderProps, pushShelfChoice } from './storefront.js';
+import { socialFeaturesOn } from '../social/social-on.js';
 
 function finishSwatch(f, current){
   const btn = el('button', 'shelf-finish-sw');
@@ -123,8 +124,10 @@ function renderShelfFinishSheet(){
   SHELF_WOODS.forEach(w => woods.appendChild(woodSwatch(w, shelfWoodInfo(S.shelfWood).id)));
   body.appendChild(woods);
 
-  body.appendChild(el('p', 'note shelf-finish-caption',
-    'Friends who visit your crate see this colour and shelf.'));
+  if(socialFeaturesOn()){
+    body.appendChild(el('p', 'note shelf-finish-caption',
+      'Friends who visit your crate see this colour and shelf.'));
+  }
 }
 
 export function openShelfFinishSheet(){

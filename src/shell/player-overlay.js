@@ -10,6 +10,7 @@ import { currentDayPosition } from '../sundown/solar.js';
 import { eveningGlanceLevel, EVENING_GLANCE_FIRST_MS, EVENING_GLANCE_DEEP_MS, FOCUS_GLANCE_FIRST_MS } from '../player/evening-glance.js';
 import { anchoredMenuTop } from '../util/menu-position.js';
 import { exitLyrics } from '../lyrics/view.js';
+import { showSocialOnly } from '../social/social-on.js';
 
 // Library selection always arrives via the sheet — something is being
 // started. The sheet must settle fully before the disc transition begins.
@@ -148,6 +149,7 @@ export function interruptMorph(){
 export function openPlayerOverflowMenu(){
   const btn = $('#playerOverflowBtn'), r = btn.getBoundingClientRect();
   const menu = $('#playerOverflowMenu');
+  showSocialOnly(menu);   // Private session; before the height is measured
   // UN3 (docs/36_UNIFORMITY.md): anchor above the button -- flip below
   // only when there isn't room above either. Today's menu always opened
   // below, which is what let the last row ("Private session") run off
