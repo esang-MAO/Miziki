@@ -904,6 +904,29 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(threw, 'expected anon to be refused writes');
    psql(`delete from artist_connections where artist_mbid='${A}'; delete from mb_artists where name_norm='connected 033 test'`); });
 
+ // docs/64_CREDIT_LINKS.md, migration 035: credited legal names to stage
+ // names -- legal_names() answers each name once, with its status, and the
+ // cache stays read-only to clients.
+ await t('LC1 035: legal_names() answers missing, nomatch, fresh and stale, one row per distinct name',()=>{
+   const K='c0350000-0000-4000-8000-000000000001';
+   psql(`insert into mb_legal_names(name_norm,artist_mbid,artist_name) values ('lc1 fresh','${K}','Stage Name')`);
+   psql(`insert into mb_legal_names(name_norm,artist_mbid,artist_name,fetched_at) values ('lc1 stale','${K}','Stage Name',now() - interval '40 days')`);
+   psql(`insert into mb_legal_names(name_norm,artist_mbid,artist_name) values ('lc1 miss',null,null)`);
+   psql(`insert into mb_legal_names(name_norm,artist_mbid,artist_name,fetched_at) values ('lc1 old miss',null,null,now() - interval '40 days')`);
+   const got = JSON.parse(psql(`set role anon; select legal_names(array['lc1 fresh','lc1 stale','lc1 miss','lc1 old miss','lc1 never','lc1 fresh',''])`).split('\n').pop());
+   const by = Object.fromEntries(got.map(r=>[r.name_norm, [r.status, r.artist_name]]));
+   assert.equal(got.length, 5);
+   assert.deepEqual(by['lc1 fresh'], ['fresh','Stage Name']);
+   assert.deepEqual(by['lc1 stale'], ['stale','Stage Name']);
+   assert.deepEqual(by['lc1 miss'], ['nomatch',null]);
+   assert.deepEqual(by['lc1 old miss'], ['missing',null]);
+   assert.deepEqual(by['lc1 never'], ['missing',null]);
+   let threw=false;
+   try{ psql(`set role authenticated; insert into mb_legal_names(name_norm) values ('lc1 sneaky')`); }
+   catch(e){ threw = /permission denied/.test(e.message); }
+   assert.ok(threw, 'expected clients to be refused writes');
+   psql(`delete from mb_legal_names where name_norm like 'lc1 %'`); });
+
  // RF5 (docs/12_REFINE.md, point 1 -- migrations ledger, migration
  // 012_migrations_log.sql): private.schema_migrations backfilled 1-11 plus
  // its own version 12, and never reachable through the Data API roles.

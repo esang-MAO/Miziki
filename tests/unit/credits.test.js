@@ -155,6 +155,7 @@ const {
 const { setTrailRender } = await import('../../src/library/trail.js');
 setTrailRender(() => renderTracksMock());
 const { S } = await import('../../src/state.js');
+const { _resetStageNames } = await import('../../src/library/stage-names.js');
 const { emptyDetails } = await import('../../src/library/tags/index.js');
 
 function fakeTrack(id, overrides){
@@ -177,6 +178,7 @@ function resetState(overrides){
   closePlayerMock.mock.resetCalls();
   openFriendStoreMock.mock.resetCalls();
   delete globalThis.MizikiSocial;
+  _resetStageNames();
 }
 
 test('trackHasCreditsContent is false for a track with no details at all', () => {
@@ -235,6 +237,41 @@ test('openPersonOrArtist remembers where to return to from a non-person view', (
   S.view.mode = 'albums'; S.view.group = 'SomeGroup';
   openPersonOrArtist('Some Producer');
   assert.deepEqual(S.view.personReturn, { mode: 'albums', group: 'SomeGroup', artistAlbum: null, playlist: null });
+});
+
+// LC1 (docs/64_CREDIT_LINKS.md): a legal name in the credits opens the
+// stage-name artist's page once the shared cache has answered.
+test('LC1: a credited legal name opens the stage-name artist page, after its lookup lands', async () => {
+  resetState({ tracks: [fakeTrack('a', { tags: { title: 'a', artist: 'Kendrick Lamar', album: 'X', albumArtist: 'Kendrick Lamar', track: 1, disc: 1 } })] });
+  const asked = [];
+  globalThis.MizikiSocial = { stageNames: async (names) => {
+    asked.push(...names.map(n => n.name));
+    return { ok: true, items: names.map(n => ({ name_norm: n.norm,
+      status: n.norm === normKey('Kendrick Duckworth') ? 'fresh' : 'nomatch',
+      artist_name: n.norm === normKey('Kendrick Duckworth') ? 'Kendrick Lamar' : null })) };
+  } };
+  creditRow('Composer', ['Kendrick Duckworth', 'Mark Spears', 'Kendrick Lamar']);
+  openPersonOrArtist('Kendrick Duckworth');                            // the lookup is still on its way
+  assert.equal(S.view.mode, 'albums');                                 // ...so the tap waits for it
+  await new Promise(r => setTimeout(r, 0));
+  await new Promise(r => setTimeout(r, 0));
+  assert.deepEqual(asked, ['Kendrick Duckworth', 'Mark Spears']);   // a library artist is never asked about
+  assert.equal(S.view.mode, 'artists');
+  assert.equal(S.view.group, 'Kendrick Lamar');
+  openPersonOrArtist('Mark Spears');
+  assert.equal(S.view.mode, 'person');
+  assert.equal(S.view.person, 'Mark Spears');
+});
+
+test('LC1: a stage name that is not in the library leaves the credit on its person page', async () => {
+  resetState({ tracks: [fakeTrack('a')] });
+  globalThis.MizikiSocial = { stageNames: async (names) => ({ ok: true,
+    items: names.map(n => ({ name_norm: n.norm, status: 'fresh', artist_name: 'Somebody Famous' })) }) };
+  creditRow('Producer', ['Jane Q Public']);
+  await new Promise(r => setTimeout(r, 0));
+  openPersonOrArtist('Jane Q Public');
+  assert.equal(S.view.mode, 'person');
+  assert.equal(S.view.person, 'Jane Q Public');
 });
 
 test('creditRow builds a labeled row with a clickable link per name', () => {

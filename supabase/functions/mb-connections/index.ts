@@ -2,6 +2,10 @@
 // mb-connections: fills the connected-crate cache (docs/20_CONNECTED.md)
 //
 // POST { name: "A Tribe Called Quest" }  (signed-in users only)
+// POST { legal: ["Kendrick Duckworth", ...] }  (LC1, docs/64_CREDIT_LINKS.md)
+//   → the legal_names() rows (migration 035) for up to LEGAL_BATCH credited
+//     names: which artist, if any, MusicBrainz lists each as the legal name
+//     of. One alias search per name not already cached.
 //
 // One lookup makes up to about 25 MusicBrainz calls, a little over a
 // second apart (search, the artist, their bands, their recordings, the
@@ -33,6 +37,7 @@ import {
   normName, pickArtist, relatedFrom, urlsFrom, connectionRows,
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated,
   onTracksByReleaseGroup, mainLabelsFrom, labelArtistsFrom, BIG_LABEL_ARTISTS,
+  stageNameFrom, legalNameQuery, LEGAL_BATCH,
   BUSY_RETRIES, busyWaitMs, FRESH_DAYS, fetchedAtFor,
 } from "../_shared/mb-connections.js";
 
@@ -119,12 +124,43 @@ Deno.serve(async (req) => {
   const { data: who } = await asUser.auth.getUser();
   if (!who || !who.user) return json({ error: "sign in required" }, 401);
 
-  let name = "";
-  try { name = String((await req.json()).name || "").slice(0, 200); } catch (_e) { /* bad body */ }
+  let body: Record<string, unknown> = {};
+  try { body = (await req.json()) || {}; } catch (_e) { /* bad body */ }
+  const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+
+  // LC1: credited names to their artists' stage names.
+  if (Array.isArray(body.legal)) {
+    const names = new Map<string, string>();
+    for (const raw of body.legal) {
+      const n = String(raw || "").slice(0, 200);
+      const k = normName(n);
+      if (k && !names.has(k) && names.size < LEGAL_BATCH) names.set(k, n);
+    }
+    if (!names.size) return json({ error: "names required" }, 400);
+    const keys = [...names.keys()];
+    const { data: have } = await db.from("mb_legal_names").select("name_norm, fetched_at").in("name_norm", keys);
+    const fresh = new Set((have || []).filter((r) => Date.now() - Date.parse(r.fetched_at) < FRESH_MS).map((r) => r.name_norm));
+    const deadline = Date.now() + TIME_BUDGET_MS;
+    for (const [k, n] of names) {
+      if (fresh.has(k) || Date.now() >= deadline) continue;
+      try {
+        const hit = stageNameFrom(await mb(`/artist?query=${encodeURIComponent(legalNameQuery(n))}&limit=10`, ua, deadline), n);
+        const up = await db.from("mb_legal_names").upsert({
+          name_norm: k, artist_mbid: hit ? hit.mbid : null, artist_name: hit ? hit.name : null, fetched_at: new Date().toISOString(),
+        });
+        if (up.error) throw up.error;
+      } catch (e) {
+        // Left uncached, so it's asked again next time.
+        console.warn("mb-connections legal name skipped", k, String(e));
+      }
+    }
+    const { data } = await db.rpc("legal_names", { p_names: keys });
+    return json({ status: "ok", items: data || [] });
+  }
+
+  const name = String(body.name || "").slice(0, 200);
   const key = normName(name);
   if (!key) return json({ error: "name required" }, 400);
-
-  const db = createClient(url, serviceKey, { auth: { persistSession: false } });
 
   // Someone else may have filled it a moment ago.
   const { data: cached } = await db.from("mb_artists").select("fetched_at").eq("name_norm", key).maybeSingle();

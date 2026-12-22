@@ -23,6 +23,7 @@ import { formatRecordName, formatSpeedText, RPM_45 } from '../record-art/format.
 import { persistAlbumLinerNote } from '../history/sessions.js';
 import { emptyNote } from '../ui/parts.js';
 import { socialFeaturesOn } from '../social/social-on.js';
+import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
 
 const COMMENT_JUNK_RE = /^(ripped|encoded|exact audio copy|eac|cuetools|from musicbrainz)/i;
 const CREDIT_ROLE_BUCKETS = [['composers','Composer'],['lyricists','Lyricist'],['producers','Producer'],
@@ -56,7 +57,25 @@ export function isLibraryArtist(name){ return artistExists(name); }
 // player, the credits sheet) closes first, and the page opens once that
 // close has left history. `opts.reopen` runs when Back comes back here
 // (the player's artist link reopens the player).
+// LC1 (docs/64_CREDIT_LINKS.md): a credited legal name opens the artist
+// page of the stage name it stands for, when that artist is in the
+// library. A lookup still on its way gets a moment to land.
+const STAGE_WAIT_MS = 1500;
+export function creditTarget(name){
+  if(artistExists(name)) return name;
+  const stage = stageNameOf(name);
+  return (stage && artistExists(stage)) ? stage : name;
+}
 export function openPersonOrArtist(name, opts = {}){
+  const pending = artistExists(name) ? null : stageNamePending(name);
+  if(pending){
+    Promise.race([pending, new Promise(r => setTimeout(r, STAGE_WAIT_MS))])
+      .then(() => openPersonOrArtistNow(creditTarget(name), opts));
+    return;
+  }
+  openPersonOrArtistNow(creditTarget(name), opts);
+}
+function openPersonOrArtistNow(name, opts){
   afterLayersClosed(['gatefold', 'player', 'credits'], () => {
     $('#librarySearch').value = '';
     showRoute('library');
@@ -79,6 +98,7 @@ function creditLinkButton(name){
 function creditNamesCell(names){
   const span = el('span','credit-names');
   names.forEach((n, i) => { if(i) span.appendChild(document.createTextNode(', ')); span.appendChild(creditLinkButton(n)); });
+  prefetchStageNames(names, artistExists);   // LC1: names stay as credited; only where a tap goes changes
   return span;
 }
 export function creditRow(label, names){
