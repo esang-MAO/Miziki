@@ -53,6 +53,19 @@ function syncOnState(eq){
   if(hold) hold.disabled = !eq.enabled;
 }
 
+// Letting go anywhere ends "Hold to hear flat". Listened for once, not per
+// render: the sheet is rebuilt often, and a listener left from an earlier
+// build ended the hold without the button on screen showing it.
+function releaseHold(){
+  if(!holdingFlat) return;
+  holdingFlat = false;
+  const hold = $('#eqSheetBody').querySelector('.eq-hold-flat');
+  if(hold) hold.setAttribute('aria-pressed', 'false');
+  releaseEqAudition();
+}
+window.addEventListener('pointerup', releaseHold);
+window.addEventListener('pointercancel', releaseHold);
+
 // Every slider's own onInput calls this first: a drag while the EQ is off
 // turns it on, synced in place.
 function wakeLive(eq){
@@ -370,12 +383,6 @@ export function renderEqSheet(){
   holdBtn.setAttribute('aria-pressed', 'false');
   // Nothing to compare against flat while the EQ is off.
   holdBtn.disabled = !eq.enabled;
-  const releaseHold = () => {
-    if(!holdingFlat) return;
-    holdingFlat = false;
-    holdBtn.setAttribute('aria-pressed','false');
-    releaseEqAudition();
-  };
   holdBtn.addEventListener('pointerdown', () => {
     if(holdBtn.disabled) return;
     holdingFlat = true;
@@ -383,8 +390,6 @@ export function renderEqSheet(){
     auditionEqFlat();
   });
   holdBtn.addEventListener('contextmenu', e => e.preventDefault());
-  window.addEventListener('pointerup', releaseHold);
-  window.addEventListener('pointercancel', releaseHold);
   bottomRow.appendChild(holdBtn);
 
   const saveBtn = el('button','cta ghost eq-save-preset', 'Save preset');
@@ -422,7 +427,7 @@ export function openEqSheet(){
   openLayer('eq', closeEqSheet, { container: overlay });
 }
 export function closeEqSheet(){
-  if(holdingFlat){ holdingFlat = false; releaseEqAudition(); }
+  releaseHold();
   $('#eqOverlay').classList.remove('open');
   $('#eqOverlay').setAttribute('aria-hidden','true');
 }
