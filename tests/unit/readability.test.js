@@ -237,3 +237,31 @@ test('TX1: the empty shelf cube\'s label clears 4.5:1', () => {
   const cube = hex(/\.cube\{background:(#[0-9A-Fa-f]{6})/.exec(store)[1]);
   assert.ok(ratio(over(label.c, label.a, cube), cube) >= 4.5);
 });
+
+// The empty note is cream paper in both themes, so its buttons can't take
+// the page's own text colour: in dark theme that is cream on cream.
+test('the empty note\'s words, buttons and rings are readable on its paper, in both themes', () => {
+  const parts = css('05-parts.css');
+  const fails = [];
+  for(const [name, set] of [['dark', DARK], ['light', LIGHT]]){
+    const on = { ...set, ...block(parts, '.p-empty-note') };
+    const get = v => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? get(on[m[1]]) : color(v); };
+    const card = get(on.background).c;
+    const btn = block(parts, '.cta');
+    const primary = { ...block(parts, '.p-btn--primary'), ...block(parts, '.p-empty-note .p-btn--primary') };
+    const ring = get(on['--ring']);
+    const checks = [
+      ['words', get(on.color).c, card, 4.5],
+      ['link', get(block(parts, '.p-empty-note-link').color).c, card, 4.5],
+      ['plain button', get(btn.color).c, card, 4.5],
+      ['primary button', get(primary.color).c, get(primary.background).c, 4.5],
+      ['primary fill', get(primary.background).c, card, 3],
+      ['button edge and focus ring', over(ring.c, ring.a, card), card, 3],
+    ];
+    for(const [what, a, b, min] of checks){
+      const q = ratio(a, b);
+      if(q < min) fails.push(`${name} ${what}: ${q.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(fails, []);
+});
