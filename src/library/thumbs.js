@@ -6,7 +6,7 @@ import { refreshAlbumSplits } from './album-splits.js';
 import { deleteCrateArtTiers } from '../crate/tiers.js';
 import { queueSave } from '../storage/meta.js';
 import { storage, tracks, meta } from '../storage/repo.js';
-import { cropSquareImage } from './edit.js';
+import { cropSquareImage } from '../util/image-scale.js';
 import { readDetails, emptyDetails } from './tags/index.js';
 import { rebuildPeopleIndex, updateCreditsButtonForCurrent } from './credits.js';
 import { renderProfile } from '../profile/screens.js';

@@ -8,7 +8,8 @@ import path from 'node:path';
 import { downscaleSteps } from '../../src/util/image-scale.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const EDIT = readFileSync(path.join(__dirname, '..', '..', 'src', 'library', 'edit.js'), 'utf8');
+const read = rel => readFileSync(path.join(__dirname, '..', '..', 'src', rel), 'utf8');
+const SCALE = read('util/image-scale.js');
 
 test('HD2: a big cover halves down, then lands exactly on the target', () => {
   assert.deepEqual(downscaleSteps(3000, 800), [1500, 800]);
@@ -37,8 +38,15 @@ test('HD2: never upscales', () => {
 });
 
 test('HD2: cropSquareImage draws through downscaleSteps with high-quality smoothing', () => {
-  const body = EDIT.slice(EDIT.indexOf('export function cropSquareImage'), EDIT.indexOf('export function cropSquareImage') + 2000);
-  assert.match(body, /downscaleSteps\(side, out\)/);
+  const body = SCALE.slice(SCALE.indexOf('export function cropSquareImage'));
+  assert.match(body, /downscaleSteps\(side, maxDim\)/);
   assert.match(body, /imageSmoothingQuality = 'high'/);
-  assert.doesNotMatch(body, /drawImage\(img, sx, sy, side, side, 0, 0, out, out\)/);
+  assert.doesNotMatch(body, /drawImage\(img, sx, sy, side, side, 0, 0, maxDim, maxDim\)/);
+});
+
+test('the edit sheet, the crate and the backup all cut pictures with the one cropSquareImage', () => {
+  for(const f of ['wiring/edit.js', 'crate/tiers.js', 'sync/images.js']){
+    assert.match(read(f), /import \{ cropSquareImage \} from '\.\.\/util\/image-scale\.js'/, f);
+    assert.doesNotMatch(read(f), /function cropSquare/, f);
+  }
 });

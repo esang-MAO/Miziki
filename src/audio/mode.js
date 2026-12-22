@@ -8,7 +8,7 @@ import { cancelPendingGapless } from '../player/transport.js';
 // own EDGE_FADE_MS names for pause/stop/seek -- duplicated, not imported,
 // the same "a small shared number is cheaper to repeat than to wire a new
 // edge for" call CLAUDE.md already documents for player/clock.js's own
-// PHASE_COLOR duplication (and sync/images.js's crop logic before it).
+// PHASE_COLOR duplication.
 const MODE_DIP_MS = 15;
 
 export function setMode(m){

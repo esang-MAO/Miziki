@@ -34,8 +34,8 @@ function hasKnownFormat(record){
 // library/search.js's own `is:new` field filter already uses for a single
 // track's `addedAt` — duplicated here rather than imported, the same
 // "duplicate a small shared formula rather than wire two independent
-// systems together" call CLAUDE.md documents for sync/images.js's own
-// crop logic and player/clock.js's PHASE_COLOR table.
+// systems together" call CLAUDE.md documents for player/clock.js's
+// PHASE_COLOR table.
 const NEW_ARRIVAL_WINDOW_MS = 14 * 24 * 3600 * 1000;
 
 // CR2: staff picks are MizikiSocial's own local pin state (X.state.pins,

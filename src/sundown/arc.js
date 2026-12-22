@@ -332,8 +332,8 @@ const RING_PHASE_COLOR = {
 // ring is the one place Day Arc v2 borrows that *other* model's phase
 // boundaries (for exactly the seven colors above), so this is the same
 // "duplicate the small shared formula rather than wire two independent
-// systems together" call CLAUDE.md documents for sync/images.js's own
-// crop logic and player/clock.js's own PHASE_COLOR duplication.
+// systems together" call CLAUDE.md documents for player/clock.js's own
+// PHASE_COLOR duplication.
 const RING_MORNING_SPAN_MIN = 180;
 const RING_GOLDEN_SPAN_MIN = 60;
 

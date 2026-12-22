@@ -27,7 +27,6 @@ import { emptyDetails } from './tags/index.js';
 import { albumFormatFor, sideLengthsFor } from '../shell/ceremony-timing.js';
 import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
-import { downscaleSteps } from '../util/image-scale.js';
 import { setTrackBy } from '../player/track-by.js';
 import { showSocialOnly } from '../social/social-on.js';
 
@@ -98,36 +97,6 @@ export async function loadOverlaysBatch(trackList){
 // sync/images.js's own COVER_MAX_PX, so the copy on the device and the
 // backed-up copy are the same size.
 export const CUSTOM_COVER_PX = 1200;
-
-// downscale + center-crop any image Blob/File to a square JPEG, capped at maxDim —
-// the full player crops square art to a circle for the label and the sleeve
-// renders it square, so a centered square source is what every render target wants
-export function cropSquareImage(file, maxDim){
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    img.onload = () => {
-      const side = Math.min(img.width, img.height);
-      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
-      const out = Math.min(maxDim || 800, side);
-      // HD2 (docs/42_SHARP.md): halve down to the target rather than one
-      // drawImage() straight to it, which aliased fine detail and text
-      let canvas = null, curSize = side;
-      for(const next of downscaleSteps(side, out)){
-        const step = document.createElement('canvas');
-        step.width = next; step.height = next;
-        const cx = step.getContext('2d');
-        cx.imageSmoothingEnabled = true; cx.imageSmoothingQuality = 'high';
-        if(canvas) cx.drawImage(canvas, 0, 0, curSize, curSize, 0, 0, next, next);
-        else cx.drawImage(img, sx, sy, side, side, 0, 0, next, next);
-        canvas = step; curSize = next;
-      }
-      URL.revokeObjectURL(img.src);
-      canvas.toBlob(b => b ? resolve(b) : reject(new Error('encode failed')), 'image/jpeg', 0.9);
-    };
-    img.onerror = () => reject(new Error('could not read image'));
-    img.src = URL.createObjectURL(file);
-  });
-}
 
 // refreshes everything that depends on a track's tags/art after an edit —
 // the disc (if it's the one currently on the platter), the library list,

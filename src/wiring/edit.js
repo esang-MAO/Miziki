@@ -3,8 +3,9 @@
    picker, undo) and the credits sheet (open from the player, close). */
 import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
+import { cropSquareImage } from '../util/image-scale.js';
 import {
-  cropSquareImage, CUSTOM_COVER_PX, revertTrack, undoLastEdit, openEditSheet,
+  CUSTOM_COVER_PX, revertTrack, undoLastEdit, openEditSheet,
   saveEditSheet, renderEditArtPreview, setAlbumFormatOverride,
 } from '../library/edit.js';
 import { albumKey } from '../record-art/tiers.js';

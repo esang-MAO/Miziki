@@ -5,7 +5,7 @@
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { persistProfile, renderProfile } from '../profile/screens.js';
-import { cropSquareImage } from '../library/edit.js';
+import { cropSquareImage } from '../util/image-scale.js';
 import { closeLayer } from '../shell/nav-stack.js';
 
 export function wireAccount(){
