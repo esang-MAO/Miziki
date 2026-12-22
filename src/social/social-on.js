@@ -9,3 +9,11 @@ export function socialFeaturesOn(){
   if(typeof MizikiSocial === 'undefined' || !MizikiSocial.status) return SOCIAL_ON;
   return MizikiSocial.status().socialOn !== false;
 }
+
+// Markup that only means something with the social side on carries
+// data-social-only. Whatever opens it calls this first, so the answer is
+// always the current one.
+export function showSocialOnly(root){
+  const on = socialFeaturesOn();
+  root.querySelectorAll('[data-social-only]').forEach(n => { n.style.display = on ? '' : 'none'; });
+}

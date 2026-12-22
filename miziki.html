@@ -1146,7 +1146,9 @@
            EQ settings are meaningful with nothing playing -->
       <button class="p-list-menu-item" id="eqBtn" role="menuitem">EQ</button>
       <button class="p-list-menu-item" id="sleepTimerBtn" style="display:none" role="menuitem">Sleep timer</button>
-      <div class="p-list-menu-divider"></div>
+      <!-- data-social-only: hidden while the social side is off
+           (docs/52_SOCIAL_OFF.md, src/social/social-on.js) -->
+      <div class="p-list-menu-divider" data-social-only></div>
       <!-- Decision 8 (docs/36_UNIFORMITY.md): "Don't share this session"
            renamed "Private session" -- S.privateSpin itself, and what it
            does, are unchanged. Restyled onto the shared toggle-row look
@@ -1154,7 +1156,7 @@
            place rather than through that helper, so the existing
            role="switch"-free menuitemcheckbox wiring (player/transport.js)
            needs only a markup/class change, not new wiring. -->
-      <div class="p-toggle-row" id="privateSpinRow">
+      <div class="p-toggle-row" id="privateSpinRow" data-social-only>
         <div class="p-toggle-top">
           <div class="p-toggle-left"><span class="p-toggle-label">Private session</span></div>
           <button class="switch" id="privateSpinBtn" role="switch" aria-checked="false" aria-label="Private session">
@@ -1346,7 +1348,7 @@
           <p class="note" id="editFormatNote"></p>
         </div>
       </div>
-      <p class="note">Friends still see Auto.</p>
+      <p class="note" data-social-only>Friends still see Auto.</p>
     </div>
 
     <p class="note" id="editBatchNote" style="display:none"></p>

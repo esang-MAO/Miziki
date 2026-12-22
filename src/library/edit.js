@@ -26,6 +26,7 @@ import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
 import { downscaleSteps } from '../util/image-scale.js';
 import { setTrackBy } from '../player/track-by.js';
+import { showSocialOnly } from '../social/social-on.js';
 
 // Which of an overlay's sparse `fields` land on t.tags (title/artist/
 // album/...) versus t.details (genre/year — CREDITS spec's own liner-
@@ -375,6 +376,7 @@ export function openEditSheet(trackIds){
   const showFormat = !batch && !!first.tags.album;
   $('#editFormatRow').style.display = showFormat ? '' : 'none';
   if(showFormat){
+    showSocialOnly($('#editFormatRow'));   // "Friends still see Auto."
     const override = S.albumFormat[albumKey(first)] || 'auto';
     paintEditFormatSeg(override);
     paintEditFormatResult(first, override);

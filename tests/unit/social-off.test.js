@@ -127,3 +127,27 @@ test('the account screen and privacy wording come from one switch', async () => 
   const { socialFeaturesOn } = await import('../../src/social/social-on.js');
   assert.equal(socialFeaturesOn(), false);
 });
+
+test('showSocialOnly: marked controls are hidden while social is off, and back when it is on', async () => {
+  const { showSocialOnly } = await import('../../src/social/social-on.js');
+  const marked = [{ style: {} }, { style: {} }];
+  const asked = [];
+  const root = { querySelectorAll(sel){ asked.push(sel); return marked; } };
+  const real = M.status;
+  try{
+    M.status = () => ({ socialOn: false });
+    showSocialOnly(root);
+    assert.deepEqual(marked.map(n => n.style.display), ['none', 'none']);
+    M.status = () => ({ socialOn: true });
+    showSocialOnly(root);
+    assert.deepEqual(marked.map(n => n.style.display), ['', '']);
+  }finally{ M.status = real; }
+  assert.deepEqual([...new Set(asked)], ['[data-social-only]']);
+});
+
+test('the page marks every control that is only about friends', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const html = await readFile(new URL('../../miziki.html', import.meta.url), 'utf8');
+  assert.match(html, /id="privateSpinRow" data-social-only/);
+  assert.match(html, /data-social-only>Friends still see Auto\./);
+});

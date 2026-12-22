@@ -41,6 +41,7 @@ Proposed by Claude (Dec 18) in the plan "Miziki: social side off for launch"; Ke
   - Settings › Account drops the crate sync line, its skipped-album notes and Followers/Following. Backup, devices, sign-out and delete account stay.
   - Privacy keeps Backup and Download my data. The visibility picker, the four sharing switches, follow requests and blocked accounts give way to one "Friends" note (`profile/privacy.js`).
   - The privacy policy gets a paragraph saying social features are off and what's kept (`profile/legal.js`).
+  - The player menu's Private session switch, "Friends still see Auto." in Edit info and the friends line in the Room colour sheet are hidden. Markup that is only about friends carries `data-social-only`, and whatever opens it calls `showSocialOnly()` (`src/social/social-on.js`).
 - Tests: `tests/unit/social-off.test.js` (nothing published, friend reads answer off without a call, the account and backup client still work, stickers hidden), `tests/unit/home.test.js` (Home stays hidden when signed in), `tests/unit/routes.test.js` (Home lands on Library).
 
 Dev-only `?social=demo` (src/social/demo.js) replaces MizikiSocial's methods with fixtures, so it still shows the social screens for design work.
