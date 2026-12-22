@@ -12,7 +12,7 @@ import {
   openGatefoldMoreMenu, isGatefoldMoreMenuOpen,
   gatefoldMoreMenuPin, gatefoldMoreMenuTrackOrder, gatefoldMoreMenuRemoveAlbum,
   gatefoldMoreMenuKeepFor, gatefoldKeepForPick, gatefoldMoreMenuSelect, gatefoldMoreMenuLook,
-  gatefoldPlayRecord, gatefoldStepRecord, gatefoldPlaySleeve,
+  gatefoldPlayRecord, gatefoldStepRecord, gatefoldPlaySleeve, gatefoldToggleTall,
 } from '../gatefold/view.js';
 import { CUSTOM_COVER_PX } from '../library/edit.js';
 import { cropSquareImage } from '../util/image-scale.js';
@@ -38,6 +38,8 @@ export function wireGatefold(){
   $('#gfLeftCue').addEventListener('click', () => gatefoldSwitchPanel('left'));
   $('#gfRightCue').addEventListener('click', () => gatefoldSwitchPanel('right'));
   $('#gfTurnOver').addEventListener('click', gatefoldToggleTurnedOver);
+  // GS2: All N tracks / Fold up
+  $('#gfUnfold').addEventListener('click', gatefoldToggleTall);
   $('#gfPlayRecordBtn').addEventListener('click', gatefoldPlayRecord);
   // CG3 (docs/58_CRATE_GATEFOLD_POLISH.md): a tap on a sleeve plays that
   // disc. One listener on the pockets' wrapper, since every pocket after

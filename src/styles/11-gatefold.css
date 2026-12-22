@@ -47,6 +47,10 @@
 .gf-right, .gf-face, .gf-flat-tracks{
   --paper:#EFE9DF; --muted:#EFE9DF; --line:rgba(239,233,223,.14);
   --panel:rgba(12,10,9,.55); --accent-text:#E9A24A;
+  /* GS1 (docs/65_GATEFOLD_SELECT_LIST.md): the light theme's outline and
+     red were made for a pale page and nearly vanished on this dark one
+     (1.07:1 and 2.70:1), so they're held to the dark set here too. */
+  --ring:rgba(239,233,223,.55); --danger:#E8A196; --danger-line:#D9877C;
 }
 /* TY3 (docs/22_TYPE.md): a button -- Archivo, sentence case. */
 /* GX2 (docs/47_GATEFOLD_EXITS.md decision 10): a 44px pill with the ⋯
@@ -98,6 +102,25 @@
 .gf-right::before{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
   box-shadow:inset 10px 0 10px -10px rgba(0,0,0,.65)}
 .gf-shadow{position:absolute;inset:0;background:rgba(0,0,0,.6);pointer-events:none;z-index:2}
+/* GS2: unfolded, the panel runs down to just above the mini player
+   (--gf-tall-h, measured by gatefold/view.js's gatefoldMeasureTall()), and
+   what sat under the jacket steps aside until it folds back. */
+.gf-right{transition:height .22s ease}
+.gatefold.gf-tall .gf-right{height:var(--gf-tall-h,var(--gf-panel-size,350px))}
+.gatefold.gf-tall .gf-info, .gatefold.gf-tall .gf-sleeve, .gatefold.gf-tall .gf-turn-over,
+.gatefold.gf-tall .gf-flip-dots, .gatefold.gf-tall .gf-step, .gatefold.gf-tall .gf-left-cue{
+  opacity:0 !important;pointer-events:none !important}
+@media (prefers-reduced-motion:reduce){ .gf-right{transition:none} }
+/* GS2: "All N tracks" / "Fold up" -- a small pill at the foot of the panel */
+.gf-unfold{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;
+  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;
+  background:rgba(239,233,223,.16);color:var(--paper);white-space:nowrap;
+  font-family:var(--body);font-size:var(--fs-body);font-weight:500;
+  opacity:0;pointer-events:none;transition:opacity .15s}
+.gf-unfold[hidden]{display:none}
+.gatefold.gf-chrome-in .gf-unfold{opacity:1;pointer-events:auto}
+.gf-unfold-up .gf-unfold-chev{transform:rotate(180deg)}
+.gf-has-unfold .gf-tracklist{padding-bottom:64px}
 /* UN7 point 1: the tab is now 24px (STRIP_WIDTH in gatefold/geometry.js),
    was 20px -- GF13's own clearance (6px beyond the tab's width) carries
    forward at 30px. */
@@ -120,6 +143,14 @@
 .gf-tl-head{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
   color:var(--muted);margin-bottom:2px}
 .gf-tl-title{font-family:var(--display);font-size:var(--fs-hero);font-weight:700;margin:0 0 10px;letter-spacing:0}
+/* GS2 (docs/65_GATEFOLD_SELECT_LIST.md): the list's header is one line now
+   -- album title in the body face, then the artist, smaller and muted --
+   where it was an artist eyebrow over a 28px title. Saves about two rows. */
+.gf-tracklist .gf-tl-title, .gf-flat-body .gf-tl-title{display:flex;align-items:baseline;gap:8px;min-width:0;
+  font-family:var(--body);font-size:var(--fs-row);font-weight:600;margin:0 0 6px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gf-tl-by{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
+  font-size:var(--fs-caption);font-weight:500;color:var(--muted)}
 /* TY3: "side headings stay Antonio" -- the A/B letter moves off mono;
    the track-count/duration span is plain Archivo body, tabular figures. */
 .gf-side-head{display:flex;align-items:baseline;justify-content:space-between;
@@ -157,12 +188,20 @@
    library's own .tracklist li.picked uses (02-stage-platter.css), so a
    "picked" row reads the same whichever list it's in. */
 .gf-track-row.picked{background:color-mix(in srgb,var(--cream) 12%,transparent)}
-.gf-track-row.picked .gf-tn::after{content:'✓';color:var(--on-dark);margin-left:2px}
+/* GS1: the round check before the number -- an empty ring on every row
+   while Select is on, filled cream with a dark tick once picked. */
+.gf-check{flex:0 0 auto;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ring);
+  display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box}
+.gf-track-row.picked .gf-check{background:var(--cream);border-color:var(--cream)}
+.gf-track-row.picked .gf-check::after{content:'✓';color:#1C1226;font-size:12px;font-weight:700;line-height:1}
 /* UN5 point 6: the Track order/Select mode bar -- label left, primary
    Done right (gatefoldModeBar(), src/gatefold/view.js). */
 .gf-mode-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
   margin-bottom:var(--sp-3);padding-bottom:var(--sp-2);border-bottom:1px solid var(--line)}
-.gf-mode-bar .p-sheet-title{color:var(--on-dark)}
+.gf-mode-bar .p-sheet-title{color:var(--on-dark);flex:1;min-width:0;text-align:center}
+/* GS1: Select all / Select none, a plain text button on the bar's left */
+.gf-mode-lead{min-height:44px;padding:0 var(--sp-1);border:0;background:none;
+  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
 /* the panel stays dark in both themes, so Done is cream in both and its
    word is dark theme's own --on-paper in both */
 .gf-mode-bar .p-btn--primary{color:#2A1B38}
@@ -173,7 +212,8 @@
 .gf-select-actions{position:sticky; bottom:0; display:flex; gap:var(--sp-2);
   margin-top:var(--sp-2); padding:var(--sp-3) 0 calc(var(--sp-3) + env(safe-area-inset-bottom));
   background:linear-gradient(to top, #1C1226 60%, transparent)}
-.gf-select-actions .p-btn{flex:1}
+.gf-select-actions .p-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.gf-select-actions .p-btn:disabled{opacity:.4}
 .gf-now-glyph{display:inline-block;width:10px}
 .gf-now-glyph span{display:inline-block;width:2px;background:var(--cream);margin-right:1px;
   animation:gfbar 1s ease-in-out infinite}
@@ -437,7 +477,7 @@
    front-facing left edge only, not its after-swing mirror. Both buttons'
    own hit area is already the full 24x350 strip, well past the 44x44
    floor; UN7 point 2/4's "28x72 visible, >=44x44 hit area" describes the
-   paper chip riding on top (.gf-cue-chip, below), not the button itself. */
+   paper chip that used to ride on top, not the button itself. */
 .gf-left-cue, .gf-right-cue{position:absolute;top:var(--gf-cover-top,58px);width:24px;height:var(--gf-panel-size,350px);z-index:3;
   display:flex;align-items:center;justify-content:center;border:0;padding:0;overflow:hidden}
 .gf-left-cue{left:calc((var(--gf-ref-w,390px) - var(--gf-panel-size,350px)) / 2);border-radius:0 3px 3px 0}
@@ -446,22 +486,9 @@
 .gf-left-cue-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:left;display:block}
 .gf-left-cue::after{content:'';position:absolute;inset:0;
   background:linear-gradient(90deg,rgba(0,0,0,0),var(--gf-tint-to,#1C1226) 85%)}
-/* UN7 point 2/4: the paper chip itself -- 28x72 visible, --paper text on
-   a fixed #2B231C ink background (not theme/tint reactive, same "sleeve
-   interior" posture as .gf-right/.gf-face's own fixed dark literals
-   above), Archivo 11/600 caps, vertical. Centered on the strip, 2px
-   wider than it on each side -- the strip's own 24x350 button is the
-   real hit area, already well past 44x44. */
-.gf-cue-chip{position:relative;z-index:1;width:28px;height:72px;border-radius:3px;
-  background:#2B231C;display:flex;align-items:center;justify-content:center;pointer-events:none}
-/* UN7 names "Archivo 11/600 caps" for this chip, but CLAUDE.md's token
-   scale reserves 11px for physical-object detail "legibly repeated
-   nearby" -- this label is its own only source (no nearby repeat), so it
-   takes --fs-caption (12px), the scale's actual floor for read text,
-   instead of the literal canvas value. Flagged in the PR for Ken. */
-.gf-cue-chip span{writing-mode:vertical-rl;font-family:var(--body);font-size:var(--fs-caption);font-weight:600;
-  letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--on-dark)}
-.gf-left-cue .gf-cue-chip span{transform:rotate(180deg)}
+/* GS3: the paper chip that rode on these strips ("‹ Inside" /
+   "Tracks ›", sideways) is gone -- the top bar's Tracks | Inside switch
+   names both sides now. The strips stay as tap and swipe edges. */
 .gf-info{position:absolute;left:20px;right:20px;top:472px;opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-info{opacity:1}
 /* UN8 (docs/36_UNIFORMITY.md): two lines (record facts, then file facts)
@@ -608,7 +635,20 @@
   justify-content:flex-end;gap:2px;text-align:center;font-family:var(--data);font-size:11px;line-height:1.3;
   color:rgba(239,233,223,.55);opacity:0;pointer-events:none;transition:opacity .2s}
 .gf-sleeve-disc-wrap.gf-disc-out .gf-disc-deadwax{opacity:1}
-.gf-panel-toggle button{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.10em}
+/* GS3 (docs/65_GATEFOLD_SELECT_LIST.md): Tracks | Inside in the top bar,
+   centred between Back and ⋯, the same quiet fill the Back pill has; the
+   side that's showing is filled like a primary button. Phone layout only
+   (wide shows both sides at once, short has #gfFlatSeg), and not while
+   the cover is turned over, where neither side shows. */
+.gf-panel-toggle{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;
+  display:none;gap:2px;padding:3px;border-radius:999px;background:rgba(239,233,223,.12);
+  opacity:0;transition:opacity .15s}
+.gatefold.gf-chrome-in:not(.gf-wide):not(.gf-short):not(.gf-turned-over) .gf-panel-toggle{display:flex;opacity:1}
+.gf-panel-toggle button{min-height:38px;min-width:64px;padding:0 12px;border:0;border-radius:999px;background:none;
+  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
+.gf-panel-toggle button[aria-pressed="true"]{background:var(--paper);color:var(--on-paper)}
+/* GS3: Back gives the switch room -- a long artist name is cut sooner. */
+.gatefold:not(.gf-wide):not(.gf-short) .gf-back{max-width:calc(50% - 86px)}
 .gf-flat-tracks{position:absolute;inset:0;background:#1C1226;color:var(--paper);
   display:none;flex-direction:column;opacity:0;transition:opacity .15s}
 .gf-flat-tracks.show{display:flex}

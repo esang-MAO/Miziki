@@ -269,7 +269,7 @@ test('the empty note\'s words, buttons and rings are readable on its paper, in b
 // Small parts that sit on a surface that is dark in both themes (or, for
 // the queue's dot, on the page itself), so can't take a colour that
 // changes with the theme the other way.
-test('the speed switch, the Inside tab, Done, the queue dot and a single\'s play row are readable in both themes', () => {
+test('the speed switch, the Inside switch, Done, Select and Remove, the queue dot and a single\'s play row are readable in both themes', () => {
   const stage = css('02-stage-platter.css'), gf = css('11-gatefold.css'), parts = css('05-parts.css');
   const sheet = css('16-edit-sheet.css'), single = css('28-picture-sleeve.css');
   const fails = [];
@@ -287,7 +287,13 @@ test('the speed switch, the Inside tab, Done, the queue dot and a single\'s play
     const checks = [
       ['speed, off', flat(block(stage, '.speed-toggle span').color, plinth), plinth, 4.5],
       ['speed, on', flat(lit.color, litFill), litFill, 4.5],
-      ['Inside', get(block(gf, '.gf-cue-chip span').color).c, get(block(gf, '.gf-cue-chip').background).c, 4.5],
+      // GS3: the top bar's Tracks | Inside switch, on the page's own sky
+      ['Inside, off', get(block(gf, '.gf-panel-toggle button').color).c, get('var(--sky1)').c, 4.5],
+      ['Inside, on', get(block(gf, '.gf-panel-toggle button[aria-pressed="true"]').color).c,
+        get(block(gf, '.gf-panel-toggle button[aria-pressed="true"]').background).c, 4.5],
+      // GS1: Select's outline and Remove's red, on the dark panel
+      ['Select ring', over(get('var(--ring)', panel).c, get('var(--ring)', panel).a, color('#1C1226').c), color('#1C1226').c, 3],
+      ['Remove', get('var(--danger)', panel).c, color('#1C1226').c, 4.5],
       ['Done', get(done.color, panel).c, get(done.background, panel).c, 4.5],
       ['single', get('var(--paper)', inBox).c, row, 4.5],
       ['queue dot', get(dot).c, get('var(--sky1)').c, 3],
