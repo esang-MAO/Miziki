@@ -3,7 +3,7 @@
    record per album id; loose ("Unknown Album") tracks collapse into one
    pseudo-record per artist instead of one per track. */
 import { S } from '../state.js';
-import { normKey } from '../util/text.js';
+import { normKey, fmtCount } from '../util/text.js';
 import { clamp } from '../util/math.js';
 import { albumKey, trackTier, selectVariant } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
@@ -340,7 +340,7 @@ function buildVirtualBins(records){
     .sort((a, b) => b.addedAt - a.addedAt);
   if(newArrivals.length){
     bins.push({key:'new', label:'NEW ARRIVALS', panelSub:'New arrivals',
-      meta: newArrivals.length + (newArrivals.length === 1 ? ' ALBUM' : ' ALBUMS'), records: newArrivals});
+      meta: fmtCount(newArrivals.length, 'ALBUM', 'ALBUMS'), records: newArrivals});
   }
   // CR10 point 3: a third virtual bin, Sealed, for the desktop sidebar's
   // BINS list. Reads S.sealed/S.sealedRecords directly rather than calling
@@ -353,7 +353,7 @@ function buildVirtualBins(records){
   const sealed = S.sealedRecords ? records.filter(r => S.sealed.has(r.albumId)) : [];
   if(sealed.length){
     bins.push({key:'sealed', label:'SEALED', panelSub:'Sealed',
-      meta: sealed.length + (sealed.length === 1 ? ' ALBUM' : ' ALBUMS'), records: sealed});
+      meta: fmtCount(sealed.length, 'ALBUM', 'ALBUMS'), records: sealed});
   }
   // AU10 (docs/16_AUDIO.md §5): "a 45s section (7″ and 12″ 45s) joins the
   // A–Z section list, before Staff picks." Same priority slot as Sealed
@@ -378,7 +378,7 @@ function buildVirtualBins(records){
     // known, flagged visual gap -- every text label here (including the
     // art's own aria-label) still reads "in rotation".
     bins.push({key:'picks', label:'IN ROTATION', panelSub:'In rotation',
-      meta: staffPicks.length + (staffPicks.length === 1 ? ' ALBUM' : ' ALBUMS'), records: staffPicks});
+      meta: fmtCount(staffPicks.length, 'ALBUM', 'ALBUMS'), records: staffPicks});
   }
   return bins;
 }
@@ -431,7 +431,7 @@ function buildCrateModel(group){
         jumpIndex.set('key:' + g.key, items.length);
         railEntries.push({key:g.key, label: g.key.slice(0,3).toUpperCase(), itemIndex: items.length, present:true});
         items.push({type:'div', kind:'genre', label:g.key,
-          meta: artistCount + ' ARTISTS · ' + g.records.length + ' ALBUMS' + (span ? ' · ' + span : ''),
+          meta: fmtCount(artistCount, 'ARTIST', 'ARTISTS') + ' · ' + fmtCount(g.records.length, 'ALBUM', 'ALBUMS') + (span ? ' · ' + span : ''),
           panelSub:'Genre', key:g.key, idx: flatIdx(g.records)});
       }
       g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
@@ -451,7 +451,7 @@ function buildCrateModel(group){
       jumpIndex.set('key:' + g.key, items.length);
       railEntries.push({key:g.key, label: decadeRailLabel(g.key), itemIndex: items.length, present:true});
       items.push({type:'div', kind:'decade', label, decadeKey:g.key,
-        meta: artistCount + ' ARTISTS · ' + g.records.length + ' ALBUMS', panelSub:'Decade', key:g.key,
+        meta: fmtCount(artistCount, 'ARTIST', 'ARTISTS') + ' · ' + fmtCount(g.records.length, 'ALBUM', 'ALBUMS'), panelSub:'Decade', key:g.key,
         idx: flatIdx(g.records)});
       g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
       sections.push({key:'decade:' + g.key, label, start:secStart, end: items.length});
@@ -468,7 +468,7 @@ function buildCrateModel(group){
         const span = yearSpanLabel(g.records);
         jumpIndex.set('key:' + g.key, items.length);
         items.push({type:'div', kind:'letter', label:g.key,
-          meta: artistCount + ' ARTISTS · ' + g.records.length + ' ALBUMS' + (span ? ' · ' + span : ''),
+          meta: fmtCount(artistCount, 'ARTIST', 'ARTISTS') + ' · ' + fmtCount(g.records.length, 'ALBUM', 'ALBUMS') + (span ? ' · ' + span : ''),
           range: artistRangeLabel(g.records),
           panelSub: g.key === '?' ? 'Unknown artist' : 'Artists beginning with ' + g.key, key:g.key,
           idx: flatIdx(g.records)});
