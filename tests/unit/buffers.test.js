@@ -136,3 +136,64 @@ test('releaseBesideSolo: does nothing while an ordinary song is playing', () => 
   assert.deepEqual(S.lru, [2, 1, 0]);
   assert.equal(S.tracks[0].buffer, 'a');
 });
+
+// A decode that finishes when the test says so.
+function heldDecode(){
+  const pending = [];
+  const decodeAudioData = mock.fn(() => new Promise((resolve, reject) => pending.push({ resolve, reject })));
+  S.ctx = { sampleRate: 48000, decodeAudioData };
+  return { decodeAudioData, pending };
+}
+const shortBuffer = () => ({ length: 100, numberOfChannels: 2, duration: 1 });
+const shortTrack = id => ({ ...longTrack(id), duration: 1 });
+const settle = () => new Promise(resolve => setTimeout(resolve, 5));
+
+test('ensureBuffer: a song asked for again while it is still decoding is decoded once', async () => {
+  const { decodeAudioData, pending } = heldDecode();
+  S.tracks = [shortTrack('playing'), shortTrack('next')];
+  S.lru = [];
+  S.index = 0;
+  const preload = ensureBuffer(1);
+  await settle();
+  S.index = 1;                       // Next is tapped before the preload is done
+  const tapped = ensureBuffer(1);
+  await settle();
+  const buffer = shortBuffer();
+  pending.forEach(p => p.resolve(buffer));
+  assert.deepEqual(await Promise.all([preload, tapped]), [true, true]);
+  assert.equal(decodeAudioData.mock.calls.length, 1);
+  assert.equal(S.tracks[1].buffer, buffer);
+  assert.deepEqual(S.lru, [1]);
+});
+
+test('ensureBuffer: a decode that fails is tried again the next time', async () => {
+  const { decodeAudioData, pending } = heldDecode();
+  S.tracks = [shortTrack('a')];
+  S.lru = [];
+  S.index = 0;
+  const first = ensureBuffer(0), second = ensureBuffer(0);
+  await settle();
+  pending.forEach(p => p.reject(new Error('bad file')));
+  assert.deepEqual(await Promise.all([first, second]), [false, false]);
+  const again = ensureBuffer(0);
+  await settle();
+  pending.at(-1).resolve(shortBuffer());
+  assert.equal(await again, true);
+  assert.equal(decodeAudioData.mock.calls.length, 2);
+});
+
+test('ensureBuffer: a song that moves in the library while decoding is listed at its new place', async () => {
+  const { pending } = heldDecode();
+  const moving = shortTrack('moving');
+  S.tracks = [shortTrack('deleted'), shortTrack('playing'), moving];
+  S.lru = [];
+  S.index = 1;
+  const asked = ensureBuffer(2);
+  await settle();
+  S.tracks = S.tracks.slice(1);
+  S.index = 0;
+  pending.forEach(p => p.resolve(shortBuffer()));
+  assert.equal(await asked, true);
+  assert.ok(moving.buffer);
+  assert.deepEqual(S.lru, [1]);
+});
