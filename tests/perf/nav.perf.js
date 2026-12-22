@@ -3,11 +3,15 @@
 //
 // Not run in CI — timings vary by machine and this script runs a real
 // browser under CPU throttling, which is slow and noisy by nature. Run it
-// by hand with `npm run perf`. Every later NV PR re-runs this (optionally
-// with `--out <path>` to a scratch file) and adds its own before/after
-// table to its PR description; this file's own default output,
-// docs/perf/BASELINE.md, is NV1's one-time snapshot and isn't meant to be
-// silently overwritten by a later PR's run (pass --out to avoid that).
+// by hand with `npm run perf`, and put a before/after table in the PR. It
+// prints its report; `--out <path>` also saves it, and `--reps <n>` runs
+// fewer repetitions for a quick look. docs/perf/BASELINE.md is NV1's
+// one-time snapshot, with later audio measurements added by hand, so
+// nothing here writes to it.
+//
+// A measurement that can't run (a button moved, a sheet didn't open) is
+// listed under Notes and makes the script exit with an error, so it can't
+// quietly go stale.
 //
 // RF5 (docs/12_REFINE.md, point 4) changed every timed measurement below
 // from one sample to REPS (15) repetitions, reporting the median and p95
@@ -27,12 +31,11 @@
 // storeTrack() already writes, so the app's own restoreLibrary() boot
 // path loads them unmodified):
 //   - time from a tab-bar tap to the next two painted frames, per tab
-//   - long tasks (>50ms) during a 5-second library scroll
-//   - time to open and close the queue sheet and the full player
-//   - time to open and close the gatefold (best-effort: skipped with a
-//     note if the crate layout/card selectors don't resolve in time)
+//   - long tasks (>50ms) during a 5-second scroll of the Songs list
+//   - time to open and close the full player, the queue sheet, the
+//     gatefold and the Sundown sheet
 //   - frames "dropped" (frame interval > 33ms, i.e. missed 60fps by more
-//     than one frame) over a few seconds on the Sundown tab, where
+//     than one frame) over a few seconds with the Sundown sheet open, where
 //     drawSun() ticks the sky roughly every 220ms
 //   - restoreLibrary() wall-clock time, a full page reload to the library
 //     list actually rendering, at 2,000 tracks
@@ -49,7 +52,8 @@
 
 import { chromium } from '@playwright/test';
 import { execSync } from 'node:child_process';
-import { readdirSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
+import { readdirSync, mkdirSync, mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveDist } from './lib/static-server.js';
@@ -62,7 +66,7 @@ const ROOT = path.resolve(__dirname, '../..');
 const CPU_THROTTLE_RATE = 4;
 const TRACK_COUNT = 2000;
 const ALBUM_COUNT = 180;
-const REPS = 15;   // RF5, point 4: 15 repetitions per timed measurement
+const { outPath: OUT_PATH, reps: REPS } = parseArgs(process.argv.slice(2));   // RF5, point 4: 15 repetitions per timed measurement
 
 // PL6 item 4 (docs/19_PLAYER.md): "no long task over 50ms during playback
 // while a 10-album import runs" — a 10-album batch of real, decodable WAV
@@ -87,9 +91,10 @@ function findChromiumExecutable(){
 }
 
 function parseArgs(argv){
-  const out = { outPath: path.join(ROOT, 'docs/perf/BASELINE.md') };
+  const out = { outPath: null, reps: 15 };
   for(let i = 0; i < argv.length; i++){
     if(argv[i] === '--out' && argv[i+1]){ out.outPath = path.resolve(argv[i+1]); i++; }
+    else if(argv[i] === '--reps' && Number(argv[i+1]) > 0){ out.reps = Math.floor(Number(argv[i+1])); i++; }
   }
   return out;
 }
@@ -131,9 +136,9 @@ async function measureLongTasksDuringScroll(page, durationMs = 5000){
       for(const entry of list.getEntries()) longTasks.push(entry.duration);
     });
     try{ obs.observe({ entryTypes: ['longtask'] }); }catch(_e){ /* longtask not supported */ }
-    const scroller = document.scrollingElement || document.documentElement;
+    const scroller = document.querySelector('#libBody');   // the page itself never scrolls
     const start = performance.now();
-    const maxScroll = Math.max(0, scroller.scrollHeight - window.innerHeight);
+    const maxScroll = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
     function step(){
       const elapsed = performance.now() - start;
       if(elapsed >= duration){
@@ -196,15 +201,35 @@ async function measureScrollRepeated(page, reps = REPS, durationMs = 5000){
   return { count: stats(counts), totalMs: stats(totals), longestMs: stats(longests) };
 }
 
-// RF5, point 4: opens then closes `openSel`/`closeSel` REPS times in a row,
-// reporting open/close each as their own median/p95 — the generic shape
-// behind the player, queue and gatefold sheet measurements below.
-async function measureOpenCloseRepeated(page, openSel, closeSel, reps = REPS, waitMs = 200){
+// Enter on the crate's stage opens the front record, the same routing a tap
+// takes. A tap itself is a pointer gesture, which a scripted click isn't.
+async function measureEnterToFrame(page, selector){
+  return page.evaluate((sel) => new Promise((resolve) => {
+    const el = document.querySelector(sel);
+    if(!el){ resolve(null); return; }
+    const t0 = performance.now();
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve(performance.now() - t0)));
+  }), selector);
+}
+
+// RF5, point 4: opens then closes one sheet REPS times in a row, reporting
+// open/close each as their own median/p95. `sheet` is the element that
+// carries .open while it's up: it's checked both ways every time, so a
+// button that no longer opens anything fails here instead of being timed.
+// `before` runs ahead of each open, unmeasured.
+async function measureOpenCloseRepeated(page, { sheet, openSel, closeSel, open = measureClickToFrame, before = null, waitMs = 300 }){
+  const isOpen = want => page.waitForFunction(
+    ([sel, on]) => !!document.querySelector(sel)?.classList.contains('open') === on, [sheet, want], { timeout: 5000 },
+  ).catch(() => { throw new Error(sheet + ' did not ' + (want ? 'open' : 'close')); });
   const opens = [], closes = [];
-  for(let i = 0; i < reps; i++){
-    opens.push(await measureClickToFrame(page, openSel));
+  for(let i = 0; i < REPS; i++){
+    if(before) await before();
+    opens.push(await open(page, openSel));
+    await isOpen(true);
     await page.waitForTimeout(waitMs);
     closes.push(await measureClickToFrame(page, closeSel));
+    await isOpen(false);
     await page.waitForTimeout(waitMs);
   }
   return { open: stats(opens), close: stats(closes) };
@@ -226,19 +251,20 @@ async function measureDroppedFramesRepeated(page, reps = REPS, durationMs = 3000
 // restoreLibrary()'s own real-world cost at this library size. Waits on
 // `#storeNote`'s own "N tracks restored from this device" text (src/main.js's
 // restoreLibrary(), written unconditionally once the library has loaded)
-// rather than `.tracklist li` — the gatefold measurement just above this one
-// switches the library into crate layout, which never renders `.tracklist
-// li` rows at all, so that selector alone would hang forever once this runs
-// after it.
+// rather than `.tracklist li`, since the library opens in the crate, which
+// draws no song rows.
+async function waitForRestoredLibrary(page){
+  await page.waitForFunction(
+    () => (document.querySelector('#storeNote')?.textContent || '').includes('restored from this device'),
+    null, { timeout: 20000 },
+  );
+}
 async function measureRestoreLibraryRepeated(page, reps = REPS){
   const samples = [];
   for(let i = 0; i < reps; i++){
     const t0 = Date.now();
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(
-      () => (document.querySelector('#storeNote')?.textContent || '').includes('restored from this device'),
-      { timeout: 20000 },
-    );
+    await waitForRestoredLibrary(page);
     samples.push(Date.now() - t0);
   }
   return stats(samples);
@@ -262,7 +288,7 @@ function buildBackupDocSizeReport(tracks){
 // for decodeAudioData() to actually decode (not a stub/empty buffer), so the
 // real addFiles() import path (including PL6 item 1's analysis Worker) does
 // real work.
-function buildWavFile(name, durationSec, sampleRate = 44100){
+function writeWavFile(dir, name, durationSec, sampleRate = 44100){
   const frames = Math.round(durationSec * sampleRate);
   const dataSize = frames * 4; // stereo, 16-bit = 4 bytes/frame
   const buf = Buffer.alloc(44 + dataSize);
@@ -277,13 +303,16 @@ function buildWavFile(name, durationSec, sampleRate = 44100){
     buf.writeInt16LE(sample, off);
     buf.writeInt16LE(sample, off + 2);
   }
-  return { name, mimeType: 'audio/wav', buffer: buf };
+  const file = path.join(dir, name);
+  writeFileSync(file, buf);
+  return file;
 }
 
 // PL6 item 4: starts a longtask PerformanceObserver, starts real playback,
 // then drives a real 10-album import through the real #file <input> and
-// addFiles() path using setInputFiles (Playwright attaches in-memory
-// buffers to the input directly, no disk fixtures needed) — the real-world
+// addFiles() path using setInputFiles, from temporary files on disk: passed
+// as in-memory buffers, Playwright unpacks them inside the page, and that
+// was timed as one long freeze of the app's — the real-world
 // "importing while something is already playing" scenario PL6's
 // Worker/idle-pass changes were meant to fix.
 //
@@ -306,7 +335,7 @@ function buildWavFile(name, durationSec, sampleRate = 44100){
 //    a real iOS user with Reduce Motion on) makes every ceremony skip
 //    straight to its end state, same as `src/util/motion.js`'s REDUCED
 //    flag already does for a real user.
-async function measureLongTaskDuringImportWhilePlaying(page){
+async function measureLongTaskDuringImportWhilePlaying(page, dir){
   // Scoped to this measurement only (not set globally in main()) so it
   // can't change what the dropped-frames/open-close measurements above are
   // actually timing — this is the last measurement main() runs, so nothing
@@ -316,16 +345,16 @@ async function measureLongTaskDuringImportWhilePlaying(page){
   await page.click('[data-view="songs"]').catch(() => {});
   await page.waitForTimeout(200);
 
-  await page.setInputFiles('#file', [buildWavFile('Perf Setup Track.wav', 20)]);
+  await page.setInputFiles('#file', [writeWavFile(dir, 'Perf Setup Track.wav', 20)]);
   await page.waitForFunction(
     () => (document.querySelector('#pathNote')?.textContent || '').includes('Importing 1 of 1'),
-    { timeout: 30000 },
+    null, { timeout: 30000 },
   );
   await page.waitForTimeout(1000);
   await page.locator('li:has-text("Perf Setup Track")').first().click({ timeout: 10000 });
   await page.waitForFunction(
     () => document.getElementById('miniIndicator')?.classList.contains('playing'),
-    { timeout: 10000 },
+    null, { timeout: 10000 },
   );
 
   await page.evaluate(() => {
@@ -340,7 +369,7 @@ async function measureLongTaskDuringImportWhilePlaying(page){
   const files = [];
   for(let a = 0; a < IMPORT_ALBUMS; a++){
     for(let t = 0; t < IMPORT_TRACKS_PER_ALBUM; t++){
-      files.push(buildWavFile(`Perf Album ${a + 1} - Track ${t + 1}.wav`, IMPORT_TRACK_DURATION_SEC));
+      files.push(writeWavFile(dir, `Perf Album ${a + 1} - Track ${t + 1}.wav`, IMPORT_TRACK_DURATION_SEC));
     }
   }
 
@@ -381,22 +410,20 @@ async function measureLongTaskDuringImportWhilePlaying(page){
 async function seedLibrary(page){
   const tracks = buildSyntheticLibrary(TRACK_COUNT, ALBUM_COUNT);
   await page.evaluate((recs) => new Promise((resolve, reject) => {
-    const req = indexedDB.open('miziki', 4);
+    const req = indexedDB.open('miziki');   // no version: whichever one the app just created
     req.onerror = () => reject(req.error || new Error('open failed'));
     req.onsuccess = () => {
       const db = req.result;
       const tx = db.transaction('tracks', 'readwrite');
       const store = tx.objectStore('tracks');
       for(const r of recs) store.put(r);
-      tx.oncomplete = () => resolve();
+      tx.oncomplete = () => { db.close(); resolve(); };
       tx.onerror = () => reject(tx.error);
     };
   }), tracks);
 }
 
 async function main(){
-  const { outPath } = parseArgs(process.argv.slice(2));
-
   console.log('Building dist/ …');
   execSync('npm run build', { cwd: ROOT, stdio: 'inherit' });
 
@@ -422,7 +449,7 @@ async function main(){
     // Reload so restoreLibrary() picks up the seeded tracks the same way
     // it would a real re-opened library.
     await page.reload({ waitUntil: 'networkidle' });
-    await page.waitForFunction(() => document.querySelectorAll('.tracklist li').length > 0, { timeout: 20000 });
+    await waitForRestoredLibrary(page);
 
     const client = await page.context().newCDPSession(page);
     await client.send('Emulation.setCPUThrottlingRate', { rate: CPU_THROTTLE_RATE });
@@ -435,7 +462,7 @@ async function main(){
 
     // --- Tab switch timing (REPS reps each) ---
     const tabs = await page.$$eval('#tabbar [data-route]', (els) => els
-      .filter(el => el.offsetParent !== null || el.style.display !== 'none')
+      .filter(el => el.offsetParent !== null)
       .map(el => el.getAttribute('data-route')));
     for(const route of tabs){
       const otherRoute = tabs.find(r => r !== route) || 'library';
@@ -446,66 +473,45 @@ async function main(){
     await page.click('#tabbar [data-route="library"]').catch(() => {});
     await page.waitForTimeout(200);
 
-    // --- Library scroll long tasks (REPS reps of a 5s scroll) ---
+    // Sheets. One that fails is put away, so it can't block what comes next.
+    const sheet = async (name, opts) => {
+      console.log(`${name} open/close, ${REPS} reps …`);
+      try{ results.sheets[name] = await measureOpenCloseRepeated(page, opts); }
+      catch(e){ results.notes.push(`${name} open/close failed: ` + e.message.split('\n')[0]); await page.keyboard.press('Escape'); await page.waitForTimeout(700); }
+    };
+    // The gatefold, from the crate the library opens in. Some synthetic
+    // albums have one song and open as singles, so flip to one with more.
+    await page.focus('.crate-stage');
+    for(let i = 0; i < 20 && await page.$eval('.crate-info', el => /\b1 track\b/.test(el.textContent)); i++){
+      await page.keyboard.press('PageDown');
+      await page.waitForTimeout(700);
+    }
+    await sheet('gatefold', { sheet: '#gatefold', openSel: '.crate-stage', closeSel: '#gfBack', open: measureEnterToFrame, waitMs: 700 });
+
+    // --- Songs list scroll long tasks (REPS reps of a 5s scroll) ---
+    await page.click('[data-view="songs"]');
+    await page.waitForTimeout(500);
     console.log(`Scrolling the library for 5s, ${REPS} reps …`);
     results.scroll = await measureScrollRepeated(page, REPS, 5000);
 
-    // --- Queue sheet / player open-close (REPS reps each) ---
-    try{
-      await page.waitForSelector('#miniTap', { state: 'visible', timeout: 5000 });
-      await page.click('#miniTap');   // open once, unmeasured, to check whether the queue button exists
-      await page.waitForTimeout(250);
-      const queueVisible = await page.$('#queueBtn:visible').catch(() => null);
-      if(queueVisible){
-        console.log(`Queue sheet open/close, ${REPS} reps …`);
-        results.sheets.queue = await measureOpenCloseRepeated(page, '#queueBtn', '#queueClose', REPS, 200);
-      } else {
-        results.notes.push('Queue sheet: #queueBtn was not visible (queue may have had only one track) — skipped.');
-      }
-      await page.click('#playerDismiss').catch(() => {});
-      await page.waitForTimeout(150);
+    // --- Player, then the queue from its "···" menu (REPS reps each) ---
+    await sheet('player', { sheet: '#playerOverlay', openSel: '#miniTap', closeSel: '#playerDismiss' });
+    await page.click('#miniTap');
+    await page.waitForTimeout(500);
+    await sheet('queue', { sheet: '#queueOverlay', openSel: '#queueBtn', closeSel: '#queueClose',
+      before: async () => { await page.click('#playerOverflowBtn'); await page.waitForTimeout(300); } });
+    await page.click('#playerDismiss').catch(() => {});
+    await page.waitForTimeout(500);
 
-      console.log(`Player open/close, ${REPS} reps …`);
-      results.sheets.player = await measureOpenCloseRepeated(page, '#miniTap', '#playerDismiss', REPS, 200);
-    }catch(e){
-      results.notes.push('Player/queue sheet timing failed: ' + e.message);
-    }
-
-    // --- Gatefold open/close (best-effort, REPS reps) ---
-    // The library layout toggle (list/crate) lives in the "Library tools"
-    // disclosure on the Profile home screen (#libTools — see its own
-    // comment in miziki.html), not under the Library tab itself, so this
-    // has to detour through Profile before coming back. Switching into
-    // crate layout is a one-time setup step, not part of the measured reps.
+    // --- Sundown sheet, and its sky's dropped frames (REPS reps of a 3s window) ---
+    await sheet('sundown', { sheet: '#sundownSheet', openSel: '#miniSunBtn', closeSel: '#sundownSheetClose' });
     try{
-      await page.click('#tabbar [data-route="profile"]');
-      await page.waitForSelector('#libToolsToggle', { state: 'visible', timeout: 5000 });
-      await page.click('#libToolsToggle');
-      await page.waitForSelector('#libLayoutToggle [data-layout="crate"]', { state: 'visible', timeout: 3000 });
-      await page.click('#libLayoutToggle [data-layout="crate"]');
-      await page.click('#tabbar [data-route="library"]');
-      await page.waitForSelector('.crate-card', { state: 'visible', timeout: 5000 });
-      const closeSel = '.gf-back, [aria-label="Close"]';
-      const openSel = '.crate-card.crate-current, .crate-card';
-      const hasClose = await page.$(closeSel).catch(() => null);
-      if(hasClose){
-        console.log(`Gatefold open/close, ${REPS} reps …`);
-        results.sheets.gatefold = await measureOpenCloseRepeated(page, openSel, closeSel, REPS, 300);
-      } else {
-        results.notes.push('Gatefold timing: close selector never resolved — skipped.');
-      }
-    }catch(e){
-      results.notes.push('Gatefold timing skipped: ' + e.message.split('\n')[0]);
-    }
-
-    // --- Sundown sky dropped frames (REPS reps of a 3s window) ---
-    try{
-      await page.click('#tabbar [data-route="sundown"]');
-      await page.waitForTimeout(300);
+      await page.click('#miniSunBtn');
+      await page.waitForTimeout(500);
       console.log(`Sundown dropped frames, ${REPS} reps …`);
       results.sundown = await measureDroppedFramesRepeated(page, REPS, 3000);
     }catch(e){
-      results.notes.push('Sundown dropped-frames measurement failed: ' + e.message);
+      results.notes.push('Sundown dropped-frames measurement failed: ' + e.message.split('\n')[0]);
     }
 
     // --- restoreLibrary() wall-clock time at 2,000 tracks (REPS reloads) ---
@@ -517,18 +523,24 @@ async function main(){
     // worker round trip per file) that 15 reps would make every run of this
     // script noticeably longer, and the pass/fail bar ("no long task over
     // 50ms") is a threshold check, not a distribution needing median/p95.
+    const wavDir = mkdtempSync(path.join(os.tmpdir(), 'miziki-perf-'));
     try{
       console.log(`Importing ${IMPORT_ALBUMS} albums while a test tone plays …`);
-      results.importWhilePlaying = await measureLongTaskDuringImportWhilePlaying(page);
+      results.importWhilePlaying = await measureLongTaskDuringImportWhilePlaying(page, wavDir);
     }catch(e){
       results.notes.push('Import-while-playing long-task measurement failed: ' + e.message.split('\n')[0]);
+    }finally{
+      rmSync(wavDir, { recursive: true, force: true });
     }
 
     const md = renderMarkdown(results);
-    mkdirSync(path.dirname(outPath), { recursive: true });
-    writeFileSync(outPath, md);
-    console.log('\nWrote', outPath, '\n');
-    console.log(md);
+    console.log('\n' + md);
+    if(OUT_PATH){
+      mkdirSync(path.dirname(OUT_PATH), { recursive: true });
+      writeFileSync(OUT_PATH, md);
+      console.log('Wrote', OUT_PATH);
+    }
+    if(results.notes.length) process.exitCode = 1;
   } finally {
     await browser.close();
     server.close();
@@ -547,7 +559,7 @@ function fmtStats(s){
 
 function renderMarkdown(r){
   const lines = [];
-  lines.push('# Navigation performance baseline (NV1)');
+  lines.push('# Navigation performance');
   lines.push('');
   lines.push(`Generated ${new Date().toISOString()} by \`npm run perf\` (tests/perf/nav.perf.js).`);
   lines.push('');
@@ -555,7 +567,7 @@ function renderMarkdown(r){
     + `CPU throttled **${r.cpuThrottle}x** (Chrome DevTools' own "4x slowdown" preset, an approximation of an iPhone relative to a dev machine). `
     + `Every timed measurement below is **${r.reps} repetitions**, reported as median / p95 (RF5, \`docs/12_REFINE.md\`, point 4).`);
   lines.push('');
-  lines.push('Not run in CI — timings vary by machine. Re-run with `npm run perf` after a later NV PR and add a before/after table to that PR\'s description.');
+  lines.push('Not run in CI — timings vary by machine. Put a before/after table from two runs on the same machine in the PR.');
   lines.push('');
   lines.push('## Tab switch: click to next painted frame (median / p95, ms)');
   lines.push('');
@@ -563,7 +575,7 @@ function renderMarkdown(r){
   lines.push('|---|---|---|');
   for(const [route, s] of Object.entries(r.tabs)) lines.push(`| ${route} | ${fmtStats(s)} | ${s.n} |`);
   lines.push('');
-  lines.push(`## Library scroll (5s, 2,000 rows, ${r.reps} reps)`);
+  lines.push(`## Songs list scroll (5s, 2,000 rows, ${r.reps} reps)`);
   lines.push('');
   if(r.scroll){
     lines.push(`Long tasks (>50ms) per run — count: **${fmtStats(r.scroll.count)}**, `
@@ -578,7 +590,7 @@ function renderMarkdown(r){
   lines.push('|---|---|---|');
   for(const [name, t] of Object.entries(r.sheets)) lines.push(`| ${name} | ${fmtStats(t.open)} | ${fmtStats(t.close)} |`);
   lines.push('');
-  lines.push(`## Sundown sky: dropped frames (3s on the Sundown tab, ${r.reps} reps)`);
+  lines.push(`## Sundown sky: dropped frames (3s with the sheet open, ${r.reps} reps)`);
   lines.push('');
   if(r.sundown){
     lines.push(`Frames observed: **${fmtStats(r.sundown.frames)}**, dropped (>33ms, one-frame-missed) `
