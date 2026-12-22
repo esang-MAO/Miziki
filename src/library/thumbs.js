@@ -1,7 +1,10 @@
 import { S, touchBackupKey } from '../state.js';
 import { $ } from '../util/dom.js';
 import { sleep } from '../util/async.js';
-import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
+import { albumKey, trackIdentityKey, albumPressingTrack } from '../record-art/tiers.js';
+import { refreshAlbumSplits } from './album-splits.js';
+import { deleteCrateArtTiers } from '../crate/tiers.js';
+import { queueSave } from '../storage/meta.js';
 import { storage, tracks, meta } from '../storage/repo.js';
 import { cropSquareImage } from './edit.js';
 import { readDetails, emptyDetails } from './tags/index.js';
@@ -398,4 +401,20 @@ export function snapshotTrackDisplay(t, key){
   S.trackDisplay[key] = {title:t.tags.title, artist:t.tags.artist, art:thumbURL['track:' + key] || null};
   persistTrackDisplay(key);
   ensureThumb('track', key, t.art);
+}
+
+// What happens around library/album-splits.js whenever the library or the
+// saved answers change (launch, import, edits, another device's backup):
+// covers cut for a record that has just lost or gained songs are dropped,
+// to be cut again, and its saved name and artist are corrected.
+export async function updateAlbumSplits(){
+  const ids = await refreshAlbumSplits();
+  if(!ids.length) return;
+  for(const id of ids){
+    await deleteCrateArtTiers(id);
+    const t = albumPressingTrack(id);
+    if(t && S.albumDisplay[id]) snapshotAlbumDisplay(t);
+  }
+  invalidateCrateModel();
+  queueSave();
 }

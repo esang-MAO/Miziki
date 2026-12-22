@@ -19,7 +19,7 @@ function fakeEl(){
     setAttribute(){}, removeAttribute(){}, src: '',
   };
 }
-mock.module(new URL('../../src/library/album-upkeep.js', import.meta.url).href, {
+mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
   namedExports: { async updateAlbumSplits(){} },
 });
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {

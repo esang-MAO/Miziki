@@ -13,7 +13,7 @@ import { idxOf, albumTracks } from './model.js';
 import { albumKey } from '../record-art/tiers.js';
 import { albumTitleKey, albumArtistKey } from './album-key.js';
 import { carryAlbumSplit } from './album-splits.js';
-import { updateAlbumSplits } from './album-upkeep.js';
+import { updateAlbumSplits } from './thumbs.js';
 import { storage, overlays, artwork } from '../storage/repo.js';
 import { applyDiscVariant } from '../record-art/looks.js';
 import { persistSealedAlbums } from './sealed.js';

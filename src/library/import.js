@@ -16,7 +16,6 @@
 import { S } from '../state.js';
 import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
 import { isSplitKey } from './album-key.js';
-import { updateAlbumSplits } from './album-upkeep.js';
 import { setPathNote } from '../ui/path-note.js';
 import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
@@ -33,7 +32,7 @@ import { persistSealedAlbums } from './sealed.js';
 import { queueSave } from '../storage/meta.js';
 import { invalidateCrateModel } from '../crate/model.js';
 import { healCrateArt } from '../crate/tiers.js';
-import { healAnalysis } from './thumbs.js';
+import { healAnalysis, updateAlbumSplits } from './thumbs.js';
 import { renderTracks } from './view.js';
 import { reconcileImportedTrack } from '../sync/backup.js';
 import { isPageImageName, isBackCoverName, isFrontCoverName, groupSidecarCandidatesByAlbumFolder, isLrcName, lrcPairKey } from './sidecar.js';
