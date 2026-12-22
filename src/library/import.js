@@ -160,11 +160,13 @@ export async function addFiles(list){
   // earlier files) seals exactly as before.
   const isFirstImport = S.tracks.length === 0;
   // LB1 (docs/36A_LIBRARY_AND_LAUNCH.md, decision 1): a possible duplicate
-  // no longer pauses the loop to ask -- it's collected here, fully decoded
-  // and ready to finish building (finishDuplicateTrack() below), and the
-  // file is skipped for now. Every other file keeps importing. Once the
-  // whole batch is in, addFiles() opens one sheet for every item still in
-  // this list, instead of asking once per file.
+  // no longer pauses the loop to ask -- it's collected here with everything
+  // finishDuplicateTrack() (below) needs to finish building it, and the
+  // file is skipped for now. Its decoded audio is not kept: a four-minute
+  // song is about 85 MB, and the sheet waits as long as it's left open.
+  // Every other file keeps importing. Once the whole batch is in,
+  // addFiles() opens one sheet for every item still in this list, instead
+  // of asking once per file.
   const pendingDupes = [];
   let i = 0;
   for(const f of files){
@@ -234,7 +236,8 @@ export async function addFiles(list){
         // either way, so it's recorded now same as a normal track's own.
         folderAlbumIds.set(dir, albumKey({tags}));
         pendingDupes.push({
-          id, tags, details, buffer, trimmedDuration, gaplessDelaySec, gaplessPaddingSec,
+          id, tags, details, gaplessDelaySec, gaplessPaddingSec,
+          duration: trimmedDuration || (buffer && buffer.duration) || 0,
           sizeBytes: raw.byteLength, artBlob, fileBlob, fileName: f.name, existingTrack: dup, lrcFile,
           // normalized the same way the non-duplicate path below builds
           // its own t.meta -- finishDuplicateTrack() uses this as-is.
@@ -358,9 +361,7 @@ async function storeBackCoverCandidates(candidates, folderAlbumIds){
 
 // Finishes exactly what addFiles()'s own loop would have done for a
 // duplicate file, now that its choice is known -- 'skip' leaves it out
-// entirely (nothing was ever decoded-and-discarded beyond what 'skip'
-// already discarded before this point), 'replace' removes the matched
-// existing track first, and both 'replace'/'keep' then build and add the
+// entirely, 'replace' removes the matched existing track first, and both 'replace'/'keep' then build and add the
 // track exactly as a non-duplicate file would have. `isFirstImport`/
 // `existingAlbumIds` are addFiles()'s own per-batch state, passed through
 // rather than closed over, so this stays a plain top-level function.
@@ -369,8 +370,9 @@ async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumId
   if(choice === 'replace') await deleteTracks([item.existingTrack.id]);
   const t = {
     id: item.id, addedAt: Date.now(),
-    name: item.tags.title, tags: item.tags, details: item.details, buffer: item.buffer,
-    duration: item.trimmedDuration || (item.buffer && item.buffer.duration) || 0,
+    name: item.tags.title, tags: item.tags, details: item.details,
+    buffer: null,   // decoded when it's played (player/buffers.js), like any stored song
+    duration: item.duration,
     gaplessDelaySec: item.gaplessDelaySec, gaplessPaddingSec: item.gaplessPaddingSec, sizeBytes: item.sizeBytes,
     art: item.artBlob ? URL.createObjectURL(item.artBlob) : null,
     artBlob: item.artBlob, blob: item.fileBlob, stored: false,
@@ -378,7 +380,6 @@ async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumId
   };
   await loadOverlayFor(t);
   S.tracks.push(t);
-  if(t.buffer) touchLRU(S.tracks.length - 1);
   reconcileImportedTrack(t);
   const aid = albumKey(t);
   // Always a no-op in practice: `aid` was already in existingAlbumIds
