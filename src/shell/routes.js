@@ -4,7 +4,7 @@ import { resetProfileSide } from '../profile/sides.js';
 import { startFindNoteVisit } from '../profile/find-note.js';
 import { renderHome } from '../social/screens/home.js';
 import { socialFeaturesOn } from '../social/social-on.js';
-import { updateHeaderActionsAvailability, isSearchFieldOpen, isAddMenuOpen } from './header.js';
+import { updateHeaderActionsAvailability, isSearchFieldOpen } from './header.js';
 // GF is read-only here (see refactor rule 7) — not reassigned, only read.
 import { GF } from '../gatefold/view.js';
 import { forceCloseLayer, recordRoute } from './nav-stack.js';
@@ -138,13 +138,9 @@ export function showRoute(name){
   updateHeaderActionsAvailability();
   if(name !== 'library'){
     if(isSearchFieldOpen()) forceCloseLayer('search-field');
-    if(isAddMenuOpen()) forceCloseLayer('add-menu');
   }
   recordRoute(name);
   if(name === 'profile'){
-    // library tools starts closed on every fresh visit to Profile (S1 §5)
-    $('#libToolsPanel').classList.remove('open');
-    $('#libToolsToggle').setAttribute('aria-expanded', 'false');
     // PS3 (docs/50_PROFILE_SIDES.md decision 3): every visit opens on side
     // A, the room; a re-render within the visit keeps the side.
     // FR2b (docs/51_FREE.md): and each visit may show one find note.

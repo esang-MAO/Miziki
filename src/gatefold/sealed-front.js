@@ -30,6 +30,7 @@ import { thumbURL } from '../library/thumbs.js';
 import { getCrateArtURL } from '../crate/tiers.js';
 import { fmt } from '../util/text.js';
 import { breakSeal } from '../library/sealed.js';
+import { backButtonText, backButtonName } from './exits.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob } from './back-cover.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
 import { openGatefold, gatefoldTrackIndices, gatefoldItemFormat } from './view.js';
@@ -194,6 +195,10 @@ export function openSealedFront(item, opts){
 
   const hotspot = $('#sealedFrontHotspot');
   peelGesture = wirePeelDrag(hotspot, wrap, $('#sealedFrontFold'));
+
+  const back = $('#sealedFrontCloseBtn');
+  back.textContent = backButtonText(FRONT.origin);
+  back.setAttribute('aria-label', backButtonName(FRONT.origin));
 
   sheet.classList.add('open');
   sheet.setAttribute('aria-hidden','false');

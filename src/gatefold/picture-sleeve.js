@@ -26,6 +26,7 @@ import { play } from '../player/transport.js';
 import { runStartSequence } from '../shell/start-sequence.js';
 import { openPlayerViaSheet } from '../shell/player-overlay.js';
 import { GF, gatefoldTrackIndices, buildGatefoldLeftPanel } from './view.js';
+import { backButtonText, backButtonName } from './exits.js';
 import { openLayer, forceCloseLayer } from '../shell/nav-stack.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import { albumPressingTrack, selectVariant, getVariantDef } from '../record-art/tiers.js';
@@ -84,7 +85,7 @@ function sleeveHandoffPlay(item, i){
   else openPlayerViaSheet(current(), S.pendingShellInfo);
 }
 
-export function openPictureSleeve(item){
+export function openPictureSleeve(item, opts){
   if(SLEEVE || GF) return;
   const trackIdx = gatefoldTrackIndices(item);
   if(trackIdx.length !== 1) return;
@@ -127,6 +128,8 @@ export function openPictureSleeve(item){
   body.appendChild(buildGatefoldLeftPanel(item));
 
   const close = $('#pictureSleeveClose');
+  close.textContent = backButtonText(opts && opts.origin);
+  close.setAttribute('aria-label', backButtonName(opts && opts.origin));
   close.onclick = () => forceCloseLayer('picture-sleeve');
 
   sheet.classList.add('open');

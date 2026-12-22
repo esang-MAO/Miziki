@@ -82,7 +82,7 @@
   --phase-ink:var(--phase-color,var(--muted));
   --shadow:rgba(0,0,0,.45);
   /* FS1: a popover/menu surface distinct from --panel/--chrome -- new,
-     used by FS4's popovers and menus (#addMenu, #playerOverflowMenu) and
+     used by FS4's popovers and menus (#playerOverflowMenu) and
      FS12's Sundown sheet. */
   --popover:#2A2522;
   /* FS1: destructive actions (Forget library, revert) -- new, not part of

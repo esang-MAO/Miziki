@@ -1482,7 +1482,6 @@ function renderTracksBody(host){
   // at the edge (the "Playlists" cut to "Playli" bug).
   if(pressedTab) pressedTab.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   refreshLibraryTools();
-  updateLibBodyInset();
   // D5 (docs/DESKTOP_LAYOUT.md): hidden by default every render, same as
   // #crumb just below — the crate branch (renderCrate() -> crate/view.js's
   // own updateCrateGroupToggleUI()) is what turns this back on when
@@ -1491,6 +1490,7 @@ function renderTracksBody(host){
   // FS6 (docs/25_FROM_SCRATCH.md point 2): the chip now lives inside
   // #crateSortRow, so hiding that row is what hides the whole line.
   $('#crateSortRow').style.display = 'none';
+  updateLibBodyInset();   // after the row above: it measures from under it
   if(!S.tracks.length){ setPathNote(); return; }
 
   // a live search takes over the whole body, grouped by type, regardless

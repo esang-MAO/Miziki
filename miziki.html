@@ -128,23 +128,6 @@
     <p class="search-hint" id="searchHint" style="display:none"></p>
   </header>
 
-  <!-- + menu: Add songs / Add folder (S1 §3). UN3 (docs/36_UNIFORMITY.md
-       point 7): restyled onto the shared list-menu card look
-       (05-parts.css's .p-list-menu) -- the icons stay, since both items
-       have one, the one menu in the app where that's true. -->
-  <div class="add-scrim" id="addScrim"></div>
-  <div class="add-menu p-list-menu" id="addMenu" role="menu">
-    <button class="add-menu-row" id="addSongsRow" role="menuitem">
-      <svg viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="17.5" cy="16" r="2.6"/></svg>
-      <span><b>Add songs</b><em>Pick files from this device</em></span>
-    </button>
-    <div class="p-list-menu-divider"></div>
-    <button class="add-menu-row" id="addFolderRow" role="menuitem">
-      <svg viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
-      <span><b>Add folder</b><em>Everything inside it</em></span>
-    </button>
-  </div>
-
   <!-- LIBRARY: landing route -->
   <section class="route on" id="route-library" role="main">
     <!-- LA4 (docs/36A_LIBRARY_AND_LAUNCH.md decision 20): the empty
@@ -181,7 +164,7 @@
     <input id="file" type="file" accept="audio/*,.flac,.wav,.aiff,.aif,.m4a,.alac,.mp3,.lrc" multiple>
     <input id="folderFile" type="file" webkitdirectory multiple>
 
-    <!-- one header row: tabs on the left, search/+/overflow on the right -->
+    <!-- one header row: tabs on the left, search and ⋯ on the right -->
     <div class="lib-tabs" id="libNav" style="display:none">
       <div class="lib-tabs-group" id="libNavTabs" style="display:none">
         <button data-view="songs" aria-pressed="true">Songs</button>
@@ -197,10 +180,7 @@
           <button class="hdr-icon-btn" id="hdrSearchBtn" aria-label="Search">
             <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg>
           </button>
-          <button class="hdr-icon-btn" id="hdrAddBtn" aria-label="Add music" aria-haspopup="menu" aria-expanded="false">
-            <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
-          </button>
-          <button class="hdr-icon-btn" id="hdrOverflowBtn" aria-label="More" aria-haspopup="menu" aria-expanded="false">
+          <button class="hdr-icon-btn" id="hdrOverflowBtn" aria-label="Add songs and library tools" aria-haspopup="dialog" aria-expanded="false">
             <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg>
           </button>
         </div>
@@ -219,7 +199,15 @@
          saying where Select goes; flagged in the PR. -->
     <div class="edit-overlay" id="libToolsSheetOverlay" role="dialog" aria-modal="true" aria-label="Library tools" aria-hidden="true">
       <div class="edit-sheet" id="libToolsSheetBox">
-        <div class="p-sheet-header" id="libToolsSheetHead"></div>
+        <div id="libToolsSheetHead"></div>
+        <button class="p-nav-row" id="addSongsRow">
+          <span class="p-nav-label">Add songs</span>
+          <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
+        </button>
+        <button class="p-nav-row" id="addFolderRow">
+          <span class="p-nav-label">Add folder</span>
+          <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
+        </button>
         <button class="p-nav-row" id="libToolsSelectRow">
           <span class="p-nav-label">Select</span>
           <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
@@ -240,8 +228,8 @@
     <div class="crumb" id="crumb" style="display:none"></div>
     <!-- UN3 (docs/36_UNIFORMITY.md point 5): the artist page's own ⋯
          menu, opened from library/view.js's own backHeader() row
-         (openArtistMoreMenu()) -- same small-popover shape as #gfMoreMenu/
-         #addMenu. "Share artist" is left out, see view.js's own comment
+         (openArtistMoreMenu()) -- same small-popover shape as #gfMoreMenu.
+         "Share artist" is left out, see view.js's own comment
          above openArtistMoreMenu() for why. -->
     <div class="overflow-scrim" id="artistMoreMenuScrim"></div>
     <div class="overflow-menu p-list-menu" id="artistMoreMenu" role="menu">
@@ -297,12 +285,7 @@
     <!-- LIBRARY TOOLS: see docs/19_PLAYER_HTML_NOTES.md#libtoolsstashlibtools-profile -->
     <div id="libToolsStash" style="display:none">
     <div class="lib-tools" id="libTools">
-      <button class="lib-tools-row" id="libToolsToggle" aria-expanded="false" aria-controls="libToolsPanel">
-        <span class="lib-tools-plus">+</span>
-        <span class="lib-tools-label">Library tools</span>
-        <span class="lib-tools-preview">View · Duplicates · History</span>
-      </button>
-      <div class="lib-tools-panel" id="libToolsPanel">
+      <div id="libToolsPanel">
         <div id="libToolsBody">
           <p class="lib-tools-caption">View</p>
           <div class="lib-tools-row2">

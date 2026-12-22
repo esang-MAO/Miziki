@@ -1,23 +1,18 @@
 /* ================= wiring: import =================
-   The header + menu (S1 §3), the file pickers, drag-and-drop over the
+   Add songs and Add folder in the ⋯ sheet, the file pickers, drag-and-drop over the
    library route, the single-file duplicate prompt, and the library-wide
    duplicate scan. */
 import { $ } from '../util/dom.js';
 import { addFiles, filesFromDataTransferItems, addTestTone } from '../library/import.js';
 import { openDuplicateScan } from '../library/duplicate-scan.js';
-import { openAddMenu, isAddMenuOpen } from '../shell/header.js';
 import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
 
 export function wireImport(){
-  // header + menu: Add songs / Add folder (S1 §3). The file-picker .click()
-  // must fire synchronously inside this user-gesture handler (iOS Safari).
-  $('#hdrAddBtn').addEventListener('click', ()=> isAddMenuOpen() ? closeLayer('add-menu') : openAddMenu());
-  $('#addScrim').addEventListener('click', () => closeLayer('add-menu'));
-  // the file-picker .click() must fire synchronously inside this user-gesture
-  // handler (iOS Safari) — forceCloseLayer (no animation either way) keeps
-  // that synchronous, same as the direct closeAddMenu() call this replaces
-  $('#addSongsRow').addEventListener('click', ()=>{ forceCloseLayer('add-menu'); $('#file').click(); });
-  $('#addFolderRow').addEventListener('click', ()=>{ forceCloseLayer('add-menu'); $('#folderFile').click(); });
+  // Add songs / Add folder, at the top of the ⋯ sheet. The file picker's
+  // .click() must fire synchronously inside this tap (iOS Safari);
+  // forceCloseLayer has no animation, so it does.
+  $('#addSongsRow').addEventListener('click', ()=>{ forceCloseLayer('lib-tools-sheet'); $('#file').click(); });
+  $('#addFolderRow').addEventListener('click', ()=>{ forceCloseLayer('lib-tools-sheet'); $('#folderFile').click(); });
 
   $('#pick').addEventListener('click', ()=> $('#file').click());
   $('#pickFolder').addEventListener('click', ()=> $('#folderFile').click());

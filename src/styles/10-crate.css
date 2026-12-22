@@ -524,7 +524,7 @@
    record's own catalog card shows Play next / Add to queue / Pin to staff
    picks / Sleeve note on a small cream card above it (docs/design/crate/
    README.md, "Gestures (CR5)"). Same scrim/popover shape as the header's
-   own +/overflow menus (01-header.css's .add-scrim/.add-menu), just a
+   own ⋯ menus (01-header.css's .overflow-scrim/.overflow-menu), just a
    fixed, centred position instead of anchored under a header button. */
 .crate-hold-scrim{position:fixed;inset:0;background:rgba(6,10,13,.55);z-index:60}
 .crate-hold-card{position:fixed;left:50%;bottom:calc(var(--sp-7) + env(safe-area-inset-bottom,0px));

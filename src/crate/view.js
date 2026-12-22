@@ -18,7 +18,6 @@ import { setQueue } from '../player/queue.js';
 import { crateCountLabel } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { isLibraryRouteVisible } from '../shell/routes.js';
-import { openAddMenu } from '../shell/header.js';
 import { getCrateArtURL, prewarmCrateAnchorL } from './tiers.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { buildPeekDisc } from '../record-art/peek.js';
@@ -177,7 +176,7 @@ export function openCrateAlbum(item, opts){
   // docs/17_SINGLES.md: a single — one side, one track — opens the flat,
   // fading picture sleeve instead of the gatefold's two-panel swing.
   // Sealing (above) takes precedence over this check.
-  if(isSingleRecord(item)){ openPictureSleeve(item); return; }
+  if(isSingleRecord(item)){ openPictureSleeve(item, { origin: opts.origin }); return; }
   // CR10 (docs/13_CRATE.md) point 1: "Tap still opens the gatefold" — the
   // side panel follows the front record on its own (onSettled(), below)
   // with nothing to tap first, so a tap's only job is what it's always
@@ -618,13 +617,11 @@ export function renderCrate(host){
     const stage = el('div','crate-stage');
     empty.appendChild(stage);
     const card = el('div','crate-empty-card');
-    const untagged = S.tracks.length > 0;
-    card.appendChild(el('p','crate-empty-title', untagged ? 'No albums yet' : 'Fill the crate'));
-    card.appendChild(el('p','crate-empty-sub', untagged
-      ? 'Your songs have no album or artist name, so they’re in Songs.' : 'No albums to show yet.'));
-    const addBtn = el('button','cta', untagged ? 'Open Songs' : '+ Add songs');
-    addBtn.addEventListener('click', () => { if(untagged) $('[data-view="songs"]').click(); else openAddMenu(); });
-    card.appendChild(addBtn);
+    card.appendChild(el('p','crate-empty-title', 'No albums yet'));
+    card.appendChild(el('p','crate-empty-sub', 'Your songs have no album or artist name, so they’re in Songs.'));
+    const songsBtn = el('button','cta', 'Open Songs');
+    songsBtn.addEventListener('click', () => $('[data-view="songs"]').click());
+    card.appendChild(songsBtn);
     empty.appendChild(card);
     host.appendChild(empty);
     return;
