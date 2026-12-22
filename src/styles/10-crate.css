@@ -360,7 +360,8 @@
    cardboard lip this comment used to describe was removed — Ken's own
    call, 2026-10-21: "no longer needed in crate view.") */
 .crate-empty .crate-stage{height:138px}
-.crate-empty-card{margin-top:var(--sp-4);border-radius:var(--radius-card);background:var(--cream);color:#2A1B38;
+.crate-empty-card{--paper:#26202C;--ring:rgba(38,32,44,.55); /* cream in both themes, so its button is dark in both, like .p-empty-note */
+  margin-top:var(--sp-4);border-radius:var(--radius-card);background:var(--cream);color:#2A1B38;
   padding:var(--sp-5) var(--sp-4);text-align:center;box-shadow:var(--sh-2)}
 .crate-empty-title{font-family:var(--display);font-weight:700;font-size:var(--fs-hero);letter-spacing:.02em;margin:0 0 var(--sp-1)}
 .crate-empty-sub{font-size:var(--fs-caption);color:#5A4A38;margin:0 0 var(--sp-4)}

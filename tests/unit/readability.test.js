@@ -299,3 +299,12 @@ test('the speed switch, the Inside tab, Done, the queue dot and a single\'s play
   }
   assert.deepEqual(fails, []);
 });
+
+test('the empty crate card: dark button on its cream, and not pushed down by the crate\'s sizing', () => {
+  const css = readFileSync(new URL('../../src/styles/10-crate.css', import.meta.url), 'utf8');
+  assert.match(css, /\.crate-empty-card\{--paper:#26202C;/);
+  const view = readFileSync(new URL('../../src/crate/view.js', import.meta.url), 'utf8');
+  const fit = view.slice(view.indexOf('export function applyCrateMiniInset('));
+  assert.ok(fit.indexOf("querySelector('.crate-empty')) return;") < fit.indexOf('stage.style.height'));
+  assert.ok(fit.indexOf("querySelector('.crate-empty')) return;") > 0);
+});

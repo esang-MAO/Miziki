@@ -511,6 +511,9 @@ function renderFlatList(host, model, section){
 // again from updateChromeInset() whenever the mini player's own visibility
 // changes later, since that happens after the crate has already rendered.
 export function applyCrateMiniInset(){
+  // The empty crate has no records to fit: its stage keeps the short height
+  // from 10-crate.css, so its card isn't pushed under the mini-player.
+  if(document.querySelector('.crate-empty')) return;
   const stage = document.querySelector('.crate-stage'), info = document.querySelector('.crate-info');
   const wrap = document.querySelector('.crate-wrap');
   if(!stage || !wrap) return;
