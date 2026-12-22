@@ -40,13 +40,11 @@ const CURVE_FREQS = sampleFrequenciesLog(160);
 let holdingFlat = false;
 
 // The EQ fix (eq-label.js's wakeEq()): reflects the switch's on/off state
-// onto the already-built sheet -- the dimmed controls, the head caption,
-// the switch itself and Hold to hear flat -- without a structural
+// onto the already-built sheet -- the head caption, the switch itself and Hold to hear flat -- without a structural
 // re-render, which would drop whichever slider is mid-drag.
 function syncOnState(eq){
   const body = $('#eqSheetBody');
   if(!body) return;
-  body.classList.toggle('eq-off', !eq.enabled);
   const sub = body.querySelector('.eq-head-sub');
   if(sub) sub.textContent = eqHeadCaption(eq);
   const sw = body.querySelector('.eq-head-row .switch');
@@ -409,7 +407,6 @@ export function renderEqSheet(){
   chip.textContent = currentStateLabel(eq);
   head.insertBefore(chip, switchBtn);
 
-  body.classList.toggle('eq-off', !eq.enabled);
   drawCurve(canvas);
 }
 

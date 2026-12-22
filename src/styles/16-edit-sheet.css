@@ -61,7 +61,7 @@
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row-menu-sub{margin:2px 0 0;font-size:var(--fs-body);color:var(--muted);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pl-input[type=text],.pl-input[type=number]{width:100%}
+.pl-input[type=text],.pl-input[type=number],.pl-input[type=email]{width:100%}
 
 /* FT1 (docs/41_FIT.md): sits a gutter above the real bottom chrome
    (--chrome-h, 00-base.css), not a fixed 128px that only just cleared it. */
@@ -206,7 +206,7 @@ input[type=file]{display:none}
    vertical drag from also scrolling the sheet underneath it. Hidden from
    assistive tech (aria-hidden, unfocusable) since the real ▲▼ movers,
    just below, are what VoiceOver reorders a row with instead. */
-.drag-handle{width:28px;height:30px;flex:0 0 auto;color:var(--muted);font-size:var(--fs-row);
+.drag-handle{width:44px;height:44px;margin:-7px -8px;flex:0 0 auto;color:var(--muted);font-size:var(--fs-row);
   cursor:grab;touch-action:none}
 .tracklist li.dragging{position:relative;z-index:5;background:var(--panel);box-shadow:var(--sh-2);
   border-radius:var(--radius-control)}

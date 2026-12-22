@@ -25,6 +25,6 @@
     padding-bottom:calc(clamp(var(--sp-3),2.7dvh,var(--sp-5)) + env(safe-area-inset-bottom))}
 }
 .player-dismiss{position:fixed;top:calc(14px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
-  width:44px;height:28px;color:var(--muted);font-size:var(--fs-title);line-height:1;display:grid;place-content:center;z-index:1}
+  width:64px;height:44px;margin-top:-8px;color:var(--muted);font-size:var(--fs-title);line-height:1;display:grid;place-content:center;z-index:1}
 @media (prefers-reduced-motion:reduce){.player-overlay,.player-overlay.open{transition:none}}
 
