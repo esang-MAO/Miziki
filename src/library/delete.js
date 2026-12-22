@@ -13,7 +13,7 @@ import { $ } from '../util/dom.js';
 import { albumKey } from '../record-art/tiers.js';
 import { idOf, idxOf, allIdx } from './model.js';
 import { tracks, overlays, artwork, meta, lyrics } from '../storage/repo.js';
-import { stop } from '../player/transport.js';
+import { stop, cancelPendingGapless } from '../player/transport.js';
 import { setQueue, setQueueList, setQpos } from '../player/queue.js';
 import { testPressingFor } from '../pressing/test-pressing.js';
 import { stopSleepState } from '../player/sleep-timer.js';
@@ -93,6 +93,52 @@ export async function deleteTracks(idsToDelete){
   // The songs still decoded move with the splice, before any await: one
   // that isn't on this list is never released (player/buffers.js).
   S.lru = decodedIds.map(idxOf).filter(i => i >= 0);
+  // So do the queue and the song that's on, and for the same reason: the
+  // clean-up below can take seconds for a large album, and until these
+  // move, Next, the end of a song or the mini-player would read the old
+  // positions and land on another record. A next song already lined up to
+  // follow without a gap is dropped too; the clock lines it up again.
+  cancelPendingGapless();
+  if(removingCurrent){
+    S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null; S.platterEmpty = false;
+    if(S.tracks.length){
+      $('#platterBox').classList.add('disc-hidden');
+      setQueue(allIdx(), 0, false);   // silent priming un-hides it again once the next track lands
+    } else {
+      setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
+      MizikiSocial.stopSpinning();
+      $('#trackName').textContent = 'Nothing on the platter';
+      $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
+      $('#nowSideKicker').textContent = '';
+      $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
+      $('#labelTitle').textContent = '';
+      applyDeadWaxEtching(null, '');
+      applyDiscVariant(null);
+      // closePlayer()'s interrupt unconditionally un-hides the disc (skipping
+      // "lands" the record) — order matters here since there's no record to
+      // land, the library is empty, so disc-hidden must be (re-)applied after
+      if(S.playerOpen) forceCloseLayer('player');
+      $('#platterBox').classList.add('disc-hidden');
+      $('#playerShareIconBtn').style.display = 'none';
+      $('#queueBtn').style.display = 'none';
+      $('#playerQueueBtn').style.display = 'none';
+      $('#sleepTimerBtn').style.display = 'none';
+      $('#trackInfoBtn').style.display = 'none';
+      renderMarks(null);
+      $('#playerFavBtn').style.display = 'none';
+      stopSleepState();
+    }
+  } else {
+    setQueueList(queueIds.map(idxOf).filter(i => i >= 0));
+    S.baseQueue = baseQueueIds.map(idxOf).filter(i => i >= 0);
+    S.index = idxOf(currentId);
+    setQpos(Math.max(0, S.queue.indexOf(S.index)));
+    if(pressingIds) S.testPressing = testPressingFor(S.testPressing, pressingIds.map(idxOf).filter(i => i >= 0));
+  }
+  // The lists on screen hold positions too, so they redraw now, not after.
+  rebuildPeopleIndex();
+  invalidateCrateModel();
+  renderTracks();
   // BM1 (docs/46_BOOKMARKS.md decision 15): a deleted song's marks go with
   // it, unless another file still has the same identity
   if(dropMarksForDeleted(removedTracks, S.tracks)) queueSave();
@@ -147,43 +193,6 @@ export async function deleteTracks(idsToDelete){
     if(after.length) S.albumOrder[a] = after; else delete S.albumOrder[a];
     touchBackupKey('albumOrder', a);
   });
-
-  if(removingCurrent){
-    S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null; S.platterEmpty = false;
-    if(S.tracks.length){
-      $('#platterBox').classList.add('disc-hidden');
-      setQueue(allIdx(), 0, false);   // silent priming un-hides it again once the next track lands
-    } else {
-      setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
-      MizikiSocial.stopSpinning();
-      $('#trackName').textContent = 'Nothing on the platter';
-      $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
-      $('#nowSideKicker').textContent = '';
-      $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
-      $('#labelTitle').textContent = '';
-      applyDeadWaxEtching(null, '');
-      applyDiscVariant(null);
-      // closePlayer()'s interrupt unconditionally un-hides the disc (skipping
-      // "lands" the record) — order matters here since there's no record to
-      // land, the library is empty, so disc-hidden must be (re-)applied after
-      if(S.playerOpen) forceCloseLayer('player');
-      $('#platterBox').classList.add('disc-hidden');
-      $('#playerShareIconBtn').style.display = 'none';
-      $('#queueBtn').style.display = 'none';
-      $('#playerQueueBtn').style.display = 'none';
-      $('#sleepTimerBtn').style.display = 'none';
-      $('#trackInfoBtn').style.display = 'none';
-      renderMarks(null);
-      $('#playerFavBtn').style.display = 'none';
-      stopSleepState();
-    }
-  } else {
-    setQueueList(queueIds.map(idxOf).filter(i => i >= 0));
-    S.baseQueue = baseQueueIds.map(idxOf).filter(i => i >= 0);
-    S.index = idxOf(currentId);
-    setQpos(Math.max(0, S.queue.indexOf(S.index)));
-    if(pressingIds) S.testPressing = testPressingFor(S.testPressing, pressingIds.map(idxOf).filter(i => i >= 0));
-  }
 
   rebuildPeopleIndex();
   invalidateCrateModel();

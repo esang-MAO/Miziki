@@ -29,7 +29,7 @@ import { appendConnectedShelf } from './connected.js';
 import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
-import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist } from './model.js';
+import { byName, groupBy, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from './model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName } from '../record-art/format.js';
 import { overlays, artwork } from '../storage/repo.js';
@@ -541,6 +541,7 @@ export function openConfirmDelete(kind, count, name, action){
     const noun = count === 1 ? 'track' : 'tracks';
     const nameBit = name ? '“' + name + '” — ' : '';
     $('#confirmBody').textContent = nameBit + count + ' ' + noun + ' will be removed from Miziki’s library. '
+      + (kind === 'album' ? removeAlbumWarning(albumArtistNames(name)) : '')
       + 'This removes ' + (count === 1 ? 'it' : 'them') + ' from the library only, not from disk — your files stay where they are.';
   }
   $('#confirmGo').textContent = kind === 'playlist' ? 'Delete' : 'Remove';
@@ -585,7 +586,7 @@ export async function applyTrackNumbersInOrder(){
 // them builds the same items.
 export function libraryAlbumItem(album, idx){
   return {kind:'album', albumId: albumKey(S.tracks[idx[0]]), album, artist: albumArtistFor(idx),
-    year: albumYearFor(idx), idx};
+    year: albumYearFor(idx), trackCount: idx.length, idx};
 }
 export function openAlbumFromLibrary(album, idx, origin){
   openCrateAlbum(libraryAlbumItem(album, idx), origin ? { origin } : undefined);
@@ -1817,9 +1818,13 @@ function renderTracksBody(host){
           btn.appendChild(im);
         } else btn.appendChild(el('span','g-art','◍'));
         btn.title = album;
-        btn.addEventListener('click', () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, entries)));
+        // the name under the cover opens the record too; the cover is the
+        // button a keyboard or VoiceOver reaches
+        const open = () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, entries));
+        btn.addEventListener('click', open);
         item.appendChild(btn);
         const cap = el('span','shelf-caption');
+        cap.addEventListener('click', open);
         cap.appendChild(el('b', null, album));
         // UN13 point 5: "a captioned grid (cover, title, '2019 · 12″
         // LP')" -- the format half reuses record-art/format.js's own

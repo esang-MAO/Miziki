@@ -205,8 +205,12 @@
    .store-sign, .gf-back-cover, ...) already uses unchanged across both
    themes -- so this follows that same established pattern rather than
    adding a second, parts-only split. */
+/* The card is cream in both themes, so everything on it is dark ink in
+   both: --paper and --ring are light theme's own values (22-theme.css),
+   which its buttons and focus rings then pick up. */
 .p-empty-note{
-  background:var(--stock-card); color:#26202C; border-radius:var(--radius-card);
+  --paper:#26202C; --ring:rgba(38,32,44,.55);
+  background:var(--stock-card); color:var(--paper); border-radius:var(--radius-card);
   padding:var(--sp-5) var(--sp-4) var(--sp-4); text-align:center; position:relative;
 }
 .p-empty-note-tape{
@@ -220,9 +224,10 @@
    card itself is already centred and narrow. */
 .p-empty-note-actions{ display:flex; flex-direction:column; gap:var(--sp-2); }
 .p-empty-note-actions .p-btn{ width:100%; }
+.p-empty-note .p-btn--primary{ color:var(--stock-card); }
 .p-empty-note-link{
   display:block; width:100%; margin-top:var(--sp-2); padding:var(--sp-1) 0; border:0; background:none;
-  font-family:var(--body); font-size:var(--fs-body); color:#26202C; text-decoration:underline; text-underline-offset:2px;
+  font-family:var(--body); font-size:var(--fs-body); color:var(--paper); text-decoration:underline; text-underline-offset:2px;
 }
 
 /* ---- focus rings ----

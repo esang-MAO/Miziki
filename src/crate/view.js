@@ -511,6 +511,9 @@ function renderFlatList(host, model, section){
 // again from updateChromeInset() whenever the mini player's own visibility
 // changes later, since that happens after the crate has already rendered.
 export function applyCrateMiniInset(){
+  // The empty crate has no records to fit: its stage keeps the short height
+  // from 10-crate.css, so its card isn't pushed under the mini-player.
+  if(document.querySelector('.crate-empty')) return;
   const stage = document.querySelector('.crate-stage'), info = document.querySelector('.crate-info');
   const wrap = document.querySelector('.crate-wrap');
   if(!stage || !wrap) return;
@@ -602,30 +605,21 @@ export function renderCrate(host){
   crateHandle = null;
   onPulledChange(null);
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
-  // yet, not a bare caption — the same lip the populated bin shows, under
-  // a cream "Fill the crate" card wired straight to the header's own
-  // Add-songs menu (src/shell/header.js's openAddMenu(), the same one
-  // #hdrAddBtn opens — src/wiring/import.js). In today's app this branch
-  // is never actually reached on a genuinely empty library: library/view.
-  // js's renderTracks() shows the shared app-wide #empty screen (its own
-  // "No music loaded yet" + Choose files/folder/test tone card) before it
-  // would ever call renderCrate() at all, and buildCrateRecords() (crate/
-  // model.js) always yields at least one record from a non-empty S.tracks
-  // — so model.items can only be empty alongside an empty library, which
-  // never gets this far. Kept correct anyway, for whenever it is reached
-  // (a future caller, a test) and because it's what the design doc
-  // describes for an empty bin — worth Ken's call on whether a future PR
-  // should route the shared #empty screen through this instead when the
-  // crate layout is the active one, rather than something decided here.
+  // yet, not a bare caption. library/view.js shows its own #empty screen
+  // for an empty library, so this is reached when every song has neither
+  // an album nor an artist (crate/model.js skips those): they're all in
+  // Songs, so the card says so and goes there.
   if(!model.items.length){
     const empty = el('div','crate-wrap crate-empty');
     const stage = el('div','crate-stage');
     empty.appendChild(stage);
     const card = el('div','crate-empty-card');
-    card.appendChild(el('p','crate-empty-title','Fill the crate'));
-    card.appendChild(el('p','crate-empty-sub','No albums to show yet.'));
-    const addBtn = el('button','cta','+ Add songs');
-    addBtn.addEventListener('click', () => openAddMenu());
+    const untagged = S.tracks.length > 0;
+    card.appendChild(el('p','crate-empty-title', untagged ? 'No albums yet' : 'Fill the crate'));
+    card.appendChild(el('p','crate-empty-sub', untagged
+      ? 'Your songs have no album or artist name, so they’re in Songs.' : 'No albums to show yet.'));
+    const addBtn = el('button','cta', untagged ? 'Open Songs' : '+ Add songs');
+    addBtn.addEventListener('click', () => { if(untagged) $('[data-view="songs"]').click(); else openAddMenu(); });
     card.appendChild(addBtn);
     empty.appendChild(card);
     host.appendChild(empty);

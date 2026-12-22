@@ -173,7 +173,7 @@ input[type=file]{display:none}
    no .t-idx to tint, unlike Songs' list rows just above), a small cream
    dot rather than a new art treatment. */
 .tracklist li.queue-current::after{content:'';width:8px;height:8px;border-radius:50%;
-  background:var(--cream);flex:0 0 auto;margin-left:var(--sp-2)}
+  background:var(--paper);flex:0 0 auto;margin-left:var(--sp-2)}
 .note{font-size:var(--fs-caption);color:var(--muted);line-height:1.55;margin:14px 0 0}
 /* FS16: was a literal hex (#FFB4A2) that never reacted to theme -- the
    token token every other destructive/warning surface already uses. */
@@ -303,6 +303,12 @@ input[type=file]{display:none}
   z-index:130;display:flex;align-items:center;justify-content:center;
   background:var(--cream);color:#1A1410;border-radius:var(--radius-control);padding:10px 14px;
   font-size:var(--fs-caption)}
+/* src/ui/path-note.js's messages. A long file name wraps rather than
+   running off the side, and over the open player the message sits at the
+   top, clear of its controls. */
+.path-toast{text-align:center;line-height:1.45;overflow-wrap:anywhere}
+.path-toast span{min-width:0}
+body:has(#playerOverlay.open) .path-toast{top:calc(56px + env(safe-area-inset-top));bottom:auto}
 
 /* BD13 (docs/38_BEFORE_THE_DOMAIN.md): the "Copy error log" sheet's own
    read-only preview of exactly what Copy will put on the clipboard --

@@ -1,6 +1,6 @@
 import { S } from '../state.js';
 import { el, $ } from '../util/dom.js';
-import { timeAgoShort } from './storefront.js';
+import { timeAgoShort, signInCard } from './storefront.js';
 import { renderProfile } from './screens.js';
 import { renderHome, clearHomeFeedCache } from '../social/screens/home.js';
 import { socialFeaturesOn } from '../social/social-on.js';
@@ -411,6 +411,9 @@ export function renderSocialSettingsScreen(body){
       status.skipped.noArtist + ' album' + (status.skipped.noArtist === 1 ? ' has' : 's have') + ' no artist tagged, so ' +
       (status.skipped.noArtist === 1 ? 'it' : 'they') + ' can’t be shared yet.'));
   }
+
+  // Signed out, this page is where people look to sign in.
+  if(status.enabled && status.auth !== 'ready') body.appendChild(signInCard(status.auth === 'needsProfile'));
 
   MizikiSocial.getMyProfile().then(profRes => {
     const profile = profRes.ok ? profRes.profile : null;

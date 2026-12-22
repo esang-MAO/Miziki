@@ -63,7 +63,7 @@ export async function ensureBuffer(i){
     return true;
   }
   if(decoding.has(t)){
-    setPathNote('Decoding ' + t.tags.title + '…');
+    setPathNote('Decoding ' + t.tags.title + '…', false, 'quiet');
     return decoding.get(t);
   }
   const work = decodeTrack(t);
@@ -87,7 +87,7 @@ async function decodeTrack(t){
       return false;
     }
     const solo = estBytes > DECODE_SOLO_BYTES;
-    setPathNote('Decoding ' + t.tags.title + '…');
+    setPathNote('Decoding ' + t.tags.title + '…', false, 'quiet');
     const raw = await blob.arrayBuffer();
     if(solo) evict(() => false);   // make room before the decode, not after
     t.buffer = await S.ctx.decodeAudioData(raw);

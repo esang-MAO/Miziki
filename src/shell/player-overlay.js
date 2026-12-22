@@ -90,6 +90,10 @@ export function runMorphOpen(){
   ov.setAttribute('aria-hidden','false');
   void ov.offsetWidth;
   ov.classList.remove('instant');
+  // Reduce Motion: no disc grows out of the mini-player. The ghost's
+  // transition never runs then, so its transitionend never came to show
+  // the real platter again.
+  if(REDUCED) return;
 
   const targetRect = stage.getBoundingClientRect();
   stage.classList.add('morph-hidden');

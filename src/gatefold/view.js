@@ -1945,6 +1945,10 @@ async function runGatefoldOpen(mode){
   overlay.addEventListener('pointerdown', skip, {capture:true, once:true});
 
   if(REDUCED || mode === 'short'){
+    // no cover swings open here, so nothing else lifts its shadow off the
+    // tracklist
+    $('#gfShadow').style.transition = 'none';
+    $('#gfShadow').style.opacity = '0';
     overlay.style.opacity = '0';
     overlay.style.transition = 'opacity 150ms linear';
     void overlay.offsetWidth;

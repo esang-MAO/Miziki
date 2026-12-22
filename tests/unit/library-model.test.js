@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { byName, trackSort, groupBy, allIdx, albumTracks, idOf, idxOf, mostPlayedTrackIdxFor, displayArtist } from '../../src/library/model.js';
+import { byName, trackSort, groupBy, allIdx, albumTracks, idOf, idxOf, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from '../../src/library/model.js';
 import { S } from '../../src/state.js';
 
 function track(id, overrides){
@@ -154,4 +154,19 @@ test('mostPlayedTrackIdxFor: an empty idx list has no representative track', () 
 test('displayArtist: hides the Unknown Artist fallback, passes a real name through', () => {
   assert.equal(displayArtist('Unknown Artist'), '');
   assert.equal(displayArtist('Alpha Lane'), 'Alpha Lane');
+});
+
+// Albums are told apart by title alone, so Remove album says whose songs
+// it would take when that's more than one artist.
+test('removeAlbumWarning names the artists only when there is more than one', () => {
+  const tr = (artist, albumArtist, album) => ({ tags: { artist, albumArtist, album } });
+  S.tracks = [tr('Band One', 'Band One', 'Greatest Hits'), tr('Band Two', '', 'Greatest Hits'),
+    tr('band one', 'BAND ONE', 'Greatest Hits'), tr('Else', 'Else', 'Other')];
+  assert.deepEqual(albumArtistNames('Greatest Hits'), ['Band One', 'Band Two']);
+  assert.equal(removeAlbumWarning(albumArtistNames('Greatest Hits')),
+    'This record holds songs by Band One and Band Two. All of them will be removed. ');
+  assert.equal(removeAlbumWarning(['A', 'B', 'C', 'D', 'E']),
+    'This record holds songs by A, B and 3 other artists. All of them will be removed. ');
+  assert.equal(removeAlbumWarning(['A']), '');
+  assert.equal(removeAlbumWarning([]), '');
 });

@@ -237,3 +237,74 @@ test('TX1: the empty shelf cube\'s label clears 4.5:1', () => {
   const cube = hex(/\.cube\{background:(#[0-9A-Fa-f]{6})/.exec(store)[1]);
   assert.ok(ratio(over(label.c, label.a, cube), cube) >= 4.5);
 });
+
+// The empty note is cream paper in both themes, so its buttons can't take
+// the page's own text colour: in dark theme that is cream on cream.
+test('the empty note\'s words, buttons and rings are readable on its paper, in both themes', () => {
+  const parts = css('05-parts.css');
+  const fails = [];
+  for(const [name, set] of [['dark', DARK], ['light', LIGHT]]){
+    const on = { ...set, ...block(parts, '.p-empty-note') };
+    const get = v => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? get(on[m[1]]) : color(v); };
+    const card = get(on.background).c;
+    const btn = block(parts, '.cta');
+    const primary = { ...block(parts, '.p-btn--primary'), ...block(parts, '.p-empty-note .p-btn--primary') };
+    const ring = get(on['--ring']);
+    const checks = [
+      ['words', get(on.color).c, card, 4.5],
+      ['link', get(block(parts, '.p-empty-note-link').color).c, card, 4.5],
+      ['plain button', get(btn.color).c, card, 4.5],
+      ['primary button', get(primary.color).c, get(primary.background).c, 4.5],
+      ['primary fill', get(primary.background).c, card, 3],
+      ['button edge and focus ring', over(ring.c, ring.a, card), card, 3],
+    ];
+    for(const [what, a, b, min] of checks){
+      const q = ratio(a, b);
+      if(q < min) fails.push(`${name} ${what}: ${q.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(fails, []);
+});
+
+// Small parts that sit on a surface that is dark in both themes (or, for
+// the queue's dot, on the page itself), so can't take a colour that
+// changes with the theme the other way.
+test('the speed switch, the Inside tab, Done, the queue dot and a single\'s play row are readable in both themes', () => {
+  const stage = css('02-stage-platter.css'), gf = css('11-gatefold.css'), parts = css('05-parts.css');
+  const sheet = css('16-edit-sheet.css'), single = css('28-picture-sleeve.css');
+  const fails = [];
+  for(const [name, set] of [['dark', DARK], ['light', LIGHT]]){
+    const get = (v, on = set) => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? get(on[m[1]], on) : color(v); };
+    const flat = (v, base, on) => { const c = get(v, on); return over(c.c, c.a, base); };
+    const plinth = get('var(--plinth)').c;
+    const lit = block(stage, '.speed-toggle span.active');
+    const litFill = flat(lit.background, plinth);
+    const panel = { ...set, ...block(gf, '.gf-right, .gf-face, .gf-flat-tracks') };
+    const done = { ...block(parts, '.p-btn--primary'), ...block(gf, '.gf-mode-bar .p-btn--primary') };
+    const box = block(single, '.picture-sleeve-box'), inBox = { ...set, ...box };
+    const row = flat(block(single, '.picture-sleeve-play').background, get(box.background).c, inBox);
+    const dot = /li\.queue-current::after\{[^}]*background:([^;]+);/.exec(sheet)[1];
+    const checks = [
+      ['speed, off', flat(block(stage, '.speed-toggle span').color, plinth), plinth, 4.5],
+      ['speed, on', flat(lit.color, litFill), litFill, 4.5],
+      ['Inside', get(block(gf, '.gf-cue-chip span').color).c, get(block(gf, '.gf-cue-chip').background).c, 4.5],
+      ['Done', get(done.color, panel).c, get(done.background, panel).c, 4.5],
+      ['single', get('var(--paper)', inBox).c, row, 4.5],
+      ['queue dot', get(dot).c, get('var(--sky1)').c, 3],
+    ];
+    for(const [what, a, b, min] of checks){
+      const q = ratio(a, b);
+      if(q < min) fails.push(`${name} ${what}: ${q.toFixed(2)}`);
+    }
+  }
+  assert.deepEqual(fails, []);
+});
+
+test('the empty crate card: dark button on its cream, and not pushed down by the crate\'s sizing', () => {
+  const css = readFileSync(new URL('../../src/styles/10-crate.css', import.meta.url), 'utf8');
+  assert.match(css, /\.crate-empty-card\{--paper:#26202C;/);
+  const view = readFileSync(new URL('../../src/crate/view.js', import.meta.url), 'utf8');
+  const fit = view.slice(view.indexOf('export function applyCrateMiniInset('));
+  assert.ok(fit.indexOf("querySelector('.crate-empty')) return;") < fit.indexOf('stage.style.height'));
+  assert.ok(fit.indexOf("querySelector('.crate-empty')) return;") > 0);
+});

@@ -427,6 +427,24 @@ test('deleteTracks: deleting the currently-playing track clears S.index', async 
   DB.db.close();
 });
 
+// The clean-up after a removal waits on storage once per song, so it can
+// take seconds. Next, or a song ending, in that time used to read the old
+// positions and play a song from another record.
+test('deleteTracks: the queue and the playing song move to their new places before the slow clean-up', async () => {
+  await openFresh();
+  const tr = n => fakeTrack({ id:'t' + n, tags:{ title:'S' + n, artist:'A', album:'Al' + n, albumArtist:'A', track:1 } });
+  resetState({ tracks: [tr(1), tr(2), tr(3), tr(4)], queue: [2, 3], baseQueue: [2, 3], qpos: 0, index: 2 });
+
+  const removal = deleteTracks(['t1', 't2']);
+
+  assert.equal(S.tracks[S.index].id, 't3');
+  assert.deepEqual(S.queue.map(i => S.tracks[i].id), ['t3', 't4']);
+  assert.deepEqual(S.baseQueue.map(i => S.tracks[i].id), ['t3', 't4']);
+  await removal;
+  assert.equal(S.tracks[S.index].id, 't3');
+  DB.db.close();
+});
+
 test('deleteTracks: an empty id list is a no-op', async () => {
   await openFresh();
   const t = fakeTrack({ id:'t1' });

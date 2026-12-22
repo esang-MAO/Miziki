@@ -789,3 +789,12 @@ test('crateAlbumJumpTarget: resolves an album id to its index in the model, or n
   assert.equal(crateAlbumJumpTarget(model, bAlbumId), target);
   assert.equal(crateAlbumJumpTarget(model, 'no-such-album'), null);
 });
+
+test('ensureCrateModel: a divider counts one artist and one album in the singular', () => {
+  const tr = (id, artist, album, genre) => fakeTrack(id, {
+    tags: { title: id, artist, album, albumArtist: artist, track: 1, disc: 1 }, details: { genre, year: 0 } });
+  resetState({ crateGroup: 'genre',
+    tracks: [tr('a', 'A', 'One', 'Jazz'), tr('b', 'B', 'Two', 'Rock'), tr('c', 'C', 'Three', 'Rock')] });
+  const metas = ensureCrateModel().items.filter(it => it.type === 'div').map(it => it.meta);
+  assert.deepEqual(metas, ['1 ARTIST · 1 ALBUM', '2 ARTISTS · 2 ALBUMS']);
+});

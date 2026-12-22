@@ -5,6 +5,7 @@
    here reads only S.tracks and the small per-album prefs on S. */
 import { S } from '../state.js';
 import { letterKeyFor } from '../ui/letter-rail.js';
+import { normKey } from '../util/text.js';
 
 // Ken's 2026-11-10 call, resolving a judgment call flagged in LB7 (PR #436):
 // the letter rail (src/ui/letter-rail.js) always shows "#" after "Z", so the
@@ -129,6 +130,27 @@ export function albumPlayOrder(album, base){
     return saved.concat(sorted.filter(i => !pos.has(idOf(i))));
   }
   return sorted;
+}
+
+// Whose songs an album title covers. Albums are told apart by title alone,
+// so two artists' "Greatest Hits" are one record, and removing it removes
+// both: the confirm names them first.
+export function albumArtistNames(album){
+  const names = new Map();
+  S.tracks.forEach(t => {
+    if(t.tags.album !== album) return;
+    const name = t.tags.albumArtist || t.tags.artist || 'Unknown Artist';
+    const key = normKey(name) || name;
+    if(!names.has(key)) names.set(key, name);
+  });
+  return [...names.values()];
+}
+// '' unless more than one artist's songs would go.
+export function removeAlbumWarning(names){
+  if(names.length < 2) return '';
+  const shown = names.length > 3 ? names.slice(0, 2).concat((names.length - 2) + ' other artists') : names;
+  return 'This record holds songs by ' + shown.slice(0, -1).join(', ') + ' and ' + shown[shown.length - 1]
+    + '. All of them will be removed. ';
 }
 
 export function albumTracks(album){

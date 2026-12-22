@@ -5,6 +5,7 @@
 // the Supabase client, so every call that would reach the server is seen.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // sticker.js's own imports are about the sheet and the night dimming,
 // not about whether a badge exists -- stopped at the door.
@@ -150,4 +151,18 @@ test('the page marks every control that is only about friends', async () => {
   const html = await readFile(new URL('../../miziki.html', import.meta.url), 'utf8');
   assert.match(html, /id="privateSpinRow" data-social-only/);
   assert.match(html, /data-social-only>Friends still see Auto\./);
+});
+
+// WX1 sends a rounded location to Open-Meteo, so Privacy can't say that
+// location never leaves the device.
+test('Privacy says what the weather lookup is sent', () => {
+  const text = readFileSync(new URL('../../src/profile/privacy.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(text, /your location never leave/);
+  assert.match(text, /rounded to about 10 km/);
+});
+
+test('the Account page offers sign-in while signed out', () => {
+  const text = readFileSync(new URL('../../src/profile/settings.js', import.meta.url), 'utf8');
+  const page = text.slice(text.indexOf('export function renderSocialSettingsScreen('));
+  assert.match(page, /status\.enabled && status\.auth !== 'ready'\) body\.appendChild\(signInCard\(/);
 });
