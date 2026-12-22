@@ -90,8 +90,6 @@
 .row:last-child{border-bottom:0}
 .row .k{font-size:var(--fs-body)}
 .row .k em{display:block;font-style:normal;font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.45}
-.readout{font-family:var(--body);font-weight:500;font-size:var(--fs-caption);color:var(--paper);white-space:nowrap;transition:color .5s}
-.readout.plain{color:var(--paper)}
 
 /* UN2 (docs/36_UNIFORMITY.md): aliased onto .p-seg in 05-parts.css --
    delete this selector (and its button/aria-pressed rules) in UN18 once

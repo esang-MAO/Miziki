@@ -458,11 +458,6 @@ export function initNavStack(root){
 }
 
 // test-only accessor — never used by app code
-export function _debugPages(){
-  return pages.length;
-}
-
-// test-only accessor — never used by app code
 export function _debugLayers(){
   return layers.map(l => l.id);
 }

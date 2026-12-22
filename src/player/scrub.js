@@ -83,7 +83,7 @@ function clearLongPressTimer(){
 }
 
 /* ---- F2: the scratch worklet ----
-   A decoded track is tens of MB, and GitHub Pages can't send the headers
+   A decoded track is tens of MB, and the host doesn't send the headers
    SharedArrayBuffer needs, so only a window of audio around the current
    position is ever copied to the worklet — see loadScratchWindow(). Safari
    can't reliably play an AudioBufferSourceNode backward (negative

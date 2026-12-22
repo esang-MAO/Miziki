@@ -1,5 +1,7 @@
 # 38 · Before the domain
 
+> **Out of date on Deluxe:** Miziki is free, with no paid tier (`docs/51_FREE.md`). Ignore every Deluxe and StoreKit step below, the ones for Capacitor included.
+
 Findings from a full read of the repo as of `84ff2c0` (Nov 12, after plan 37's CO7 merge), worked through with Ken on Nov 13. The features are done and frozen. This plan is everything that can be tightened behind the scenes before the three things Miziki is waiting on: the domain, the Capacitor build, and MusicBrainz access. It is the last plan before the domain.
 
 Every step either carries straight into the native app (it is the same JavaScript) or protects what exists today. Nothing here is throwaway web-only work except BD14 (offline launch), which Ken chose to have regardless.

@@ -179,7 +179,6 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
 .lib-tabs-group button{font-family:var(--body);font-size:var(--fs-row);font-weight:500;
   padding:var(--sp-2) 0;color:var(--muted);border-bottom:1.5px solid transparent;margin-bottom:-1px;flex:0 0 auto}
 .lib-tabs-group button[aria-pressed="true"]{color:var(--paper);font-weight:600;border-bottom-color:var(--paper)}
-.lib-tabs-group .lib-select-tab{color:var(--muted)}
 /* FS6 (docs/25_FROM_SCRATCH.md point 1): the icons are the tab row's only
    right-hand sibling now -- the sort chip/count moved out to their own row
    below (#crateSortRow, below) -- so this is back to one line, no column. */

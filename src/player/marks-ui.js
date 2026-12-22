@@ -109,6 +109,3 @@ export function jumpToMark(t, n, seekFn){
 
 // tests only
 export function _resetMarksUi(){ shownTrack = null; flagsSig = null; }
-
-// BM3: the track the rows, tags and dots are showing, or null.
-export function marksTrack(){ return shownTrack; }

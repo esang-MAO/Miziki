@@ -59,11 +59,8 @@ export function shareDominantColor(img){
   }catch(_e){ return null; }
 }
 
-// UN6: the gatefold's no-art/near-grey fallback — today's plum pair,
-// unchanged, and the warm-black family (00-base.css's --disc-a/--disc-b)
-// for a cover with no real colour to carry.
-export const ART_TINT_FALLBACK_FROM = '#2A1B38';
-export const ART_TINT_FALLBACK_TO = '#1C1226';
+// UN6: the warm-black family (00-base.css's --disc-a/--disc-b), for a cover
+// with no real colour to carry.
 const DISC_A = '#242127', DISC_B = '#1C1A1F';
 
 // near-grey cutoff matches shareDominantColor()'s own "true grey" bucket

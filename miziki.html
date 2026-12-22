@@ -24,8 +24,8 @@
      <meta> can't read a CSS custom property (--sky2), so this is a plain
      literal, resolved against the device's own scheme while Auto. -->
 <meta name="theme-color" content="#101A20">
-<!-- Content Security Policy, as a meta tag since GitHub Pages can't set a
-     real response header — see CLAUDE.md's "Security" section for the
+<!-- Content Security Policy, as a meta tag since the host sets no
+     response header of its own — see CLAUDE.md's "Security" section for the
      policy's current rationale. -->
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data: https://yeyeprzdlbyacisfftjp.supabase.co; media-src 'self' blob:; font-src 'self'; connect-src 'self' blob: https://yeyeprzdlbyacisfftjp.supabase.co https://lrclib.net https://api.open-meteo.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
@@ -1408,8 +1408,7 @@
 </div>
 
 <!-- SHELF FINISH (docs/32_SHELF_AND_TURNTABLES.md, ST3): a live preview of
-     the unit, the five wood swatches, the selected finish's own note, and
-     the Deluxe caption -- reuses the edit-overlay sheet pattern. Body is
+     the unit and the room colours you have -- reuses the edit-overlay sheet pattern. Body is
      rebuilt by openShelfFinishSheet()/renderShelfFinishSheet()
      (src/profile/shelf-finish-sheet.js). -->
 <div class="edit-overlay" id="shelfFinishOverlay" role="dialog" aria-modal="true" aria-labelledby="shelfFinishTitle" aria-hidden="true">

@@ -234,9 +234,8 @@ this step changes that so the email shows a code instead.
   any of them as a valid origin:
   - `https://miziki.app/*`
 
-`docs/40_THE_DOMAIN.md`'s DM4 retired the Netlify preview deploy — every PR
-preview now comes from the same `miziki.app` Cloudflare Workers project, so
-there's no separate preview-URL pattern to add here.
+`docs/40_THE_DOMAIN.md`'s DM4 retired the Netlify preview deploy, so
+there's no preview-URL pattern to add here.
 
 `docs/40_THE_DOMAIN.md`'s DM3 retired the old `esang-mao.github.io/Miziki/*`
 address to a moved notice — it no longer serves the app, so its entry comes
@@ -338,9 +337,8 @@ needed to finish Part 0 or to start on B1.
 
 ## 7. Confirm it all works
 
-1. Open the Netlify preview (or run `MIZIKI_BASE=/ npm run dev` locally) for
-   whichever PR has `SOCIAL_SUPABASE_URL`/`SOCIAL_SUPABASE_ANON_KEY` filled
-   in.
+1. Open miziki.app (or run `npm run dev` locally) with
+   `SOCIAL_SUPABASE_URL`/`SOCIAL_SUPABASE_ANON_KEY` filled in.
 2. Go to sign-in, enter a test email, and confirm a code arrives showing
    the big `{{ .Token }}` number from step 3 — not a link.
 3. Enter the code, confirm you're signed in, and claim a handle.

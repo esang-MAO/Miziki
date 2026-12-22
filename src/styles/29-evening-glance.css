@@ -21,7 +21,6 @@
   .player-overlay #scrub,
   .player-overlay .times,
   .player-overlay .transport,
-  .player-overlay .modes,
   .player-overlay .speed-toggle,
   .player-overlay #trackBy,
   .player-overlay #trackName{
@@ -40,7 +39,6 @@
   .player-overlay.eve-glance #markFlags,
   .player-overlay.eve-glance .times,
   .player-overlay.eve-glance .transport,
-  .player-overlay.eve-glance .modes,
   .player-overlay.eve-glance .speed-toggle{
     opacity:0; pointer-events:none; transition:opacity 1.6s ease-in-out;
   }
@@ -76,7 +74,6 @@
   .player-overlay #scrub,
   .player-overlay .times,
   .player-overlay .transport,
-  .player-overlay .modes,
   .player-overlay .speed-toggle,
   .player-overlay #trackBy,
   .player-overlay #trackName{
