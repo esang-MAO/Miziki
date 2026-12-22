@@ -345,6 +345,25 @@ test('addFiles: resolving "replace" removes the matched existing track and adds 
 
 // --- pure sheet-close logic (src/library/duplicates-ui.js) ---
 
+// A decoded four-minute song is about 85 MB, and the sheet waits for as long
+// as you leave it open, so nothing decoded may wait with it.
+test('addFiles: a possible duplicate waiting for its answer holds no decoded audio', async () => {
+  resetAll();
+  S.tracks = [existingTrack({ id: 'existing-1', title: 'Song A' })];
+  await addFiles([fakeFile({ name: 'a.flac', title: 'Song A' })]);
+  const { pending, onResolved } = openDuplicatesSheetCalls[0];
+  assert.equal(pending.length, 1);
+  const decoded = v => !!v && typeof v === 'object' && typeof v.getChannelData === 'function';
+  assert.equal(Object.values(pending[0]).some(decoded), false);
+
+  await onResolved([{ item: pending[0], choice: 'keep' }]);
+  const added = S.tracks[1];
+  assert.equal(added.buffer, null);           // decoded when it's played, like any stored song
+  assert.equal(added.duration, 180);
+  assert.equal(added.meta.ch, 2);
+  assert.ok(added.blob);                      // not stored here, so the file itself is kept to play from
+});
+
 test('dupSheetTitle: singular vs plural wording', () => {
   assert.equal(dupSheetTitle(1), '1 possible duplicate');
   assert.equal(dupSheetTitle(0), '0 possible duplicates');
