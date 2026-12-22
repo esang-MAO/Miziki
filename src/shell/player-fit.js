@@ -22,16 +22,37 @@ export function fittedPlatterSize(natural, overflow, min = PLATTER_MIN_PX){
   return Math.max(Math.min(min, natural), Math.floor(natural - overflow));
 }
 
+// A title is set large on one or two lines. Past that it steps down to a
+// smaller size (.long-title, 03-sleeve-pull.css), so it can't take the room
+// the controls need.
+export const TITLE_MAX_LINES = 2;
+
+// lineTops: the top of each line box. Counted rather than worked out from
+// the height, since the title's line-height is the font's own ("normal").
+export function titleIsLong(lineTops){
+  return new Set(lineTops.map(Math.round)).size > TITLE_MAX_LINES;
+}
+
+function fitTitle(title){
+  title.classList.remove('long-title');   // always judged at the large size
+  const range = document.createRange();
+  range.selectNodeContents(title);
+  title.classList.toggle('long-title', titleIsLong([...range.getClientRects()].map(r => r.top)));
+}
+
 let lastApplied = null;
 
 export function fitPlayer(){
   const overlay = document.getElementById('playerOverlay');
   const stage = document.getElementById('platterStage');
   if(!overlay || !stage) return;
+  const title = document.getElementById('trackName');
   if(isDesktopShell()){
+    if(title) title.classList.remove('long-title');
     if(lastApplied !== null){ overlay.style.removeProperty('--platter-size'); lastApplied = null; }
     return;
   }
+  if(title) fitTitle(title);
   // Measure at the natural size, then set the override (if any) in the
   // same frame, so a ResizeObserver sees one final size, not a flicker.
   overlay.style.removeProperty('--platter-size');
@@ -43,11 +64,22 @@ export function fitPlayer(){
 }
 
 export function wirePlayerFit(){
-  const layout = document.querySelector('#playerOverlay .player-layout');
-  if(!layout) return;
+  if(!document.getElementById('playerOverlay')) return;
   fitPlayer();
   window.addEventListener('resize', fitPlayer);
-  // Content changes (a two-line title, a chip appearing, Larger text) change
-  // the layout's height without a window resize.
-  if(typeof ResizeObserver === 'function') new ResizeObserver(fitPlayer).observe(layout);
+  // The title and the line under it are what change height from song to song
+  // (and with Larger text), so they're what is watched. Not .player-layout
+  // or .stage-info: on phones both are display:contents (23-desktop.css),
+  // which has no box, so a ResizeObserver on them never reports a change.
+  const title = document.getElementById('trackName');
+  const by = document.getElementById('trackBy');
+  if(typeof ResizeObserver === 'function'){
+    const ro = new ResizeObserver(fitPlayer);
+    for(const el of [title, by]) if(el) ro.observe(el);
+  }
+  // A new title is fitted before it is ever painted, and a title that wraps
+  // to the same height as the last one is still judged afresh.
+  if(title && typeof MutationObserver === 'function'){
+    new MutationObserver(fitPlayer).observe(title, { childList: true, characterData: true, subtree: true });
+  }
 }
