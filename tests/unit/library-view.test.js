@@ -410,6 +410,7 @@ test('renderTracks: the Albums tab opens the gatefold through openCrateAlbum() i
   assert.equal(item.album, 'Album');
   assert.equal(item.artist, 'Artist');
   assert.deepEqual(item.idx, [0]);
+  assert.equal(item.trackCount, 1, 'the record page prints this count');
   assert.equal(S.view.group, null, 'v.group is never set from the Albums tab any more');
 });
 
@@ -457,6 +458,8 @@ test('renderTracks: an artist\'s album shelf opens the gatefold through openCrat
   sleeves[0].fire('click');
   assert.equal(openCrateAlbumMock.mock.callCount(), 1);
   assert.equal(S.view.artistAlbum, null, 'v.artistAlbum is never set from the artist shelf any more');
+  queryAll(host, '.shelf-caption')[1].fire('click');
+  assert.equal(openCrateAlbumMock.mock.callCount(), 2, 'the name under a cover opens it too');
 });
 
 // Ken, 2026-10-22: the Library scroll lock (shell/routes.js's showRoute())

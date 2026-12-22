@@ -585,7 +585,7 @@ export async function applyTrackNumbersInOrder(){
 // them builds the same items.
 export function libraryAlbumItem(album, idx){
   return {kind:'album', albumId: albumKey(S.tracks[idx[0]]), album, artist: albumArtistFor(idx),
-    year: albumYearFor(idx), idx};
+    year: albumYearFor(idx), trackCount: idx.length, idx};
 }
 export function openAlbumFromLibrary(album, idx, origin){
   openCrateAlbum(libraryAlbumItem(album, idx), origin ? { origin } : undefined);
@@ -1817,9 +1817,13 @@ function renderTracksBody(host){
           btn.appendChild(im);
         } else btn.appendChild(el('span','g-art','◍'));
         btn.title = album;
-        btn.addEventListener('click', () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, entries)));
+        // the name under the cover opens the record too; the cover is the
+        // button a keyboard or VoiceOver reaches
+        const open = () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, entries));
+        btn.addEventListener('click', open);
         item.appendChild(btn);
         const cap = el('span','shelf-caption');
+        cap.addEventListener('click', open);
         cap.appendChild(el('b', null, album));
         // UN13 point 5: "a captioned grid (cover, title, '2019 · 12″
         // LP')" -- the format half reuses record-art/format.js's own
