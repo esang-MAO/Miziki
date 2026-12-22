@@ -36,18 +36,13 @@ const RARE_FALLBACK_BG = 'linear-gradient(155deg,#2A2018,#171310)';
 
 function plural(n, one, many){ return n + ' ' + (n === 1 ? one : many); }
 
-function firstTrackFor(albumId){
-  for(const t of S.tracks) if(albumKey(t) === albumId) return t;
-  return null;
-}
-
 // The album thumbnail, else the given art, else the album's own embedded
 // art when it's still in the library (a Collection/achievement record's
 // saved art pointer doesn't survive a reload).
 function albumArt(albumId, fallback){
   if(thumbURL['album:' + albumId]) return thumbURL['album:' + albumId];
   if(fallback) return fallback;
-  const t = firstTrackFor(albumId);
+  const t = albumPressingTrack(albumId);
   return (t && t.art) || null;
 }
 
@@ -55,7 +50,7 @@ function albumArt(albumId, fallback){
 // rare look, read through the same resolver the platter uses.
 export function metalDisc(rec){
   if(rec.tier === 'rare'){
-    const t = firstTrackFor(rec.albumId);
+    const t = albumPressingTrack(rec.albumId);
     return t ? peekBackgroundFor(t) : RARE_FALLBACK_BG;
   }
   return metalBackground(rec.tier) || RARE_FALLBACK_BG;

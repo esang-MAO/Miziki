@@ -471,3 +471,27 @@ test('selectVariant: two sides of the same record mastered at different sample r
     S.tracks = prevTracks;
   }
 });
+
+test('albumPressingTrack: renaming a song\'s album is seen by the very next lookup', () => {
+  const saved = S.tracks;
+  const song = albumTrack('Old Name', { lossless: true, bits: 16, rate: 44100 });
+  S.tracks = [song];
+  try{
+    assert.equal(albumPressingTrack('old name'), song);
+    Object.assign(song.tags, { album: 'New Name' });   // how an edit is applied
+    assert.equal(albumPressingTrack('old name'), null);
+    assert.equal(albumPressingTrack('new name'), song);
+  }finally{ S.tracks = saved; }
+});
+
+test('albumKey: a missing album gives an empty key, every time', () => {
+  for(let i = 0; i < 2; i++) assert.equal(albumKey({ tags: {} }), '');
+});
+
+test('albumKey: an album name is only normalized once', () => {
+  const normalize = mock.method(String.prototype, 'normalize');
+  try{
+    for(let i = 0; i < 50; i++) albumKey(albumTrack('Counted Once, Åsa', {}));
+    assert.equal(normalize.mock.callCount(), 1);
+  }finally{ normalize.mock.restore(); }
+});

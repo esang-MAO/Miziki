@@ -76,7 +76,19 @@ function hash32(str){
 // "album" here is the same grouping key the Library view already uses (t.tags.album),
 // so session tracking, the rare-variant unlock, and variant selection below all
 // line up with what the user sees as "the album"
-export function albumKey(t){ return normKey(t.tags.album); }
+//
+// The key for each album name is worked out once and kept. Looking up an
+// album walks every song, and the Profile and Records screens do that for
+// each record they draw, so in a large library the same names were being
+// normalized hundreds of thousands of times. A name always gives the same
+// key, so nothing needs updating when songs are added, edited or deleted.
+const albumKeys = new Map();
+export function albumKey(t){
+  const album = t.tags.album;
+  let key = albumKeys.get(album);
+  if(key === undefined) albumKeys.set(album, key = normKey(album));
+  return key;
+}
 // normalized artist+album+title, independent of the file itself — lets a
 // track's play-count stats (and the metal ladder they drive) survive a
 // delete + re-import of a different file for the same song (see LIBRARY spec §1)
