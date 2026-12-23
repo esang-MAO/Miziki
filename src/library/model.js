@@ -7,6 +7,7 @@ import { S } from '../state.js';
 import { letterKeyFor } from '../ui/letter-rail.js';
 import { nameKey } from '../util/text.js';
 import { albumKey, isSplitKey } from './album-key.js';
+import { groupByLeadArtist } from './lead-artist.js';
 
 // Ken's 2026-11-10 call, resolving a judgment call flagged in LB7 (PR #436):
 // the letter rail (src/ui/letter-rail.js) always shows "#" after "Z", so the
@@ -34,6 +35,9 @@ export function allIdx(){ return S.tracks.map((_,i) => i); }
 // are two entries with the same name.
 export function groupBy(key){
   if(key === 'album') return groupAlbums(allIdx());
+  // MZF-1 rule 9 (library/lead-artist.js): artists are grouped by each
+  // record's lead artist, so a featured name never makes an entry of its own
+  if(key === 'artist') return groupByLeadArtist().sort((a,b) => byName(a[0], b[0]));
   const m = new Map();
   S.tracks.forEach((t,i) => {
     const k = t.tags[key];

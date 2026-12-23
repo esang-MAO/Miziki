@@ -13,6 +13,7 @@
    same per-mode switch. A real split (row builders vs. renderTracksBody()
    vs. per-mode branches) is tracked as backlog, not attempted inside a
    feature-adding PR. */
+import { leadArtistIdx, leadArtistOf, appearsOnIdx } from './lead-artist.js';
 import { S, touchBackupKey, touchBackupMembership } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { pressable } from '../ui/press.js';
@@ -651,6 +652,45 @@ export function artistRow(artist, idx, onTap){
   b.appendChild(el('span','g-chev','›'));
   b.addEventListener('click', onTap);
   return b;
+}
+
+// MZF-1 rule 9 (library/lead-artist.js): on an artist's page, the records
+// led by someone else that credit this artist on a song, as sleeves like
+// the shelf above, each captioned with the record's own lead artist.
+// Left out when there are none.
+function appendAppearsOn(host, artist){
+  const own = new Set(leadArtistIdx(artist).map(i => albumKey(S.tracks[i])));
+  const ids = [];
+  appearsOnIdx(artist).forEach(i => { const id = albumKey(S.tracks[i]); if(!own.has(id) && !ids.includes(id)) ids.push(id); });
+  if(!ids.length) return;
+  const entries = ids.map(id => {
+    const aidx = allIdx().filter(i => albumKey(S.tracks[i]) === id);
+    return [S.tracks[aidx[0]].tags.album, aidx, id];
+  });
+  host.appendChild(el('h3', 'artist-eyebrow', 'Appears on'));
+  const shelf = el('div', 'artist-shelf artist-appears-on');
+  entries.forEach(([album, aidx, albumId], k) => {
+    const item = el('div', 'shelf-item');
+    const btn = el('button', 'shelf-sleeve' + (k % 2 ? ' shelf-sleeve-alt' : ''));
+    const src = thumbURL['album:' + albumId] || S.tracks[aidx[0]].art;
+    if(src){
+      const im = el('img', null); im.src = src; im.alt = album;
+      im.loading = 'lazy'; im.decoding = 'async';
+      btn.appendChild(im);
+    } else btn.appendChild(el('span', 'g-art', '◍'));
+    btn.title = album;
+    const open = () => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', artist, entries));
+    btn.addEventListener('click', open);
+    item.appendChild(btn);
+    const cap = el('span', 'shelf-caption');
+    cap.addEventListener('click', open);
+    cap.appendChild(el('b', null, album));
+    cap.appendChild(el('span', null, leadArtistOf(aidx[0]) || ''));
+    item.appendChild(cap);
+    shelf.appendChild(item);
+  });
+  host.appendChild(shelf);
+  markShelfOverflow(shelf);
 }
 
 // LB8 decision 9: "Songs without an artist" — the Artists list's own row
@@ -1595,7 +1635,7 @@ function renderTracksBody(host){
     header.backBtn.addEventListener('click', ()=>{ if(libBack()) return; v.group = null; renderTracks(); });
     moreBtn.addEventListener('click', ()=> openArtistMoreMenu(moreBtn));
     host.appendChild(header);
-    const artistIdx = allIdx().filter(i => S.tracks[i].tags.artist === v.group);
+    const artistIdx = leadArtistIdx(v.group);
     const artistAlbumCount = groupAlbums(artistIdx).length;
     const titleBlock = el('div','artist-page-title');
     // JUDGMENT CALL: the addendum's literal text calls for "Antonio 700
@@ -1645,7 +1685,7 @@ function renderTracksBody(host){
       // sessions) -- the desktop table's Title column covers that case
       // instead, and the phone chip rarely lands on it mid-scroll.
       const groupingByArtist = !sortKey || sortKey === 'artist';
-      const songLabelFor = sortKey === 'album' ? i => S.tracks[i].tags.album : groupingByArtist ? i => S.tracks[i].tags.artist : null;
+      const songLabelFor = sortKey === 'album' ? i => S.tracks[i].tags.album : groupingByArtist ? i => leadArtistOf(i) : null;
       const showSongsRail = songLabelFor && q.length > SONGS_RAIL_THRESHOLD;
       appendRowsChunked(ul, q, (i, pos) => {
         const row = songRow(i, q, pos);
@@ -1739,7 +1779,7 @@ function renderTracksBody(host){
       // top-level Albums view, rather than dumping every song from every
       // album in one flat list (CR9's own "Artist page" shelf,
       // docs/13_CRATE.md)
-      const idx = allIdx().filter(i => S.tracks[i].tags.artist === v.group);
+      const idx = leadArtistIdx(v.group);
       // shelf order is release year, oldest first, like a record-store bin
       // (and the crate's own per-artist order) — undated albums last, A–Z
       const albums = groupAlbums(idx);
@@ -1818,6 +1858,7 @@ function renderTracksBody(host){
       });
       host.appendChild(shelf);
       markShelfOverflow(shelf);
+      appendAppearsOn(host, v.group);
       // the local shelves (docs/21_ARTIST_PAGE.md) — on-device stats only,
       // each omitted until it has something to show
       appendMostSpun(host, entries, (album, aidx, spun) => openAlbumFromLibrary(album, aidx, libraryOrigin('artist', v.group, spun)),

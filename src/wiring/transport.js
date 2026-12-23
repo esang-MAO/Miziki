@@ -3,6 +3,7 @@
    Pure/Vinyl mode buttons, the sleep timer, the favorite buttons
    (player + mini-player), and the mini-player/full-player
    open/close/interrupt wiring. */
+import { leadArtistOf } from '../library/lead-artist.js';
 import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { bgPrime } from '../player/background.js';
@@ -37,7 +38,12 @@ import { performPendingFlip, putAwayFromWait } from '../shell/runout.js';
 export function wireTransport(){
   // LN1 (docs/55_LIBRARY_NAV.md): the player's artist name opens their page,
   // and Back from it reopens the player.
-  onTrackByArtist(name => openPersonOrArtist(name, { reopen: openPlayer }));
+  // MZF-1 rule 9: the playing song's lead artist, whose page the Artists
+  // list has, even when the line names a featured artist too
+  onTrackByArtist(name => {
+    const i = S.tracks.indexOf(current());
+    openPersonOrArtist((i >= 0 && leadArtistOf(i)) || name, { reopen: openPlayer });
+  });
   $('#play').addEventListener('click', async ()=>{
     if(!S.playing) bgPrime();
     if(!S.ctx) await ensureContext();
