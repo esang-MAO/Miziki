@@ -69,3 +69,22 @@ test('Singles pocket: the song a single is named for', () => {
   assert.equal(singleBaseTitle('Ocean Floor (Radio Edit) - EP'), 'ocean floor');
   assert.equal(singleBaseTitle('Ocean Floor'), 'ocean floor');
 });
+
+// Rule 8, the store rule (Ken, Dec 23).
+import { storeSaysLp, planRecord as planForStore, STORE_LP_MIN_TRACKS, STORE_LP_MIN_SEC } from '../../src/format/plan.js';
+const songs = (n, sec) => Array.from({ length: n }, (_x, i) => ({ title: 'Song ' + (i + 1), duration: sec, disc: 1 }));
+test('rule 8: 7 songs or 30 minutes makes an LP; MusicBrainz decides when it knows', () => {
+  assert.equal(STORE_LP_MIN_TRACKS, 7);
+  assert.equal(STORE_LP_MIN_SEC, 1800);
+  assert.equal(storeSaysLp(6, 1500, null), false);
+  assert.equal(storeSaysLp(7, 600, null), true);
+  assert.equal(storeSaysLp(5, 1800, null), true);
+  assert.equal(storeSaysLp(10, 1500, 'ep'), false, 'MusicBrainz says EP');
+  assert.equal(storeSaysLp(4, 900, 'album'), true, 'MusicBrainz says album');
+});
+test('rule 8: a short album of 9 songs is a 12-inch LP, a 5-song EP stays a 45', () => {
+  assert.deepEqual(planForStore(songs(9, 150)).main.format, { size: '12"', speed: 33.333 });
+  assert.equal(planForStore(songs(5, 150)).main.format.speed, 45);
+  assert.equal(planForStore(songs(9, 150), { releaseType: 'ep' }).main.format.speed, 45);
+  assert.equal(planForStore(songs(5, 150), { releaseType: 'album' }).main.format.speed, 33.333);
+});

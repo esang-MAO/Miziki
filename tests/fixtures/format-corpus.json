@@ -2956,7 +2956,7 @@
    ],
    "expect": {
     "main": {
-     "format": "12-45",
+     "format": "12-33",
      "sides": [
       [
        "A",
