@@ -27,7 +27,7 @@ const {
   CRATE_SECTION_COMMIT_PX, CRATE_SECTION_FLICK_PX, CRATE_SECTION_FLICK_MS,
   cratePeekRise, CRATE_PEEK_RISE_RATE, CRATE_PEEK_MAX_FRACTION,
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
-  libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS,
+  libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -351,6 +351,36 @@ test('catalogLineFor: label + catalog number present, with the duration', () => 
 test('catalogLineFor: falls back to genre/year/track-count, with no duration, once label and catalog are both empty', () => {
   const record = {label:'', catalog:'', genre:'Rock', year:1998, trackCount:10, durationSec: 2472};
   assert.equal(catalogLineFor(record), 'Rock · 1998 · 10 tracks');
+});
+
+// CL2 (docs/68_CRATE_IDEAS.md): double LPs say so on the catalog line
+function lpRecord(id, tracks){
+  resetState({ tracks: tracks.map((t, k) => fakeTrack(id + k, Object.assign({ duration: t.dur,
+    tags: { title: id + k, artist: 'A', album: id, albumArtist: 'A', track: k + 1, disc: t.disc || 1 } }, {}))) });
+  return {type:'rec', kind:'album', albumId: id, idx: tracks.map((_, k) => k), label:'Warp', catalog:'',
+    year:2001, trackCount: tracks.length, durationSec: tracks.reduce((s, t) => s + t.dur, 0)};
+}
+
+test('CL2: a tagged two-disc album counts as 2 LP and its catalog line says so first', () => {
+  const r = lpRecord('two', [1,1,1,1,2,2,2,2].map(disc => ({dur: 8 * 60, disc})));
+  assert.equal(crateLpCountFor(r), 2);
+  assert.match(catalogLineFor(r), /^2 LP · Warp · 2001/);
+});
+
+test('CL2: a long single disc the gatefold splits over two LPs counts as 2 LP too', () => {
+  const r = lpRecord('long', Array.from({length: 12}, () => ({dur: 6 * 60})));
+  assert.equal(crateLpCountFor(r), 2);
+});
+
+test('CL2: an ordinary LP, a 45 and loose tracks stay at 1', () => {
+  const lp = lpRecord('one', Array.from({length: 8}, () => ({dur: 4 * 60})));
+  assert.equal(crateLpCountFor(lp), 1);
+  assert.doesNotMatch(catalogLineFor(lp), /LP/);
+  const single = lpRecord('single', [{dur:180},{dur:170}]);
+  assert.equal(crateLpCountFor(single), 1);
+  assert.match(catalogLineFor(single), /^7″ single/);
+  assert.equal(crateLpCountFor({kind:'loose', idx:[0, 1]}), 1);
+  assert.equal(crateLpCountFor(null), 1);
 });
 
 // CR4 (docs/13_CRATE.md): "a third crate order, DECADE... sorted by year,

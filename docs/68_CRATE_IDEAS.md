@@ -13,3 +13,8 @@ Written Dec 23 from a clone after #637.
 - **One label, many spellings:** `labelKeyFor()` ignores case, spacing, dots and commas and a trailing "Records", "Recordings", "Music", "Entertainment", "Label", "Ltd", "Inc" or "LLC", so "Blue Note" and "Blue Note Records" are one label. The divider shows the spelling most of its records use.
 - Dividers use the genre divider's manila stock. Their line reads the album count and year span.
 - `crateGroup` takes the new value `'label'` (prefs and backup already carry the key). If a library later has no labels, the crate goes back to A–Z, as Genre does. The profile shelf's bay plaques follow the label too.
+
+## CL2: Double LPs look double
+
+- A record on two or more LPs shows a second sleeve's edge behind its cover's top-right corner (`.crate-card-multi`, drawn once however many discs), and its catalog line opens with "2 LP" (or "3 LP", and so on).
+- The count is `crateLpCountFor()`: the gatefold's own disc pockets (`discGroupsFor()`), so a tagged two-disc album and a long single disc the gatefold splits over two LPs both count. A record the format rules make a 45 stays 1 and keeps its "7″ single" wording, and so does a pile of loose tracks.

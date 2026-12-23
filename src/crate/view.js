@@ -27,7 +27,7 @@ import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
-  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
+  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, crateLpCountFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
 } from './model.js';
@@ -943,6 +943,9 @@ export function renderCrate(host){
       const face = document.createElement('div'); face.className = 'crate-card-face';
       face.style.background = CRATE_PALETTE[i % CRATE_PALETTE.length];
       card.appendChild(face);
+      // CL2 (docs/68_CRATE_IDEAS.md): a double (or bigger) LP shows a
+      // second sleeve's edge behind its cover, drawn once however many discs
+      if(crateLpCountFor(item) >= 2) card.classList.add('crate-card-multi');
       if(isNowPlayingAlbum(item)){
         const dot = document.createElement('div'); dot.className = 'crate-now-dot'; card.appendChild(dot);
       }
