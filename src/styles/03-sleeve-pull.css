@@ -126,10 +126,32 @@
    (:root.larger-text, 00-base.css) still scales this proportionally. */
 @media (max-width:1023px){
   .now h2{font-size:calc(var(--fs-giant) - 2px)}
-  /* a title that would take more than two lines at that size
-     (shell/player-fit.js): the hero step, three lines at most */
-  .now h2.long-title{font-size:var(--fs-hero);line-height:var(--lh-title); /* 1.2: room for a g or a comma inside the clip */
-    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3}
+  /* FX1 (Ken, Dec 23: the record never changes size, the title is smaller,
+     and long titles and the artist and album line scroll): on phones the
+     title is two thirds of --fs-giant (29px, 33px with Larger text) on one
+     line, and the artist and album line is one line too. A line too long
+     for the screen scrolls sideways (.line-ticker.ticking below, set by
+     util/line-ticker.js). The sound line always has room for two lines,
+     so it can't push the controls down from song to song. */
+  .now h2#trackName{font-size:calc(var(--fs-giant) * .66);line-height:1.2;white-space:nowrap;text-wrap:nowrap}
+  .now #trackBy{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .now #trackSpec{line-height:var(--lh-caption);min-height:calc(2em * var(--lh-caption))}
+  /* shell/player-fit.js measures with every row that comes and goes at its
+     largest, so the record is the same size for every song */
+  .player-overlay.fit-measure #trackSpecPhase{display:block;visibility:hidden;min-height:calc(1em * var(--lh-caption))}
+  .player-overlay.fit-measure #restingCard{display:none!important}
+  .now .line-ticker{overflow:hidden;text-overflow:ellipsis}
+  .now .line-ticker.ticking{text-align:start;text-overflow:clip;
+    animation:line-tick var(--tick-time,8s) ease-in-out infinite alternate}
+}
+/* holds at the start, scrolls to the end, holds there; `alternate` brings
+   it back the same way */
+@keyframes line-tick{
+  0%,20%{text-indent:0}
+  80%,100%{text-indent:calc(-1 * var(--tick-dist,0px))}
+}
+@media (max-width:1023px) and (prefers-reduced-motion:reduce){
+  .now .line-ticker.ticking{animation:none;text-overflow:ellipsis;text-align:center}
 }
 /* FT2 (docs/41_FIT.md): the gap above the bottom row scales with the
    screen height (sp-2 on short phones up to sp-4 at ~890pt) instead of
