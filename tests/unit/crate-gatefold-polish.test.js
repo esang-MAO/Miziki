@@ -105,3 +105,14 @@ test('MZF-1: the gatefold shows the extras and versions as records of their own,
   const css = read('src/styles/11-gatefold.css');
   assert.match(css, /\.gf-sleeve-disc-wrap\.gf-pocket-small\{scale:\.62;transform-origin:50% 66\.6667%\}/);
 });
+
+test('MZF-1 rule 6: Inside shows the singles pocket and the record line under the credits', () => {
+  const view = read('src/gatefold/view.js');
+  const panel = view.slice(view.indexOf('export function buildGatefoldLeftPanel'), view.indexOf('function gatefoldInsideFormat'));
+  assert.equal((panel.match(/gatefoldInsideFormat\(host, item\);\n\s*host\.appendChild\(gatefoldSocialControlsHTML\(item\)\);/g) || []).length, 2, 'in both the minimal and the full panel');
+  assert.match(view, /'THE SINGLES ' \+ singles\.length/);
+  assert.match(view, /lines\.push\('Miziki format ' \+ FORMAT_VERSION\);/);
+  const sleeve = view.slice(view.indexOf('function gatefoldSingleSleeve'), view.indexOf('export function gatefoldRecordLines'));
+  assert.doesNotMatch(sleeve, /innerHTML/);
+  assert.match(sleeve, /setQueue\(order, 0, true\)/);
+});

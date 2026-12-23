@@ -444,6 +444,15 @@
    sample-rate item) but mixed case, not caps (see the matching JS change
    dropping .toUpperCase()). */
 .gf-left .gf-meta-line, .picture-sleeve-body .gf-meta-line{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);margin:10px 0}
+/* MZF-1 (docs/70_MIZIKI_FORMAT.md): Inside's singles pocket and record line */
+.gf-left .gf-inside-head{margin-top:var(--sp-4)}
+.gf-left .gf-record-line{margin:4px 0}
+.gf-singles{display:flex;gap:var(--sp-3);overflow-x:auto;margin:var(--sp-2) 0 0;padding-bottom:4px}
+.gf-single{flex:0 0 76px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
+.gf-single-sleeve{width:76px;height:76px;border-radius:3px;overflow:hidden;background:var(--stock-manila);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.gf-single-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
+.gf-single-order{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
+.gf-single-title{font-size:var(--fs-caption);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}
 .gf-left .gf-minimal-note, .picture-sleeve-body .gf-minimal-note{font-size:var(--fs-caption);color:var(--muted);margin-top:6px}
 .gf-left .gf-social, .picture-sleeve-body .gf-social{margin-top:var(--sp-4);padding-top:14px;border-top:1px solid var(--line);
   display:flex;flex-direction:column;gap:10px}
