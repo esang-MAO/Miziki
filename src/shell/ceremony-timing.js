@@ -206,8 +206,16 @@ export function sideLengthsFor(trackIdx, tracks){
 // The record's own format (size/speed) -- §5's table applied to the
 // longest of sideLengthsFor()'s own side lengths, or the personal
 // Auto/33⅓/45 override when one's set for this album.
+// FL1 (docs/69_SHORTER_45_LIMITS.md): a record whose tags number two or
+// more discs is a set of LPs, however short its sides, so it's a 12″ LP at
+// 33⅓ unless the listener has chosen 45 for it themselves.
 export function albumFormatFor(trackIdx, tracks, override){
+  if(override !== '45' && taggedDiscCount(trackIdx, tracks) >= 2) return albumRecordFormat([0], '33');
   return albumRecordFormat(sideLengthsFor(trackIdx, tracks), override);
+}
+function taggedDiscCount(trackIdx, tracks){
+  if(!trackIdx) return 0;
+  return new Set(trackIdx.map(i => tracks[i] && tracks[i].tags && tracks[i].tags.disc).filter(d => d > 0)).size;
 }
 
 // A flip happens only when the record moves from the last track of one side

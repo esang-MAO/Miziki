@@ -171,9 +171,12 @@ source → trackGain ─┬─ Pure ──────────────�
 
 | Longest side | Record | Speed |
 |---|---|---|
-| up to 7:00 | 7″ single | 45 |
-| 7:00 to 15:00 | 12″ single / EP | 45 |
-| over 15:00 | 12″ LP | 33⅓ |
+| up to 5:00 | 7″ single | 45 |
+| 5:00 to 9:00 | 10″ EP | 45 |
+| 9:00 to 13:00 | 12″ single / EP | 45 |
+| over 13:00 | 12″ LP | 33⅓ |
+
+*(FL1, Dec 23: the 45 bands were shortened to what pressing plants say a 45 holds, and a record tagged as two or more discs is always an LP; see docs/69_SHORTER_45_LIMITS.md.)*
 
 - **The same for everyone.** *(Ken, Oct 25.)* Like pressing variants, the format comes from the record itself (its track lengths, rounded to whole seconds), not from the user. Once MusicBrainz matching lands, use the release's canonical lengths so different rips can't land on opposite sides of a boundary.
 - **Personal override** per album in the edit sheet: `Auto` · `33⅓` · `45`. With 45, the size follows the table (7″ if the longest side fits, otherwise 12″); 33⅓ is always 12″. The override is personal: it syncs in your backup, but friends see the automatic format.
