@@ -5,12 +5,20 @@
 // a floor. This replaces five max-height:700px rules that only covered the
 // shortest phones and left every phone between ~700 and ~800pt scrolling.
 //
-// Measured live rather than predicted because the title can wrap to two
-// lines, chips come and go, and "Larger text" changes every row's height.
-// The overlay is always laid out (closed = translated off screen), so the
-// measurement is the same whether it's open or not; nothing here touches
-// the open ceremony or any audio path (CLAUDE.md refactor rule 9).
+// FX1 (Ken, Dec 23: "The platter/record should never change in size"):
+// the size is worked out for the screen, never for the song. The title and
+// the artist and album line are one line each and scroll sideways when
+// they're too long (util/line-ticker.js); the sound line always has room
+// for two lines (03-sleeve-pull.css). So the only rows that still come and
+// go between songs, the look line under the sound line and the resting
+// card, are measured at their largest (.fit-measure) and the result is the
+// same for every song. Measured live rather than predicted because "Larger
+// text" and each phone's fonts change every row's height. The overlay is
+// always laid out (closed = translated off screen), so the measurement is
+// the same whether it's open or not; nothing here touches the open
+// ceremony or any audio path (CLAUDE.md refactor rule 9).
 import { isDesktopShell } from '../util/viewport.js';
+import { fitLineTicker, clearLineTicker } from '../util/line-ticker.js';
 
 export const PLATTER_MIN_PX = 160;
 
@@ -22,64 +30,66 @@ export function fittedPlatterSize(natural, overflow, min = PLATTER_MIN_PX){
   return Math.max(Math.min(min, natural), Math.floor(natural - overflow));
 }
 
-// A title is set large on one or two lines. Past that it steps down to a
-// smaller size (.long-title, 03-sleeve-pull.css), so it can't take the room
-// the controls need.
-export const TITLE_MAX_LINES = 2;
-
-// lineTops: the top of each line box. Counted rather than worked out from
-// the height, since the title's line-height is the font's own ("normal").
-export function titleIsLong(lineTops){
-  return new Set(lineTops.map(Math.round)).size > TITLE_MAX_LINES;
-}
-
-function fitTitle(title){
-  title.classList.remove('long-title');   // always judged at the large size
-  const range = document.createRange();
-  range.selectNodeContents(title);
-  title.classList.toggle('long-title', titleIsLong([...range.getClientRects()].map(r => r.top)));
-}
+// Focus and Lyrics lay the player out their own way; the platter keeps the
+// size the ordinary view gave it rather than being measured there.
+export const OWN_LAYOUT_CLASSES = ['focus-on', 'lyrics-on'];
 
 let lastApplied = null;
+
+function fitLines(){
+  for(const id of ['trackName', 'trackBy']){
+    const box = document.getElementById(id);
+    if(!box) continue;
+    if(isDesktopShell()) clearLineTicker(box); else fitLineTicker(box);
+  }
+}
 
 export function fitPlayer(){
   const overlay = document.getElementById('playerOverlay');
   const stage = document.getElementById('platterStage');
   if(!overlay || !stage) return;
-  const title = document.getElementById('trackName');
   if(isDesktopShell()){
-    if(title) title.classList.remove('long-title');
+    fitLines();
     if(lastApplied !== null){ overlay.style.removeProperty('--platter-size'); lastApplied = null; }
     return;
   }
-  if(title) fitTitle(title);
-  // Measure at the natural size, then set the override (if any) in the
-  // same frame, so a ResizeObserver sees one final size, not a flicker.
-  overlay.style.removeProperty('--platter-size');
-  const natural = stage.getBoundingClientRect().width;
-  const overflow = overlay.scrollHeight - overlay.clientHeight;
-  const size = fittedPlatterSize(natural, overflow);
-  if(size !== null) overlay.style.setProperty('--platter-size', size + 'px');
-  lastApplied = size;
+  if(!OWN_LAYOUT_CLASSES.some(c => overlay.classList.contains(c))){
+    // Measure at the natural size with every row at its largest, then set
+    // the override (if any) in the same frame, so a ResizeObserver sees one
+    // final size, not a flicker.
+    overlay.classList.add('fit-measure');
+    overlay.style.removeProperty('--platter-size');
+    const natural = stage.getBoundingClientRect().width;
+    const overflow = overlay.scrollHeight - overlay.clientHeight;
+    overlay.classList.remove('fit-measure');
+    const size = fittedPlatterSize(natural, overflow);
+    if(size !== null) overlay.style.setProperty('--platter-size', size + 'px');
+    else overlay.style.removeProperty('--platter-size');
+    lastApplied = size;
+  }
+  fitLines();
 }
 
 export function wirePlayerFit(){
   if(!document.getElementById('playerOverlay')) return;
   fitPlayer();
   window.addEventListener('resize', fitPlayer);
-  // The title and the line under it are what change height from song to song
-  // (and with Larger text), so they're what is watched. Not .player-layout
-  // or .stage-info: on phones both are display:contents (23-desktop.css),
-  // which has no box, so a ResizeObserver on them never reports a change.
+  // The title and the line under it change height only with Larger text
+  // now (one line each), and change width with the screen; both are
+  // watched. Not .player-layout or .stage-info: on phones both are
+  // display:contents (23-desktop.css), which has no box, so a
+  // ResizeObserver on them never reports a change.
   const title = document.getElementById('trackName');
   const by = document.getElementById('trackBy');
   if(typeof ResizeObserver === 'function'){
     const ro = new ResizeObserver(fitPlayer);
     for(const el of [title, by]) if(el) ro.observe(el);
   }
-  // A new title is fitted before it is ever painted, and a title that wraps
-  // to the same height as the last one is still judged afresh.
-  if(title && typeof MutationObserver === 'function'){
-    new MutationObserver(fitPlayer).observe(title, { childList: true, characterData: true, subtree: true });
+  // A new title or artist and album line is judged for scrolling before
+  // it is ever painted, even when it's the same height as the last one.
+  if(typeof MutationObserver === 'function'){
+    for(const el of [title, by]) if(el){
+      new MutationObserver(fitPlayer).observe(el, { childList: true, characterData: true, subtree: true });
+    }
   }
 }

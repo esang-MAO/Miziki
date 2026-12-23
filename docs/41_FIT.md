@@ -178,3 +178,15 @@ The steps are independent PRs. FT1 goes first because FT2–FT4 assume `--chrome
 **Removes:** `html`'s own `--sky2` background. Only `body` paints the sky now.
 
 **Not in this step:** removing the strip itself, which needs Apple's fix. The native build (Capacitor) doesn't run as a Home Screen web app, so it shouldn't have this strip.
+
+## FX1: the record never changes size (Ken, Dec 23)
+
+FT2 shrank the platter by each song's overflow, so a long title or a two-line artist and album line made the record smaller for that song. Ken: "The platter/record should never change in size and should remain consistent. The font size of the title should be smaller", then "Long titles and the artist and album line should scroll". Mockup approved the same day.
+
+- **Size:** `shell/player-fit.js` still shrinks the platter by the overflow, but measures with `.fit-measure` on the overlay: the look line under the sound line shown at one line, the resting card hidden. So the size depends on the screen and Larger text, never on the song. Focus and Lyrics keep the size the ordinary view gave.
+- **Title:** two thirds of `--fs-giant` on phones, one line.
+- **Artist and album line:** one line.
+- **Scrolling:** a line too long for the screen scrolls sideways (`util/line-ticker.js`, `.line-ticker.ticking` in 03-sleeve-pull.css): it holds at the start, scrolls to the end, holds, and comes back. With Reduce Motion it stays still and ends in "…". The `.long-title` step down for titles over two lines is gone.
+- **Sound line:** always has room for two lines.
+- **Crate Now playing pill (FT3):** its ticker measured the inline run, whose `scrollWidth` is always 0, so a long album name never scrolled. It measures the clip box now.
+
