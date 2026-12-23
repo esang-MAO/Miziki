@@ -39,7 +39,7 @@ The gatefold track list shows only the songs, under their sides: no notes about 
 ## Build order (one PR each)
 
 1. **This one:** the spec, the test set and the engine, read by nothing in the app.
-2. Edge silence at import, and run-on songs in the player and in side splits.
+2. Edge silence at import, and run-on songs in side splits. Done: the heal pass (`library/thumbs.js`'s `healAnalysis()`) stores `t.details.headSilenceSec`/`tailSilenceSec` (10 ms blocks under −50 dBFS, inside the gapless trim, up to 6 s), using the same scan SN4's gap noise already ran live (`audio/loudness.js`'s `edgeSilenceOfSamples()`); a library measured before this gets one decode per track for it, with no second loudness or hook run. `shell/ceremony-timing.js`'s `splitSides()` keeps run-on songs on one side unless every other cut puts more time over 22:00. The player needed nothing: playback was already gapless, the gap noise already skips a gap under 0.25 s, and the platter draws no band lines (reverted 2026-11-05).
 3. Sides and interludes: the gatefold, player and crate read `planRecord()`'s main LP.
 4. Extras record in the gatefold.
 5. Versions record.

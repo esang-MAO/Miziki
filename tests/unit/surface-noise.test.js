@@ -481,3 +481,14 @@ test('SN4: startGapNoise fills only silence that is already there, starting wher
   assert.equal(started.length, 0);
   S.ctx = null; S.nodes = null;
 });
+
+test('MZF-1 rule 5: trackEdgeSilence stores both edges of the trimmed audio, to the millisecond', async () => {
+  const { trackEdgeSilence, edgeSilenceOfSamples } = await import('../../src/audio/loudness.js');
+  const sr = 1000;
+  const ch = new Float32Array(10 * sr);
+  for(let i = 2 * sr; i < 9 * sr; i++) ch[i] = 0.5;   // 2 s quiet, 7 s music, 1 s quiet
+  assert.deepEqual(trackEdgeSilence([ch], sr, 0, 10), { headSilenceSec: 2, tailSilenceSec: 1 });
+  assert.deepEqual(trackEdgeSilence([ch], sr, 1.5, 8), { headSilenceSec: 0.5, tailSilenceSec: 0.5 }, 'counted inside the gapless trim');
+  assert.equal(edgeSilenceOfSamples([ch], sr, 0, ch.length, 'start', 1), 1, 'capped at maxSec');
+  assert.equal(edgeSilenceOfSamples([], sr, 0, 0, 'start'), 0, 'no audio: nothing');
+});

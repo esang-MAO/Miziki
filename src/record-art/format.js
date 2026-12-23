@@ -44,15 +44,22 @@ export const TWELVE_SINGLE_MAX_SEC = 13 * 60;
 // durations.length so a caller can tell "no split" apart from "split at
 // 0" by comparing against the array's own length. A tie (two cut points
 // giving the same difference) keeps the earlier one, deterministically.
-export function bestSideCut(durations){
+// MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md): `badCut(k)`, when given, is
+// true for a cut before index k that splits two songs running into each
+// other. Such a cut is taken only when every other one puts more time
+// over DOUBLE_LP_SIDE_CAP_SEC; with no badCut the pick is exactly as before.
+const BAD_CUT_COST = 1e8, CAP_PENALTY_SCALE = 1e10;
+const overCap = sec => Math.max(0, sec - DOUBLE_LP_SIDE_CAP_SEC);
+export function bestSideCut(durations, badCut){
   const n = durations.length;
   if(n < 2) return n;
   const total = durations.reduce((a, b) => a + (b || 0), 0);
-  let bestK = 1, bestDiff = Infinity, running = 0;
+  let bestK = 1, bestCost = Infinity, running = 0;
   for(let k = 1; k < n; k++){
     running += durations[k - 1] || 0;
-    const diff = Math.abs(running - (total - running));
-    if(diff < bestDiff){ bestDiff = diff; bestK = k; }
+    let cost = Math.abs(running - (total - running));
+    if(badCut) cost += CAP_PENALTY_SCALE * (overCap(running) + overCap(total - running)) + (badCut(k) ? BAD_CUT_COST : 0);
+    if(cost < bestCost){ bestCost = cost; bestK = k; }
   }
   return bestK;
 }
@@ -89,13 +96,12 @@ export const DOUBLE_LP_SIDE_CAP_SEC = 22 * 60;
 // there aren't enough tracks for that many sides (can't split further
 // than one side per track); fewer than 2 sides or an empty list returns
 // no cuts at all.
-export function bestSideCuts(durations, sides){
+export function bestSideCuts(durations, sides, badCut){
   const n = durations.length;
   if(!(sides > 1) || n === 0) return [];
   const k = Math.min(sides, n);
   const prefix = [0];
   for(let i = 0; i < n; i++) prefix.push(prefix[i] + (durations[i] || 0));
-  const CAP_PENALTY_SCALE = 1e10;
   const segCost = (j, i) => {
     const sum = prefix[i] - prefix[j];
     const excess = Math.max(0, sum - DOUBLE_LP_SIDE_CAP_SEC);
@@ -108,7 +114,7 @@ export function bestSideCuts(durations, sides){
     for(let i = s; i <= n; i++){
       for(let j = s - 1; j < i; j++){
         if(dp[s - 1][j] === Infinity) continue;
-        const cost = dp[s - 1][j] + segCost(j, i);
+        const cost = dp[s - 1][j] + segCost(j, i) + (badCut && j > 0 && badCut(j) ? BAD_CUT_COST : 0);
         if(cost < dp[s][i]){ dp[s][i] = cost; choice[s][i] = j; }
       }
     }

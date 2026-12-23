@@ -235,6 +235,47 @@ export function measureTrack(channels, sampleRate){
   return { lufs, truePeakDb, clipRuns, plr, measured: true, truePeakVersion: TRUE_PEAK_VERSION };
 }
 
+// MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md) and SN4's gap noise
+// (audio/surface-noise.js): how much silence one edge of a track's
+// trimmed audio (samples first..last) already has, counted in 10 ms
+// blocks from that edge until one peaks above thresholdDb, up to maxSec.
+// Music right to the edge reads 0.
+export const EDGE_SILENCE_DB = -50;
+export const EDGE_SILENCE_MAX_SEC = 6;
+export function edgeSilenceOfSamples(chans, sampleRate, first, last, edge, maxSec = EDGE_SILENCE_MAX_SEC, thresholdDb = EDGE_SILENCE_DB){
+  if(!sampleRate || !chans || !chans.length) return 0;
+  const block = Math.max(1, Math.floor(sampleRate * 0.01));
+  const limit = Math.min(last - first, Math.floor(maxSec * sampleRate));
+  const thresh = Math.pow(10, thresholdDb / 20);
+  let silent = 0;
+  while(silent + block <= limit){
+    const from = edge === 'end' ? last - silent - block : first + silent;
+    let loud = false;
+    for(const ch of chans){
+      for(let i = from; i < from + block; i++){ if(ch[i] > thresh || ch[i] < -thresh){ loud = true; break; } }
+      if(loud) break;
+    }
+    if(loud) break;
+    silent += block;
+  }
+  return silent / sampleRate;
+}
+
+// Both edges at once, in seconds rounded to the millisecond, for a decoded
+// file whose gapless trim skips delaySec at the start and whose trimmed
+// length is durSec -- what library/thumbs.js's heal pass stores as
+// t.details.headSilenceSec / tailSilenceSec.
+export function trackEdgeSilence(chans, sampleRate, delaySec, durSec){
+  const len = chans && chans[0] ? chans[0].length : 0;
+  const first = Math.min(len, Math.floor((delaySec || 0) * sampleRate));
+  const last = Math.min(len, first + Math.floor((durSec > 0 ? durSec : len / sampleRate) * sampleRate));
+  const ms = x => Math.round(x * 1000) / 1000;
+  return {
+    headSilenceSec: ms(edgeSilenceOfSamples(chans, sampleRate, first, last, 'start')),
+    tailSilenceSec: ms(edgeSilenceOfSamples(chans, sampleRate, first, last, 'end')),
+  };
+}
+
 // §4's reference level. ReplayGain 2.0/EBU R128 use -18 LUFS, but that's
 // far quieter than how most commercial music is actually mastered (a loud
 // rock/pop master commonly sits around -9 to -11 LUFS) — at -18, Auto mode
