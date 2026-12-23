@@ -130,3 +130,10 @@ test('GS4: the mode label is the body face, and the unfold pill is solid', () =>
   assert.match(pill, /background:color-mix\(in srgb,var\(--gf-tint-to,#1C1226\) 80%,#EFE9DF\)/);
   assert.doesNotMatch(pill, /rgba\(239,233,223,\.16\)/);
 });
+
+test('GS5: unfolded, the hidden sleeves\' discs take no taps, so Fold up gets them', () => {
+  assert.match(css, /\.gatefold\.gf-chrome-in \.gf-sleeve-disc-wrap\{pointer-events:auto/);
+  assert.match(css, /\.gatefold\.gf-tall \.gf-sleeve \*, \.gatefold\.gf-tall \.gf-info \*\{pointer-events:none !important\}/);
+  // the sleeves come after the stage, so they'd sit over the panel's foot
+  assert.ok(html.indexOf('id="gfSleeve"') > html.indexOf('id="gfUnfold"'));
+});

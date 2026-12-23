@@ -110,6 +110,12 @@
 .gatefold.gf-tall .gf-info, .gatefold.gf-tall .gf-sleeve, .gatefold.gf-tall .gf-turn-over,
 .gatefold.gf-tall .gf-flip-dots, .gatefold.gf-tall .gf-step, .gatefold.gf-tall .gf-left-cue{
   opacity:0 !important;pointer-events:none !important}
+/* GS5 (docs/67_GATEFOLD_LESS_CROWDED.md): the sleeves' own discs take taps
+   (.gf-sleeve-disc-wrap's pointer-events:auto, CG3), and the sleeves sit
+   after the stage, over the unfolded panel's foot -- so with only the
+   parent set to none, the hidden discs still caught a tap on Fold up (and
+   on the last rows), playing a disc instead. Everything inside goes too. */
+.gatefold.gf-tall .gf-sleeve *, .gatefold.gf-tall .gf-info *{pointer-events:none !important}
 @media (prefers-reduced-motion:reduce){ .gf-right{transition:none} }
 /* GS2: "All N tracks" / "Fold up" -- a small pill at the foot of the panel */
 .gf-unfold{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;

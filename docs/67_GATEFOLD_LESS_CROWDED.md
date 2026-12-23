@@ -16,3 +16,7 @@ On a phone the panel's top edge is drawn at `--gf-cover-top` (58px) times the ca
 - **"All N tracks":** a solid pill (the cover's tint mixed with cream, with a thin edge), so the rows under it don't show through.
 - **Select's mode bar:** the label is the body face at 16px semibold, not the 22px display face.
 - **Select's bottom bar:** while Select is on the list is a column (`.gf-selecting`), so Edit and Remove sit at the panel's foot even with a few rows. Its fade is the panel's own colour (`--gf-select-fill`: the album's tint, or #1C1226 in the short layout's list), and it no longer adds the safe-area inset, which drew a dark band under the buttons.
+
+## GS5: Fold up works
+
+From Ken (Dec 23): "Gatefold doesn't fold back up." Unfolded, the panel runs down over where the sleeves sit. GS2 hid the sleeves with `pointer-events:none` on `.gf-sleeve`, but each disc (`.gf-sleeve-disc-wrap`) sets `pointer-events:auto` for CG3's tap-to-play, and the sleeves come after the stage, so the invisible discs sat over the panel's foot and took the tap on Fold up (and on the last rows). While unfolded, everything inside the sleeves and the info lines now takes no taps.
