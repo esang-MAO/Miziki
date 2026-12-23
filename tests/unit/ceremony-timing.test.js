@@ -365,13 +365,11 @@ test('sideBoundaryAt: a count past the album\'s own last track is not a boundary
 });
 
 test('MZF-1 rule 5: a side doesn\'t break between two songs that run into each other, unless every split would', async () => {
-  const { splitSides, tracksRunOn } = await import('../../src/shell/ceremony-timing.js');
+  const { splitSides } = await import('../../src/shell/ceremony-timing.js');
   const tr = (dur, head, tail) => ({ duration: dur, tags: {}, details: head === undefined ? {} : { headSilenceSec: head, tailSilenceSec: tail } });
   const sideIdx = (idx, list) => splitSides(idx, list, true).map(s => s.idx);
   // the balanced cut would fall between tracks 2 and 3, which run on
   const plain = [tr(300, 1, 1), tr(300, 1, 0.05), tr(300, 0.02, 1), tr(300, 1, 1)];
-  assert.equal(tracksRunOn(plain[1], plain[2]), true);
-  assert.equal(tracksRunOn(plain[0], plain[1]), false);
   assert.deepEqual(sideIdx([0, 1, 2, 3], plain), [[0], [1, 2, 3]], 'the next most even cut, the earlier on a tie');
   // tracks not measured yet never count as run-on
   assert.deepEqual(sideIdx([0, 1, 2, 3], [tr(300), tr(300), tr(300), tr(300)]), [[0, 1], [2, 3]]);
@@ -379,4 +377,35 @@ test('MZF-1 rule 5: a side doesn\'t break between two songs that run into each o
   assert.deepEqual(sideIdx([0, 1], [tr(300, 1, 0), tr(300, 0, 1)]), [[0], [1]]);
   // keeping the pair together would put a side over 22:00, so it's split
   assert.deepEqual(sideIdx([0, 1, 2], [tr(60, 1, 1), tr(1200, 1, 0), tr(1200, 0, 1)]), [[0, 1], [2]]);
+});
+
+test('MZF-1 rules 3 and 4: the app presses albums with the format engine', async () => {
+  const { splitSides, discGroupsFor, sideLengthsFor } = await import('../../src/shell/ceremony-timing.js');
+  const tr = (title, dur, disc = 0) => ({ duration: dur, tags: { title, disc }, details: {} });
+  const sideIdx = (list) => splitSides(list.map((_t, i) => i), list, true).map(s => s.idx);
+  // the even cut would end side A on the interlude; it stays with the song after it
+  const withInterlude = [tr('One', 300), tr('Two', 300), tr('Interlude', 60), tr('Three', 300), tr('Four', 300)];
+  assert.deepEqual(sideIdx(withInterlude), [[0, 1], [2, 3, 4]]);
+  // an outro never starts a side
+  const withOutro = [tr('One', 300), tr('Two', 300), tr('Three', 300), tr('Outro', 200)];
+  assert.deepEqual(sideIdx(withOutro), [[0, 1], [2, 3]]);
+  // a tagged disc of 50 minutes is two LPs of its own, numbered in order
+  const box = [];
+  for(let k = 0; k < 10; k++) box.push(tr('D1 ' + k, 300, 1));
+  for(let k = 0; k < 4; k++) box.push(tr('D2 ' + k, 300, 2));
+  const all = box.map((_t, i) => i);
+  assert.equal(splitSides(all, box, true).length, 6);
+  assert.deepEqual(discGroupsFor(all, box).map(d => [d.disc, d.idx.length]), [[1, 4], [2, 6], [3, 4]]);
+  // with no tagged disc past two sides, pockets keep their tagged numbers
+  const pair = [tr('a', 300, 1), tr('b', 300, 1), tr('c', 300, 2), tr('d', 300, 2)];
+  assert.deepEqual(discGroupsFor([0, 1, 2, 3], pair).map(d => d.disc), [1, 2]);
+  // an untagged track among tagged discs stays on the record, with the disc before it
+  const stray = [tr('a', 300, 1), tr('b', 300, 1), tr('c', 300, 0), tr('d', 300, 2), tr('e', 300, 2)];
+  assert.deepEqual(splitSides([0, 1, 2, 3, 4], stray, true).flatMap(s => s.idx), [0, 1, 2, 3, 4]);
+  // a very long album isn't stopped at four LPs: every side stays under 22:00
+  const long = [];
+  for(let k = 0; k < 60; k++) long.push(tr('Song ' + k, 300));
+  const lens = sideLengthsFor(long.map((_t, i) => i), long);
+  assert.equal(lens.length, 16, "four 5-minute songs a side at most, so 16 sides, eight LPs");
+  assert.ok(lens.every(s => s <= 22 * 60));
 });

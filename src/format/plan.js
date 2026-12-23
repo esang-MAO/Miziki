@@ -133,7 +133,11 @@ const sideSec = (tracks, g) => g.reduce((s, i) => s + (tracks[i].duration || 0),
 // side. A disc the tags name is always split on its own.
 function sidesFor(tracks, list){
   if(list.length <= 1) return [list];
-  let sides = 2, groups = bestSplit(tracks, list, 2);
+  // Fewer sides than this always leave one over 22:00, so the search
+  // starts here: the same answer, without trying splits that can't work.
+  const fewest = 2 * Math.ceil(sideSec(tracks, list) / DOUBLE_LP_SIDE_CAP_SEC / 2);
+  let sides = Math.max(2, Math.min(fewest, list.length - list.length % 2));
+  let groups = bestSplit(tracks, list, sides);
   while(sides + 2 <= list.length && groups.some(g => sideSec(tracks, g) > DOUBLE_LP_SIDE_CAP_SEC)){
     sides += 2;
     groups = bestSplit(tracks, list, sides);
@@ -146,14 +150,39 @@ function taggedDiscs(tracks, list){
   return discs.length >= 2 ? discs : null;
 }
 
+// Each track's disc for splitting: its own tag, or, untagged on an album
+// whose other tracks are, the disc of the track before it (the first
+// tagged disc at the very start).
+function discRuns(tracks, list, discs){
+  let cur = discs[0];
+  const runs = [];
+  for(const i of list){
+    const d = tracks[i].disc > 0 ? tracks[i].disc : cur;
+    cur = d;
+    let run = runs.find(r => r.disc === d);
+    if(!run){ run = { disc: d, list: [] }; runs.push(run); }
+    run.list.push(i);
+  }
+  return runs;
+}
+
 function pressSides(tracks, list){
   const discs = taggedDiscs(tracks, list);
   const groups = discs
-    ? discs.flatMap(d => sidesFor(tracks, list.filter(i => tracks[i].disc === d)))
-    : sidesFor(tracks, list);
-  return groups.filter(g => g.length).map((idx, k) => ({
-    label: String.fromCharCode(65 + k), idx, sec: sideSec(tracks, idx),
+    ? discRuns(tracks, list, discs).flatMap(r => sidesFor(tracks, r.list).map(idx => ({ disc: r.disc, idx })))
+    : sidesFor(tracks, list).map(idx => ({ disc: 0, idx }));
+  return groups.filter(g => g.idx.length).map((g, k) => ({
+    label: String.fromCharCode(65 + k), idx: g.idx, sec: sideSec(tracks, g.idx), disc: g.disc,
   }));
+}
+
+// Rules 3 to 5 alone, over every track given (no extras or versions
+// record): the sides shell/ceremony-timing.js presses an album to until
+// the extras and versions records arrive (PRs 4 and 5). Each side also
+// carries `disc`, the tagged disc it came from, or 0.
+export function pressTrackSides(tracks){
+  const list = (tracks || []).map((_t, i) => i);
+  return list.length ? pressSides(tracks, list) : [];
 }
 
 function recordOf(tracks, list, multiDisc){
