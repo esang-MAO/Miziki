@@ -293,8 +293,22 @@ test('sideLengthsFor: a single disc balances by time', () => {
   assert.deepEqual(sideLengthsFor([0,1,2], durTracks([100,100,300])), [200, 300]);
 });
 
-test('albumFormatFor: a 7-minute single side reads as a 7" at 45', () => {
-  assert.deepEqual(albumFormatFor([0], durTracks([400]), 'auto'), { size: '7"', speed: 45 });
+test('albumFormatFor: a 4:40 single side reads as a 7" at 45 (FL1: up to 5:00)', () => {
+  assert.deepEqual(albumFormatFor([0], durTracks([280]), 'auto'), { size: '7"', speed: 45 });
+  assert.deepEqual(albumFormatFor([0], durTracks([400]), 'auto'), { size: '10"', speed: 45 }, 'a 6:40 side is a 10″ now');
+});
+
+// FL1 (docs/69_SHORTER_45_LIMITS.md): two or more tagged discs make an LP set
+test('albumFormatFor: a record tagged as two discs is an LP at 33⅓ however short its sides', () => {
+  const t = durTracks([300, 300, 300, 300]);
+  t.forEach((x, i) => { x.tags = Object.assign({}, x.tags, { disc: i < 2 ? 1 : 2 }); });
+  assert.deepEqual(albumFormatFor([0, 1, 2, 3], t, 'auto'), { size: '12"', speed: 33.333 });
+  assert.deepEqual(albumFormatFor([0, 1, 2, 3], t, '33'), { size: '12"', speed: 33.333 });
+  assert.equal(albumFormatFor([0, 1, 2, 3], t, '45').speed, 45, 'a 45 the listener chose still wins');
+  // one tagged disc, or none, is decided by side length as before
+  const one = durTracks([300, 300]);
+  one.forEach(x => { x.tags = Object.assign({}, x.tags, { disc: 1 }); });
+  assert.equal(albumFormatFor([0, 1], one, 'auto').speed, 45);
 });
 
 test('albumFormatFor: a long LP side reads as a 12" at 33⅓, override skips that', () => {

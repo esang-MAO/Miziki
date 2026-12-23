@@ -100,6 +100,10 @@ test('sideLengthsFromDurations: empty, one, two and several tracks', () => {
 
 test('formatForLongestSide: the table\'s four boundaries', () => {
   assert.deepEqual(formatForLongestSide(0), { size: '7"', speed: RPM_45 });
+  // FL1 (docs/69_SHORTER_45_LIMITS.md): the middle figures Ken chose
+  assert.equal(SEVEN_INCH_MAX_SEC, 5 * 60);
+  assert.equal(TEN_INCH_MAX_SEC, 9 * 60);
+  assert.equal(TWELVE_SINGLE_MAX_SEC, 13 * 60);
   assert.deepEqual(formatForLongestSide(SEVEN_INCH_MAX_SEC), { size: '7"', speed: RPM_45 });
   assert.deepEqual(formatForLongestSide(SEVEN_INCH_MAX_SEC + 1), { size: '10"', speed: RPM_45 });
   assert.deepEqual(formatForLongestSide(TEN_INCH_MAX_SEC), { size: '10"', speed: RPM_45 });

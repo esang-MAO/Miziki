@@ -18,6 +18,13 @@
 export const RPM_33 = 33.333;
 export const RPM_45 = 45;
 
+// FL1 (docs/69_SHORTER_45_LIMITS.md, Ken Dec 23, "Middle figures"): the
+// 45 bands now follow what pressing plants say a 45 side holds. Where Disc
+// Makers, URP and Diggers Factory disagree, the middle figure: 7″ up to
+// 5:00 (they give 4:30, 6 and about 5), 10″ up to 9:00 (8 and about 10),
+// 12″ at 45 up to 13:00 (12, 13 and about 14). Anything longer is an LP.
+// The note below is the original reasoning for the band's order.
+//
 // §5's table boundaries, in seconds. TEN_INCH_MAX_SEC is a judgment call,
 // not from a published spec (no size/speed scheme for a 10" was given) --
 // a 10" EP sits between a 7" single and a 12" single/EP, so it gets the
@@ -26,9 +33,9 @@ export const RPM_45 = 45;
 // still the 12" LP @33⅓. Pick: real 10"/45 EPs typically run shorter per
 // side than a 12"/45 single, so this band is deliberately narrower than
 // the 12" one it sits next to.
-export const SEVEN_INCH_MAX_SEC = 7 * 60;
-export const TEN_INCH_MAX_SEC = 12 * 60;
-export const TWELVE_SINGLE_MAX_SEC = 15 * 60;
+export const SEVEN_INCH_MAX_SEC = 5 * 60;
+export const TEN_INCH_MAX_SEC = 9 * 60;
+export const TWELVE_SINGLE_MAX_SEC = 13 * 60;
 
 // The cut point (an index into durations, 1..n-1) that best balances the
 // two sides by total time, keeping track order -- "the cut point that
@@ -129,8 +136,9 @@ export function sideLengthsFromDurations(durations){
   return [a, b];
 }
 
-// The table itself: "up to 7:00: 7″ single, 45. 7:00 to 12:00: 10″ EP,
-// 45. 12:00 to 15:00: 12″ single/EP, 45. Over 15:00: 12″ LP, 33⅓." The
+// The table itself (FL1's figures): up to 5:00: 7″ single, 45. 5:00 to
+// 9:00: 10″ EP, 45. 9:00 to 13:00: 12″ single/EP, 45. Over 13:00: 12″ LP,
+// 33⅓. (It was 7:00 / 12:00 / 15:00 before FL1.) The
 // same for every copy of the record, since it's computed from the
 // record's own track lengths, never chosen by the listener.
 export function formatForLongestSide(longestSec){
@@ -217,8 +225,8 @@ export function platterSpeedAttr(format){
   return (format && format.speed === RPM_45) ? '45' : '33';
 }
 
-// Side capacity in seconds, per the doc's own three numbers ("about 7 min
-// for a 7″ at 45, 15 min for a 12″ at 45, 22 min for an LP"). Used only to
+// Side capacity in seconds: the same band tops as the table above (FL1: 5,
+// 9 and 13 min at 45) and 22 min for an LP. Used only to
 // scale the dead-wax band's own radius -- never the format decision
 // itself, which stays recordFormat()'s job alone.
 export function sideCapacitySec(format){

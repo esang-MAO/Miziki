@@ -279,10 +279,10 @@ test('gatefoldFormatLines: an LP (long single side, 33⅓) with year/label/codec
 
 test('gatefoldFormatLines: an EP (10", 45 RPM) with a lossy file', () => {
   S.albumFormat = {};
-  S.tracks = [fakeFormatTrack(600, { codec: 'MP3', rate: 44100, lossless: false }, { label: 'Driftwood' })];
+  S.tracks = [fakeFormatTrack(480, { codec: 'MP3', rate: 44100, lossless: false }, { label: 'Driftwood' })];
   const item = { album: 'Al', artist: 'Ar', year: 2022, albumId: 'al', idx: [0], trackCount: 1 };
   const [record, file] = gatefoldFormatLines(item);
-  assert.equal(record, '10″ EP · 45 RPM · 1 track · 10:00');
+  assert.equal(record, '10″ EP · 45 RPM · 1 track · 8:00');
   assert.equal(file, '2022 · Driftwood · MP3 · 44.1 kHz · lossy');
 });
 
