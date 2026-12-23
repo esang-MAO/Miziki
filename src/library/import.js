@@ -25,6 +25,7 @@ import { storage, tracks, lyrics, meta as metaStore } from '../storage/repo.js';
 import { readHeader, readTags, readDetails, findArtworkBlob, emptyDetails } from './tags/index.js';
 import { openDuplicatesSheet } from './duplicates-ui.js';
 import { findNewEditions, saveEditionAnswer } from './editions.js';
+import { isSingleCopyOf } from './singles.js';
 import { askNewEditions } from './editions-ui.js';
 import { loadOverlayFor } from './edit.js';
 import { deleteTracks, formatBytes } from './delete.js';
@@ -46,10 +47,13 @@ import { albumBackCoverIsUnset, setAlbumBackCoverImage } from '../gatefold/back-
 // within a small duration tolerance — never auto-merged, only surfaced
 // (see PLAYBACK/IMPORT spec §6).
 export const DUP_DURATION_TOLERANCE_SEC = 2;
+// MZF-1 rule 6 (library/singles.js): the same song on its single and on
+// its album counts too, so the sheet asks once whether to keep both.
 export function findDuplicateTrack(newTags, newDuration){
   const key = trackIdentityKey({tags:newTags});
   return S.tracks.find(t => trackIdentityKey(t) === key &&
-    Math.abs((t.duration||0) - (newDuration||0)) <= DUP_DURATION_TOLERANCE_SEC);
+    Math.abs((t.duration||0) - (newDuration||0)) <= DUP_DURATION_TOLERANCE_SEC)
+    || S.tracks.find(t => isSingleCopyOf(newTags, t, newDuration, DUP_DURATION_TOLERANCE_SEC));
 }
 
 // Walks a dropped selection (files and/or folders) via the DataTransferItem

@@ -22,7 +22,7 @@ import { albumKey, trackIdentityKey, albumPressingTrack, selectVariant, getVaria
 import { discLook, paintDiscLook, hasLookChoice, openLookPicker } from '../record-art/looks.js';
 import { wearStage, wearCopy, wearPhaseWord } from '../record-art/wear.js';
 import { recallLineFor } from '../history/recall.js';
-import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr } from '../record-art/format.js';
+import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr, RPM_45 } from '../record-art/format.js';
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
@@ -45,7 +45,9 @@ import { isAfterSunset } from '../sundown/day.js';
 import { KEPT_FOR_PHASES } from '../sundown/spin-wording.js';
 import { persistAlbumKeptFor } from '../history/sessions.js';
 import { runGatefoldHandoff } from '../shell/handoff.js';
-import { splitSides, albumFormatFor, discGroupsFor, albumRecordParts, companionRecordsFor, recordOfTrack } from '../shell/ceremony-timing.js';
+import { splitSides, albumFormatFor, discGroupsFor, sideLengthsFor, albumRecordParts, companionRecordsFor, recordOfTrack } from '../shell/ceremony-timing.js';
+import { albumSingles, singleOrderText } from '../library/singles.js';
+import { FORMAT_VERSION } from '../format/plan.js';
 import { openLayer, closeLayer, closeLayerThen, forceCloseLayer } from '../shell/nav-stack.js';
 import { gatefoldGeometry, gatefoldRowLayout } from './geometry.js';
 import { queueSave } from '../storage/meta.js';
@@ -834,6 +836,7 @@ export function buildGatefoldLeftPanel(item){
     // of whether it has liner notes/credits of its own.
     const minimalNote = albumDynamicsNote(item.albumId);
     if(minimalNote) host.appendChild(buildDynamicsNoteEl(minimalNote));
+    gatefoldInsideFormat(host, item);
     host.appendChild(gatefoldSocialControlsHTML(item));
     return host;
   }
@@ -854,8 +857,60 @@ export function buildGatefoldLeftPanel(item){
   const metaBits = [item.year || null, item.genre || null,
     item.trackCount + (item.trackCount===1?' track':' tracks')].filter(Boolean);
   host.appendChild(el('p','gf-meta-line', metaBits.join(' · ')));
+  gatefoldInsideFormat(host, item);
   host.appendChild(gatefoldSocialControlsHTML(item));
   return host;
+}
+
+// MZF-1 (docs/70_MIZIKI_FORMAT.md): what Inside adds under the credits --
+// the singles pocket (rule 6) and the record line.
+function gatefoldInsideFormat(host, item){
+  const trackIdx = albumTracks(item.albumId);
+  const main = albumRecordParts(trackIdx, S.tracks).main;
+  const singles = albumSingles(item.albumId, main);
+  if(singles.length){
+    host.appendChild(el('p', 'gf-liner-label gf-inside-head', 'THE SINGLES ' + singles.length));
+    const row = el('div', 'gf-singles');
+    singles.forEach(single => row.appendChild(gatefoldSingleSleeve(single)));
+    host.appendChild(row);
+  }
+  host.appendChild(el('p', 'gf-liner-label gf-inside-head', 'THE RECORD'));
+  gatefoldRecordLines(item, trackIdx).forEach(line => host.appendChild(el('p', 'gf-meta-line gf-record-line', line)));
+}
+
+// Rule 6: a single you own, as its own small sleeve; a tap plays it, B-side
+// and all.
+function gatefoldSingleSleeve(single){
+  const btn = el('button', 'gf-single');
+  btn.type = 'button';
+  btn.setAttribute('aria-label', 'Play ' + single.title + ', the ' + singleOrderText(single.order));
+  const art = el('span', 'gf-single-sleeve');
+  const src = thumbURL['album:' + single.albumId] || (S.tracks[single.idx[0]] && S.tracks[single.idx[0]].art) || '';
+  if(src){ const img = el('img'); img.src = src; img.alt = ''; art.appendChild(img); }
+  btn.appendChild(art);
+  btn.appendChild(el('span', 'gf-single-order', singleOrderText(single.order)));
+  btn.appendChild(el('span', 'gf-single-title', single.song));
+  btn.addEventListener('click', () => {
+    const order = albumTracks(single.albumId);
+    if(order.length) setQueue(order, 0, true);
+  });
+  return btn;
+}
+
+// "2 LP · 33⅓ · 4 sides", then "Extras 7″ · 45 · Versions 12″ · 45" when
+// it has companion records, then "Miziki format MZF-1".
+export function gatefoldRecordLines(item, trackIdx){
+  const format = gatefoldItemFormat(item);
+  const lps = discGroupsFor(trackIdx, S.tracks).length;
+  const sides = sideLengthsFor(trackIdx, S.tracks).length;
+  const name = format.speed === RPM_45 ? formatSizeText(format.size) : (lps > 1 ? lps + ' LP' : 'LP');
+  const lines = [name + ' · ' + formatSpeedText(format.speed) + ' · ' + sides + (sides === 1 ? ' side' : ' sides')];
+  const companions = companionRecordsFor(trackIdx, S.tracks);
+  if(companions.length){
+    lines.push(companions.map(c => (c.kind === 'extras' ? 'Extras ' : 'Versions ') + formatSizeText(c.format.size) + ' · ' + formatSpeedText(c.format.speed)).join(' · '));
+  }
+  lines.push('Miziki format ' + FORMAT_VERSION);
+  return lines;
 }
 
 function gatefoldOnPlatter(item){
