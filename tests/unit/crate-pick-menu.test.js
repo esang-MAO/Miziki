@@ -141,5 +141,6 @@ test('PK2: Reduce Motion crossfades the flat list to the record and focuses it',
 
 test('PK2: an empty crate clears the handle, so the row hides', () => {
   const view = read('src/crate/view.js');
-  assert.match(view, /export function renderCrate\(host\)\{\n  const model = ensureCrateModel\(\);\n  crateHandle = null;/);
+  // CL3 puts the Lately freshness check ahead of the model read
+  assert.match(view, /export function renderCrate\(host\)\{\n(?:  \/\/[^\n]*\n  if\(crateLatelyStale[^\n]*\n)?  const model = ensureCrateModel\(\);\n  crateHandle = null;/);
 });

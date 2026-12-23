@@ -26,7 +26,7 @@ import { buildRailTicks } from '../ui/letter-rail.js';
 import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
-  ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
+  ensureCrateModel, invalidateCrateModel, crateLatelyStale, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, crateLpCountFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
@@ -190,6 +190,7 @@ export function openCrateAlbum(item, opts){
 // (updateInfoPanel, inside renderCrate()).
 function dividerDescFor(item){
   return item.kind === 'bin' && item.key === 'new' ? 'Added in the last two weeks'
+    : item.kind === 'bin' && item.key === 'lately' ? 'Played in the last two weeks'
     : item.kind === 'bin' && item.key === 'picks' ? 'Pinned to in rotation'
     : (item.panelSub || '');
 }
@@ -619,6 +620,8 @@ export function applyCrateMiniInset(){
 }
 
 export function renderCrate(host){
+  // CL3: a record finished (or aged out) since the model was built
+  if(crateLatelyStale(S.crate.model)) invalidateCrateModel();
   const model = ensureCrateModel();
   crateHandle = null; onPlatterChange = null;
   onPulledChange(null);
@@ -892,7 +895,8 @@ export function renderCrate(host){
       card.classList.add('crate-card-div');
       const d = document.createElement('div'); d.className = 'crate-divider';
       // CL1: a label's divider is the genre divider's manila stock
-      if(item.kind === 'genre' || item.kind === 'label') d.classList.add('crate-divider-genre');
+      // CL3: Lately has no drawn art, so its divider is manila stock too
+      if(item.kind === 'genre' || item.kind === 'label' || (item.kind === 'bin' && item.key === 'lately')) d.classList.add('crate-divider-genre');
       // CR4 (docs/13_CRATE.md): "tinted by the README's era table (20-25%
       // over divider stock plus a 6px edge stripe)" — undated, and any
       // decade the table has no row for, stay plain cream (no tint class,
