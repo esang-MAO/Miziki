@@ -4,16 +4,17 @@
    be unit-tested without a browser. The orchestration that uses them lives
    in shell/runout.js and shell/start-sequence.js.
 
-   splitSides() uses record-art/format.js's bestSideCut() (AU9, §5) for a
-   time-balanced split rather than a track-count midpoint; sideLengthsFor()/
-   albumFormatFor() compute the record's own side lengths and format
-   independent of whether Album sides itself is on -- the format is always
-   computed, so turning Sides off just means there are no flips. A
-   multi-disc album applies that same per-disc time-balance to each disc,
-   so a two-disc album with at least two tracks per disc reads as four
-   sides, A-D, not two. */
-import { bestSideCut, bestSideCuts, sideLengthsFromDurations, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
-import { RUN_ON_MAX_SILENCE_SEC } from '../format/plan.js';
+   splitSides(), discGroupsFor() and sideLengthsFor() press an album with
+   the Miziki record format's side rules (src/format/plan.js's
+   pressTrackSides(), docs/70_MIZIKI_FORMAT.md rules 3 to 5): the fewest
+   LPs that keep every side under 22:00, interludes kept with their song,
+   songs that run into each other kept together, a tagged disc split on
+   its own. albumFormatFor() reads the same side lengths, independent of
+   whether Album sides itself is on -- the format is always computed, so
+   turning Sides off just means there are no flips. A playlist's test
+   pressing still splits by time alone (splitSingleDiscGroups()). */
+import { bestSideCut, bestSideCuts, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
+import { pressTrackSides } from '../format/plan.js';
 
 // CC5 (docs/34_CARE_AND_CONTROL.md) + box-set follow-up (Ken, 2026-11-09):
 // a single real disc's own track list, split into its normal 2
@@ -30,19 +31,18 @@ import { RUN_ON_MAX_SILENCE_SEC } from '../format/plan.js';
 // over 22 min where avoidable," and a handful of very long tracks isn't
 // avoidable this way. Returns an array of 1, 2, 4, 6 or 8 index groups,
 // never empty for a non-empty discIdx.
-export function splitSingleDiscGroups(discIdx, durOf, runOn){
+export function splitSingleDiscGroups(discIdx, durOf){
   if(discIdx.length < 2) return [discIdx];
   const durations = discIdx.map(durOf);
-  const badCut = runOn ? (k => runOn(discIdx[k - 1], discIdx[k])) : undefined;
   const sideSum = g => g.reduce((s, i) => s + durOf(i), 0);
   const maxSide = groups => Math.max(...groups.map(sideSum));
-  const cut = bestSideCut(durations, badCut);
+  const cut = bestSideCut(durations);
   const twoWay = [discIdx.slice(0, cut), discIdx.slice(cut)];
   if(discIdx.length < 4 || maxSide(twoWay) <= DOUBLE_LP_SIDE_CAP_SEC) return twoWay;
   let best = null;
   for(const sides of [4, 6, 8]){
     if(discIdx.length < sides) break;
-    const cuts = bestSideCuts(durations, sides, badCut);
+    const cuts = bestSideCuts(durations, sides);
     const groups = [];
     let prev = 0;
     for(const c of cuts){ groups.push(discIdx.slice(prev, c)); prev = c; }
@@ -99,46 +99,34 @@ export function grooveThumpTimes(durSec, period = GROOVE.thumpEverySec){
   return out;
 }
 
-// The album's sides, as the gatefold shows them. Each disc of a multi-disc
-// album gets the same time-balanced two-side split a single disc gets: one
-// track is a single side, two tracks are A and B, three or more are
-// balanced by time. A disc with fewer than two tracks of its own can't be
-// split (there's nothing to balance) and stays one whole side -- guarded
-// explicitly here because bestSideCut() on fewer than 2 durations returns
-// the array's own length ("no cut"), which would otherwise produce a
-// spurious empty second group alongside the correct whole-disc one. Null
-// when sides are turned off or there's only one track to show.
-// trackIdx: the album's track indices in play order; tracks: S.tracks.
-// MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md): two tracks run into each other
-// when the first ends and the next begins with under
-// RUN_ON_MAX_SILENCE_SEC of silence, as the heal pass measured it. A
-// track not measured yet never counts.
-export function tracksRunOn(a, b){
-  const tail = a && a.details && a.details.tailSilenceSec;
-  const head = b && b.details && b.details.headSilenceSec;
-  return typeof tail === 'number' && typeof head === 'number'
-    && tail < RUN_ON_MAX_SILENCE_SEC && head < RUN_ON_MAX_SILENCE_SEC;
+// The format engine's view of S.tracks entries: title, length, tagged
+// disc and the edge silence the heal pass measured (unknown until then).
+function formatInput(trackIdx, tracks){
+  return trackIdx.map(i => {
+    const t = tracks[i] || {}, d = t.details || {};
+    return {
+      title: (t.tags && t.tags.title) || '',
+      duration: t.duration || 0,
+      disc: (t.tags && t.tags.disc) || 0,
+      headSilenceSec: typeof d.headSilenceSec === 'number' ? d.headSilenceSec : null,
+      tailSilenceSec: typeof d.tailSilenceSec === 'number' ? d.tailSilenceSec : null,
+    };
+  });
 }
 
+// MZF-1 rules 3 to 5 for one album: its sides as {disc, idx, sec}, idx
+// being indices into `tracks` (S.tracks) in play order.
+function albumSidesOf(trackIdx, tracks){
+  return pressTrackSides(formatInput(trackIdx, tracks))
+    .map(s => ({ disc: s.disc, idx: s.idx.map(k => trackIdx[k]), sec: s.sec }));
+}
+
+// The album's sides, as the gatefold, player and crate show them. Null
+// when sides are turned off or there's only one track to show.
+// trackIdx: the album's track indices in play order; tracks: S.tracks.
 export function splitSides(trackIdx, tracks, enabled){
   if(!enabled || !trackIdx || trackIdx.length < 2) return null;
-  const discOf = i => (tracks[i] && tracks[i].tags && tracks[i].tags.disc) || 0;
-  const durOf = i => (tracks[i] && tracks[i].duration) || 0;
-  const runOn = (i, j) => tracksRunOn(tracks[i], tracks[j]);
-  const discs = [...new Set(trackIdx.map(discOf))];
-  let groups;
-  if(discs.length > 1){
-    groups = [];
-    for(const d of discs){
-      const discIdx = trackIdx.filter(i => discOf(i) === d);
-      if(discIdx.length < 2){ groups.push(discIdx); continue; }
-      const cut = bestSideCut(discIdx.map(durOf), k => runOn(discIdx[k - 1], discIdx[k]));
-      groups.push(discIdx.slice(0, cut), discIdx.slice(cut));
-    }
-  } else {
-    groups = splitSingleDiscGroups(trackIdx, durOf, runOn);
-  }
-  return groups.map((idx, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx}));
+  return albumSidesOf(trackIdx, tracks).map((s, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx}));
 }
 
 // GS2 (docs/30_GROOVES_AND_SHELF.md): "the played-through log" needs to
@@ -162,59 +150,45 @@ export function sideBoundaryAt(sides, n){
   return null;
 }
 
-// GF4 (docs/29_GATEFOLD.md point 1/2): the discs a track list actually
-// spans, each with its own full set of track indices (every side of that
-// disc together, not split) -- the same discOf()/distinct-disc-list shape
-// splitSides() and sideLengthsFor() below already derive internally,
-// shared here once instead of a third copy in the gatefold, which needs
-// the plain per-disc grouping both to draw one sleeve pocket per disc and
-// to place the tracklist's own "Disc N" eyebrow above each disc's first
-// side. Disc numbers keep whatever order they first appear in trackIdx
-// (almost always ascending, since that's how an album's own tracks sort).
-// CC5 point 4 + box-set follow-up: a computed double/triple/quad LP (the
-// single-real-disc case, escalated to 4, 6 or 8 groups by
-// splitSingleDiscGroups() above) is reported as one virtual disc per
-// *pair* of sides -- disc 1 (sides A/B), disc 2 (C/D), and so on, never
-// one disc per side -- the same numbers a real tagged multi-disc album's
-// own "DISC 1"/"DISC 2"/... eyebrows already use, so the gatefold needs
-// no separate code path for "computed" vs. "tagged" once it has this
-// list. A plain, non-escalated 2-way split (groups.length === 2) is
-// still just one disc with an A/B flip, not a second virtual disc.
+// GF4 (docs/29_GATEFOLD.md point 1/2): the discs a record spans, each
+// with its own full set of track indices (every side of that disc
+// together), for the gatefold's sleeve pockets and its "Disc N" eyebrows.
+// A tagged disc keeps its own number; a record pressed to more than one LP
+// from one disc's songs (MZF-1 rule 3) is one disc per pair of sides,
+// numbered 1, 2, 3 in order. A plain A/B record is one disc.
 export function discGroupsFor(trackIdx, tracks){
   if(!trackIdx || !trackIdx.length) return [];
-  const discOf = i => (tracks[i] && tracks[i].tags && tracks[i].tags.disc) || 0;
-  const durOf = i => (tracks[i] && tracks[i].duration) || 0;
-  const discs = [...new Set(trackIdx.map(discOf))];
-  if(discs.length > 1) return discs.map(disc => ({ disc, idx: trackIdx.filter(i => discOf(i) === disc) }));
-  const groups = splitSingleDiscGroups(trackIdx, durOf);
-  if(groups.length >= 4){
-    const out = [];
-    for(let i = 0; i < groups.length; i += 2) out.push({ disc: out.length + 1, idx: [...groups[i], ...(groups[i + 1] || [])] });
-    return out;
+  const sides = albumSidesOf(trackIdx, tracks);
+  const runs = [];
+  for(const side of sides){
+    const last = runs[runs.length - 1];
+    if(last && last.disc === side.disc) last.sides.push(side); else runs.push({ disc: side.disc, sides: [side] });
   }
-  return [{ disc: discs[0], idx: trackIdx }];
+  // No tagged disc ran past two sides: one pocket per tagged disc, under
+  // its own number, or one for the whole record.
+  if(runs.every(r => r.sides.length <= 2)){
+    if(runs.length === 1){
+      const first = tracks[trackIdx[0]];
+      return [{ disc: (first && first.tags && first.tags.disc) || 0, idx: trackIdx }];
+    }
+    return runs.map(r => ({ disc: r.disc, idx: r.sides.flatMap(s => s.idx) }));
+  }
+  // Otherwise one LP per pair of sides, numbered in order.
+  const out = [];
+  for(const r of runs){
+    for(let i = 0; i < r.sides.length; i += 2){
+      out.push({ disc: out.length + 1, idx: [...r.sides[i].idx, ...(r.sides[i + 1] ? r.sides[i + 1].idx : [])] });
+    }
+  }
+  return out;
 }
 
 // The record's own side lengths (seconds), independent of S.albumSides --
-// the same per-disc time-balanced split splitSides() now uses (one disc
-// with fewer than two tracks stays one length of its own; every other
-// disc gets sideLengthsFromDurations()'s own two-side balance), flattened
-// into one array across every disc. The one input albumFormatFor() needs
-// to find "the longest side" from.
+// the same sides splitSides() presses. The one input albumFormatFor()
+// needs to find "the longest side" from.
 export function sideLengthsFor(trackIdx, tracks){
   if(!trackIdx || !trackIdx.length) return [0];
-  const discOf = i => (tracks[i] && tracks[i].tags && tracks[i].tags.disc) || 0;
-  const durOf = i => (tracks[i] && tracks[i].duration) || 0;
-  const discs = [...new Set(trackIdx.map(discOf))];
-  if(discs.length > 1){
-    const out = [];
-    for(const d of discs){
-      const discIdx = trackIdx.filter(i => discOf(i) === d);
-      for(const len of sideLengthsFromDurations(discIdx.map(durOf))) out.push(len);
-    }
-    return out;
-  }
-  return splitSingleDiscGroups(trackIdx, durOf).map(idx => idx.reduce((s, i) => s + durOf(i), 0));
+  return albumSidesOf(trackIdx, tracks).map(s => s.sec);
 }
 
 // The record's own format (size/speed) -- §5's table applied to the

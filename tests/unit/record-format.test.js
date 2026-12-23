@@ -240,15 +240,3 @@ test('platterSpeedAttr: 45 for any 45, 33 for a 33⅓ LP or a missing format', (
   assert.equal(platterSpeedAttr(null), '33');
   assert.equal(platterSpeedAttr(undefined), '33');
 });
-
-test('MZF-1 rule 5: bestSideCuts steers its cuts off a forbidden one, and bestSideCut with no badCut is unchanged', async () => {
-  const { bestSideCut, bestSideCuts } = await import('../../src/record-art/format.js');
-  const d = [400, 400, 400, 400, 400, 400, 400, 400];
-  assert.deepEqual(bestSideCuts(d, 4), [2, 4, 6]);
-  const cuts = bestSideCuts(d, 4, k => k === 4);
-  assert.ok(!cuts.includes(4), 'no cut between the 4th and 5th songs');
-  assert.equal(cuts.length, 3);
-  assert.equal(bestSideCut([1, 2, 3, 4]), bestSideCut([1, 2, 3, 4], () => false));
-  assert.equal(bestSideCut([5, 5], () => true), 1, 'the only cut stands');
-  assert.deepEqual(bestSideCuts([600, 600, 600, 600, 600, 600, 600, 600], 4, k => k === 4), [2, 4, 6], 'kept when every other split runs a side over 22:00');
-});
