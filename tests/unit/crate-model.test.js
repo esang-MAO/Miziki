@@ -28,6 +28,7 @@ const {
   cratePeekRise, CRATE_PEEK_RISE_RATE, CRATE_PEEK_MAX_FRACTION,
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
   libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
+  crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -44,7 +45,7 @@ function resetState(overrides){
     tracks: [], index: -1,
     crate: {pos: null, model: null, modelGroup: null, modelDirty: true, coldStartDone: false,
       pendingJumpKey: null, pendingJumpVariant: null, pendingJumpAlbum: null, sectionPos: {}},
-    crateGroup: 'az', crateAnchor: null,
+    crateGroup: 'az', crateAnchor: null, albumLastPlayed: {},
   }, overrides);
 }
 
@@ -582,6 +583,36 @@ function assertSectionsCoverEveryItem(model){
       'section ' + i + ' starts exactly where the previous one ends -- no gap, no overlap');
   }
 }
+
+// CL3 (docs/68_CRATE_IDEAS.md): the Lately bin
+test('CL3: Lately is the first bin, most recently played first, two weeks back, gone when empty', () => {
+  const now = Date.now();
+  const rec = (id, artist) => fakeTrack(id, { addedAt: now - 60 * DAY_MS,
+    tags: { title: id, artist, album: 'Album ' + id, albumArtist: artist, track: 1, disc: 1 } });
+  resetState({ tracks: [rec('a', 'Ayo'), rec('b', 'Bix'), rec('c', 'Cleo')], albumLastPlayed: {} });
+  let model = ensureCrateModel();
+  assert.deepEqual(model.sections.map(s => s.key), ['az'], 'nothing played: no Lately');
+  const idOf = artist => model.items.find(it => it.type === 'rec' && it.artist === artist).albumId;
+  S.albumLastPlayed = { [idOf('Ayo')]: now - 3 * DAY_MS, [idOf('Bix')]: now - DAY_MS, [idOf('Cleo')]: now - 20 * DAY_MS };
+  assert.equal(crateLatelyStale(model), true, 'the kept model no longer matches');
+  S.crate.modelDirty = true;
+  model = ensureCrateModel();
+  assertSectionsCoverEveryItem(model);
+  assert.deepEqual(model.sections.map(s => s.key), ['az', 'lately']);
+  const lately = model.sections[1];
+  const div = model.items[lately.start];
+  assert.equal(div.label, 'LATELY');
+  assert.equal(div.meta, '2 ALBUMS');
+  assert.deepEqual(model.items.slice(lately.start + 1, lately.end).map(r => r.artist), ['Bix', 'Ayo']);
+  assert.equal(crateLatelyStale(model), false);
+  assert.deepEqual(crateLatelyIds(now), [idOf('Bix'), idOf('Ayo')]);
+  assert.equal(LATELY_WINDOW_MS, 14 * DAY_MS);
+});
+
+test('CL3: crateLatelyStale only cares in A–Z, where the bins are', () => {
+  assert.equal(crateLatelyStale(null), false);
+  assert.equal(crateLatelyStale({group: 'genre'}), false);
+});
 
 test('ensureCrateModel: sections cover every item exactly once with no gaps, in A-Z with bins', () => {
   const now = Date.now();

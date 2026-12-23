@@ -352,9 +352,31 @@ function artistRangeLabel(recs){
 // byAlbumId, only the main az/genre loop in buildCrateModel() does, so the
 // alphabetical position is always the one callers resolve to by album id,
 // per CR2 point 1 ("byAlbumId points at the alphabetical one").
+// CL3 (docs/68_CRATE_IDEAS.md): the Lately bin -- records played through
+// (S.albumLastPlayed, the same stamp "LAST SPUN" reads) in the last two
+// weeks, most recent first. Its divider names no dates.
+export const LATELY_WINDOW_MS = 14 * 24 * 3600 * 1000;
+export function crateLatelyIds(now = Date.now()){
+  const last = S.albumLastPlayed || {};
+  return Object.keys(last).filter(id => last[id] && now - last[id] < LATELY_WINDOW_MS)
+    .sort((a, b) => last[b] - last[a]);
+}
+// The crate model is built once and kept, so a record finished since then
+// would be missing from Lately (or one that's aged out still in it):
+// renderCrate() asks this on the way in and rebuilds when it's changed.
+export function crateLatelyStale(model){
+  return !!model && model.group === 'az' && model.latelyKey !== crateLatelyIds().join('|');
+}
+
 function buildVirtualBins(records){
   const bins = [];
   const now = Date.now();
+  const byIdAll = new Map(records.map(r => [r.albumId, r]));
+  const lately = crateLatelyIds(now).map(id => byIdAll.get(id)).filter(Boolean);
+  if(lately.length){
+    bins.push({key:'lately', label:'LATELY', panelSub:'Lately',
+      meta: fmtCount(lately.length, 'ALBUM', 'ALBUMS'), records: lately});
+  }
   const newArrivals = records.filter(r => now - r.addedAt < NEW_ARRIVAL_WINDOW_MS)
     .sort((a, b) => b.addedAt - a.addedAt);
   if(newArrivals.length){
@@ -422,6 +444,7 @@ function buildVirtualBins(records){
 // single dividered list.
 function buildCrateModel(group){
   const records = buildCrateRecords();
+  let latelyKey = '';
   const items = [], byAlbumId = new Map(), jumpIndex = new Map();
   const sections = [];
   let railEntries = [];
@@ -542,8 +565,9 @@ function buildCrateModel(group){
 
     // CR14 (docs/14_CRATE_SECTIONS.md PR 2): the virtual bins — az-only,
     // after the whole letter run, each its own trailing section, in the
-    // order new/sealed/picks (buildVirtualBins() itself enforces that
+    // order lately/new/sealed/45s/picks (buildVirtualBins() itself enforces that
     // order; picks is always last).
+    latelyKey = crateLatelyIds().join('|');
     buildVirtualBins(records).forEach(bin => {
       const secStart = items.length;
       jumpIndex.set('key:' + bin.key, items.length);
@@ -553,7 +577,7 @@ function buildCrateModel(group){
       sections.push({key:bin.key, label:bin.label, start:secStart, end: items.length});
     });
   }
-  return {items, byAlbumId, jumpIndex, railEntries, group, sections};
+  return {items, byAlbumId, jumpIndex, railEntries, group, sections, latelyKey};
 }
 
 // CR14 (docs/14_CRATE_SECTIONS.md PR 2): which section a given position

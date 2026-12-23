@@ -18,3 +18,8 @@ Written Dec 23 from a clone after #637.
 
 - A record on two or more LPs shows a second sleeve's edge behind its cover's top-right corner (`.crate-card-multi`, drawn once however many discs), and its catalog line opens with "2 LP" (or "3 LP", and so on).
 - The count is `crateLpCountFor()`: the gatefold's own disc pockets (`discGroupsFor()`), so a tagged two-disc album and a long single disc the gatefold splits over two LPs both count. A record the format rules make a 45 stays 1 and keeps its "7″ single" wording, and so does a pile of loose tracks.
+
+## CL3: Lately bin
+
+- In A–Z, a **Lately** bin is the first bin after the letter run: every record played through in the last 14 days (`S.albumLastPlayed`, the stamp "LAST SPUN" already reads), most recent first. Its divider is manila stock with the album count and no dates, and its catalog card reads "Played in the last two weeks". With nothing played in that time, there's no Lately bin.
+- The crate model is built once and kept, so `renderCrate()` asks `crateLatelyStale()` on the way in and rebuilds when the Lately list has changed since. It never rebuilds mid-scroll.
