@@ -11,7 +11,9 @@
        saved under it); any other group gets a key of its own.
      {'|': {titleKey: ''}}  titles with no Latin letters or digits all used
        to share the key ''. This names the one that keeps it.
-   Neither part of a key ever contains '|' itself (util/text.js). */
+   Neither part of a key ever contains '|' itself (util/text.js).
+   S.albumEditions (library/editions.js, also backed up) maps a new
+   edition's own key to the record it was added to. */
 import { S } from '../state.js';
 import { nameKey } from '../util/text.js';
 
@@ -36,11 +38,19 @@ export function albumBaseKey(t){
   const title = albumTitleKey(t);
   return has(S.albumSplits && S.albumSplits[SHARED_BLANK], title) ? '' : title;
 }
-export function albumKey(t){
+// The key a song's own tags give, before a new edition's answer (below).
+export function rawAlbumKey(t){
   const title = albumTitleKey(t);
   if(!has(S.albumSplits, title)) return albumBaseKey(t);
   const groups = S.albumSplits[title], artist = albumArtistKey(t);
   const group = has(groups, artist) ? groups[artist] : '';
   return group ? albumBaseKey(t) + '|' + group : albumBaseKey(t);
+}
+// MZF-1 rule 7 (library/editions.js): a new edition you added to a record
+// you had is that record, so its songs answer that record's key.
+export function albumKey(t){
+  const key = rawAlbumKey(t);
+  const ed = S.albumEditions && has(S.albumEditions, key) ? S.albumEditions[key] : null;
+  return ed && ed.base ? ed.base : key;
 }
 export const isSplitKey = albumId => String(albumId).includes('|');

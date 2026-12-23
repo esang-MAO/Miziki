@@ -288,6 +288,8 @@ input[type=file]{display:none}
 .dup-row{display:flex;align-items:center;gap:var(--sp-3)}
 .dup-more{margin-top:var(--sp-2);text-align:center}
 .dup-actions .p-btn{width:100%}
+/* MZF-1 rule 7: the new edition's own title and artist, under the sheet's heading */
+.edition-sub{margin:0 0 var(--sp-2);font-weight:600}
 /* Same banner look as the queue's own undo toast (.queue-undo-toast,
    above), fixed to the viewport instead of absolute-within-the-sheet --
    this one is shown the instant the sheet closes (miziki.html's own

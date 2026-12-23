@@ -1624,6 +1624,14 @@
      instant the sheet closes, and .edit-overlay's own close animation
      then hides the sheet (visibility, after a 200ms transition) under it,
      which would hide a toast nested inside along with it. -->
+<!-- MZF-1 rule 7 (library/editions-ui.js): "A new edition of …", asked once
+     on import for an album that's a new edition of one you have. -->
+<div class="edit-overlay" id="editionOverlay" role="dialog" aria-modal="true" aria-hidden="true">
+  <div class="edit-sheet" id="editionSheetBox" style="max-width:420px">
+    <div id="editionHead"></div>
+    <div id="editionBody"></div>
+  </div>
+</div>
 <div class="edit-overlay" id="dupOverlay" role="dialog" aria-modal="true" aria-hidden="true">
   <div class="edit-sheet" id="dupSheetBox" style="max-width:420px">
     <div id="dupHead"></div>

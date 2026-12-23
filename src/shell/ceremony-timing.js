@@ -14,7 +14,8 @@
    turning Sides off just means there are no flips. A playlist's test
    pressing still splits by time alone (splitSingleDiscGroups()). */
 import { bestSideCut, bestSideCuts, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
-import { pressTrackSides, planRecord } from '../format/plan.js';
+import { pressTrackSides, planRecord, editionBaseTitle } from '../format/plan.js';
+import { nameKey, normKey } from '../util/text.js';
 
 // CC5 (docs/34_CARE_AND_CONTROL.md) + box-set follow-up (Ken, 2026-11-09):
 // a single real disc's own track list, split into its normal 2
@@ -101,10 +102,28 @@ export function grooveThumpTimes(durSec, period = GROOVE.thumpEverySec){
 
 // The format engine's view of S.tracks entries: title, length, tagged
 // disc and the edge silence the heal pass measured (unknown until then).
+// MZF-1 rule 7: on a record a new edition joined, the album title its
+// own songs carry -- the one without edition words, else the most common.
+function recordTitleOf(trackIdx, tracks){
+  const counts = new Map(), raw = new Map();
+  trackIdx.forEach(i => {
+    const album = (tracks[i] && tracks[i].tags && tracks[i].tags.album) || '';
+    const k = nameKey(album);
+    counts.set(k, (counts.get(k) || 0) + 1);
+    if(!raw.has(k)) raw.set(k, album);
+  });
+  if(counts.size < 2) return null;
+  const plain = [...raw].find(([, album]) => editionBaseTitle(album) === normKey(album));
+  if(plain) return plain[0];
+  return [...counts].sort((a, b) => b[1] - a[1])[0][0];
+}
+
 function formatInput(trackIdx, tracks){
+  const recordTitle = recordTitleOf(trackIdx, tracks);
   return trackIdx.map(i => {
     const t = tracks[i] || {}, d = t.details || {};
     return {
+      edition: recordTitle !== null && nameKey((t.tags && t.tags.album) || '') !== recordTitle,
       title: (t.tags && t.tags.title) || '',
       duration: t.duration || 0,
       disc: (t.tags && t.tags.disc) || 0,

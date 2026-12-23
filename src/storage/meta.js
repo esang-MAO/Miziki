@@ -84,6 +84,8 @@ export async function restoreMeta(){
   if(srt) S.albumSort = srt;
   const splits = await meta.get('albumSplits');
   if(splits && typeof splits === 'object') S.albumSplits = splits;
+  const editions = await meta.get('albumEditions');
+  if(editions && typeof editions === 'object') S.albumEditions = editions;
   // BM1 (docs/46_BOOKMARKS.md): read here rather than through player/marks.js,
   // which imports queueSave() from this module
   const marks = await meta.get('trackMarks');

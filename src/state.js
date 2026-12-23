@@ -71,6 +71,10 @@ export const S = {
   // which artists' records share an album title, and which of them keeps the
   // title's own key (library/album-key.js); saved and backed up per title
   albumSplits:{},
+  // MZF-1 rule 7 (library/editions.js): a new edition's own album key ->
+  // {base: the record it was added to, or '' when kept separate, at};
+  // saved and backed up per key
+  albumEditions:{},
   albumSort:{}, albumOrder:{}, lru:[], librarySort:'artist',
   mode:'vinyl', auto:true, manualRate:1, target:0.80, pace:'window',
   // GS6: 'slowed' (today's behavior, default) plays the night-slowed rate
@@ -657,7 +661,7 @@ S.sealedBroken = new Set();
 S.backupUpdatedAt = {
   albumOrder:{}, albumSort:{}, albumDisplay:{}, trackDisplay:{},
   albumEdge:{}, albumLookPref:{}, albumFormat:{}, albumBackCover:{}, albumLinerNote:{}, albumKeptFor:{}, prefs:{},
-  albumSplits:{},
+  albumSplits:{}, albumEditions:{},
   playlistDefs:{}, playlistOrder:{},
   trackMarks:{},   // BM4 (docs/46_BOOKMARKS.md): one stamp per identity key
   // SO2 (docs/52_SOCIAL_OFF.md): one stamp per albumKey for your rating,

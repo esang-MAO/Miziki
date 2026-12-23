@@ -21,9 +21,11 @@ import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
 import { setQueue } from '../player/queue.js';
 import { allIdx } from './model.js';
-import { storage, tracks, lyrics } from '../storage/repo.js';
+import { storage, tracks, lyrics, meta as metaStore } from '../storage/repo.js';
 import { readHeader, readTags, readDetails, findArtworkBlob, emptyDetails } from './tags/index.js';
 import { openDuplicatesSheet } from './duplicates-ui.js';
+import { findNewEditions, saveEditionAnswer } from './editions.js';
+import { askNewEditions } from './editions-ui.js';
 import { loadOverlayFor } from './edit.js';
 import { deleteTracks, formatBytes } from './delete.js';
 import { readUsage } from '../storage/usage.js';
@@ -319,14 +321,54 @@ export async function addFiles(list){
   } else {
     setPathNote('', false, 'done');
   }
-  if(pendingDupes.length){
+  const askDupes = () => {
+    if(!pendingDupes.length) return;
     const imported = files.length - failed.length - pendingDupes.length;
     openDuplicatesSheet(pendingDupes, imported, async (resolved) => {
       for(const { item, choice } of resolved) await finishDuplicateTrack(item, choice, isFirstImport, existingAlbumIds);
       await updateAlbumSplits();
       syncAfterImportChange();
     });
+  };
+  // MZF-1 rule 7 (library/editions.js): a new edition of a record you have
+  // is asked about first, once, then any possible duplicates.
+  const editions = findNewEditions(S.tracks, batch, albumIdsBefore);
+  if(editions.length) askNewEditions(editions, answerNewEdition, askDupes);
+  else askDupes();
+}
+
+// MZF-1 rule 7: the answer to "A new edition of …". Added, the edition's
+// songs join the record (album-key.js's albumKey()), the copies you already
+// had stay and the new ones go, a remaster's file replaces your copy's
+// audio under your copy's own id, and the record isn't sealed again.
+export async function answerNewEdition(plan, choice){
+  saveEditionAnswer(plan.key, choice === 'add' ? plan.baseKey : '');
+  await metaStore.put('albumEditions', S.albumEditions);
+  if(choice !== 'add') return;
+  S.sealed.delete(plan.key);
+  const drop = plan.copies.map(t => t.id);
+  for(const { fresh, mine } of plan.remasters){
+    if(S.tracks.indexOf(mine) !== S.index && await replaceAudio(mine, fresh)) drop.push(fresh.id);
   }
+  await deleteTracks(drop);
+  await updateAlbumSplits();
+  syncAfterImportChange();
+}
+
+// Puts `fresh`'s file in place of `mine`'s, keeping mine's id, tags, art
+// and history; the heal pass measures the new audio again.
+async function replaceAudio(mine, fresh){
+  if(!storage.available()) return false;
+  const rec = await tracks.get(mine.id);
+  const blob = fresh.blob || await tracks.audio(fresh.id);
+  if(!rec || !blob) return false;
+  const details = Object.assign({}, mine.details || {});
+  ['loudness', 'hookStart', 'hookEnd', 'headSilenceSec', 'tailSilenceSec'].forEach(k => { delete details[k]; });
+  Object.assign(mine, { duration: fresh.duration, meta: fresh.meta, gaplessDelaySec: fresh.gaplessDelaySec || 0,
+    gaplessPaddingSec: fresh.gaplessPaddingSec || 0, sizeBytes: fresh.sizeBytes || 0, details, buffer: null });
+  Object.assign(rec, { blob, duration: mine.duration, meta: mine.meta, gaplessDelaySec: mine.gaplessDelaySec,
+    gaplessPaddingSec: mine.gaplessPaddingSec, sizeBytes: mine.sizeBytes, details });
+  return !!(await tracks.put(rec));
 }
 
 // Two artists' records on one title can only be told apart once their songs
