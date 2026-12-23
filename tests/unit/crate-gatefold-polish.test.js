@@ -60,7 +60,7 @@ test('CG4: disc numbers only on records with more than one disc', () => {
   assert.match(pocket, /<span class="gf-disc-pencil" aria-hidden="true"><\/span>/);
   const view = read('src/gatefold/view.js');
   // MZF-1: the extras pocket is marked with its size; LP pockets are numbered only when there's more than one
-  assert.match(view, /pencil\.textContent = g && g\.size \? g\.size\.replace\('"', '″'\) : \(lps > 1 \? 'Disc ' \+ \(k \+ 1\) : ''\)/);
+  assert.match(view, /pencil\.textContent = g && g\.size \? formatSizeText\(g\.size\) : \(lps > 1 \? 'Disc ' \+ \(k \+ 1\) : ''\)/);
   assert.doesNotMatch(view.slice(view.indexOf('function gatefoldBuildSleevePockets'), view.indexOf('export function gatefoldPlaySleeve')), /innerHTML/);
   const css = read('src/styles/11-gatefold.css');
   assert.match(css, /\.gf-disc-pencil:empty\{display:none\}/);
@@ -95,7 +95,7 @@ test('MZF-1: the gatefold shows the extras as their own record, and a tap plays 
   const view = read('src/gatefold/view.js');
   const list = view.slice(view.indexOf('export function buildGatefoldTracklist'), view.indexOf('function gatefoldExtrasSection'));
   assert.match(list, /gatefoldExtrasSection\(host, trackIdx, playHandler\);\n  return host;/);
-  assert.match(view, /'EXTRAS · ' \+ extras\.format\.size\.replace\('"', '″'\) \+ ' AT ' \+ formatSpeedText\(extras\.format\.speed\)/);
+  assert.match(view, /'EXTRAS · ' \+ formatSizeText\(extras\.format\.size\) \+ ' AT ' \+ formatSpeedText\(extras\.format\.speed\)/);
   const play = view.slice(view.indexOf('function gatefoldPlayTrack'), view.indexOf('export function gatefoldPlayRecord'));
   assert.match(play, /const rec = recordOfTrack\(trackIdx, i, S\.tracks\);/);
   assert.doesNotMatch(play, /setQueue\(trackIdx/);

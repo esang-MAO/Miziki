@@ -22,7 +22,7 @@ import { albumKey, trackIdentityKey, albumPressingTrack, selectVariant, getVaria
 import { discLook, paintDiscLook, hasLookChoice, openLookPicker } from '../record-art/looks.js';
 import { wearStage, wearCopy, wearPhaseWord } from '../record-art/wear.js';
 import { recallLineFor } from '../history/recall.js';
-import { formatRecordName, formatSpeedText, platterSizeAttr } from '../record-art/format.js';
+import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr } from '../record-art/format.js';
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
@@ -619,7 +619,7 @@ function gatefoldExtrasSection(host, trackIdx, playHandler){
   if(!extras) return;
   const total = extras.idx.reduce((s, i) => s + (S.tracks[i].duration || 0), 0);
   const head = el('div','gf-side-head gf-extras-head');
-  head.appendChild(el('b', null, 'EXTRAS · ' + extras.format.size.replace('"', '″') + ' AT ' + formatSpeedText(extras.format.speed)));
+  head.appendChild(el('b', null, 'EXTRAS · ' + formatSizeText(extras.format.size) + ' AT ' + formatSpeedText(extras.format.speed)));
   head.appendChild(el('span', null, fmt(total)));
   const play = el('button', 'gf-side-play');
   play.type = 'button';
@@ -1050,7 +1050,7 @@ function gatefoldBuildSleevePockets(discGroups){
   gatefoldSleevePocketEls().forEach((wrap, k) => {
     const pencil = wrap.querySelector('.gf-disc-pencil');
     const g = discGroups[k];
-    if(pencil) pencil.textContent = g && g.size ? g.size.replace('"', '″') : (lps > 1 ? 'Disc ' + (k + 1) : '');
+    if(pencil) pencil.textContent = g && g.size ? formatSizeText(g.size) : (lps > 1 ? 'Disc ' + (k + 1) : '');
   });
   gatefoldLayoutSleeveRows(layout);
 }

@@ -11,7 +11,7 @@ import { queueSave } from '../storage/meta.js';
 import { CRATE_ALPHABET } from './constants.js';
 import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
 import { albumFormatFor, discGroupsFor, albumRecordParts, extrasRecordFor } from '../shell/ceremony-timing.js';
-import { RPM_45, formatRecordName, formatChipText } from '../record-art/format.js';
+import { RPM_45, formatRecordName, formatChipText, formatSizeText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
 
 // AU10 (docs/16_AUDIO.md §5): the one place a crate record's own format is
@@ -677,7 +677,7 @@ function catalogFormatPrefix(record){
   const main = catalogMainFormat(record);
   const extras = record && record.kind === 'album' && record.idx ? extrasRecordFor(albumPlayOrder(record.albumId, record.idx), S.tracks) : null;
   if(!extras) return main;
-  return [(main[0] || 'LP') + ' + ' + extras.format.size.replace('"', '″')];
+  return [(main[0] || 'LP') + ' + ' + formatSizeText(extras.format.size)];
 }
 function catalogMainFormat(record){
   // CL2 (docs/68_CRATE_IDEAS.md): a record on two or more LPs says so first
