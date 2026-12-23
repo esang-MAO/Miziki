@@ -218,7 +218,9 @@ test('WX2: Live sky starts the weather on the Night sky holder only when on', as
   const plain = sides.profileSides(el('div'), el('div'), 'sky', 'oak');
   const other = sides.profileSides(el('div'), el('div'), 'teak', 'oak', { liveSky: true });
   const weather = sides.profileSides(el('div'), el('div'), 'weather', 'oak', { liveSky: false });
-  for(let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 0)); // the dynamic imports
+  // the dynamic imports: wait until both have landed (a fixed five ticks
+  // was too few on a slow CI runner), giving up after about a second
+  for(let i = 0; i < 200 && (weatherStarted.length < 2 || skyStarted.length < 2); i++) await new Promise(r => setTimeout(r, 5));
   assert.equal(live.getAttribute('data-live-sky'), '');
   assert.equal(plain.getAttribute('data-live-sky'), null);
   assert.equal(other.getAttribute('data-live-sky'), null);
