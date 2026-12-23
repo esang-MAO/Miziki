@@ -27,6 +27,7 @@ const {
   CRATE_SECTION_COMMIT_PX, CRATE_SECTION_FLICK_PX, CRATE_SECTION_FLICK_MS,
   cratePeekRise, CRATE_PEEK_RISE_RATE, CRATE_PEEK_MAX_FRACTION,
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
+  libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -476,15 +477,66 @@ test('cratePullProgress: 0 with no card height or no lift, 1 once the lift reach
 });
 
 test('crateGroupOptions offers A–Z, Genre and Decade when genres exist (FT3)', () => {
-  assert.deepEqual(crateGroupOptions(true), ['az', 'genre', 'decade']);
+  assert.deepEqual(crateGroupOptions(true, false), ['az', 'genre', 'decade']);
 });
 
 test('crateGroupOptions leaves Genre out when the library has no genre tags (FT3)', () => {
-  assert.deepEqual(crateGroupOptions(false), ['az', 'decade']);
+  assert.deepEqual(crateGroupOptions(false, false), ['az', 'decade']);
+});
+
+test('CL1: crateGroupOptions adds Label once any file has a label', () => {
+  assert.deepEqual(crateGroupOptions(true, true), ['az', 'genre', 'decade', 'label']);
+  assert.deepEqual(crateGroupOptions(false, true), ['az', 'decade', 'label']);
 });
 
 test('CRATE_GROUP_LABELS covers every crate grouping', () => {
-  assert.deepEqual(Object.keys(CRATE_GROUP_LABELS).sort(), ['az', 'decade', 'genre']);
+  assert.deepEqual(Object.keys(CRATE_GROUP_LABELS).sort(), ['az', 'decade', 'genre', 'label']);
+  assert.equal(CRATE_GROUP_LABELS.label, 'Label');
+});
+
+test('CL1: labelKeyFor treats one label\'s spellings as one', () => {
+  assert.equal(labelKeyFor('Blue Note'), labelKeyFor('Blue Note Records'));
+  assert.equal(labelKeyFor('blue note'), labelKeyFor('BLUE  NOTE'));
+  assert.equal(labelKeyFor('Warp Records Ltd.'), labelKeyFor('Warp'));
+  assert.equal(labelKeyFor('Def Jam Recordings'), labelKeyFor('Def Jam'));
+  assert.notEqual(labelKeyFor('Blue Note'), labelKeyFor('Blue Notes'));
+  assert.equal(labelKeyFor(''), '');
+  assert.equal(labelKeyFor(null), '');
+});
+
+test('CL1: libraryHasLabels', () => {
+  resetState({ tracks: [fakeTrack('t1')] });
+  assert.equal(libraryHasLabels(), false);
+  resetState({ tracks: [fakeTrack('t1', { details: { genre: '', year: 0, label: 'Warp' } })] });
+  assert.equal(libraryHasLabels(), true);
+});
+
+test('CL1: label sort gives a section per label with 3+ records, then Other labels last', () => {
+  const rec = (id, artist, label) => fakeTrack(id, {
+    tags: { title: id, artist, album: 'Album ' + id, albumArtist: artist, track: 1, disc: 1 },
+    details: { genre: '', year: 2000, label } });
+  resetState({
+    tracks: [
+      rec('w1', 'Aphex', 'Warp Records'), rec('w2', 'Boards', 'Warp'), rec('w3', 'Squarepusher', 'Warp'),
+      rec('b1', 'Coltrane', 'Blue Note'), rec('b2', 'Monk', 'Blue Note Records'), rec('b3', 'Shorter', 'Blue Note'),
+      rec('e1', 'Jarrett', 'ECM'), rec('e2', 'Garbarek', 'ECM'),
+      rec('n1', 'Nobody', ''),
+    ],
+    crateGroup: 'label',
+  });
+  const model = ensureCrateModel();
+  assertSectionsCoverEveryItem(model);
+  assert.deepEqual(model.sections.map(s => s.label), ['Blue Note', 'Warp', OTHER_LABELS]);
+  assert.ok(model.sections.every(s => s.key.startsWith('label:')));
+  const divs = model.items.filter(it => it.type === 'div');
+  assert.ok(divs.every(d => d.kind === 'label'));
+  assert.match(divs[0].meta, /^3 ALBUMS/);
+  // ECM has 2 (< LABEL_BIN_MIN) and the unlabelled one joins it under Other labels
+  const other = model.sections[2];
+  const otherArtists = model.items.slice(other.start, other.end).filter(it => it.type === 'rec').map(r => r.artist);
+  assert.deepEqual(otherArtists, ['Garbarek', 'Jarrett', 'Nobody']);
+  assert.equal(LABEL_BIN_MIN, 3);
+  assert.equal(model.railEntries[model.railEntries.length - 1].label, '…');
 });
 
 // CR14 (docs/14_CRATE_SECTIONS.md PR 2): `model.sections` -- one side-by-side

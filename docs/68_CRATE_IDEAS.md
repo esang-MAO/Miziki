@@ -1,0 +1,15 @@
+# 68 · Six crate ideas
+
+From Ken (Dec 23): "What improvements/features/enhancements can be brought to the crate view?", then "Any more ideas?", "Mock up all 6", and "Build all 6 ideas". Mockup approved first (artifact `4a406d5f`). One PR each, in this order: CL1 label bins, CL2 double LPs, CL3 Lately, CL4 Flip to, CL5 shuffle a bin, CL6 colour order.
+
+Written Dec 23 from a clone after #637.
+
+---
+
+## CL1: Label bins
+
+- **Label** joins A–Z, Genre and Decade in the crate's Sort list (`CRATE_GROUP_LABELS.label`), offered once any file in the library has a label tag (`libraryHasLabels()`). The label is `details.label`, the tag the catalog line already shows.
+- One section per label with at least `LABEL_BIN_MIN` (3) records, labels A–Z, each record by artist, then year, then album. Everything else, smaller labels and records with no label, sits in **Other labels**, last. Like Genre and Decade, the sections get the chip row and the rail (first three letters; "…" for Other labels).
+- **One label, many spellings:** `labelKeyFor()` ignores case, spacing, dots and commas and a trailing "Records", "Recordings", "Music", "Entertainment", "Label", "Ltd", "Inc" or "LLC", so "Blue Note" and "Blue Note Records" are one label. The divider shows the spelling most of its records use.
+- Dividers use the genre divider's manila stock. Their line reads the album count and year span.
+- `crateGroup` takes the new value `'label'` (prefs and backup already carry the key). If a library later has no labels, the crate goes back to A–Z, as Genre does. The profile shelf's bay plaques follow the label too.

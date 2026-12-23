@@ -77,6 +77,12 @@ test('round trip: crateGroup "decade" survives (CR4)', () => {
   assert.equal(parsed.crateGroup, 'decade');
 });
 
+// CL1 (docs/68_CRATE_IDEAS.md): the Label sort is a fourth value
+test('round trip: crateGroup "label" survives (CL1)', () => {
+  const parsed = parsePrefs(serializePrefs(fakeS({ crateGroup: 'label' })));
+  assert.equal(parsed.crateGroup, 'label');
+});
+
 test('round trip: the slipmat flags survive with non-default values (CEREMONY §6)', () => {
   const parsed = parsePrefs(serializePrefs(fakeS({ slipmatCustom: true, slipmatWordmark: false, slipmatDim: false })));
   assert.equal(parsed.slipmatCustom, true);

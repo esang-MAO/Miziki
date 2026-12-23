@@ -101,9 +101,28 @@ export function libraryHasGenres(){ return S.tracks.some(t => t.details && first
 // Crate Sort list (#crateGroupToggleTab, FT3 docs/41_FIT.md): the orders
 // it offers, in order, and the label each shows. Genre is left out when
 // the library has no genre tags — pass hasGenres explicitly from tests.
-export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade' };
-export function crateGroupOptions(hasGenres = libraryHasGenres()){
-  return hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
+export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade', label: 'Label' };
+export function crateGroupOptions(hasGenres = libraryHasGenres(), hasLabels = libraryHasLabels()){
+  const out = hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
+  if(hasLabels) out.push('label');
+  return out;
+}
+
+// CL1 (docs/68_CRATE_IDEAS.md): the Label sort. A label tag read from the
+// file (details.label, the same one the catalog line shows) is the only
+// source. Only offered once a library has one.
+export function libraryHasLabels(){ return S.tracks.some(t => t.details && t.details.label); }
+// A label with at least this many records gets its own divider; the rest
+// share "Other labels", the way Genre folds its small groups into Other.
+export const LABEL_BIN_MIN = 3;
+export const OTHER_LABELS = 'Other labels';
+// "Blue Note" and "Blue Note Records" are one label: case, spacing,
+// punctuation and a trailing company word don't split it.
+const LABEL_SUFFIX = /\s+(records|recordings|music|entertainment|label|ltd\.?|inc\.?|llc)\s*$/i;
+export function labelKeyFor(name){
+  let s = String(name || '').trim();
+  for(let i = 0; i < 2; i++) s = s.replace(LABEL_SUFFIX, '');
+  return normKey(s.replace(/[.,]/g, '').replace(/\s+/g, ' ').trim());
 }
 
 function albumGenreFor(idx){
@@ -436,6 +455,46 @@ function buildCrateModel(group){
       }
       g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
       sections.push({key:'genre:' + g.key, label:g.key, start:secStart, end: items.length});
+    });
+  } else if(group === 'label'){
+    // CL1: one section per label with LABEL_BIN_MIN+ records, labels A–Z,
+    // then Other labels (fewer records, or no label in the file) last.
+    // Each label shows as the spelling most of its records use.
+    const spellings = new Map();
+    records.forEach(r => {
+      const key = labelKeyFor(r.label);
+      r.labelKey = key;
+      if(!key) return;
+      const m = spellings.get(key) || new Map();
+      m.set(r.label, (m.get(r.label) || 0) + 1);
+      spellings.set(key, m);
+    });
+    const counts = new Map();
+    records.forEach(r => { if(r.labelKey) counts.set(r.labelKey, (counts.get(r.labelKey) || 0) + 1); });
+    const nameOf = key => [...spellings.get(key).entries()].sort((a, b) => b[1] - a[1] || crateCompareNames(a[0], b[0]))[0][0];
+    records.forEach(r => {
+      r.labelGroup = r.labelKey && counts.get(r.labelKey) >= LABEL_BIN_MIN ? nameOf(r.labelKey) : OTHER_LABELS;
+    });
+    records.sort((a, b) => {
+      const pa = a.labelGroup === OTHER_LABELS ? 1 : 0, pb = b.labelGroup === OTHER_LABELS ? 1 : 0;
+      if(pa !== pb) return pa - pb;
+      return crateCompareNames(a.labelGroup, b.labelGroup) || compareCrateArtists(a.artist, b.artist)
+        || compareCrateYear(a, b) || crateCompareNames(a.album, b.album);
+    });
+    const groups = groupSortedRecords(records, r => r.labelGroup);
+    const showDividers = groups.length >= 2;
+    groups.forEach(g => {
+      const secStart = items.length;
+      if(showDividers){
+        const span = yearSpanLabel(g.records);
+        jumpIndex.set('key:' + g.key, items.length);
+        railEntries.push({key:g.key, label: g.key === OTHER_LABELS ? '…' : g.key.slice(0,3).toUpperCase(), itemIndex: items.length, present:true});
+        items.push({type:'div', kind:'label', label:g.key,
+          meta: fmtCount(g.records.length, 'ALBUM', 'ALBUMS') + (span ? ' · ' + span : ''),
+          panelSub:'Label', key:g.key, idx: flatIdx(g.records)});
+      }
+      g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
+      sections.push({key:'label:' + g.key, label:g.key, start:secStart, end: items.length});
     });
   } else if(group === 'decade'){
     // CR4: "records sorted by year" — ascending, oldest first, the same

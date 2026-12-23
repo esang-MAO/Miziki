@@ -27,7 +27,7 @@ import { dividerArtEl } from './divider-art.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
-  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
+  crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
 } from './model.js';
@@ -250,6 +250,7 @@ function buildCrateCatalogCard(item, sealed){
 function updateCrateGroupToggleUI(){
   const hasGenres = libraryHasGenres();
   if(!hasGenres && S.crateGroup === 'genre'){ S.crateGroup = 'az'; invalidateCrateModel(); queueSave(); }
+  if(S.crateGroup === 'label' && !libraryHasLabels()){ S.crateGroup = 'az'; invalidateCrateModel(); queueSave(); }
   // RF8 (docs/12_REFINE.md): one home for this control (#crateGroupToggleTab),
   // shown on every platform, not gated on isDesktopShell(). renderTracks()
   // already hides it by default on every render; this is the one place
@@ -409,7 +410,7 @@ function renderCrateFlat(host, model){
     // list shares this same header slot with the 3D stage) -- A-Z keeps
     // the arrows/name/dots header, since it still needs the arrows to step
     // into the trailing bin sections (new/sealed/picks) after the letter run.
-    headerSlot.appendChild(model.group === 'genre' || model.group === 'decade'
+    headerSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label'
       ? buildSectionChips(model.sections, activeIdx, jumpTo)
       : buildSectionHeader(model.sections, activeIdx, dir => jumpTo(activeIdx + dir)));
     listSlot.innerHTML = '';
@@ -815,7 +816,7 @@ export function renderCrate(host){
     // re-runs on every section switch (including one driven by a swipe,
     // via endHorizontalDrag() -> switchToSectionIndex()), the chip marked
     // current always matches activeSectionIdx, whatever moved it there.
-    sectionHeaderSlot.appendChild(model.group === 'genre' || model.group === 'decade'
+    sectionHeaderSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label'
       ? buildSectionChips(model.sections, activeSectionIdx, idx => switchToSectionIndex(idx, true))
       : buildSectionHeader(model.sections, activeSectionIdx, dir => switchToSection(dir)));
   }
@@ -890,7 +891,8 @@ export function renderCrate(host){
       // 10-crate.css's own .crate-card-div/.crate-divider-genre comments.
       card.classList.add('crate-card-div');
       const d = document.createElement('div'); d.className = 'crate-divider';
-      if(item.kind === 'genre') d.classList.add('crate-divider-genre');
+      // CL1: a label's divider is the genre divider's manila stock
+      if(item.kind === 'genre' || item.kind === 'label') d.classList.add('crate-divider-genre');
       // CR4 (docs/13_CRATE.md): "tinted by the README's era table (20-25%
       // over divider stock plus a 6px edge stripe)" — undated, and any
       // decade the table has no row for, stay plain cream (no tint class,
