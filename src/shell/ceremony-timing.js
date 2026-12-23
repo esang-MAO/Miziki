@@ -114,56 +114,66 @@ function formatInput(trackIdx, tracks){
   });
 }
 
-// MZF-1 rule 1 (docs/70_MIZIKI_FORMAT.md): an album's tracks split into
-// the main LP and the extras record, each in play order. Versions of the
-// album's songs stay on the main LP until their own record arrives (PR 5).
+// MZF-1 rules 1 and 2 (docs/70_MIZIKI_FORMAT.md): an album's tracks split
+// into the main LP, the extras record (bonus material) and the versions
+// record (other versions of its songs), each in play order.
+const NO_COMPANIONS = list => ({ main: list, extras: [], versions: [] });
 export function albumRecordParts(trackIdx, tracks){
   const list = trackIdx || [];
-  if(list.length < 2) return { main: list, extras: [] };
+  if(list.length < 2) return NO_COMPANIONS(list);
   const plan = planRecord(formatInput(list, tracks));
-  if(!plan.extras) return { main: list, extras: [] };
-  const out = new Set(plan.extras.sides.flatMap(s => s.idx));
-  return { main: list.filter((_i, k) => !out.has(k)), extras: list.filter((_i, k) => out.has(k)) };
+  if(!plan.extras && !plan.versions) return NO_COMPANIONS(list);
+  const pos = rec => new Set(rec ? rec.sides.flatMap(s => s.idx) : []);
+  const ex = pos(plan.extras), ve = pos(plan.versions);
+  return {
+    main: list.filter((_i, k) => !ex.has(k) && !ve.has(k)),
+    extras: list.filter((_i, k) => ex.has(k)),
+    versions: list.filter((_i, k) => ve.has(k)),
+  };
 }
 
-// The record a track on an album is on: the extras record when it's one
-// of the extras, the main LP otherwise. What a tap on a track queues.
+// The record a track on an album is on: its extras or versions record when
+// it's on one, the main LP otherwise. What a tap on a track queues.
 export function recordOfTrack(trackIdx, i, tracks){
   const parts = albumRecordParts(trackIdx, tracks);
-  return parts.extras.includes(i) ? parts.extras : parts.main;
+  return parts.extras.includes(i) ? parts.extras : parts.versions.includes(i) ? parts.versions : parts.main;
 }
 
-// The extras record's own sides and size, pressed as they are (rules 2
-// and 3: its size comes from the 45 table), or null when the album has
-// none. idx values are indices into `tracks`.
-export function extrasRecordFor(trackIdx, tracks){
-  const { extras } = albumRecordParts(trackIdx, tracks);
-  if(!extras.length) return null;
-  const sides = pressTrackSides(formatInput(extras, tracks)).map((s, k) => ({
-    label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => extras[j]), sec: s.sec,
-  }));
-  return { idx: extras, sides, format: extrasFormatOf(sides) };
+// The album's companion records, extras first then versions, each with its
+// own sides and size, pressed as they are (rule 3, its size from the 45
+// table): [{kind: 'extras'|'versions', idx, sides: [{label, idx, sec}],
+// format}], empty when the album has none. idx values index `tracks`.
+export const COMPANION_KINDS = ['extras', 'versions'];
+export function companionRecordsFor(trackIdx, tracks){
+  const parts = albumRecordParts(trackIdx, tracks);
+  return COMPANION_KINDS.filter(kind => parts[kind].length).map(kind => {
+    const idx = parts[kind];
+    const sides = pressTrackSides(formatInput(idx, tracks)).map((s, k) => ({
+      label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => idx[j]), sec: s.sec,
+    }));
+    return { kind, idx, sides, format: companionFormatOf(sides) };
+  });
 }
-function extrasFormatOf(sides){
+function companionFormatOf(sides){
   return sides.length > 2 ? albumRecordFormat([0], '33') : albumRecordFormat(sides.map(s => s.sec), 'auto');
 }
 
-// The sides of a record's tracks pressed exactly as given, with nothing
-// sent to an extras record: what the player plays while an extras record
-// is on the platter.
-export function extrasSides(extrasIdx, tracks, enabled){
-  if(!enabled || !extrasIdx || extrasIdx.length < 2) return null;
-  return pressTrackSides(formatInput(extrasIdx, tracks)).map((s, k) => ({
-    label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => extrasIdx[j]),
+// The sides of a companion record's tracks pressed exactly as given, with
+// nothing sent on to another record: what the player plays while an extras
+// or versions record is on the platter.
+export function companionSides(recordIdx, tracks, enabled){
+  if(!enabled || !recordIdx || recordIdx.length < 2) return null;
+  return pressTrackSides(formatInput(recordIdx, tracks)).map((s, k) => ({
+    label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => recordIdx[j]),
   }));
 }
-export function extrasFormatFor(extrasIdx, tracks){
-  return extrasFormatOf(pressTrackSides(formatInput(extrasIdx, tracks)));
+export function companionFormatFor(recordIdx, tracks){
+  return companionFormatOf(pressTrackSides(formatInput(recordIdx, tracks)));
 }
 
 // MZF-1 rules 3 to 5 for one album's main LP: its sides as {disc, idx,
-// sec}, idx being indices into `tracks` (S.tracks) in play order. An
-// extras record's tracks are left out (albumRecordParts()).
+// sec}, idx being indices into `tracks` (S.tracks) in play order. The
+// extras and versions records' tracks are left out (albumRecordParts()).
 function albumSidesOf(trackIdx, tracks){
   const main = albumRecordParts(trackIdx, tracks).main;
   return pressTrackSides(formatInput(main, tracks))

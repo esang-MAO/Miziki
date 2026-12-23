@@ -32,8 +32,8 @@ mock.module(new URL('../../src/library/model.js', import.meta.url).href, {
 mock.module(new URL('../../src/shell/ceremony-timing.js', import.meta.url).href, {
   // TP2: reached through pressing/test-pressing.js as well
   namedExports: { splitSides(){ return null; }, splitSingleDiscGroups(idx){ return [idx]; },
-    // MZF-1: the extras record (pressing/test-pressing.js, transport.js)
-    albumRecordParts(idx){ return { main: idx || [], extras: [] }; }, extrasSides(){ return null; }, extrasFormatFor(){ return { size:'7"', speed: 45 }; },
+    // MZF-1: the extras and versions records (pressing/test-pressing.js, transport.js)
+    albumRecordParts(idx){ return { main: idx || [], extras: [], versions: [] }; }, companionSides(){ return null; }, companionFormatFor(){ return { size:'7"', speed: 45 }; },
     albumFormatFor(){ return { size:'12"', speed: 33.333 }; } },
 });
 mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {

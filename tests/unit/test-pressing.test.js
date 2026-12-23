@@ -119,3 +119,16 @@ test('MZF-1 rule 1: an album\'s extras are a record of their own, which plays on
   assert.deepEqual(recordSides(S.tracks[5], 5, true).map(s => s.idx), [[5], [6]]);
   assert.deepEqual(recordSides(S.tracks[0], 0, true).flatMap(s => s.idx), [0, 1, 2, 3, 4]);
 });
+
+test('MZF-1 rule 2: the versions record is a record of its own too', async () => {
+  const { recordKey, companionOf } = await import('../../src/pressing/test-pressing.js');
+  const t = (id, title, dur) => ({ id, duration: dur, tags: { album: 'Gold', title, artist: 'A', track: 0 } });
+  S.tracks = [t('g1', 'Golden Hour', 235), t('g2', 'Ocean Floor', 245), t('g3', 'Lagos Rain', 260), t('g4', 'Night Bus', 250),
+    t('g5', 'Lagos Rain (Club Mix)', 370), t('g6', 'Night Bus (Extended)', 425)];
+  S.tracks.forEach((x, k) => { x.tags.track = k + 1; });
+  assert.deepEqual(recordTracks(S.tracks[4], 4), [4, 5]);
+  assert.equal(companionOf(S.tracks[4], 4), 'versions');
+  assert.equal(companionOf(S.tracks[0], 0), null);
+  assert.equal(sameRecord(S.tracks[3], 3, S.tracks[4], 4), false);
+  assert.equal(recordKey(S.tracks[5], 5), recordKey(S.tracks[0], 0) + ':versions');
+});

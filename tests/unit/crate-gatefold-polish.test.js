@@ -91,15 +91,17 @@ test('CG6: the player\'s More button dots take the title color, sized, on a chip
   assert.match(css, /#playerOverflowBtn\[aria-expanded="true"\]::before\{/);
 });
 
-test('MZF-1: the gatefold shows the extras as their own record, and a tap plays the record a track is on', () => {
+test('MZF-1: the gatefold shows the extras and versions as records of their own, and a tap plays the record a track is on', () => {
   const view = read('src/gatefold/view.js');
-  const list = view.slice(view.indexOf('export function buildGatefoldTracklist'), view.indexOf('function gatefoldExtrasSection'));
-  assert.match(list, /gatefoldExtrasSection\(host, trackIdx, playHandler\);\n  return host;/);
-  assert.match(view, /'EXTRAS · ' \+ formatSizeText\(extras\.format\.size\) \+ ' AT ' \+ formatSpeedText\(extras\.format\.speed\)/);
+  const list = view.slice(view.indexOf('export function buildGatefoldTracklist'), view.indexOf('function gatefoldCompanionSection'));
+  assert.match(list, /companionRecordsFor\(trackIdx, S\.tracks\)\.forEach\(rec => gatefoldCompanionSection\(host, rec, trackIdx, playHandler\)\);\n  return host;/);
+  assert.match(view, /extras: \['EXTRAS', 'Play the extras'\], versions: \['VERSIONS', 'Play the versions'\]/);
+  assert.match(view, /heading \+ ' · ' \+ formatSizeText\(rec\.format\.size\) \+ ' AT ' \+ formatSpeedText\(rec\.format\.speed\)/);
   const play = view.slice(view.indexOf('function gatefoldPlayTrack'), view.indexOf('export function gatefoldPlayRecord'));
   assert.match(play, /const rec = recordOfTrack\(trackIdx, i, S\.tracks\);/);
   assert.doesNotMatch(play, /setQueue\(trackIdx/);
-  assert.match(view, /if\(extras\) groups\.push\(\{ disc: 'x', idx: extras\.idx, size: extras\.format\.size \}\);/);
+  assert.match(view, /groups\.push\(\{ disc: rec\.kind === 'extras' \? 'x' : 'v', idx: rec\.idx, size: rec\.format\.size \}\);/);
+  assert.match(view, /clone\.classList\.toggle\('gf-pocket-small', !!discGroups\[k\]\.size && discGroups\[k\]\.size !== '12"'\);/, 'a 12″ companion keeps the full-size pocket');
   const css = read('src/styles/11-gatefold.css');
   assert.match(css, /\.gf-sleeve-disc-wrap\.gf-pocket-small\{scale:\.62;transform-origin:50% 66\.6667%\}/);
 });
