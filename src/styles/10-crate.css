@@ -139,6 +139,10 @@
   border-radius:4px;overflow:hidden;
   box-shadow:var(--sh-2);backface-visibility:hidden}
 .crate-card.crate-moving{will-change:transform}
+/* CL2 (docs/68_CRATE_IDEAS.md): a double LP's second sleeve, its edge
+   peeking out behind the cover's top-right corner */
+.crate-card.crate-card-multi{
+  box-shadow:5px -5px 0 -1px var(--paper), 6px -6px 0 0 rgba(0,0,0,.35), var(--sh-2)}
 /* CR1: the amber selection ring is gone — the centred card already reads
    as "current" from its own scale/z-index (flowPose()'s own math, spec
    §3) and the sleeve-anatomy lit edge below; a second, separate highlight

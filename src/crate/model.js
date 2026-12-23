@@ -10,7 +10,7 @@ import { albumMetalFor } from '../record-art/metals.js';
 import { queueSave } from '../storage/meta.js';
 import { CRATE_ALPHABET } from './constants.js';
 import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
-import { albumFormatFor } from '../shell/ceremony-timing.js';
+import { albumFormatFor, discGroupsFor } from '../shell/ceremony-timing.js';
 import { RPM_45, formatRecordName, formatChipText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
 
@@ -594,6 +594,9 @@ export function clampToSection(section, value){
 // default, so it stays unlabeled, the same restraint stickerFor()/the
 // crate's own format chip already apply).
 function catalogFormatPrefix(record){
+  // CL2 (docs/68_CRATE_IDEAS.md): a record on two or more LPs says so first
+  const lps = crateLpCountFor(record);
+  if(lps >= 2) return [lps + ' LP'];
   if(!hasKnownFormat(record)) return [];
   const f = formatOf(record);
   // formatRecordName() itself stays ALL CAPS ("7″ SINGLE") — it's shared
@@ -603,6 +606,17 @@ function catalogFormatPrefix(record){
   // this one sentence-case line; "EP"/"LP" never contain "SINGLE" so they
   // pass through untouched.
   return f.speed === RPM_45 ? [formatRecordName(f).replace('SINGLE', 'single')] : [];
+}
+
+// CL2 (docs/68_CRATE_IDEAS.md): how many LPs a record is pressed on -- the
+// gatefold's own disc pockets (discGroupsFor()), so a tagged two-disc album
+// and a long single disc the gatefold splits across two LPs count the same.
+// A 45 stays 1 (it keeps its "7″ single" wording), as does a pile of loose
+// tracks, which is no one record.
+export function crateLpCountFor(record){
+  if(!record || record.kind !== 'album' || !record.idx || !record.idx.length) return 1;
+  if(hasKnownFormat(record) && formatOf(record).speed === RPM_45) return 1;
+  return Math.max(1, discGroupsFor(record.idx, S.tracks).length);
 }
 
 export function catalogLineFor(record){
