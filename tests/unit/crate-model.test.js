@@ -1030,3 +1030,14 @@ test('MZF-1: the catalog line names both companion records after the LPs', () =>
   r.idx = [...r.idx, 12, 13]; r.trackCount = 14;
   assert.match(catalogLineFor(r), /^2 LP \+ 7″ \+ 10″ · Warp · 2001/, "a 6:10 remix is a 10″ at 45");
 });
+
+test('MZF-1 rule 7: a record a new edition joined in the last two weeks wears a New edition sticker', async () => {
+  const { stickerAriaLabel } = await import('../../src/crate/model.js');
+  const r = lpRecord('gold', Array.from({length: 4}, () => ({dur: 4 * 60})));
+  r.addedAt = Date.now();
+  S.albumEditions = { 'gold (deluxe)': { base: 'gold', at: Date.now() } };
+  assert.deepEqual(stickerFor(r, false), { kind: 'edition' });
+  assert.equal(stickerAriaLabel({ kind: 'edition' }), 'New edition');
+  S.albumEditions = {};
+  assert.deepEqual(stickerFor(r, false), { kind: 'new' });
+});

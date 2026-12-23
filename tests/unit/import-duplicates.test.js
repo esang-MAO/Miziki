@@ -42,6 +42,11 @@ mock.module(new URL('../../src/library/tags/index.js', import.meta.url).href, {
   },
 });
 const openDuplicatesSheetCalls = [];
+// MZF-1 rule 7: no new edition is in these batches; the sheet would only
+// hand straight on to the duplicates sheet.
+mock.module(new URL('../../src/library/editions-ui.js', import.meta.url).href, {
+  namedExports: { askNewEditions: (_plans, _choose, done) => done() },
+});
 mock.module(new URL('../../src/library/duplicates-ui.js', import.meta.url).href, {
   namedExports: {
     openDuplicatesSheet: (pending, imported, onResolved) => {
@@ -112,6 +117,8 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   namedExports: {
     storage: { available: () => storageState.available },
     tracks: { put: async () => storageState.putOk },
+    // MZF-1 rule 7: the new-edition answer is saved with meta.put
+    meta: { put: async () => {}, get: async () => null },
     // LY3 (docs/43_LYRICS.md): a paired .lrc file's own row
     lyrics: { put: async (rec) => { lyricsStore.set(rec.id, rec); } },
     // BD10: gatefold/back-cover.js's own artwork-store use, same reason as
@@ -146,7 +153,7 @@ mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
   namedExports: { setPathNote: (msg, warn) => { pathNoteCalls.push({ msg, warn }); } },
 });
 
-const { addFiles } = await import('../../src/library/import.js');
+const { addFiles, answerNewEdition } = await import('../../src/library/import.js');
 const { S } = await import('../../src/state.js');
 const { resolveDupSheetClose, dupSheetTitle } = await import('../../src/library/duplicates-logic.js');
 
@@ -553,4 +560,35 @@ test('LY3: a possible duplicate kept from the sheet still gets its .lrc', async 
   await onResolved(pending.map(item => ({ item, choice: 'keep' })));
   const kept = S.tracks.find(t => t.id !== 'existing-1');
   assert.equal(lyricsStore.get(kept.id).source, 'lrc');
+});
+
+test('MZF-1 rule 7: adding a new edition joins its songs to your record, drops the copies you had, and unseals it', async () => {
+  const { S } = await import('../../src/state.js');
+  const { albumKey } = await import('../../src/record-art/tiers.js');
+  const mk = (id, album, title, duration) => ({ id, duration, stored: true, tags: { title, artist: 'Ade', albumArtist: 'Ade', album, track: 1 }, details: {} });
+  const mine = [mk('m1', 'Golden Hour', 'Ocean Floor', 245), mk('m2', 'Golden Hour', 'Lagos Rain', 260)];
+  const fresh = [mk('f1', 'Golden Hour (Deluxe)', 'Ocean Floor', 245.5), mk('f2', 'Golden Hour (Deluxe)', 'Lagos Rain', 270), mk('f3', 'Golden Hour (Deluxe)', 'Stay', 200)];
+  S.tracks = [...mine, ...fresh];
+  S.albumEditions = {};
+  S.sealed = new Set(['golden hour (deluxe)']);
+  deletedIds.length = 0;
+  storageState.available = false;
+  const plan = { key: albumKey(fresh[0]), baseKey: albumKey(mine[0]), added: [fresh[2]], copies: [fresh[0]], remasters: [{ fresh: fresh[1], mine: mine[1] }] };
+  await answerNewEdition(plan, 'add');
+  assert.deepEqual(S.albumEditions[plan.key].base, plan.baseKey);
+  assert.equal(albumKey(fresh[2]), albumKey(mine[0]), 'the new song is on your record');
+  assert.ok(deletedIds.includes('f1'), 'your copy stays and the new copy goes');
+  assert.ok(!deletedIds.includes('f2'), 'with no storage the remaster can\'t replace your file, so it stays beside it');
+  assert.equal(S.sealed.has(plan.key), false);
+  S.albumEditions = {};
+});
+
+test('MZF-1 rule 7: keeping a new edition separate changes nothing but the saved answer', async () => {
+  const { S } = await import('../../src/state.js');
+  S.albumEditions = {};
+  deletedIds.length = 0;
+  await answerNewEdition({ key: 'golden hour (deluxe)', baseKey: 'golden hour', added: [], copies: [{ id: 'x' }], remasters: [] }, 'separate');
+  assert.deepEqual(S.albumEditions['golden hour (deluxe)'].base, '');
+  assert.deepEqual(deletedIds, []);
+  S.albumEditions = {};
 });

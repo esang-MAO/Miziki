@@ -46,6 +46,8 @@ const DYNAMIC_DIALOGS = {
   sealedFront: () => fileHas('src/gatefold/sealed-front.js', /setAttribute\('aria-label',\s*item\.album/),
   pictureSleeve: () => fileHas('src/gatefold/picture-sleeve.js', /setAttribute\('aria-label',\s*item\.album/),
   dupOverlay: () => fileHas('src/library/duplicates-ui.js', /\$\('#dupOverlay'\)\.setAttribute\('aria-label',\s*title\)/),
+  // MZF-1 rule 7: the new-edition sheet names itself "A new edition of …"
+  editionOverlay: () => fileHas('src/library/editions-ui.js', /\$\('#editionOverlay'\)\.setAttribute\('aria-label',\s*text\.title\)/),
   gfTrackMenuOverlay: () => fileHas('src/gatefold/view.js', /overlay\.setAttribute\('aria-label',\s*t\.tags\.title\)/),
   playlistNameSheetBox: () => fileHas('src/library/playlist-sheet.js', /\$\('#playlistNameSheetBox'\)\.setAttribute\('aria-label',\s*title\)/),
   socialNavOverlay: () => fileHas('src/social/screens/friend-store.js', /handleTitle\.id\s*=\s*'socialNavHandleTitle'/),

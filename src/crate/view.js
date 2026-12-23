@@ -108,6 +108,7 @@ function buildStickerEl(sticker){
   tag.className = 'crate-sticker crate-sticker-' + sticker.kind;
   tag.textContent = sticker.kind === 'pulled' ? PULLED_TAG_TEXT
     : sticker.kind === 'new' ? 'New'
+    : sticker.kind === 'edition' ? 'New edition'
     : sticker.kind === 'friends' ? (sticker.count || 1) + (sticker.count === 1 ? ' friend' : ' friends')
     : sticker.kind === 'hires' ? (sticker.bits || '') + '/' + Math.round((sticker.rate || 0) / 1000)
     : '';

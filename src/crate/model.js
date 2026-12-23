@@ -13,6 +13,7 @@ import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
 import { albumFormatFor, discGroupsFor, albumRecordParts, companionRecordsFor } from '../shell/ceremony-timing.js';
 import { RPM_45, formatRecordName, formatChipText, formatSizeText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
+import { isNewEditionRecord } from '../library/editions.js';
 
 // AU10 (docs/16_AUDIO.md §5): the one place a crate record's own format is
 // resolved -- the personal override (S.albumFormat) first, same as every
@@ -807,6 +808,8 @@ export function stickerFor(record, sealed){
   // so the card still carries one sticker.
   if(isPulledAlbum(record.albumId)) return {kind:'pulled'};
   if(sealed) return {kind:'sealed', addedAt: record.addedAt};
+  // MZF-1 rule 7: a record a new edition joined in the last two weeks
+  if(record.kind === 'album' && isNewEditionRecord(record.albumId)) return {kind:'edition'};
   if(Date.now() - record.addedAt < NEW_ARRIVAL_WINDOW_MS) return {kind:'new'};
   if(record.friendsCount) return {kind:'friends', count: record.friendsCount};
   const hiRes = albumHiResMeta(record.idx);
@@ -827,6 +830,7 @@ export function stickerAriaLabel(sticker){
   if(!sticker) return null;
   if(sticker.kind === 'pulled') return PULLED_TAG_TEXT;
   if(sticker.kind === 'new') return 'New arrival';
+  if(sticker.kind === 'edition') return 'New edition';
   if(sticker.kind === 'friends'){
     const n = sticker.count || 1;
     return n + (n === 1 ? ' friend has this' : ' friends have this');

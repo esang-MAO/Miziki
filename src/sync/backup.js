@@ -34,6 +34,7 @@ import { meta, overlays as overlaysRepo, artwork as artworkRepo, profile as prof
 import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys, shareStyleFrom } from '../storage/prefs.js';
 import { trackIdentityKey, albumKey } from '../record-art/tiers.js';
 import { cleanAlbumSplits } from '../library/album-splits.js';
+import { cleanAlbumEditions } from '../library/editions.js';
 import { idxOf } from '../library/model.js';
 import { toDoc, fromDocs, resolveIdentityKey, SCHEMA_VERSION, canonicalStringify } from './backup-doc.js';
 // RF16 (docs/12_REFINE.md): maxSeqAcross() is a leaf pure function, the
@@ -227,6 +228,7 @@ function buildLocalState(){
     // identity -- same per-key last-write-wins shape as albumKeptFor.
     trackMarks: S.trackMarks,
     albumSplits: S.albumSplits,
+    albumEditions: S.albumEditions,   // MZF-1 rule 7 (library/editions.js)
     // SO2 (docs/52_SOCIAL_OFF.md): rating, sleeve note, note anchor and
     // pins, read from MizikiSocial's own state (see socialBackupItems()).
     ...socialBackupItems(),
@@ -829,6 +831,8 @@ async function applyMerged(merged, ownLocal, client, uid){
   // don't know, and redraws.
   S.albumSplits = cleanAlbumSplits(merged.itemWrites.albumSplits);
   meta.put('albumSplits', S.albumSplits).catch(() => {});
+  S.albumEditions = cleanAlbumEditions(merged.itemWrites.albumEditions);
+  meta.put('albumEditions', S.albumEditions).catch(() => {});
   S.trackMarks = cleanTrackMarks(merged.itemWrites.trackMarks);
   meta.put('trackMarks', S.trackMarks).catch(() => {});
   // SO2 (docs/52_SOCIAL_OFF.md): already complete across every device, so
@@ -1341,6 +1345,7 @@ export function collectLocalDownloadData(){
       albumLookPref: local.albumLookPref,
       albumFormat: local.albumFormat,   // AU9 (docs/16_AUDIO.md §5)
       albumSplits: local.albumSplits,
+      albumEditions: local.albumEditions,
       trackMarks: local.trackMarks,     // BM4 (docs/46_BOOKMARKS.md)
       // SO2 (docs/52_SOCIAL_OFF.md)
       albumRating: local.albumRating,

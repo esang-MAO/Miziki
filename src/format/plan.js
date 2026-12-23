@@ -75,9 +75,12 @@ function splitProgramme(tracks){
   // least MIN_MAIN_TRACKS songs sends anything to an extras or versions record.
   if(start < MIN_MAIN_TRACKS) start = n;
   const main = [], extras = [], versions = [];
-  for(let i = 0; i < start; i++) main.push(i);
+  // Rule 7: the songs a new edition added (`edition`) never join the main
+  // LP you already had, so its sides don't move.
+  for(let i = 0; i < start; i++) if(!tracks[i].edition) main.push(i);
   const mainBases = new Set(main.map(i => baseSongTitle(tracks[i].title)));
-  for(let i = start; i < n; i++){
+  for(let i = 0; i < n; i++){
+    if(i < start && !tracks[i].edition) continue;
     if(mainBases.has(baseSongTitle(tracks[i].title))) versions.push(i);
     else extras.push(i);
   }
@@ -195,7 +198,8 @@ function recordOf(tracks, list, multiDisc){
 }
 
 // tracks: the album's tracks in play order, each
-// {title, duration (s), disc, headSilenceSec?, tailSilenceSec?}.
+// {title, duration (s), disc, headSilenceSec?, tailSilenceSec?, edition?}
+// (edition: added by a new edition of the record, rule 7).
 // Returns {version, main, extras, versions}: each record is
 // {sides: [{label, idx, sec}], format: {size, speed}, discs}, or null for
 // an empty extras or versions record. idx values index into `tracks`.

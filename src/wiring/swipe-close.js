@@ -28,6 +28,7 @@ const SHEETS = [
   { sheet: '#marksSheetBox', layer: 'marks' },   // BM3
   { sheet: '#recordSheetBox', layer: 'record-sheet' },
   { sheet: '#dupSheetBox', layer: 'duplicate-prompt' },
+  { sheet: '#editionSheetBox', layer: 'edition-prompt' },
   // LB2 (docs/36A_LIBRARY_AND_LAUNCH.md): the playlist name sheet is
   // non-destructive (closing it with no name typed is just "never mind",
   // the same as its explicit × button) -- it belongs in this list, not

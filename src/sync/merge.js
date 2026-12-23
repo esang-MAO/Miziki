@@ -491,6 +491,7 @@ export function mergeRows(rows){
       // keeps {at: null}, which reads as no marks either way.
       trackMarks: mergeKeyedLastWriteWins(rows, 'trackMarks'),
       albumSplits: mergeKeyedLastWriteWins(rows, 'albumSplits'),
+      albumEditions: mergeKeyedLastWriteWins(rows, 'albumEditions'),
       // SO2 (docs/52_SOCIAL_OFF.md): rating, sleeve note and note anchor,
       // keyed by albumKey -- same per-key shape as albumKeptFor above.
       albumRating: mergeKeyedLastWriteWins(rows, 'albumRating'),
