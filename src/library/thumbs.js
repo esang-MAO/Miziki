@@ -12,7 +12,7 @@ import { rebuildPeopleIndex, updateCreditsButtonForCurrent } from './credits.js'
 import { renderProfile } from '../profile/screens.js';
 import { invalidateCrateModel } from '../crate/model.js';
 import { decodeAudioFile } from '../audio/engine.js';
-import { TRUE_PEAK_VERSION } from '../audio/loudness.js';
+import { TRUE_PEAK_VERSION, trackEdgeSilence } from '../audio/loudness.js';
 import { analyzeTrack } from '../audio/analysis-client.js';
 import { decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
 
@@ -335,6 +335,11 @@ export async function healAnalysis(){
     // reloaded with it set, the same harmless re-check loudness's own
     // check above accepts for a track whose measurement keeps failing.
     || typeof t.details.hookStart !== 'number'
+    // MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md): the silence at each end,
+    // which tells songs that run into each other. A library measured
+    // before this existed gets one more decode per track, and no second
+    // loudness or hook run.
+    || typeof t.details.tailSilenceSec !== 'number'
   ));
   await runIdlePass(targets, async t => {
     try{
@@ -348,12 +353,16 @@ export async function healAnalysis(){
         const buffer = await decodeAudioFile(raw);
         const channels = [];
         for(let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
-        // PL6 item 1: off the main thread, via the analysis worker.
-        const analysis = await analyzeTrack(channels, buffer.sampleRate);
-        t.details.loudness = analysis.loudness;
-        if(analysis.hook){
-          t.details.hookStart = analysis.hook.hookStart;
-          t.details.hookEnd = analysis.hook.hookEnd;
+        Object.assign(t.details, trackEdgeSilence(channels, buffer.sampleRate, t.gaplessDelaySec, t.duration));
+        const measured = t.details.loudness && t.details.loudness.measured && t.details.loudness.truePeakVersion === TRUE_PEAK_VERSION;
+        if(!measured || typeof t.details.hookStart !== 'number'){
+          // PL6 item 1: off the main thread, via the analysis worker.
+          const analysis = await analyzeTrack(channels, buffer.sampleRate);
+          t.details.loudness = analysis.loudness;
+          if(analysis.hook){
+            t.details.hookStart = analysis.hook.hookStart;
+            t.details.hookEnd = analysis.hook.hookEnd;
+          }
         }
         rec.details = t.details;
         await tracks.put(rec);

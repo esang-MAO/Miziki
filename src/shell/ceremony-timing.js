@@ -13,6 +13,7 @@
    so a two-disc album with at least two tracks per disc reads as four
    sides, A-D, not two. */
 import { bestSideCut, bestSideCuts, sideLengthsFromDurations, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
+import { RUN_ON_MAX_SILENCE_SEC } from '../format/plan.js';
 
 // CC5 (docs/34_CARE_AND_CONTROL.md) + box-set follow-up (Ken, 2026-11-09):
 // a single real disc's own track list, split into its normal 2
@@ -29,18 +30,19 @@ import { bestSideCut, bestSideCuts, sideLengthsFromDurations, albumRecordFormat,
 // over 22 min where avoidable," and a handful of very long tracks isn't
 // avoidable this way. Returns an array of 1, 2, 4, 6 or 8 index groups,
 // never empty for a non-empty discIdx.
-export function splitSingleDiscGroups(discIdx, durOf){
+export function splitSingleDiscGroups(discIdx, durOf, runOn){
   if(discIdx.length < 2) return [discIdx];
   const durations = discIdx.map(durOf);
+  const badCut = runOn ? (k => runOn(discIdx[k - 1], discIdx[k])) : undefined;
   const sideSum = g => g.reduce((s, i) => s + durOf(i), 0);
   const maxSide = groups => Math.max(...groups.map(sideSum));
-  const cut = bestSideCut(durations);
+  const cut = bestSideCut(durations, badCut);
   const twoWay = [discIdx.slice(0, cut), discIdx.slice(cut)];
   if(discIdx.length < 4 || maxSide(twoWay) <= DOUBLE_LP_SIDE_CAP_SEC) return twoWay;
   let best = null;
   for(const sides of [4, 6, 8]){
     if(discIdx.length < sides) break;
-    const cuts = bestSideCuts(durations, sides);
+    const cuts = bestSideCuts(durations, sides, badCut);
     const groups = [];
     let prev = 0;
     for(const c of cuts){ groups.push(discIdx.slice(prev, c)); prev = c; }
@@ -107,10 +109,22 @@ export function grooveThumpTimes(durSec, period = GROOVE.thumpEverySec){
 // spurious empty second group alongside the correct whole-disc one. Null
 // when sides are turned off or there's only one track to show.
 // trackIdx: the album's track indices in play order; tracks: S.tracks.
+// MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md): two tracks run into each other
+// when the first ends and the next begins with under
+// RUN_ON_MAX_SILENCE_SEC of silence, as the heal pass measured it. A
+// track not measured yet never counts.
+export function tracksRunOn(a, b){
+  const tail = a && a.details && a.details.tailSilenceSec;
+  const head = b && b.details && b.details.headSilenceSec;
+  return typeof tail === 'number' && typeof head === 'number'
+    && tail < RUN_ON_MAX_SILENCE_SEC && head < RUN_ON_MAX_SILENCE_SEC;
+}
+
 export function splitSides(trackIdx, tracks, enabled){
   if(!enabled || !trackIdx || trackIdx.length < 2) return null;
   const discOf = i => (tracks[i] && tracks[i].tags && tracks[i].tags.disc) || 0;
   const durOf = i => (tracks[i] && tracks[i].duration) || 0;
+  const runOn = (i, j) => tracksRunOn(tracks[i], tracks[j]);
   const discs = [...new Set(trackIdx.map(discOf))];
   let groups;
   if(discs.length > 1){
@@ -118,11 +132,11 @@ export function splitSides(trackIdx, tracks, enabled){
     for(const d of discs){
       const discIdx = trackIdx.filter(i => discOf(i) === d);
       if(discIdx.length < 2){ groups.push(discIdx); continue; }
-      const cut = bestSideCut(discIdx.map(durOf));
+      const cut = bestSideCut(discIdx.map(durOf), k => runOn(discIdx[k - 1], discIdx[k]));
       groups.push(discIdx.slice(0, cut), discIdx.slice(cut));
     }
   } else {
-    groups = splitSingleDiscGroups(trackIdx, durOf);
+    groups = splitSingleDiscGroups(trackIdx, durOf, runOn);
   }
   return groups.map((idx, k) => ({label: 'SIDE ' + String.fromCharCode(65 + k), idx}));
 }

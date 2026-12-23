@@ -363,3 +363,20 @@ test('sideBoundaryAt: a count past the album\'s own last track is not a boundary
   const s = splitSides([0,1], durTracks([600, 60]), true);
   assert.equal(sideBoundaryAt(s, 3), null);
 });
+
+test('MZF-1 rule 5: a side doesn\'t break between two songs that run into each other, unless every split would', async () => {
+  const { splitSides, tracksRunOn } = await import('../../src/shell/ceremony-timing.js');
+  const tr = (dur, head, tail) => ({ duration: dur, tags: {}, details: head === undefined ? {} : { headSilenceSec: head, tailSilenceSec: tail } });
+  const sideIdx = (idx, list) => splitSides(idx, list, true).map(s => s.idx);
+  // the balanced cut would fall between tracks 2 and 3, which run on
+  const plain = [tr(300, 1, 1), tr(300, 1, 0.05), tr(300, 0.02, 1), tr(300, 1, 1)];
+  assert.equal(tracksRunOn(plain[1], plain[2]), true);
+  assert.equal(tracksRunOn(plain[0], plain[1]), false);
+  assert.deepEqual(sideIdx([0, 1, 2, 3], plain), [[0], [1, 2, 3]], 'the next most even cut, the earlier on a tie');
+  // tracks not measured yet never count as run-on
+  assert.deepEqual(sideIdx([0, 1, 2, 3], [tr(300), tr(300), tr(300), tr(300)]), [[0, 1], [2, 3]]);
+  // two tracks that run on still make A and B: there's no other cut
+  assert.deepEqual(sideIdx([0, 1], [tr(300, 1, 0), tr(300, 0, 1)]), [[0], [1]]);
+  // keeping the pair together would put a side over 22:00, so it's split
+  assert.deepEqual(sideIdx([0, 1, 2], [tr(60, 1, 1), tr(1200, 1, 0), tr(1200, 0, 1)]), [[0, 1], [2]]);
+});

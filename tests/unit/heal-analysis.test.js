@@ -123,9 +123,9 @@ test('healAnalysis: a track that only needs hookStart still gets a single decode
   DB.db.close();
 });
 
-test('healAnalysis: a fully-measured track (current loudness version and a hookStart) is skipped entirely', async () => {
+test('healAnalysis: a fully-measured track (current loudness version, a hookStart and both edge silences) is skipped entirely', async () => {
   await openFresh();
-  const t = fakeTrack({ id: 't1', details: { loudness: { measured: true, truePeakVersion: 2 }, hookStart: 5, hookEnd: 15 } });
+  const t = fakeTrack({ id: 't1', details: { loudness: { measured: true, truePeakVersion: 2 }, hookStart: 5, hookEnd: 15, headSilenceSec: 0.4, tailSilenceSec: 1.2 } });
   resetState({ tracks: [t] });
   await tracks.put({ id: 't1', blob: new Blob(['x']) });
 
@@ -133,6 +133,22 @@ test('healAnalysis: a fully-measured track (current loudness version and a hookS
 
   assert.equal(decodeCalls.length, 0);
   assert.equal(t.details.hookStart, 5);
+  DB.db.close();
+});
+
+test('MZF-1 rule 5: a track measured before edge silence existed is decoded once for it, with no second loudness or hook run', async () => {
+  await openFresh();
+  const t = fakeTrack({ id: 't1', details: { loudness: { measured: true, truePeakVersion: 2 }, hookStart: 5, hookEnd: 15 } });
+  resetState({ tracks: [t] });
+  await tracks.put({ id: 't1', blob: new Blob(['x']) });
+
+  await healAnalysis();
+
+  assert.equal(decodeCalls.length, 1);
+  assert.equal(analyzeCalls.length, 0);
+  assert.equal(t.details.headSilenceSec, 0);
+  assert.equal(t.details.tailSilenceSec, 0);
+  assert.equal(t.details.hookStart, 5, 'the hook already found stays');
   DB.db.close();
 });
 

@@ -1,5 +1,6 @@
 import { S } from '../state.js';
 import { hapticTick } from '../ui/haptic.js';
+import { edgeSilenceOfSamples, EDGE_SILENCE_DB } from './loudness.js';
 
 /* ================= surface noise & vinyl ritual (docs/15_SURFACE_NOISE.md §1) =================
    The needle drop, lead-in, run-out and "under the music" generators
@@ -189,33 +190,20 @@ export function leadInSamples(sampleRate, durSec, seed, scale, rateHz = 0.55){
 
 // SN4: between songs -- how much silence a track already has at its start
 // or end (its trimmed audio only: gaplessDelaySec on, duration long),
-// counted in 10 ms blocks from that edge until one peaks above
-// thresholdDb, up to maxSec. A track that runs right to its edge has none,
-// and gets no gap noise: the noise only ever fills silence that's there.
-export const GAP_SILENCE_DB = -50;
+// counted by audio/loudness.js's edgeSilenceOfSamples(), the same scan the
+// heal pass stores for MZF-1's run-on rule. A track that runs right to its
+// edge has none, and gets no gap noise: the noise only ever fills silence
+// that's there.
+export const GAP_SILENCE_DB = EDGE_SILENCE_DB;
 export function edgeSilenceSec(track, edge, maxSec = 6, thresholdDb = GAP_SILENCE_DB){
   const buf = track && track.buffer;
   if(!buf || !buf.sampleRate) return 0;
   const sr = buf.sampleRate;
   const first = Math.floor((track.gaplessDelaySec || 0) * sr);
   const last = Math.min(buf.length, first + Math.floor((track.duration || buf.duration) * sr));
-  const block = Math.max(1, Math.floor(sr * 0.01));
-  const limit = Math.min(last - first, Math.floor(maxSec * sr));
-  const thresh = db(thresholdDb);
   const chans = [];
   for(let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
-  let silent = 0;
-  while(silent + block <= limit){
-    const from = edge === 'end' ? last - silent - block : first + silent;
-    let loud = false;
-    for(const ch of chans){
-      for(let i = from; i < from + block; i++){ if(ch[i] > thresh || ch[i] < -thresh){ loud = true; break; } }
-      if(loud) break;
-    }
-    if(loud) break;
-    silent += block;
-  }
-  return silent / sr;
+  return edgeSilenceOfSamples(chans, sr, first, last, edge, maxSec, thresholdDb);
 }
 
 // SN4: the groove sound for one gap: quieter and sparser than the bed,
