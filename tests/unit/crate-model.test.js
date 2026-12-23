@@ -19,7 +19,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 const {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel,
   persistCrateAnchor, crateRailJumpTarget, libraryHasGenres, crateGroupOptions, CRATE_GROUP_LABELS,
-  stickerFor, stickerAriaLabel, catalogLineFor, playedLineFor, eraTintFor, crate45ChipFor,
+  stickerFor, stickerAriaLabel, catalogLineFor, recordPlayIdx, playedLineFor, eraTintFor, crate45ChipFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved,
   CRATE_PULL_UP_PX, CRATE_PULL_REVERSAL_PX, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION, CRATE_PENDING_RELEASE_MOVE_PX,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits,
@@ -1012,4 +1012,13 @@ test('onPlatterLabel: a paused record is not called now playing', () => {
   S.playing = true; assert.equal(onPlatterLabel(), 'Now playing');
   S.playing = false; assert.equal(onPlatterLabel(), 'Paused');
   S.playing = was;
+});
+
+test('MZF-1: an album with an extras record says so after its LPs, and plays its main LP only', () => {
+  const r = lpRecord('gold', Array.from({length: 12}, () => ({dur: 6 * 60})));
+  S.tracks.push(fakeTrack('gold12', { duration: 200, tags: { title: 'Stay (Bonus Track)', artist: 'A', album: 'gold', albumArtist: 'A', track: 13, disc: 1 } }));
+  S.tracks.push(fakeTrack('gold13', { duration: 70, tags: { title: 'Voice Memo 3', artist: 'A', album: 'gold', albumArtist: 'A', track: 14, disc: 1 } }));
+  r.idx = [...r.idx, 12, 13]; r.trackCount = 14;
+  assert.match(catalogLineFor(r), /^2 LP \+ 7″ · Warp · 2001/);
+  assert.deepEqual(recordPlayIdx(r), Array.from({length: 12}, (_, k) => k));
 });

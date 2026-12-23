@@ -14,7 +14,7 @@
    turning Sides off just means there are no flips. A playlist's test
    pressing still splits by time alone (splitSingleDiscGroups()). */
 import { bestSideCut, bestSideCuts, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
-import { pressTrackSides } from '../format/plan.js';
+import { pressTrackSides, planRecord } from '../format/plan.js';
 
 // CC5 (docs/34_CARE_AND_CONTROL.md) + box-set follow-up (Ken, 2026-11-09):
 // a single real disc's own track list, split into its normal 2
@@ -114,11 +114,60 @@ function formatInput(trackIdx, tracks){
   });
 }
 
-// MZF-1 rules 3 to 5 for one album: its sides as {disc, idx, sec}, idx
-// being indices into `tracks` (S.tracks) in play order.
+// MZF-1 rule 1 (docs/70_MIZIKI_FORMAT.md): an album's tracks split into
+// the main LP and the extras record, each in play order. Versions of the
+// album's songs stay on the main LP until their own record arrives (PR 5).
+export function albumRecordParts(trackIdx, tracks){
+  const list = trackIdx || [];
+  if(list.length < 2) return { main: list, extras: [] };
+  const plan = planRecord(formatInput(list, tracks));
+  if(!plan.extras) return { main: list, extras: [] };
+  const out = new Set(plan.extras.sides.flatMap(s => s.idx));
+  return { main: list.filter((_i, k) => !out.has(k)), extras: list.filter((_i, k) => out.has(k)) };
+}
+
+// The record a track on an album is on: the extras record when it's one
+// of the extras, the main LP otherwise. What a tap on a track queues.
+export function recordOfTrack(trackIdx, i, tracks){
+  const parts = albumRecordParts(trackIdx, tracks);
+  return parts.extras.includes(i) ? parts.extras : parts.main;
+}
+
+// The extras record's own sides and size, pressed as they are (rules 2
+// and 3: its size comes from the 45 table), or null when the album has
+// none. idx values are indices into `tracks`.
+export function extrasRecordFor(trackIdx, tracks){
+  const { extras } = albumRecordParts(trackIdx, tracks);
+  if(!extras.length) return null;
+  const sides = pressTrackSides(formatInput(extras, tracks)).map((s, k) => ({
+    label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => extras[j]), sec: s.sec,
+  }));
+  return { idx: extras, sides, format: extrasFormatOf(sides) };
+}
+function extrasFormatOf(sides){
+  return sides.length > 2 ? albumRecordFormat([0], '33') : albumRecordFormat(sides.map(s => s.sec), 'auto');
+}
+
+// The sides of a record's tracks pressed exactly as given, with nothing
+// sent to an extras record: what the player plays while an extras record
+// is on the platter.
+export function extrasSides(extrasIdx, tracks, enabled){
+  if(!enabled || !extrasIdx || extrasIdx.length < 2) return null;
+  return pressTrackSides(formatInput(extrasIdx, tracks)).map((s, k) => ({
+    label: 'SIDE ' + String.fromCharCode(65 + k), idx: s.idx.map(j => extrasIdx[j]),
+  }));
+}
+export function extrasFormatFor(extrasIdx, tracks){
+  return extrasFormatOf(pressTrackSides(formatInput(extrasIdx, tracks)));
+}
+
+// MZF-1 rules 3 to 5 for one album's main LP: its sides as {disc, idx,
+// sec}, idx being indices into `tracks` (S.tracks) in play order. An
+// extras record's tracks are left out (albumRecordParts()).
 function albumSidesOf(trackIdx, tracks){
-  return pressTrackSides(formatInput(trackIdx, tracks))
-    .map(s => ({ disc: s.disc, idx: s.idx.map(k => trackIdx[k]), sec: s.sec }));
+  const main = albumRecordParts(trackIdx, tracks).main;
+  return pressTrackSides(formatInput(main, tracks))
+    .map(s => ({ disc: s.disc, idx: s.idx.map(k => main[k]), sec: s.sec }));
 }
 
 // The album's sides, as the gatefold, player and crate show them. Null
@@ -169,7 +218,7 @@ export function discGroupsFor(trackIdx, tracks){
   if(runs.every(r => r.sides.length <= 2)){
     if(runs.length === 1){
       const first = tracks[trackIdx[0]];
-      return [{ disc: (first && first.tags && first.tags.disc) || 0, idx: trackIdx }];
+      return [{ disc: (first && first.tags && first.tags.disc) || 0, idx: sides.flatMap(s => s.idx) }];
     }
     return runs.map(r => ({ disc: r.disc, idx: r.sides.flatMap(s => s.idx) }));
   }

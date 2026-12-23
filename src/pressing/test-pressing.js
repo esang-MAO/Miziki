@@ -13,7 +13,7 @@
 import { S } from '../state.js';
 import { albumTracks } from '../library/model.js';
 import { albumKey } from '../record-art/tiers.js';
-import { splitSides, splitSingleDiscGroups } from '../shell/ceremony-timing.js';
+import { splitSides, splitSingleDiscGroups, albumRecordParts, extrasSides } from '../shell/ceremony-timing.js';
 
 // Decision 15: fewer than two present songs plays as today (no record of
 // its own), so there's nothing to press.
@@ -36,9 +36,19 @@ export function isTestPressing(i){
 // The record the song at index i is on: the test pressing's own order when
 // it's on one, otherwise its album's tracks (albumTracks()), or null for a
 // song with no album.
+// MZF-1 rule 1 (docs/70_MIZIKI_FORMAT.md): an album's extras are a record
+// of their own, so a song on them is on that record, not the main LP.
 export function recordTracks(t, i){
   if(isTestPressing(i)) return S.testPressing.idx;
-  return t && t.tags && t.tags.album ? albumTracks(albumKey(t)) : null;
+  if(!(t && t.tags && t.tags.album)) return null;
+  const parts = albumRecordParts(albumTracks(albumKey(t)), S.tracks);
+  return parts.extras.includes(i) ? parts.extras : parts.main;
+}
+
+// True when the song at index i is on its album's extras record.
+export function isOnExtras(t, i){
+  if(isTestPressing(i) || !(t && t.tags && t.tags.album)) return false;
+  return albumRecordParts(albumTracks(albumKey(t)), S.tracks).extras.includes(i);
 }
 
 // splitSides()'s answer for whichever record that is. A test pressing
@@ -48,6 +58,7 @@ export function recordTracks(t, i){
 // when Sides is off or there's nothing to split (decision 8).
 export function recordSides(t, i, enabled){
   if(isTestPressing(i)) return pressingSides(S.testPressing.idx, enabled);
+  if(isOnExtras(t, i)) return extrasSides(recordTracks(t, i), S.tracks, enabled);
   return splitSides(recordTracks(t, i), S.tracks, enabled);
 }
 
@@ -68,7 +79,7 @@ export function sameRecord(a, i, b, j){
   if(!a || !b) return false;
   const ai = isTestPressing(i), bj = isTestPressing(j);
   if(ai || bj) return ai && bj;
-  return albumKey(a) === albumKey(b);
+  return albumKey(a) === albumKey(b) && isOnExtras(a, i) === isOnExtras(b, j);
 }
 
 // TP2: the name the record goes by wherever a seed or an identity is keyed
@@ -78,7 +89,8 @@ export function sameRecord(a, i, b, j){
 // song on it shares one.
 export function recordKey(t, i){
   if(isTestPressing(i)) return 'test:' + S.testPressing.name;
-  return t ? albumKey(t) : '';
+  if(!t) return '';
+  return isOnExtras(t, i) ? albumKey(t) + ':extras' : albumKey(t);
 }
 
 // TP3/TP4: the words the white jacket uses. "one side", "2 sides".

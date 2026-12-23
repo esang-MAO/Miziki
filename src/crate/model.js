@@ -10,8 +10,8 @@ import { albumMetalFor } from '../record-art/metals.js';
 import { queueSave } from '../storage/meta.js';
 import { CRATE_ALPHABET } from './constants.js';
 import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
-import { albumFormatFor, discGroupsFor } from '../shell/ceremony-timing.js';
-import { RPM_45, formatRecordName, formatChipText } from '../record-art/format.js';
+import { albumFormatFor, discGroupsFor, albumRecordParts, extrasRecordFor } from '../shell/ceremony-timing.js';
+import { RPM_45, formatRecordName, formatChipText, formatSizeText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
 
 // AU10 (docs/16_AUDIO.md §5): the one place a crate record's own format is
@@ -673,6 +673,13 @@ export function clampToSection(section, value){
 // default, so it stays unlabeled, the same restraint stickerFor()/the
 // crate's own format chip already apply).
 function catalogFormatPrefix(record){
+  // MZF-1: an album with an extras record says so after the main LP: "2 LP + 7″".
+  const main = catalogMainFormat(record);
+  const extras = record && record.kind === 'album' && record.idx ? extrasRecordFor(albumPlayOrder(record.albumId, record.idx), S.tracks) : null;
+  if(!extras) return main;
+  return [(main[0] || 'LP') + ' + ' + formatSizeText(extras.format.size)];
+}
+function catalogMainFormat(record){
   // CL2 (docs/68_CRATE_IDEAS.md): a record on two or more LPs says so first
   const lps = crateLpCountFor(record);
   if(lps >= 2) return [lps + ' LP'];
@@ -879,10 +886,12 @@ export function shuffledRecordsIdx(records, rand = Math.random){
   return order.reduce((acc, r) => acc.concat(recordPlayIdx(r)), []);
 }
 
+// MZF-1 rule 1: an album plays its main LP; its extras record plays on its
+// own, from the gatefold, so it never runs on after the last side.
 export function recordPlayIdx(item){
   if(!item || !item.idx || !item.idx.length) return [];
   if(item.kind !== 'album') return item.idx.slice();
-  return albumPlayOrder(item.albumId, item.idx);
+  return albumRecordParts(albumPlayOrder(item.albumId, item.idx), S.tracks).main;
 }
 
 // What the crate calls the record on the platter: a paused one isn't playing.

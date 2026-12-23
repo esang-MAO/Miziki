@@ -32,7 +32,10 @@ let nextFormat = { size: '12"', speed: 33.333 };
 mock.module(new URL('../../src/shell/ceremony-timing.js', import.meta.url).href, {
   // TP2: transport.js now reaches ceremony-timing.js through
   // pressing/test-pressing.js too, which imports splitSingleDiscGroups
-  namedExports: { splitSides(){ return null; }, splitSingleDiscGroups(idx){ return [idx]; }, albumFormatFor(){ return nextFormat; } },
+  namedExports: { splitSides(){ return null; }, splitSingleDiscGroups(idx){ return [idx]; },
+    // MZF-1: the extras record (pressing/test-pressing.js, transport.js)
+    albumRecordParts(idx){ return { main: idx || [], extras: [] }; }, extrasSides(){ return null; }, extrasFormatFor(){ return { size:'7"', speed: 45 }; },
+    albumFormatFor(){ return nextFormat; } },
 });
 mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
   namedExports: { routeSource(){}, applyLoudnessNorm(){}, applyWobbleRate(){}, applyCharacter(){} },

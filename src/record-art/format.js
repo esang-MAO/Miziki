@@ -203,6 +203,9 @@ export function formatChipText(format){
   return format.size + ' · ' + formatSpeedText(format.speed);
 }
 
+// A record size as printed: '7"' → '7″'.
+export function formatSizeText(size){ return String(size || '').replace(/"/g, '″'); }
+
 export function formatSpeedText(speed){
   return speed === RPM_45 ? '45' : '33⅓';
 }

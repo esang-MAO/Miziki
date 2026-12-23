@@ -104,3 +104,18 @@ test('sameRecord with no test pressing compares albums as today', () => {
   assert.equal(sameRecord(S.tracks[3], 3, S.tracks[6], 6), false);
   assert.equal(sameRecord(null, 0, S.tracks[6], 6), false);
 });
+
+test('MZF-1 rule 1: an album\'s extras are a record of their own, which plays on its own', async () => {
+  const { recordKey } = await import('../../src/pressing/test-pressing.js');
+  const t = (id, title, dur) => ({ id, duration: dur, tags: { album: 'Gold', title, artist: 'A', track: 0 } });
+  S.tracks = [t('g1', 'Intro', 70), t('g2', 'Ocean Floor', 240), t('g3', 'Paper Moons', 230), t('g4', 'Lagos Rain', 260),
+    t('g5', 'Night Bus', 250), t('g6', 'Stay (Bonus Track)', 200), t('g7', 'Voice Memo 3', 70)];
+  S.tracks.forEach((x, k) => { x.tags.track = k + 1; });
+  assert.deepEqual(recordTracks(S.tracks[1], 1), [0, 1, 2, 3, 4], 'the main LP');
+  assert.deepEqual(recordTracks(S.tracks[5], 5), [5, 6], 'the extras record');
+  assert.equal(sameRecord(S.tracks[4], 4, S.tracks[5], 5), false, 'the last side ends the album; the extras never run on after it');
+  assert.equal(sameRecord(S.tracks[5], 5, S.tracks[6], 6), true);
+  assert.equal(recordKey(S.tracks[5], 5), recordKey(S.tracks[0], 0) + ':extras');
+  assert.deepEqual(recordSides(S.tracks[5], 5, true).map(s => s.idx), [[5], [6]]);
+  assert.deepEqual(recordSides(S.tracks[0], 0, true).flatMap(s => s.idx), [0, 1, 2, 3, 4]);
+});
