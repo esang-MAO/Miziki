@@ -82,6 +82,21 @@ function crateArtCacheSet(tier, albumId, url){
 // looks up (building on demand) an album's crate-tier object URL, through
 // a small LRU so a long flick never accumulates hundreds of live object
 // URLs (spec §B2)
+// CL6 (docs/68_CRATE_IDEAS.md): one cover's small tier as a short-lived
+// object URL, outside the LRU above, for the colour pass, which reads every
+// cover once and would otherwise push the visible ones out. The caller
+// revokes it.
+export async function crateArtSampleURL(albumId){
+  const key = crateTierKey('S', albumId);
+  let rec = await artwork.get(key);
+  if(!rec){
+    if(!(await buildCrateTier(albumId, 'S'))) return null;
+    rec = await artwork.get(key);
+    if(!rec) return null;
+  }
+  return URL.createObjectURL(rec.blob);
+}
+
 export async function getCrateArtURL(albumId, tier){
   const cache = crateArtCache[tier];
   if(cache.has(albumId)){

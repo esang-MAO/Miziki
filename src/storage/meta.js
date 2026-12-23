@@ -143,7 +143,7 @@ function applyPrefs(p){
     document.querySelectorAll('#libLayoutToggle [data-layout]').forEach(b =>
       b.setAttribute('aria-pressed', String(b.dataset.layout === S.libraryLayout)));
   }
-  if(p.crateGroup === 'az' || p.crateGroup === 'genre' || p.crateGroup === 'decade' || p.crateGroup === 'label') S.crateGroup = p.crateGroup;
+  if(p.crateGroup === 'az' || p.crateGroup === 'genre' || p.crateGroup === 'decade' || p.crateGroup === 'label' || p.crateGroup === 'colour') S.crateGroup = p.crateGroup;
   if(p.crateAnchor) S.crateAnchor = p.crateAnchor;
   if(typeof p.albumSides === 'boolean'){
     S.albumSides = p.albumSides;

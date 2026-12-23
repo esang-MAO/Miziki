@@ -77,6 +77,12 @@ test('round trip: crateGroup "decade" survives (CR4)', () => {
   assert.equal(parsed.crateGroup, 'decade');
 });
 
+// CL6 (docs/68_CRATE_IDEAS.md): Colour order is a fifth value
+test('round trip: crateGroup "colour" survives (CL6)', () => {
+  const parsed = parsePrefs(serializePrefs(fakeS({ crateGroup: 'colour' })));
+  assert.equal(parsed.crateGroup, 'colour');
+});
+
 // CL1 (docs/68_CRATE_IDEAS.md): the Label sort is a fourth value
 test('round trip: crateGroup "label" survives (CL1)', () => {
   const parsed = parsePrefs(serializePrefs(fakeS({ crateGroup: 'label' })));

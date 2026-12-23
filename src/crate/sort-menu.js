@@ -21,6 +21,7 @@ import { invalidateCrateModel, crateGroupOptions, libraryHasGenres, CRATE_GROUP_
 import { updateTicker } from './ticker.js';
 import { crateCanPull, pullRecordFromCrate } from './view.js';
 import { clearPulledAlbum } from './pick.js';
+import { setCrateColourListeners, loadCrateColours } from './colour.js';
 
 const LAYER = 'crate-sort-menu';
 export const PULL_LABEL = 'Pull one for me';
@@ -71,18 +72,38 @@ function pullOne(){
   pullRecordFromCrate();
 }
 
-function pickCrateGroup(key){
+async function pickCrateGroup(key){
   closeLayer(LAYER);
   if(key === S.crateGroup) return;
   // PK3 decision 15: a new order takes the "Pulled for you" tag off.
   clearPulledAlbum();
   S.crateGroup = key;
+  // CL6: the colours already found, before the crate is drawn in Colour
+  if(key === 'colour') await loadCrateColours();
   invalidateCrateModel();
   queueSave();
   renderTracks();
 }
 
+// CL6 (docs/68_CRATE_IDEAS.md): while the colour pass runs, the sort row's
+// count says how far it's got; when it's done, the crate is drawn again,
+// once, with every record in its band.
+function wireCrateColourPass(){
+  setCrateColourListeners({
+    progress: (n, total) => {
+      const countEl = $('#crateRecordCount');
+      if(countEl && S.crateGroup === 'colour' && S.view.mode === 'crate') countEl.textContent = 'Sorting by colour · ' + n + ' of ' + total;
+    },
+    done: () => {
+      if(S.crateGroup !== 'colour') return;
+      invalidateCrateModel();
+      if(S.view.mode === 'crate') renderTracks();
+    },
+  });
+}
+
 export function wireCrateSortMenu(){
+  wireCrateColourPass();
   const btn = $('#crateGroupToggleTab'), scrim = $('#crateSortMenuScrim');
   if(btn) btn.addEventListener('click', () => openCrateSortMenu(btn));
   if(scrim) scrim.addEventListener('click', () => closeLayer(LAYER));

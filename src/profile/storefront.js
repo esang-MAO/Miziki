@@ -1189,6 +1189,7 @@ function shelfBayKey(it){
   if(S.crateGroup === 'decade'){ const k = decadeKeyFor(it.year); return k === 'undated' ? 'Undated' : k; }
   if(S.crateGroup === 'genre') return it.genreGroup || it.genre || 'Unsorted';
   if(S.crateGroup === 'label') return it.labelGroup || 'Other labels';
+  if(S.crateGroup === 'colour') return it.colourBand || 'Not sorted yet';
   return crateLetterFor(it.artist);
 }
 
