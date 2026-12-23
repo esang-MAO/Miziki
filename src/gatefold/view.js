@@ -45,7 +45,7 @@ import { isAfterSunset } from '../sundown/day.js';
 import { KEPT_FOR_PHASES } from '../sundown/spin-wording.js';
 import { persistAlbumKeptFor } from '../history/sessions.js';
 import { runGatefoldHandoff } from '../shell/handoff.js';
-import { splitSides, albumFormatFor, discGroupsFor } from '../shell/ceremony-timing.js';
+import { splitSides, albumFormatFor, discGroupsFor, albumRecordParts, extrasRecordFor, recordOfTrack } from '../shell/ceremony-timing.js';
 import { openLayer, closeLayer, closeLayerThen, forceCloseLayer } from '../shell/nav-stack.js';
 import { gatefoldGeometry, gatefoldRowLayout } from './geometry.js';
 import { queueSave } from '../storage/meta.js';
@@ -288,6 +288,7 @@ function gatefoldTrackRow(i, pos, trackIdx, playHandler, reorderCtl, selecting){
   row.className = 'gf-track-row';
   row.setAttribute('role','listitem');
   row.dataset.pos = pos;
+  row.dataset.idx = String(i);
   const isNow = i === S.index;
   row.classList.toggle('gf-now-playing', isNow);
   if(selecting){
@@ -302,7 +303,7 @@ function gatefoldTrackRow(i, pos, trackIdx, playHandler, reorderCtl, selecting){
     row.appendChild(check);
   }
   const num = el('span','gf-tn');
-  if(isNow) num.appendChild(gatefoldNowGlyph()); else num.textContent = String(pos).padStart(2,'0');
+  if(isNow) num.appendChild(gatefoldNowGlyph()); else num.textContent = gatefoldRowNumber(pos);
   row.appendChild(num);
   row.appendChild(el('span','gf-tt', t.tags.title));
   if(reorderCtl) row.appendChild(reorderCtl);
@@ -386,7 +387,8 @@ export function gatefoldTrackMenuPlayFromHere(){
   if(!gfTrackMenuCtx) return;
   const { i, trackIdx } = gfTrackMenuCtx;
   closeLayer('gf-track-menu');
-  setQueue(trackIdx, trackIdx.indexOf(i), true);
+  const rec = recordOfTrack(trackIdx, i, S.tracks);
+  setQueue(rec, rec.indexOf(i), true);
 }
 export function gatefoldTrackMenuPlayNext(){
   if(!gfTrackMenuCtx) return;
@@ -597,14 +599,41 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
       });
     });
   } else {
-    trackIdx.forEach((i,k) => {
-      host.appendChild(gatefoldTrackRow(i, k + 1, trackIdx, playHandler));
+    albumRecordParts(trackIdx, S.tracks).main.forEach((i,k) => {
+      host.appendChild(gatefoldTrackRow(i, trackIdx.indexOf(i) + 1, trackIdx, playHandler));
       if(anchor && anchor.side === 'A' && anchor.track === k + 1){
         host.appendChild(el('div','gf-anchor-note', anchorSocial.note));
       }
     });
   }
+  gatefoldExtrasSection(host, trackIdx, playHandler);
   return host;
+}
+
+// MZF-1 rule 1 (docs/70_MIZIKI_FORMAT.md): the album's bonus material on a
+// record of its own, under the main LP's sides: its size from the 45 table,
+// its rows numbered by their place on it ("A", "B", or "A1", "A2" when a
+// side holds more than one), and a Play that plays it on its own.
+function gatefoldExtrasSection(host, trackIdx, playHandler){
+  const extras = extrasRecordFor(trackIdx, S.tracks);
+  if(!extras) return;
+  const total = extras.idx.reduce((s, i) => s + (S.tracks[i].duration || 0), 0);
+  const head = el('div','gf-side-head gf-extras-head');
+  head.appendChild(el('b', null, 'EXTRAS · ' + extras.format.size.replace('"', '″') + ' AT ' + formatSpeedText(extras.format.speed)));
+  head.appendChild(el('span', null, fmt(total)));
+  const play = el('button', 'gf-side-play');
+  play.type = 'button';
+  play.setAttribute('aria-label', 'Play the extras');
+  play.appendChild(el('span', 'gf-side-play-pill', '▶ Play'));
+  play.addEventListener('click', () => (playHandler || gatefoldPlayTrack)(trackIdx, extras.idx[0]));
+  head.appendChild(play);
+  host.appendChild(head);
+  extras.sides.forEach(side => {
+    const letter = side.label.replace('SIDE ', '');
+    side.idx.forEach((i, k) => {
+      host.appendChild(gatefoldTrackRow(i, side.idx.length > 1 ? letter + (k + 1) : letter, trackIdx, playHandler));
+    });
+  });
 }
 
 // credit names close the gatefold before opening the person view, so the
@@ -841,8 +870,8 @@ function gatefoldOnPlatter(item){
 // (discGroupsFor() returns one entry whose own `disc` already falls
 // back to 0 the same way), so the plain tag read below still covers it.
 function gatefoldDiscOf(trackIndex){
-  if(GF && GF.trackIdx && GF.trackIdx.length){
-    const group = discGroupsFor(GF.trackIdx, S.tracks).find(g => g.idx.includes(trackIndex));
+  if(GF && GF.discGroups){
+    const group = GF.discGroups.find(g => g.idx.includes(trackIndex));
     if(group) return group.disc;
   }
   const t = S.tracks[trackIndex];
@@ -978,6 +1007,15 @@ function gatefoldLayoutSleeveRows(layout){
   });
 }
 
+// The sleeve pockets: one per LP (discGroupsFor()), then, MZF-1, a smaller
+// one for the extras record, marked with its size.
+function gatefoldPocketGroups(trackIdx){
+  const groups = discGroupsFor(trackIdx, S.tracks);
+  const extras = extrasRecordFor(trackIdx, S.tracks);
+  if(extras) groups.push({ disc: 'x', idx: extras.idx, size: extras.format.size });
+  return groups;
+}
+
 function gatefoldBuildSleevePockets(discGroups){
   const pockets = $('#gfSleevePockets');
   const layout = gatefoldRowLayout(discGroups.length);
@@ -985,6 +1023,7 @@ function gatefoldBuildSleevePockets(discGroups){
   const first = $('#gfSleeveDiscWrap');
   first.classList.remove('gf-disc-out');
   first.setAttribute('data-disc', String(discGroups[0] ? discGroups[0].disc : 0));
+  first.classList.toggle('gf-pocket-small', !!(discGroups[0] && discGroups[0].size));
   const applyRow = (wrap, i) => {
     const pos = layout[i];
     if(!pos) { delete wrap.dataset.gfRow; wrap.style.bottom = ''; wrap.style.removeProperty('--gf-row-x'); wrap.style.removeProperty('--gf-row'); return; }
@@ -1000,14 +1039,18 @@ function gatefoldBuildSleevePockets(discGroups){
     clone.classList.add('gf-sleeve-disc-wrap-extra');
     clone.classList.remove('gf-disc-out', 'gf-disc-empty');
     clone.setAttribute('data-disc', String(discGroups[k].disc));
+    clone.classList.toggle('gf-pocket-small', !!discGroups[k].size);
     applyRow(clone, k);
     pockets.appendChild(clone);
   }
   // CG4: each sleeve's disc number, in reading order, only when there's
   // more than one to tell apart.
+  // MZF-1: the extras record's pocket says its size instead ("7″").
+  const lps = discGroups.filter(g => !g.size).length;
   gatefoldSleevePocketEls().forEach((wrap, k) => {
     const pencil = wrap.querySelector('.gf-disc-pencil');
-    if(pencil) pencil.textContent = discGroups.length > 1 ? 'Disc ' + (k + 1) : '';
+    const g = discGroups[k];
+    if(pencil) pencil.textContent = g && g.size ? g.size.replace('"', '″') : (lps > 1 ? 'Disc ' + (k + 1) : '');
   });
   gatefoldLayoutSleeveRows(layout);
 }
@@ -1020,8 +1063,8 @@ function gatefoldBuildSleevePockets(discGroups){
 // neither does any sleeve while Track order or Select is open.
 export function gatefoldPlaySleeve(wrap){
   if(!GF || GF.reordering || GF.selecting || !wrap || wrap.classList.contains('gf-disc-empty')) return;
-  const disc = Number(wrap.getAttribute('data-disc'));
-  const group = (GF.discGroups || []).find(g => g.disc === disc);
+  const disc = wrap.getAttribute('data-disc');
+  const group = (GF.discGroups || []).find(g => String(g.disc) === disc);
   if(!group || !group.idx.length) return;
   gatefoldPlayTrack(GF.trackIdx, group.idx[0]);
 }
@@ -1052,7 +1095,7 @@ function updateGatefoldSleeveState(){
   const onPlatter = gatefoldOnPlatter(GF.item);
   const playingDisc = onPlatter ? gatefoldDiscOf(S.index) : null;
   gatefoldSleevePocketEls().forEach(wrap => {
-    wrap.classList.toggle('gf-disc-empty', onPlatter && Number(wrap.getAttribute('data-disc')) === playingDisc);
+    wrap.classList.toggle('gf-disc-empty', onPlatter && wrap.getAttribute('data-disc') === String(playingDisc));
   });
   // RW7 (docs/23_RHYTHM_AND_WEAR.md): the gatefold's own sleeve/disc, the
   // same CSS layer the crate card and player sleeve use. GF5 point 4: the
@@ -1073,7 +1116,7 @@ function updateGatefoldSleeveState(){
 // played track is actually on); omitted, it falls back to the first.
 function gatefoldSleeveFlourish(discNumber){
   const pockets = gatefoldSleevePocketEls();
-  const wrap = (discNumber != null && pockets.find(w => Number(w.getAttribute('data-disc')) === discNumber)) || pockets[0];
+  const wrap = (discNumber != null && pockets.find(w => w.getAttribute('data-disc') === String(discNumber))) || pockets[0];
   if(!wrap) return;
   wrap.classList.add('gf-disc-out');
   setTimeout(() => { wrap.classList.remove('gf-disc-out'); updateGatefoldSleeveState(); }, 400);
@@ -1090,16 +1133,18 @@ function gatefoldPlayTrack(trackIdx, i){
   const albumId = GF && GF.item && GF.item.albumId;
   const curr = current();
   const sameAlbum = !!albumId && !!curr && albumKey(curr) === albumId;
+  // MZF-1 rule 1: the main LP and the extras record each play on their own.
+  const rec = recordOfTrack(trackIdx, i, S.tracks);
   if(sameAlbum || !S.playInFullPlayer){
-    setQueue(trackIdx, trackIdx.indexOf(i), false);
+    setQueue(rec, rec.indexOf(i), false);
     play();
     gatefoldSleeveFlourish(gatefoldDiscOf(i));
     return;
   }
   const playedDisc = gatefoldDiscOf(i);
-  const startWrap = gatefoldSleevePocketEls().find(w => Number(w.getAttribute('data-disc')) === playedDisc) || $('#gfSleeveDiscWrap');
+  const startWrap = gatefoldSleevePocketEls().find(w => w.getAttribute('data-disc') === String(playedDisc)) || $('#gfSleeveDiscWrap');
   const startRect = startWrap.getBoundingClientRect();
-  setQueue(trackIdx, trackIdx.indexOf(i), false);
+  setQueue(rec, rec.indexOf(i), false);
   if(REDUCED){
     // no flight — the player opens with the record already seated, then audio.
     // {skipHistory:true}: forceCloseLayer's own history.go() is asynchronous,
@@ -1128,7 +1173,12 @@ export function gatefoldPlayRecord(){
 
 function gatefoldRestoreRowNumber(row){
   const num = row.querySelector('.gf-tn');
-  if(num) num.textContent = String(row.dataset.pos).padStart(2,'0');
+  if(num) num.textContent = gatefoldRowNumber(row.dataset.pos);
+}
+// A main-LP row shows the file's own track number ("04"); an extras row
+// shows its place on the extras record ("A", "A1"), passed as a letter.
+function gatefoldRowNumber(pos){
+  return /^[A-Z]/.test(String(pos)) ? String(pos) : String(pos).padStart(2,'0');
 }
 
 // live-updates the now-playing marker without rebuilding the whole panel —
@@ -1144,11 +1194,10 @@ export function updateGatefoldNowPlaying(){
   });
   const t = current();
   if(!t || albumKey(t) !== GF.item.albumId) return;
-  let pos = -1;
-  GF.trackIdx.forEach((i, k) => { if(i === S.index) pos = k; });
-  const rows = document.querySelectorAll('.gf-track-row');
-  if(pos < 0 || pos >= rows.length) return;
-  const row = rows[pos];
+  // MZF-1: rows are found by their track, since the extras record's rows
+  // follow the main LP's rather than the file order.
+  const row = Array.from(document.querySelectorAll('.gf-track-row')).find(r => r.dataset.idx === String(S.index));
+  if(!row) return;
   row.classList.add('gf-now-playing');
   const num = row.querySelector('.gf-tn');
   if(num){ num.innerHTML = ''; num.appendChild(gatefoldNowGlyph()); }
@@ -2217,7 +2266,7 @@ export async function gatefoldStepTo(item, dir){
   const format = gatefoldItemFormat(item);
   Object.assign(g, { item, trackIdx, panel: 'right', turnedOver: false,
     geom: gatefoldGeometry(format, window.innerWidth),
-    discGroups: discGroupsFor(trackIdx, S.tracks),
+    discGroups: gatefoldPocketGroups(trackIdx),
     night: isAfterSunset(currentDayPosition().phase) });
   g.selection.clear();
   const overlay = $('#gatefold');
@@ -2270,7 +2319,7 @@ export function openGatefold(item, opts){
   // Stored on GF since several later functions (flourish, the empty-
   // pocket toggle, the handoff start rect) need it for as long as this
   // open lasts, the same lifetime GF.geom already has.
-  const discGroups = discGroupsFor(trackIdx, S.tracks);
+  const discGroups = gatefoldPocketGroups(trackIdx);
   // GF11 point 2: "changes apply when the gatefold opens; an open
   // gatefold doesn't change under the user mid-look" -- read once here,
   // off the real wall-clock sky (currentDayPosition() folds in only the

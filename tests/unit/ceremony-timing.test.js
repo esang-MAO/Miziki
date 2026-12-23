@@ -409,3 +409,23 @@ test('MZF-1 rules 3 and 4: the app presses albums with the format engine', async
   assert.equal(lens.length, 16, "four 5-minute songs a side at most, so 16 sides, eight LPs");
   assert.ok(lens.every(s => s <= 22 * 60));
 });
+
+test('MZF-1 rule 1: the extras leave the main LP\'s sides, discs and length, and play as their own record', async () => {
+  const { splitSides, discGroupsFor, sideLengthsFor, albumRecordParts, extrasRecordFor, recordOfTrack } = await import('../../src/shell/ceremony-timing.js');
+  const tr = (title, dur) => ({ duration: dur, tags: { title }, details: {} });
+  const list = [tr('One', 240), tr('Two', 240), tr('Three', 240), tr('Four', 240), tr('Five', 240), tr('Six', 240),
+    tr('Stay (Bonus Track)', 200), tr('Voice Memo 3', 70)];
+  const all = list.map((_t, i) => i);
+  assert.deepEqual(albumRecordParts(all, list), { main: [0, 1, 2, 3, 4, 5], extras: [6, 7] });
+  assert.deepEqual(splitSides(all, list, true).flatMap(s => s.idx), [0, 1, 2, 3, 4, 5]);
+  assert.deepEqual(discGroupsFor(all, list).flatMap(d => d.idx), [0, 1, 2, 3, 4, 5]);
+  assert.equal(sideLengthsFor(all, list).reduce((a, b) => a + b, 0), 6 * 240);
+  const extras = extrasRecordFor(all, list);
+  assert.deepEqual(extras.idx, [6, 7]);
+  assert.deepEqual(extras.sides.map(s => s.idx), [[6], [7]]);
+  assert.equal(extras.format.size, '7"');
+  assert.deepEqual(recordOfTrack(all, 7, list), [6, 7]);
+  assert.deepEqual(recordOfTrack(all, 2, list), [0, 1, 2, 3, 4, 5]);
+  // an album with no bonus material has no extras record
+  assert.equal(extrasRecordFor([0, 1, 2, 3], list), null);
+});

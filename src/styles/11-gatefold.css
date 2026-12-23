@@ -596,6 +596,10 @@
   color:rgba(59,50,41,.78);transform:rotate(-2deg);transform-origin:left bottom;transition:opacity .3s}
 .gf-disc-pencil:empty{display:none}
 .gf-sleeve-disc-wrap.gf-disc-empty .gf-disc-pencil{opacity:0}
+/* MZF-1 (docs/70_MIZIKI_FORMAT.md): the extras record's pocket, a 7″ or
+   10″ beside the LPs -- the same pocket drawn smaller, its visible bottom
+   edge (two-thirds down the box) kept on the row's line. */
+.gf-sleeve-disc-wrap.gf-pocket-small{scale:.62;transform-origin:50% 66.6667%}
 /* CG5: the sleeves rise into place from behind the mini player as the
    spread settles -- once per open (.gf-sleeves-rise is a one-shot class,
    view.js gatefoldChromeIn()). translate, not transform, so it never

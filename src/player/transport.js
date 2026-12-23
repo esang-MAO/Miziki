@@ -2,8 +2,8 @@ import { S, current } from '../state.js';
 import { $ } from '../util/dom.js';
 import { clamp } from '../util/math.js';
 import { albumKey } from '../record-art/tiers.js';
-import { albumFormatFor } from '../shell/ceremony-timing.js';
-import { isTestPressing, recordTracks, recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
+import { albumFormatFor, extrasFormatFor } from '../shell/ceremony-timing.js';
+import { isTestPressing, recordTracks, recordSides, recordKey, sameRecord, isOnExtras } from '../pressing/test-pressing.js';
 import { routeSource, applyLoudnessNorm, applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { rotationHz, RPM_33, RPM_45, sideFullness, formatChipText, platterSizeAttr, platterSpeedAttr } from '../record-art/format.js';
 import { grooveBandsForSide, labelInnerPctForSize } from '../record-art/grooves.js';
@@ -410,8 +410,11 @@ export function load(i){
   const pressing = isTestPressing(i);
   const albumTrackIdx = recordTracks(t, i);
   const prevFormat = S.recordFormat;
+  // MZF-1: an extras record takes its own size from the 45 table, never
+  // the album's own override.
   S.recordFormat = (albumTrackIdx && !pressing)
-    ? albumFormatFor(albumTrackIdx, S.tracks, (S.albumFormat && S.albumFormat[albumKey(t)]) || 'auto')
+    ? (isOnExtras(t, i) ? extrasFormatFor(albumTrackIdx, S.tracks)
+      : albumFormatFor(albumTrackIdx, S.tracks, (S.albumFormat && S.albumFormat[albumKey(t)]) || 'auto'))
     : { size:'12"', speed: RPM_33 };
   S.pendingShellInfo = updateShellAlbum(t);
   applyDiscVariant(t, S.pendingShellInfo.sameAlbum);

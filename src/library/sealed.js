@@ -7,6 +7,7 @@ import { renderTracks } from './view.js';
 import { setQueue } from '../player/queue.js';
 import { play } from '../player/transport.js';
 import { runStartSequence } from '../shell/start-sequence.js';
+import { recordOfTrack } from '../shell/ceremony-timing.js';
 
 /* ================= S5: sealed records =================
    S.sealed is its own saved list, independent of S.albumLastPlayed/session
@@ -48,7 +49,8 @@ export function breakSeal(albumId){
 // spec §5). Used by the crate's own Play affordances for a sealed record
 // (list/crate rows), unchanged by GF8.
 export function sealedQuietPlay(trackIdx, i){
-  setQueue(trackIdx, trackIdx.indexOf(i), false);
+  const rec = recordOfTrack(trackIdx, i, S.tracks);   // MZF-1: the main LP, or the extras record on its own
+  setQueue(rec, rec.indexOf(i), false);
   runStartSequence(current(), S.pendingShellInfo, play);
 }
 
