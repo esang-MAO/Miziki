@@ -29,7 +29,7 @@ import {
   ensureCrateModel, invalidateCrateModel, crateLatelyStale, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, crateLpCountFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
-  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx,
+  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx, crateDividerRecords, shuffledRecordsIdx,
 } from './model.js';
 import { resolveLastPlayedAlbum } from '../launch/intro.js';
 import { libGo } from '../library/trail.js';
@@ -1112,10 +1112,21 @@ export function renderCrate(host){
       info.appendChild(el('p','crate-info-sub', dividerDescFor(item)));
       info.appendChild(el('p','crate-info-meta', item.meta));
       if(item.idx && item.idx.length){
+        const actions = el('div','crate-divider-actions');
         const playAllBtn = el('button','crate-divider-playall','Play all');
         playAllBtn.setAttribute('aria-label','Play all in ' + item.label);
         playAllBtn.addEventListener('click', e => { e.stopPropagation(); setQueue(item.idx, 0, true); });
-        info.appendChild(playAllBtn);
+        actions.appendChild(playAllBtn);
+        // CL5 (docs/68_CRATE_IDEAS.md): beside Play all, the same records
+        // in a random order, each one's tracks still in order
+        const records = crateDividerRecords(model, idx);
+        if(records.length >= 2){
+          const shuffleBtn = el('button','crate-divider-playall crate-divider-shuffle','Shuffle');
+          shuffleBtn.setAttribute('aria-label','Shuffle the records in ' + item.label);
+          shuffleBtn.addEventListener('click', e => { e.stopPropagation(); setQueue(shuffledRecordsIdx(records), 0, true); });
+          actions.appendChild(shuffleBtn);
+        }
+        info.appendChild(actions);
       }
       return;
     }

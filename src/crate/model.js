@@ -803,6 +803,27 @@ export function invalidateCrateModel(){ S.crate.modelDirty = true; }
 // What a crate Play button queues for a record: an album in the order
 // its gatefold lists it (library/model.js's albumPlayOrder()), from its
 // first track; a loose-tracks pseudo-record as it stands.
+// CL5 (docs/68_CRATE_IDEAS.md): Shuffle on a divider. The records it heads
+// (every record after it, up to the next divider or the end of its
+// section), in a random order, each record's tracks still in their own
+// play order. `rand` is there for tests.
+export function crateDividerRecords(model, divIdx){
+  const out = [];
+  if(!model || !model.items[divIdx] || model.items[divIdx].type !== 'div') return out;
+  const sec = (model.sections || []).find(s => divIdx >= s.start && divIdx < s.end);
+  const end = sec ? sec.end : model.items.length;
+  for(let i = divIdx + 1; i < end && model.items[i].type !== 'div'; i++) out.push(model.items[i]);
+  return out;
+}
+export function shuffledRecordsIdx(records, rand = Math.random){
+  const order = records.slice();
+  for(let i = order.length - 1; i > 0; i--){
+    const j = Math.floor(rand() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order.reduce((acc, r) => acc.concat(recordPlayIdx(r)), []);
+}
+
 export function recordPlayIdx(item){
   if(!item || !item.idx || !item.idx.length) return [];
   if(item.kind !== 'album') return item.idx.slice();
