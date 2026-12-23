@@ -260,6 +260,11 @@
   padding:var(--sp-1) var(--sp-4);border:1px solid #2A1B38;border-radius:var(--radius-control);
   background:var(--cream);color:#2A1B38;font-family:var(--body);font-size:var(--fs-body);
   font-weight:500;cursor:pointer}
+/* CL5 (docs/68_CRATE_IDEAS.md): Play all and Shuffle side by side;
+   Shuffle is the quieter outline of the two */
+.crate-divider-actions{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+.crate-divider-actions>.crate-divider-playall{margin-top:0}
+.crate-divider-actions>.crate-divider-shuffle{background:none;color:var(--paper);border-color:var(--line)}
 /* CR14 (docs/14_CRATE_SECTIONS.md PR 2, "the letter rail moves to the left
    edge"): the rail is left-aligned now — plain letters, no box/border/
    pill chrome of their own (the rail-item rule below resets any default
@@ -513,8 +518,9 @@
   .crate-info>h3{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .crate-info>.crate-info-sub{display:none}
   .crate-info>.crate-info-meta{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .crate-info>.crate-divider-playall{grid-column:2;grid-row:1 / span 2;margin:0;height:36px;
-    border-radius:999px;border:0}
+  .crate-info>.crate-divider-actions{grid-column:2;grid-row:1 / span 2;margin:0}
+  .crate-info .crate-divider-actions>.crate-divider-playall{margin:0;height:36px;border-radius:999px;border:0}
+  .crate-info .crate-divider-actions>.crate-divider-shuffle{border:1px solid var(--line)}
 }
 
 

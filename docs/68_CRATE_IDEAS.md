@@ -29,3 +29,8 @@ Written Dec 23 from a clone after #637.
 - A round magnifier button at the right end of the crate's sort row (`#crateFindBtn`) opens a search box over the crate (`crate/flip-to.js`). Typing shows up to `FLIP_TO_LIMIT` (8) matches, artists first, then albums, each A–Z (`crateFlipMatches()`).
 - A match is the start of any word in an artist or album name, in any alphabet and ignoring accents, so "sor" finds Tyshawn Sorey and Sorcery but not Missorted. Only a record's place in the current sort counts, never its copy in a bin.
 - Tapping an artist flips the crate to their first record in the current order; tapping an album flips to that record (`flipCrateTo()`, the same move "Pull one for me" makes, without the pulled tag). Enter picks the first match. The letter rail is unchanged.
+
+## CL5: Shuffle a bin
+
+- Every divider's catalog card has **Shuffle** beside Play all once it heads two or more records. It plays the records that divider heads (`crateDividerRecords()`: every record after it, up to the next divider or the end of its section) in a random order, each record's tracks still in their own play order (`shuffledRecordsIdx()`).
+- The two buttons sit together in `.crate-divider-actions`; Shuffle is the outline one. The player's own shuffle setting, if it's on, still applies to the queue, as it does to Play all.

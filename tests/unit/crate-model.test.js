@@ -29,6 +29,7 @@ const {
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
   libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
   crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS, crateFlipMatches, FLIP_TO_LIMIT,
+  crateDividerRecords, shuffledRecordsIdx,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -583,6 +584,27 @@ function assertSectionsCoverEveryItem(model){
       'section ' + i + ' starts exactly where the previous one ends -- no gap, no overlap');
   }
 }
+
+// CL5 (docs/68_CRATE_IDEAS.md): Shuffle a bin
+test('CL5: a divider heads the records up to the next divider, and Shuffle keeps each record whole', () => {
+  const rec = (id, artist, genre, track) => fakeTrack(id, { details: { genre, year: 0 },
+    tags: { title: id, artist, album: 'Album ' + artist, albumArtist: artist, track, disc: 1 } });
+  resetState({ crateGroup: 'genre', tracks: [
+    rec('a1', 'Ann', 'Jazz', 1), rec('a2', 'Ann', 'Jazz', 2), rec('b1', 'Ben', 'Jazz', 1),
+    rec('c1', 'Cy', 'Jazz', 1), rec('r1', 'Rox', 'Rock', 1),
+  ] });
+  const model = ensureCrateModel();
+  const jazzDiv = model.items.findIndex(it => it.type === 'div' && it.label === 'Jazz');
+  const recs = crateDividerRecords(model, jazzDiv);
+  assert.deepEqual(recs.map(r => r.artist), ['Ann', 'Ben', 'Cy']);
+  assert.deepEqual(crateDividerRecords(model, model.items.findIndex(it => it.type === 'rec')), [], 'only a divider heads records');
+  // rand() = 0 every time turns [Ann, Ben, Cy] into [Ben, Cy, Ann]
+  const order = shuffledRecordsIdx(recs, () => 0).map(i => S.tracks[i].id);
+  assert.deepEqual(order, ['b1', 'c1', 'a1', 'a2'], "Ann's two tracks stay together, in order");
+  const again = shuffledRecordsIdx(recs).map(i => S.tracks[i].id);
+  assert.deepEqual([...again].sort(), ['a1', 'a2', 'b1', 'c1']);
+  assert.ok(again.indexOf('a2') === again.indexOf('a1') + 1);
+});
 
 // CL4 (docs/68_CRATE_IDEAS.md): Flip to
 function flipLibrary(){
