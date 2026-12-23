@@ -23,3 +23,9 @@ Written Dec 23 from a clone after #637.
 
 - In A–Z, a **Lately** bin is the first bin after the letter run: every record played through in the last 14 days (`S.albumLastPlayed`, the stamp "LAST SPUN" already reads), most recent first. Its divider is manila stock with the album count and no dates, and its catalog card reads "Played in the last two weeks". With nothing played in that time, there's no Lately bin.
 - The crate model is built once and kept, so `renderCrate()` asks `crateLatelyStale()` on the way in and rebuilds when the Lately list has changed since. It never rebuilds mid-scroll.
+
+## CL4: Flip to
+
+- A round magnifier button at the right end of the crate's sort row (`#crateFindBtn`) opens a search box over the crate (`crate/flip-to.js`). Typing shows up to `FLIP_TO_LIMIT` (8) matches, artists first, then albums, each A–Z (`crateFlipMatches()`).
+- A match is the start of any word in an artist or album name, in any alphabet and ignoring accents, so "sor" finds Tyshawn Sorey and Sorcery but not Missorted. Only a record's place in the current sort counts, never its copy in a bin.
+- Tapping an artist flips the crate to their first record in the current order; tapping an album flips to that record (`flipCrateTo()`, the same move "Pull one for me" makes, without the pulled tag). Enter picks the first match. The letter rail is unchanged.

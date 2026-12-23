@@ -252,7 +252,7 @@
          Shown only in crate mode (updateCrateGroupToggleUI(),
          crate/view.js). FT3 (docs/41_FIT.md): Sort (opens the Sort list,
          crate/sort-menu.js) · the Now playing pill (#crateNowSlot, filled
-         by renderCrate()) · "N records". -->
+         by renderCrate()) · "N records" · Flip to (CL4). -->
     <div class="crate-sort-row" id="crateSortRow" style="display:none">
       <button class="crate-group-cycle" id="crateGroupToggleTab" type="button"
               aria-haspopup="menu" aria-expanded="false" aria-label="Sort the crate. Now A–Z.">
@@ -261,6 +261,11 @@
       </button>
       <span class="crate-now-slot" id="crateNowSlot"></span>
       <span class="crate-record-count" id="crateRecordCount"></span>
+      <!-- CL4 (docs/68_CRATE_IDEAS.md): Flip to (crate/flip-to.js) -->
+      <button class="crate-find-btn" id="crateFindBtn" type="button"
+              aria-haspopup="dialog" aria-expanded="false" aria-label="Flip to an artist or album">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg>
+      </button>
     </div>
     <div class="overflow-scrim" id="crateSortMenuScrim"></div>
     <div class="overflow-menu crate-sort-menu" id="crateSortMenu" role="presentation"></div>

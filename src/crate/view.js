@@ -369,6 +369,20 @@ function pullCandidatesFor(model){
     playingAlbumId: playing ? playing.albumId : null, recent: S.crate.recentPicks};
 }
 
+// CL4 (docs/68_CRATE_IDEAS.md): Flip to searches the crate as it's drawn
+// now and moves to a match the way "Pull one for me" does, without the
+// pulled tag.
+export function crateFlipModel(){ return crateHandle ? crateHandle.model : null; }
+export function flipCrateTo(itemIdx){
+  if(!crateHandle) return false;
+  const {model, moveTo} = crateHandle;
+  const sectionIdx = sectionIndexAt(model.sections, itemIdx);
+  if(sectionIdx < 0) return false;
+  clearPulledAlbum();
+  moveTo({idx: itemIdx, sectionIdx, albumId: null});
+  return true;
+}
+
 // Decision 11: the row shows only when there's a record to pull.
 export function crateCanPull(){
   if(!crateHandle) return false;

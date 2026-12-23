@@ -28,7 +28,7 @@ const {
   cratePeekRise, CRATE_PEEK_RISE_RATE, CRATE_PEEK_MAX_FRACTION,
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
   libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
-  crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS,
+  crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS, crateFlipMatches, FLIP_TO_LIMIT,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -583,6 +583,48 @@ function assertSectionsCoverEveryItem(model){
       'section ' + i + ' starts exactly where the previous one ends -- no gap, no overlap');
   }
 }
+
+// CL4 (docs/68_CRATE_IDEAS.md): Flip to
+function flipLibrary(){
+  const rec = (id, artist, album) => fakeTrack(id, {
+    tags: { title: id, artist, album, albumArtist: artist, track: 1, disc: 1 } });
+  resetState({ tracks: [
+    rec('s1', 'Tyshawn Sorey', 'Pillars'), rec('s2', 'Tyshawn Sorey', 'Alloy'), rec('s3', 'Tyshawn Sorey', 'Continuing'),
+    rec('o1', 'Ade Okonkwo', 'Sorrow Songs'), rec('m1', 'Mara Ellis', 'Sorcery'),
+    rec('b1', 'Björk', 'Homogenic'), rec('x1', 'Resort Club', 'Missorted'),
+  ] });
+  return ensureCrateModel();
+}
+
+test('CL4: Flip to matches the start of any word, artists first, then albums', () => {
+  const model = flipLibrary();
+  const m = crateFlipMatches(model, 'sor');
+  assert.deepEqual(m.map(x => x.type === 'artist' ? 'artist:' + x.artist : 'album:' + x.album),
+    ['artist:Tyshawn Sorey', 'album:Sorcery', 'album:Sorrow Songs']);
+  assert.equal(m[0].count, 3);
+  // the artist lands on their first record in the crate's order
+  const first = model.items.findIndex(it => it.type === 'rec' && it.artist === 'Tyshawn Sorey');
+  assert.equal(m[0].itemIdx, first);
+  assert.equal(model.items[m[1].itemIdx].album, 'Sorcery');
+  // "Resort" and "Missorted" only contain it, so they don't count
+  assert.ok(!m.some(x => x.artist === 'Resort Club'));
+});
+
+test('CL4: Flip to ignores case and accents, and gives nothing for an empty query', () => {
+  const model = flipLibrary();
+  assert.equal(crateFlipMatches(model, 'BJO')[0].artist, 'Björk');
+  assert.deepEqual(crateFlipMatches(model, '   '), []);
+  assert.deepEqual(crateFlipMatches(null, 'sor'), []);
+});
+
+test('CL4: Flip to stops at eight results', () => {
+  resetState({ tracks: Array.from({length: 12}, (_, k) => fakeTrack('t' + k, {
+    tags: { title: 't' + k, artist: 'Band ' + k, album: 'Blue ' + k, albumArtist: 'Band ' + k, track: 1, disc: 1 } })) });
+  const m = crateFlipMatches(ensureCrateModel(), 'b');
+  assert.equal(FLIP_TO_LIMIT, 8);
+  assert.equal(m.length, 8);
+  assert.ok(m.every(x => x.type === 'artist'), 'artists fill the list first');
+});
 
 // CL3 (docs/68_CRATE_IDEAS.md): the Lately bin
 test('CL3: Lately is the first bin, most recently played first, two weeks back, gone when empty', () => {

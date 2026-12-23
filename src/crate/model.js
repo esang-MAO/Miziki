@@ -3,7 +3,7 @@
    record per album id; loose ("Unknown Album") tracks collapse into one
    pseudo-record per artist instead of one per track. */
 import { S } from '../state.js';
-import { normKey, nameKey, fmtCount } from '../util/text.js';
+import { normKey, nameKey, fmtCount, searchKey } from '../util/text.js';
 import { clamp } from '../util/math.js';
 import { albumKey, trackTier, selectVariant } from '../record-art/tiers.js';
 import { albumMetalFor } from '../record-art/metals.js';
@@ -855,6 +855,38 @@ export function crateVariantJumpTarget(model, variantId){
 // crateVariantJumpTarget() just above, keyed on the album identity
 // (albumKey()) a shelf cube's spine/face-out cover was drawn for, rather
 // than a pressing variant.
+// CL4 (docs/68_CRATE_IDEAS.md): Flip to. A query matches the start of any
+// word in an artist or album name ("sor" finds Tyshawn Sorey and Sorcery),
+// in any alphabet and ignoring accents. Artists first, then albums, each
+// A–Z, up to FLIP_TO_LIMIT in all. Only the place the sort itself gives a
+// record counts (byAlbumId), never its copy in a bin. An artist's itemIdx
+// is their first record in the crate's current order.
+export const FLIP_TO_LIMIT = 8;
+function startsAWord(name, q){
+  const k = searchKey(name);
+  return !!k && (k.startsWith(q) || k.includes(' ' + q));
+}
+export function crateFlipMatches(model, query, limit = FLIP_TO_LIMIT){
+  const q = searchKey(query);
+  if(!q || !model || !model.byAlbumId) return [];
+  const artists = new Map(), albums = [];
+  model.byAlbumId.forEach((itemIdx, albumId) => {
+    const r = model.items[itemIdx];
+    if(!r || r.type !== 'rec') return;
+    if(startsAWord(r.artist, q)){
+      const a = artists.get(r.artist);
+      if(!a) artists.set(r.artist, {type:'artist', artist: r.artist, count: 1, itemIdx});
+      else { a.count++; if(itemIdx < a.itemIdx) a.itemIdx = itemIdx; }
+    }
+    if(r.kind === 'album' && startsAWord(r.album, q)){
+      albums.push({type:'album', album: r.album, artist: r.artist, albumId, itemIdx});
+    }
+  });
+  return [...artists.values()].sort((a, b) => crateCompareNames(a.artist, b.artist))
+    .concat(albums.sort((a, b) => crateCompareNames(a.album, b.album) || crateCompareNames(a.artist, b.artist)))
+    .slice(0, limit);
+}
+
 export function crateAlbumJumpTarget(model, albumId){
   for(let i = 0; i < model.items.length; i++){
     const it = model.items[i];
