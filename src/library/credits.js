@@ -7,6 +7,7 @@
    ================= credits that link: person view (CREDITS spec §2) =====
    A lazily-rebuilt index — rebuilt only when tracks change or healDetails
    runs, never per-render — so tapping a name is a map lookup, not a scan. */
+import { leadArtistNamed } from './lead-artist.js';
 import { S, current } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { normKey, nameKey } from '../util/text.js';
@@ -44,10 +45,8 @@ export function trackHasCreditsContent(t){
 // exact normKey() match only — same "never auto-merge" principle as the
 // duplicate scan (see CREDITS spec §2); if the name is already a library
 // artist, that artist view is the more useful destination
-function artistExists(name){
-  const key = nameKey(name);
-  return S.tracks.some(t => nameKey(t.tags.artist) === key || nameKey(t.tags.albumArtist) === key);
-}
+// MZF-1 rule 9: an artist with a page is a lead artist (library/lead-artist.js)
+function artistExists(name){ return !!leadArtistNamed(name); }
 // exported for the artist page's Connected shelf (library/connected.js),
 // which links a related artist's name only when they're in this library
 export function isLibraryArtist(name){ return artistExists(name); }
@@ -62,9 +61,9 @@ export function isLibraryArtist(name){ return artistExists(name); }
 // library. A lookup still on its way gets a moment to land.
 const STAGE_WAIT_MS = 1500;
 export function creditTarget(name){
-  if(artistExists(name)) return name;
+  if(artistExists(name)) return leadArtistNamed(name);
   const stage = stageNameOf(name);
-  return (stage && artistExists(stage)) ? stage : name;
+  return (stage && artistExists(stage)) ? leadArtistNamed(stage) : name;
 }
 export function openPersonOrArtist(name, opts = {}){
   const pending = artistExists(name) ? null : stageNamePending(name);

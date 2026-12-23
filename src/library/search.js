@@ -11,6 +11,7 @@
    fielded tokens (artist:/album:/title:/genre:/year:/label:/cat:/credit:/
    composer:/producer:/format:/rate:/bits:/is:) combine with free text and
    each other by AND. An unknown field name is just treated as plain text. */
+import { leadArtists, leadArtistIdx } from './lead-artist.js';
 import { S } from '../state.js';
 import { $, el } from '../util/dom.js';
 import { searchKey } from '../util/text.js';
@@ -82,6 +83,7 @@ export function closeSortMenu(){
 
 export function librarySortComparator(_mode){
   const key = S.librarySort;
+  const leads = leadArtists();
   return (a, b) => {
     const ta = S.tracks[a], tb = S.tracks[b];
     switch(key){
@@ -90,7 +92,7 @@ export function librarySortComparator(_mode){
       case 'added': return (tb.addedAt||0) - (ta.addedAt||0);
       case 'played': return (S.trackLastPlayed[trackIdentityKey(tb)]||0) - (S.trackLastPlayed[trackIdentityKey(ta)]||0);
       case 'sessions': return (S.sessionCounts[albumKey(tb)]||0) - (S.sessionCounts[albumKey(ta)]||0) || byName(ta.tags.title, tb.tags.title);
-      default: return byName(ta.tags.artist, tb.tags.artist) || byName(ta.tags.album, tb.tags.album) || trackSort(a, b);
+      default: return byName(leads[a], leads[b]) || byName(ta.tags.album, tb.tags.album) || trackSort(a, b);
     }
   };
 }
@@ -219,11 +221,14 @@ export function searchLibrary(query){
   if(textQ && !parsed.fields.length){
     S.playlists.forEach((pl, n) => { if(searchKey(pl.name).includes(textQ)) playlists.push(n); });
   }
+  const leads = leadArtists();
   S.tracks.forEach((t, i) => {
     if(!parsed.fields.every(f => trackMatchesField(t, f))) return;
     if(!textQ){ songs.push(i); return; }
     const d = t.details || emptyDetails();
-    if(searchKey(t.tags.artist).includes(textQ) || searchKey(t.tags.albumArtist).includes(textQ)) artists.add(t.tags.artist);
+    // MZF-1 rule 9: an artist result is a lead artist, the one the Artists
+    // list has a page for
+    if(searchKey(leads[i]).includes(textQ)) artists.add(leads[i]);
     if(searchKey(t.tags.album).includes(textQ)) albums.add(albumKey(t));
     if(searchKey(t.tags.title).includes(textQ)) songs.push(i);
     if(d.genre && searchKey(d.genre).includes(textQ)) genres.add(d.genre);
@@ -383,7 +388,7 @@ function appendAlbumRows(host, albums, textQ){
 }
 function appendArtistRows(host, artists, textQ, goto){
   artists.forEach(artist => {
-    const idx = allIdx().filter(i => S.tracks[i].tags.artist === artist);
+    const idx = leadArtistIdx(artist);
     const row = artistRow(artist, idx, () => goto('artists', artist));
     host.appendChild(highlightRowLabel(row, '.g-text b', artist, textQ));
   });

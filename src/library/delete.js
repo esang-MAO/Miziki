@@ -8,6 +8,7 @@
    file id, so it's untouched by deletion and rematches automatically the
    moment a track with the same identity is added back. See LIBRARY
    spec §1. */
+import { leadArtistIdx } from './lead-artist.js';
 import { S, touchBackupKey, touchBackupMembership } from '../state.js';
 import { $ } from '../util/dom.js';
 import { albumKey } from '../record-art/tiers.js';
@@ -35,7 +36,7 @@ import { dropMarksForDeleted } from '../player/marks.js';
 export { formatBytes } from '../util/text.js';
 
 export function countForAlbum(albumId){ return S.tracks.filter(t => albumKey(t) === albumId).length; }
-export function countForArtist(artist){ return S.tracks.filter(t => t.tags.artist === artist).length; }
+export function countForArtist(artist){ return leadArtistIdx(artist).length; }
 
 export function totalLibraryBytes(){ return S.tracks.reduce((sum,t) => sum + (t.sizeBytes || 0), 0); }
 
@@ -190,7 +191,7 @@ export function deleteAlbum(albumId){
   return deleteTracks(S.tracks.filter(t => albumKey(t) === albumId).map(t => t.id));
 }
 export function deleteArtist(artist){
-  deleteTracks(S.tracks.filter(t => t.tags.artist === artist).map(t => t.id));
+  deleteTracks(leadArtistIdx(artist).map(i => S.tracks[i].id));
 }
 
 /* F3 spec: "Forget library" removes your songs and keeps your listening
