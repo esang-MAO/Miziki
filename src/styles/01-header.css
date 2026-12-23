@@ -169,6 +169,34 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    --fs-caption (12) and --fs-body (14) tokens; the plan's own literal
    figure, kept as-is rather than rounded to the nearest token. */
 .crate-record-count{font-family:var(--body);font-size:13px;color:var(--muted);white-space:nowrap}
+/* CL4 (docs/68_CRATE_IDEAS.md): Flip to -- a round button the Sort pill's
+   height at the row's right end, and the search box it opens over the
+   crate. */
+.crate-find-btn{flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
+  border:1px solid var(--line);border-radius:50%;background:none;color:var(--paper);touch-action:manipulation}
+.crate-find-btn:active{background:var(--sel)}
+.crate-find-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.crate-flip{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:61;
+  max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
+.crate-flip-bar{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:12px;
+  background:var(--popover);border:1px solid var(--line);box-shadow:var(--sh-3)}
+.crate-flip-input{flex:1 1 auto;min-width:0;height:100%;border:0;background:none;outline:none;
+  font-family:var(--body);font-size:16px;color:var(--paper)}
+.crate-flip-input::placeholder{color:var(--muted)}
+.crate-flip-cancel{flex:0 0 auto;height:36px;padding:0 10px;border:0;background:none;
+  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
+.crate-flip-results{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
+  background:var(--popover);border:1px solid var(--line);box-shadow:var(--sh-3)}
+.crate-flip-results:empty{display:none}
+.crate-flip-row{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;
+  padding:6px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--paper)}
+.crate-flip-row:last-child{border-bottom:0}
+.crate-flip-row:active{background:var(--sel)}
+.crate-flip-name{font-family:var(--body);font-size:15px;font-weight:600;max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crate-flip-sub{font-family:var(--body);font-size:12px;color:var(--muted);max-width:100%;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crate-flip-none{margin:0;padding:14px;font-family:var(--body);font-size:14px;color:var(--muted)}
 /* FT3 (docs/41_FIT.md): the Now playing pill's place in the sort row --
    takes the room between Sort and the count, centred, and can shrink to
    nothing so the count never wraps. */

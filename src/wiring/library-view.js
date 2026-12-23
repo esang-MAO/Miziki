@@ -8,6 +8,7 @@ import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { queueSave } from '../storage/meta.js';
 import { wireCrateSortMenu } from '../crate/sort-menu.js';
+import { wireCrateFlipTo } from '../crate/flip-to.js';
 import {
   renderTracks, enterSelectMode, exitSelectMode, selectAllVisible,
   openConfirmDelete, closeConfirmDelete, confirmDeleteAction,
@@ -51,6 +52,8 @@ export function wireLibraryView(){
   // FT3 (docs/41_FIT.md): it opens the Sort list (crate/sort-menu.js)
   // instead of stepping through the orders on each tap.
   wireCrateSortMenu();
+  // CL4 (docs/68_CRATE_IDEAS.md): Flip to, at the sort row's right end
+  wireCrateFlipTo();
   // CR10 (docs/13_CRATE.md point 3): the desktop sidebar's BINS list —
   // "each jumps the crate." #sidebarBins itself is static markup (never
   // torn down); its [data-bin] rows are rebuilt on every renderTracks()
