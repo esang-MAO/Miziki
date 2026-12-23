@@ -8,7 +8,7 @@
    its own rules: edition words for new editions, the order you added them
    for singles. Kept for the session only. */
 import { normKey } from '../util/text.js';
-import { singleBaseTitle } from '../format/plan.js';
+import { singleBaseTitle, editionBaseTitle } from '../format/plan.js';
 
 const known = new Map();   // artist normKey -> items
 
@@ -49,4 +49,15 @@ export function isMbEditionOf(newTitle, baseTitle, items){
   s = s.replace(/\s*[([][^)\]]*[)\]]/g, '');
   s = s.replace(/\s+[-–—:]\s+.*$/, '');
   return normKey(s) === base;
+}
+
+// Rule 8: what MusicBrainz lists the album as, 'album' or 'ep', or null
+// when the artist's discography isn't known or doesn't list it. Matched
+// on the title, and on the title without edition words ("Golden Hour
+// (Deluxe)" is the album "Golden Hour").
+export function releaseTypeOf(items, albumTitle){
+  const keys = new Set([normKey(albumTitle), normKey(editionBaseTitle(albumTitle))].filter(Boolean));
+  if(!keys.size) return null;
+  const hit = (items || []).find(it => it && (it.type === 'album' || it.type === 'ep') && keys.has(it.title_norm || normKey(it.title)));
+  return hit ? hit.type : null;
 }

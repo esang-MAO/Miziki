@@ -21,6 +21,20 @@ export const MIN_MAIN_TRACKS = 4;
 // interlude and stays with the song after it; an outro stays with the song
 // before it.
 export const INTERLUDE_MAX_SEC = 90;
+
+// Rule 8, the store rule (Ken, Dec 23: "some albums are LPs being
+// categorized as EPs"): the way labels and stores tell an EP from an
+// album. A main record of STORE_LP_MIN_TRACKS songs or more, or
+// STORE_LP_MIN_SEC or more in all, is an LP, a 12″ at 33⅓, however short
+// its sides. When MusicBrainz lists the album (`releaseType`), its answer
+// decides instead: 'album' is an LP, 'ep' goes by the 45 table alone.
+export const STORE_LP_MIN_TRACKS = 7;
+export const STORE_LP_MIN_SEC = 30 * 60;
+export function storeSaysLp(trackCount, totalSec, releaseType){
+  if(releaseType === 'album') return true;
+  if(releaseType === 'ep') return false;
+  return (trackCount || 0) >= STORE_LP_MIN_TRACKS || (totalSec || 0) >= STORE_LP_MIN_SEC;
+}
 const INTERLUDE_TITLE = /^(intro|interlude|skit|prelude)\b|[\s(:-](interlude|skit)\b/i;
 const OUTRO_TITLE = /^outro\b|[\s(:-]outro\b/i;
 // Rule 5: both ends under this much silence (seconds) means the two songs
@@ -188,10 +202,11 @@ export function pressTrackSides(tracks){
   return list.length ? pressSides(tracks, list) : [];
 }
 
-function recordOf(tracks, list, multiDisc){
+function recordOf(tracks, list, multiDisc, store){
   if(!list.length) return null;
   const sides = pressSides(tracks, list);
-  const format = multiDisc || sides.length > 2
+  const lp = store && storeSaysLp(list.length, sides.reduce((a, s) => a + s.sec, 0), store.releaseType);
+  const format = multiDisc || sides.length > 2 || lp
     ? albumRecordFormat([0], '33')
     : albumRecordFormat(sides.map(s => s.sec), 'auto');
   return { sides, format, discs: Math.max(1, Math.ceil(sides.length / 2)) };
@@ -203,12 +218,14 @@ function recordOf(tracks, list, multiDisc){
 // Returns {version, main, extras, versions}: each record is
 // {sides: [{label, idx, sec}], format: {size, speed}, discs}, or null for
 // an empty extras or versions record. idx values index into `tracks`.
-export function planRecord(tracks){
+// options.releaseType: what MusicBrainz lists the album as ('album', 'ep'
+// or null when it doesn't know), for rule 8.
+export function planRecord(tracks, options){
   const list = tracks || [];
   const { main, extras, versions } = splitProgramme(list);
   return {
     version: FORMAT_VERSION,
-    main: recordOf(list, main, !!taggedDiscs(list, main)),
+    main: recordOf(list, main, !!taggedDiscs(list, main), { releaseType: (options && options.releaseType) || null }),
     extras: recordOf(list, extras, false),
     versions: recordOf(list, versions, false),
   };

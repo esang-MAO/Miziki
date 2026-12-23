@@ -881,6 +881,10 @@ function gatefoldInsideFormat(host, item){
       if(!items || !row.isConnected) return;
       row.replaceChildren(...albumSingles(item.albumId, main).map(gatefoldSingleSleeve));
     });
+  } else if(!discographyFor(item.artist)){
+    // Rule 8: what MusicBrainz lists the album as (album or EP) decides
+    // its size from the next time it's drawn, once this answer is in.
+    loadDiscography(item.artist).catch(() => null);
   }
   host.appendChild(el('p', 'gf-liner-label gf-inside-head', 'THE RECORD'));
   gatefoldRecordLines(item, trackIdx).forEach(line => host.appendChild(el('p', 'gf-meta-line gf-record-line', line)));

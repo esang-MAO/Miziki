@@ -443,3 +443,19 @@ test('MZF-1 rule 2: versions of the album\'s songs go to a versions record of th
   assert.deepEqual(recs.map(r => [r.kind, r.idx, r.format.size, r.format.speed]), [['extras', [5], '7"', 45], ['versions', [6, 7], '10"', 45]], 'sides of 6:10 and 7:05 make a 10″');
   assert.deepEqual(recordOfTrack(all, 6, list), [6, 7]);
 });
+
+// MZF-1 rule 8, the store rule (Ken, Dec 23: "some albums are LPs being
+// categorized as EPs").
+test('albumFormatFor: 7 or more songs is a 12-inch LP on Auto, however short; a 45 override still wins', async () => {
+  const { rememberDiscography } = await import('../../src/library/discography.js');
+  const short = Array.from({ length: 9 }, (_x, i) => ({ id: 's' + i, duration: 150,
+    tags: { title: 'Song ' + i, artist: 'Ade Okonkwo', albumArtist: 'Ade Okonkwo', album: 'Short Album' } }));
+  const idx = short.map((_t, i) => i);
+  assert.deepEqual(albumFormatFor(idx, short, 'auto'), { size: '12"', speed: 33.333 });
+  assert.equal(albumFormatFor(idx, short, '45').speed, 45);
+  assert.equal(albumFormatFor(idx.slice(0, 5), short, 'auto').speed, 45, 'five songs, 12:30: still an EP');
+  rememberDiscography('Ade Okonkwo', [{ title: 'Short Album', title_norm: 'short album', type: 'ep', date: '2024' }]);
+  assert.equal(albumFormatFor(idx, short, 'auto').speed, 45, 'MusicBrainz lists it as an EP');
+  rememberDiscography('Ade Okonkwo', [{ title: 'Short Album', title_norm: 'short album', type: 'album', date: '2024' }]);
+  assert.equal(albumFormatFor(idx.slice(0, 5), short, 'auto').speed, 33.333, 'MusicBrainz lists it as an album');
+});

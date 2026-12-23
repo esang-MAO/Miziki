@@ -14,7 +14,8 @@
    turning Sides off just means there are no flips. A playlist's test
    pressing still splits by time alone (splitSingleDiscGroups()). */
 import { bestSideCut, bestSideCuts, albumRecordFormat, DOUBLE_LP_SIDE_CAP_SEC } from '../record-art/format.js';
-import { pressTrackSides, planRecord, editionBaseTitle } from '../format/plan.js';
+import { pressTrackSides, planRecord, editionBaseTitle, storeSaysLp } from '../format/plan.js';
+import { discographyFor, releaseTypeOf } from '../library/discography.js';
 import { nameKey, normKey } from '../util/text.js';
 
 // CC5 (docs/34_CARE_AND_CONTROL.md) + box-set follow-up (Ken, 2026-11-09):
@@ -275,9 +276,25 @@ export function sideLengthsFor(trackIdx, tracks){
 // FL1 (docs/69_SHORTER_45_LIMITS.md): a record whose tags number two or
 // more discs is a set of LPs, however short its sides, so it's a 12″ LP at
 // 33⅓ unless the listener has chosen 45 for it themselves.
+// MZF-1 rule 8 (docs/70_MIZIKI_FORMAT.md), the store rule: on Auto, a main
+// record of 7 songs or more, or 30 minutes or more, is a 12″ LP at 33⅓
+// too, unless MusicBrainz lists the album as an EP; listed as an album,
+// it's an LP whatever its length.
 export function albumFormatFor(trackIdx, tracks, override){
   if(override !== '45' && taggedDiscCount(trackIdx, tracks) >= 2) return albumRecordFormat([0], '33');
-  return albumRecordFormat(sideLengthsFor(trackIdx, tracks), override);
+  const sides = sideLengthsFor(trackIdx, tracks);
+  if((!override || override === 'auto') && trackIdx && trackIdx.length){
+    const main = albumRecordParts(trackIdx, tracks).main;
+    if(storeSaysLp(main.length, sides.reduce((a, b) => a + b, 0), albumReleaseType(trackIdx, tracks))) return albumRecordFormat([0], '33');
+  }
+  return albumRecordFormat(sides, override);
+}
+// What MusicBrainz lists this album as, when the artist's discography has
+// been looked up this session (library/discography.js), else null.
+export function albumReleaseType(trackIdx, tracks){
+  const t = trackIdx && tracks[trackIdx[0]];
+  if(!t || !t.tags || !t.tags.album) return null;
+  return releaseTypeOf(discographyFor(t.tags.albumArtist || t.tags.artist), t.tags.album);
 }
 function taggedDiscCount(trackIdx, tracks){
   if(!trackIdx) return 0;
