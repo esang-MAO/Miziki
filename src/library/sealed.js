@@ -49,7 +49,7 @@ export function breakSeal(albumId){
 // spec §5). Used by the crate's own Play affordances for a sealed record
 // (list/crate rows), unchanged by GF8.
 export function sealedQuietPlay(trackIdx, i){
-  const rec = recordOfTrack(trackIdx, i, S.tracks);   // MZF-1: the main LP, or the extras record on its own
+  const rec = recordOfTrack(trackIdx, i, S.tracks);   // MZF-1: the main LP, or its extras or versions record on its own
   setQueue(rec, rec.indexOf(i), false);
   runStartSequence(current(), S.pendingShellInfo, play);
 }

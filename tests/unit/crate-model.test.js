@@ -1022,3 +1022,11 @@ test('MZF-1: an album with an extras record says so after its LPs, and plays its
   assert.match(catalogLineFor(r), /^2 LP \+ 7″ · Warp · 2001/);
   assert.deepEqual(recordPlayIdx(r), Array.from({length: 12}, (_, k) => k));
 });
+
+test('MZF-1: the catalog line names both companion records after the LPs', () => {
+  const r = lpRecord('gold', Array.from({length: 12}, () => ({dur: 6 * 60})));
+  const extra = (id, title, dur, track) => fakeTrack(id, { duration: dur, tags: { title, artist: 'A', album: 'gold', albumArtist: 'A', track, disc: 1 } });
+  S.tracks.push(extra('gold12', 'Stay (Bonus Track)', 200, 13), extra('gold13', 'gold3 (Club Mix)', 370, 14));
+  r.idx = [...r.idx, 12, 13]; r.trackCount = 14;
+  assert.match(catalogLineFor(r), /^2 LP \+ 7″ \+ 10″ · Warp · 2001/, "a 6:10 remix is a 10″ at 45");
+});

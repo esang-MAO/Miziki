@@ -45,7 +45,7 @@ import { isAfterSunset } from '../sundown/day.js';
 import { KEPT_FOR_PHASES } from '../sundown/spin-wording.js';
 import { persistAlbumKeptFor } from '../history/sessions.js';
 import { runGatefoldHandoff } from '../shell/handoff.js';
-import { splitSides, albumFormatFor, discGroupsFor, albumRecordParts, extrasRecordFor, recordOfTrack } from '../shell/ceremony-timing.js';
+import { splitSides, albumFormatFor, discGroupsFor, albumRecordParts, companionRecordsFor, recordOfTrack } from '../shell/ceremony-timing.js';
 import { openLayer, closeLayer, closeLayerThen, forceCloseLayer } from '../shell/nav-stack.js';
 import { gatefoldGeometry, gatefoldRowLayout } from './geometry.js';
 import { queueSave } from '../storage/meta.js';
@@ -606,29 +606,30 @@ export function buildGatefoldTracklist(item, trackIdx, playHandler, opts){
       }
     });
   }
-  gatefoldExtrasSection(host, trackIdx, playHandler);
+  companionRecordsFor(trackIdx, S.tracks).forEach(rec => gatefoldCompanionSection(host, rec, trackIdx, playHandler));
   return host;
 }
 
-// MZF-1 rule 1 (docs/70_MIZIKI_FORMAT.md): the album's bonus material on a
-// record of its own, under the main LP's sides: its size from the 45 table,
-// its rows numbered by their place on it ("A", "B", or "A1", "A2" when a
-// side holds more than one), and a Play that plays it on its own.
-function gatefoldExtrasSection(host, trackIdx, playHandler){
-  const extras = extrasRecordFor(trackIdx, S.tracks);
-  if(!extras) return;
-  const total = extras.idx.reduce((s, i) => s + (S.tracks[i].duration || 0), 0);
+// MZF-1 rules 1 and 2 (docs/70_MIZIKI_FORMAT.md): the album's bonus
+// material and its other versions, each on a record of its own under the
+// main LP's sides: its size from the 45 table, its rows numbered by their
+// place on it ("A", "B", or "A1", "A2" when a side holds more than one),
+// and a Play that plays it on its own.
+const GF_COMPANION_NAMES = { extras: ['EXTRAS', 'Play the extras'], versions: ['VERSIONS', 'Play the versions'] };
+function gatefoldCompanionSection(host, rec, trackIdx, playHandler){
+  const [heading, playName] = GF_COMPANION_NAMES[rec.kind];
+  const total = rec.idx.reduce((s, i) => s + (S.tracks[i].duration || 0), 0);
   const head = el('div','gf-side-head gf-extras-head');
-  head.appendChild(el('b', null, 'EXTRAS · ' + formatSizeText(extras.format.size) + ' AT ' + formatSpeedText(extras.format.speed)));
+  head.appendChild(el('b', null, heading + ' · ' + formatSizeText(rec.format.size) + ' AT ' + formatSpeedText(rec.format.speed)));
   head.appendChild(el('span', null, fmt(total)));
   const play = el('button', 'gf-side-play');
   play.type = 'button';
-  play.setAttribute('aria-label', 'Play the extras');
+  play.setAttribute('aria-label', playName);
   play.appendChild(el('span', 'gf-side-play-pill', '▶ Play'));
-  play.addEventListener('click', () => (playHandler || gatefoldPlayTrack)(trackIdx, extras.idx[0]));
+  play.addEventListener('click', () => (playHandler || gatefoldPlayTrack)(trackIdx, rec.idx[0]));
   head.appendChild(play);
   host.appendChild(head);
-  extras.sides.forEach(side => {
+  rec.sides.forEach(side => {
     const letter = side.label.replace('SIDE ', '');
     side.idx.forEach((i, k) => {
       host.appendChild(gatefoldTrackRow(i, side.idx.length > 1 ? letter + (k + 1) : letter, trackIdx, playHandler));
@@ -1007,12 +1008,14 @@ function gatefoldLayoutSleeveRows(layout){
   });
 }
 
-// The sleeve pockets: one per LP (discGroupsFor()), then, MZF-1, a smaller
-// one for the extras record, marked with its size.
+// The sleeve pockets: one per LP (discGroupsFor()), then, MZF-1, one for
+// each companion record, marked with its size ('x' the extras, 'v' the
+// versions), drawn smaller unless it's a 12″.
 function gatefoldPocketGroups(trackIdx){
   const groups = discGroupsFor(trackIdx, S.tracks);
-  const extras = extrasRecordFor(trackIdx, S.tracks);
-  if(extras) groups.push({ disc: 'x', idx: extras.idx, size: extras.format.size });
+  companionRecordsFor(trackIdx, S.tracks).forEach(rec => {
+    groups.push({ disc: rec.kind === 'extras' ? 'x' : 'v', idx: rec.idx, size: rec.format.size });
+  });
   return groups;
 }
 
@@ -1023,7 +1026,7 @@ function gatefoldBuildSleevePockets(discGroups){
   const first = $('#gfSleeveDiscWrap');
   first.classList.remove('gf-disc-out');
   first.setAttribute('data-disc', String(discGroups[0] ? discGroups[0].disc : 0));
-  first.classList.toggle('gf-pocket-small', !!(discGroups[0] && discGroups[0].size));
+  first.classList.toggle('gf-pocket-small', !!(discGroups[0] && discGroups[0].size && discGroups[0].size !== '12"'));
   const applyRow = (wrap, i) => {
     const pos = layout[i];
     if(!pos) { delete wrap.dataset.gfRow; wrap.style.bottom = ''; wrap.style.removeProperty('--gf-row-x'); wrap.style.removeProperty('--gf-row'); return; }
@@ -1039,13 +1042,13 @@ function gatefoldBuildSleevePockets(discGroups){
     clone.classList.add('gf-sleeve-disc-wrap-extra');
     clone.classList.remove('gf-disc-out', 'gf-disc-empty');
     clone.setAttribute('data-disc', String(discGroups[k].disc));
-    clone.classList.toggle('gf-pocket-small', !!discGroups[k].size);
+    clone.classList.toggle('gf-pocket-small', !!discGroups[k].size && discGroups[k].size !== '12"');
     applyRow(clone, k);
     pockets.appendChild(clone);
   }
   // CG4: each sleeve's disc number, in reading order, only when there's
   // more than one to tell apart.
-  // MZF-1: the extras record's pocket says its size instead ("7″").
+  // MZF-1: a companion record's pocket says its size instead ("7″", "12″").
   const lps = discGroups.filter(g => !g.size).length;
   gatefoldSleevePocketEls().forEach((wrap, k) => {
     const pencil = wrap.querySelector('.gf-disc-pencil');

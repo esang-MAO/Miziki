@@ -411,21 +411,35 @@ test('MZF-1 rules 3 and 4: the app presses albums with the format engine', async
 });
 
 test('MZF-1 rule 1: the extras leave the main LP\'s sides, discs and length, and play as their own record', async () => {
-  const { splitSides, discGroupsFor, sideLengthsFor, albumRecordParts, extrasRecordFor, recordOfTrack } = await import('../../src/shell/ceremony-timing.js');
+  const { splitSides, discGroupsFor, sideLengthsFor, albumRecordParts, companionRecordsFor, recordOfTrack } = await import('../../src/shell/ceremony-timing.js');
   const tr = (title, dur) => ({ duration: dur, tags: { title }, details: {} });
   const list = [tr('One', 240), tr('Two', 240), tr('Three', 240), tr('Four', 240), tr('Five', 240), tr('Six', 240),
     tr('Stay (Bonus Track)', 200), tr('Voice Memo 3', 70)];
   const all = list.map((_t, i) => i);
-  assert.deepEqual(albumRecordParts(all, list), { main: [0, 1, 2, 3, 4, 5], extras: [6, 7] });
+  assert.deepEqual(albumRecordParts(all, list), { main: [0, 1, 2, 3, 4, 5], extras: [6, 7], versions: [] });
   assert.deepEqual(splitSides(all, list, true).flatMap(s => s.idx), [0, 1, 2, 3, 4, 5]);
   assert.deepEqual(discGroupsFor(all, list).flatMap(d => d.idx), [0, 1, 2, 3, 4, 5]);
   assert.equal(sideLengthsFor(all, list).reduce((a, b) => a + b, 0), 6 * 240);
-  const extras = extrasRecordFor(all, list);
+  const [extras] = companionRecordsFor(all, list);
+  assert.equal(extras.kind, 'extras');
   assert.deepEqual(extras.idx, [6, 7]);
   assert.deepEqual(extras.sides.map(s => s.idx), [[6], [7]]);
   assert.equal(extras.format.size, '7"');
   assert.deepEqual(recordOfTrack(all, 7, list), [6, 7]);
   assert.deepEqual(recordOfTrack(all, 2, list), [0, 1, 2, 3, 4, 5]);
   // an album with no bonus material has no extras record
-  assert.equal(extrasRecordFor([0, 1, 2, 3], list), null);
+  assert.deepEqual(companionRecordsFor([0, 1, 2, 3], list), []);
+});
+
+test('MZF-1 rule 2: versions of the album\'s songs go to a versions record of their own', async () => {
+  const { splitSides, albumRecordParts, companionRecordsFor, recordOfTrack } = await import('../../src/shell/ceremony-timing.js');
+  const tr = (title, dur) => ({ duration: dur, tags: { title }, details: {} });
+  const list = [tr('Golden Hour', 235), tr('Ocean Floor', 245), tr('Lagos Rain', 260), tr('Night Bus', 250), tr('Satellites', 284),
+    tr('Stay (Bonus Track)', 200), tr('Lagos Rain (Club Mix)', 370), tr('Satellites (Extended)', 425)];
+  const all = list.map((_t, i) => i);
+  assert.deepEqual(albumRecordParts(all, list), { main: [0, 1, 2, 3, 4], extras: [5], versions: [6, 7] });
+  assert.deepEqual(splitSides(all, list, true).flatMap(s => s.idx), [0, 1, 2, 3, 4]);
+  const recs = companionRecordsFor(all, list);
+  assert.deepEqual(recs.map(r => [r.kind, r.idx, r.format.size, r.format.speed]), [['extras', [5], '7"', 45], ['versions', [6, 7], '10"', 45]], 'sides of 6:10 and 7:05 make a 10″');
+  assert.deepEqual(recordOfTrack(all, 6, list), [6, 7]);
 });

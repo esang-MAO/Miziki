@@ -10,7 +10,7 @@ import { albumMetalFor } from '../record-art/metals.js';
 import { queueSave } from '../storage/meta.js';
 import { CRATE_ALPHABET } from './constants.js';
 import { isPulledAlbum, PULLED_TAG_TEXT } from './pick.js';
-import { albumFormatFor, discGroupsFor, albumRecordParts, extrasRecordFor } from '../shell/ceremony-timing.js';
+import { albumFormatFor, discGroupsFor, albumRecordParts, companionRecordsFor } from '../shell/ceremony-timing.js';
 import { RPM_45, formatRecordName, formatChipText, formatSizeText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
 
@@ -673,11 +673,12 @@ export function clampToSection(section, value){
 // default, so it stays unlabeled, the same restraint stickerFor()/the
 // crate's own format chip already apply).
 function catalogFormatPrefix(record){
-  // MZF-1: an album with an extras record says so after the main LP: "2 LP + 7″".
+  // MZF-1: an album with extras or versions records names them after the
+  // main LP: "2 LP + 7″ + 12″".
   const main = catalogMainFormat(record);
-  const extras = record && record.kind === 'album' && record.idx ? extrasRecordFor(albumPlayOrder(record.albumId, record.idx), S.tracks) : null;
-  if(!extras) return main;
-  return [(main[0] || 'LP') + ' + ' + formatSizeText(extras.format.size)];
+  const companions = record && record.kind === 'album' && record.idx ? companionRecordsFor(albumPlayOrder(record.albumId, record.idx), S.tracks) : [];
+  if(!companions.length) return main;
+  return [[main[0] || 'LP', ...companions.map(c => formatSizeText(c.format.size))].join(' + ')];
 }
 function catalogMainFormat(record){
   // CL2 (docs/68_CRATE_IDEAS.md): a record on two or more LPs says so first
@@ -886,8 +887,9 @@ export function shuffledRecordsIdx(records, rand = Math.random){
   return order.reduce((acc, r) => acc.concat(recordPlayIdx(r)), []);
 }
 
-// MZF-1 rule 1: an album plays its main LP; its extras record plays on its
-// own, from the gatefold, so it never runs on after the last side.
+// MZF-1 rules 1 and 2: an album plays its main LP; its extras and versions
+// records play on their own, from the gatefold, so they never run on after
+// the last side.
 export function recordPlayIdx(item){
   if(!item || !item.idx || !item.idx.length) return [];
   if(item.kind !== 'album') return item.idx.slice();
