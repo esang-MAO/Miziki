@@ -122,6 +122,32 @@ export function releaseGroupsFrom(lookupJson, cap = 4){
     .slice(0, cap);
 }
 
+// MZF-1 (docs/70_MIZIKI_FORMAT.md, PR 8): an artist's own albums, singles
+// and EPs from a release-group browse, for the record format's standard
+// editions and singles in release order: [{title, title_norm, type
+// ('album'|'single'|'ep'), date ('YYYY-MM-DD', 'YYYY-MM', 'YYYY' or '')}],
+// oldest first, live/compilation/remix release groups left out.
+export const DISCOGRAPHY_CAP = 200;
+const DISCOGRAPHY_TYPES = { Album: 'album', Single: 'single', EP: 'ep' };
+export function discographyFrom(browseJson){
+  const out = [];
+  const seen = new Set();
+  ((browseJson && browseJson['release-groups']) || []).forEach(rg => {
+    if(!rg || !rg.title) return;
+    const type = DISCOGRAPHY_TYPES[rg['primary-type']];
+    if(!type) return;
+    const secondary = rg['secondary-types'] || [];
+    if(secondary.some(t => t === 'Live' || t === 'Compilation' || t === 'Remix' || t === 'DJ-mix')) return;
+    const title = String(rg.title).slice(0, 300);
+    const date = /^\d{4}(-\d{2}(-\d{2})?)?$/.test(String(rg['first-release-date'] || '')) ? String(rg['first-release-date']) : '';
+    const key = type + '|' + normName(title) + '|' + date;
+    if(seen.has(key) || !normName(title)) return;
+    seen.add(key);
+    out.push({ title, title_norm: normName(title), type, date });
+  });
+  return out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.title.localeCompare(b.title)).slice(0, DISCOGRAPHY_CAP);
+}
+
 const smallint = n => Number.isInteger(n) && n > 0 ? Math.min(n, 32767) : null;
 
 // One related artist's lookup (inc=release-groups+url-rels) → the rows

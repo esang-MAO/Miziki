@@ -2,6 +2,12 @@
 // mb-connections: fills the connected-crate cache (docs/20_CONNECTED.md)
 //
 // POST { name: "A Tribe Called Quest" }  (signed-in users only)
+// POST { discography: "Ade Okonkwo" }  (MZF-1, docs/70_MIZIKI_FORMAT.md)
+//   → the artist_discography() row (migration 036): the artist's own
+//     albums, singles and EPs with their first release dates, for the
+//     record format's standard editions and singles in release order. One
+//     search (skipped when mb_artists already knows the artist) and one
+//     release-group browse, two at most.
 // POST { legal: ["Kendrick Duckworth", ...] }  (LC1, docs/64_CREDIT_LINKS.md)
 //   → the legal_names() rows (migration 035) for up to LEGAL_BATCH credited
 //     names: which artist, if any, MusicBrainz lists each as the legal name
@@ -37,7 +43,7 @@ import {
   normName, pickArtist, relatedFrom, urlsFrom, connectionRows,
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated,
   onTracksByReleaseGroup, mainLabelsFrom, labelArtistsFrom, BIG_LABEL_ARTISTS,
-  stageNameFrom, legalNameQuery, LEGAL_BATCH,
+  stageNameFrom, legalNameQuery, LEGAL_BATCH, discographyFrom,
   BUSY_RETRIES, busyWaitMs, FRESH_DAYS, fetchedAtFor,
 } from "../_shared/mb-connections.js";
 
@@ -156,6 +162,35 @@ Deno.serve(async (req) => {
     }
     const { data } = await db.rpc("legal_names", { p_names: keys });
     return json({ status: "ok", items: data || [] });
+  }
+
+  // MZF-1: an artist's albums, singles and EPs with their release dates.
+  if (typeof body.discography === "string") {
+    const dname = body.discography.slice(0, 200);
+    const dkey = normName(dname);
+    if (!dkey) return json({ error: "name required" }, 400);
+    const { data: had } = await db.from("mb_discography").select("fetched_at").eq("name_norm", dkey).maybeSingle();
+    if (had && Date.now() - Date.parse(had.fetched_at) < FRESH_MS) {
+      const { data } = await db.rpc("artist_discography", { p_name_norm: dkey });
+      return json(data);
+    }
+    const deadline = Date.now() + TIME_BUDGET_MS;
+    try {
+      const { data: known } = await db.from("mb_artists").select("mbid").eq("name_norm", dkey).maybeSingle();
+      let mbid = known && known.mbid;
+      if (!mbid) {
+        const hit = pickArtist(await mb(`/artist?query=${encodeURIComponent('artist:"' + dname.replace(/"/g, "") + '"')}&limit=5`, ua, deadline), dname);
+        mbid = hit ? hit.mbid : null;
+      }
+      const items = mbid ? discographyFrom(await mb(`/release-group?artist=${mbid}&type=album|single|ep&limit=100`, ua, deadline)) : [];
+      const up = await db.from("mb_discography").upsert({ name_norm: dkey, artist_mbid: mbid, items, fetched_at: new Date().toISOString() });
+      if (up.error) throw up.error;
+      const { data } = await db.rpc("artist_discography", { p_name_norm: dkey });
+      return json(data);
+    } catch (e) {
+      console.error("mb-connections discography failed for", dkey, e);
+      return json({ status: "error", items: [] }, 502);
+    }
   }
 
   const name = String(body.name || "").slice(0, 200);
