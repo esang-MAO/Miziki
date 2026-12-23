@@ -1184,10 +1184,11 @@ function shelfFaceCover(item, onTapAlbum, stickers){
 // file's own DOM/state-heavy import web.
 // What a whole-library shelf bay's letter plaque goes by: the crate's own
 // current sort (S.crateGroup) -- an artist's letter for A-Z, the decade
-// for Decade, the genre for Genre.
+// for Decade, the genre for Genre, the label for Label (CL1).
 function shelfBayKey(it){
   if(S.crateGroup === 'decade'){ const k = decadeKeyFor(it.year); return k === 'undated' ? 'Undated' : k; }
   if(S.crateGroup === 'genre') return it.genreGroup || it.genre || 'Unsorted';
+  if(S.crateGroup === 'label') return it.labelGroup || 'Other labels';
   return crateLetterFor(it.artist);
 }
 
