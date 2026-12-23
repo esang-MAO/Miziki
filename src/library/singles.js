@@ -5,12 +5,14 @@
    A single is a record of up to SINGLE_MAX_TRACKS songs named for one of
    the album's songs ("Ocean Floor", "Ocean Floor - Single", "Ocean Floor
    (Radio Edit) - EP"). Without MusicBrainz they go in the order you added
-   them, and they show their order, never dates. Singles you don't own
+   them; with it (library/discography.js), in release order. Either way
+   they show their order, never dates. Singles you don't own
    aren't shown. */
 import { S } from '../state.js';
 import { albumKey } from './album-key.js';
 import { baseSongTitle, singleBaseTitle } from '../format/plan.js';
 import { nameKey, normKey } from '../util/text.js';
+import { discographyFor, singleReleaseDate } from './discography.js';
 
 export const SINGLE_MAX_TRACKS = 4;
 const LOOSE = 'Unknown Album';
@@ -48,7 +50,11 @@ export function albumSingles(albumId, mainIdx){
     if(!song || !songs.has(song)) return;
     out.push({ albumId: rec.albumId, title: rec.title, song: songs.get(song), idx: rec.idx, addedAt: rec.addedAt });
   });
-  out.sort((a, b) => a.addedAt - b.addedAt || (a.albumId < b.albumId ? -1 : 1));
+  // PR 8: with the artist's discography from MusicBrainz, release order;
+  // a single it doesn't date goes after those it does, by when you added it.
+  const items = discographyFor(first.tags.albumArtist || first.tags.artist);
+  out.forEach(s => { s.date = items ? singleReleaseDate(items, singleBaseTitle(s.title)) : ''; });
+  out.sort((a, b) => (a.date || '9999').localeCompare(b.date || '9999') || a.addedAt - b.addedAt || (a.albumId < b.albumId ? -1 : 1));
   return out.map((s, k) => ({ albumId: s.albumId, title: s.title, song: s.song, idx: s.idx, order: k + 1 }));
 }
 

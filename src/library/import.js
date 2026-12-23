@@ -26,6 +26,7 @@ import { readHeader, readTags, readDetails, findArtworkBlob, emptyDetails } from
 import { openDuplicatesSheet } from './duplicates-ui.js';
 import { findNewEditions, saveEditionAnswer } from './editions.js';
 import { isSingleCopyOf } from './singles.js';
+import { loadDiscography } from './discography.js';
 import { askNewEditions } from './editions-ui.js';
 import { loadOverlayFor } from './edit.js';
 import { deleteTracks, formatBytes } from './delete.js';
@@ -336,9 +337,23 @@ export async function addFiles(list){
   };
   // MZF-1 rule 7 (library/editions.js): a new edition of a record you have
   // is asked about first, once, then any possible duplicates.
+  await loadDiscographies(batch, albumIdsBefore);
   const editions = findNewEditions(S.tracks, batch, albumIdsBefore);
   if(editions.length) askNewEditions(editions, answerNewEdition, askDupes);
   else askDupes();
+}
+
+// MZF-1 PR 8 (library/discography.js): the artists of this batch's new
+// albums, looked up in the shared MusicBrainz cache so a new edition is
+// found exactly. Waits DISCOGRAPHY_WAIT_MS at most; without an answer the
+// edition words alone decide, as before.
+const DISCOGRAPHY_WAIT_MS = 8000;
+async function loadDiscographies(batch, before){
+  const artists = new Set();
+  batch.forEach(t => { if(!before.has(albumKey(t)) && t.tags.album !== 'Unknown Album') artists.add(t.tags.albumArtist || t.tags.artist); });
+  if(!artists.size) return;
+  const all = Promise.all([...artists].slice(0, 5).map(a => loadDiscography(a).catch(() => null)));
+  await Promise.race([all, new Promise(r => setTimeout(r, DISCOGRAPHY_WAIT_MS))]);
 }
 
 // MZF-1 rule 7: the answer to "A new edition of …". Added, the edition's

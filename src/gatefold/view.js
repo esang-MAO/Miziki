@@ -47,6 +47,7 @@ import { persistAlbumKeptFor } from '../history/sessions.js';
 import { runGatefoldHandoff } from '../shell/handoff.js';
 import { splitSides, albumFormatFor, discGroupsFor, sideLengthsFor, albumRecordParts, companionRecordsFor, recordOfTrack } from '../shell/ceremony-timing.js';
 import { albumSingles, singleOrderText } from '../library/singles.js';
+import { discographyFor, loadDiscography } from '../library/discography.js';
 import { FORMAT_VERSION } from '../format/plan.js';
 import { openLayer, closeLayer, closeLayerThen, forceCloseLayer } from '../shell/nav-stack.js';
 import { gatefoldGeometry, gatefoldRowLayout } from './geometry.js';
@@ -873,6 +874,13 @@ function gatefoldInsideFormat(host, item){
     const row = el('div', 'gf-singles');
     singles.forEach(single => row.appendChild(gatefoldSingleSleeve(single)));
     host.appendChild(row);
+    // PR 8: once the artist's release dates arrive (library/discography.js),
+    // the same singles are put in release order.
+    const artist = item.artist;
+    if(!discographyFor(artist)) loadDiscography(artist).then(items => {
+      if(!items || !row.isConnected) return;
+      row.replaceChildren(...albumSingles(item.albumId, main).map(gatefoldSingleSleeve));
+    });
   }
   host.appendChild(el('p', 'gf-liner-label gf-inside-head', 'THE RECORD'));
   gatefoldRecordLines(item, trackIdx).forEach(line => host.appendChild(el('p', 'gf-meta-line gf-record-line', line)));

@@ -18,6 +18,7 @@ import { S, touchBackupKey } from '../state.js';
 import { rawAlbumKey } from './album-key.js';
 import { isNewEditionOf } from '../format/plan.js';
 import { normKey } from '../util/text.js';
+import { discographyFor, isMbEditionOf } from './discography.js';
 
 export const NEW_EDITION_WINDOW_MS = 14 * 24 * 3600 * 1000;
 export const REMASTER_LENGTH_SEC = 2;
@@ -59,12 +60,19 @@ export function findNewEditions(tracks, batch, before){
     if(seen.has(key) || before.has(key) || hasAnswer(key)) return;
     seen.add(key);
     for(const [baseKey, b] of existing){
-      if(!isNewEditionOf(t.tags.album, albumArtistOf(t), b.tags.album, albumArtistOf(b))) continue;
+      if(!isEditionOf(t, b)) continue;
       out.push(editionPlan(tracks, key, baseKey));
       break;
     }
   });
   return out;
+}
+// By the edition words, or (PR 8) exactly, from the artist's discography
+// on MusicBrainz, when it's known (library/discography.js).
+function isEditionOf(t, b){
+  if(isNewEditionOf(t.tags.album, albumArtistOf(t), b.tags.album, albumArtistOf(b))) return true;
+  if(normKey(albumArtistOf(t)) !== normKey(albumArtistOf(b))) return false;
+  return isMbEditionOf(t.tags.album, b.tags.album, discographyFor(albumArtistOf(b)));
 }
 function hasAnswer(key){ return !!S.albumEditions && Object.prototype.hasOwnProperty.call(S.albumEditions, key); }
 
