@@ -19,6 +19,7 @@ import { crateCountLabel } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { isLibraryRouteVisible } from '../shell/routes.js';
 import { getCrateArtURL, prewarmCrateAnchorL } from './tiers.js';
+import { runCrateColourPass } from './colour.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { buildPeekDisc } from '../record-art/peek.js';
 import { wearStage } from '../record-art/wear.js';
@@ -327,6 +328,9 @@ function buildSectionChips(sections, activeIdx, onJump){
   let activeChip = null;
   sections.forEach((s, i) => {
     const chip = el('button','crate-section-chip' + (i === activeIdx ? ' current' : ''), s.label);
+    // CL6: a colour section's chip carries its swatch, so the chip row
+    // reads as a strip of colour
+    if(s.swatch){ chip.classList.add('has-swatch'); chip.style.setProperty('--chip-swatch', s.swatch); }
     chip.setAttribute('role','tab');
     chip.setAttribute('aria-selected', i === activeIdx ? 'true' : 'false');
     chip.addEventListener('click', () => onJump(i));
@@ -425,7 +429,7 @@ function renderCrateFlat(host, model){
     // list shares this same header slot with the 3D stage) -- A-Z keeps
     // the arrows/name/dots header, since it still needs the arrows to step
     // into the trailing bin sections (new/sealed/picks) after the letter run.
-    headerSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label'
+    headerSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label' || model.group === 'colour'
       ? buildSectionChips(model.sections, activeIdx, jumpTo)
       : buildSectionHeader(model.sections, activeIdx, dir => jumpTo(activeIdx + dir)));
     listSlot.innerHTML = '';
@@ -638,6 +642,8 @@ export function renderCrate(host){
   if(crateLatelyStale(S.crate.model)) invalidateCrateModel();
   const model = ensureCrateModel();
   crateHandle = null; onPlatterChange = null;
+  // CL6: sample any cover the colour crate hasn't seen yet, in the background
+  if(model.group === 'colour') runCrateColourPass([...model.byAlbumId.keys()]);
   onPulledChange(null);
   // CR1 (docs/13_CRATE.md): an empty bin reads as a bin with nothing in it
   // yet, not a bare caption. library/view.js shows its own #empty screen
@@ -833,7 +839,7 @@ export function renderCrate(host){
     // re-runs on every section switch (including one driven by a swipe,
     // via endHorizontalDrag() -> switchToSectionIndex()), the chip marked
     // current always matches activeSectionIdx, whatever moved it there.
-    sectionHeaderSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label'
+    sectionHeaderSlot.appendChild(model.group === 'genre' || model.group === 'decade' || model.group === 'label' || model.group === 'colour'
       ? buildSectionChips(model.sections, activeSectionIdx, idx => switchToSectionIndex(idx, true))
       : buildSectionHeader(model.sections, activeSectionIdx, dir => switchToSection(dir)));
   }
@@ -910,7 +916,9 @@ export function renderCrate(host){
       const d = document.createElement('div'); d.className = 'crate-divider';
       // CL1: a label's divider is the genre divider's manila stock
       // CL3: Lately has no drawn art, so its divider is manila stock too
-      if(item.kind === 'genre' || item.kind === 'label' || (item.kind === 'bin' && item.key === 'lately')) d.classList.add('crate-divider-genre');
+      if(item.kind === 'genre' || item.kind === 'label' || item.kind === 'colour' || (item.kind === 'bin' && item.key === 'lately')) d.classList.add('crate-divider-genre');
+      // CL6: a colour divider shows its band along the top
+      if(item.swatch){ d.classList.add('crate-divider-colour'); d.style.setProperty('--divider-swatch', item.swatch); }
       // CR4 (docs/13_CRATE.md): "tinted by the README's era table (20-25%
       // over divider stock plus a 6px edge stripe)" — undated, and any
       // decade the table has no row for, stay plain cream (no tint class,

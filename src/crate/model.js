@@ -101,11 +101,40 @@ export function libraryHasGenres(){ return S.tracks.some(t => t.details && first
 // Crate Sort list (#crateGroupToggleTab, FT3 docs/41_FIT.md): the orders
 // it offers, in order, and the label each shows. Genre is left out when
 // the library has no genre tags — pass hasGenres explicitly from tests.
-export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade', label: 'Label' };
+export const CRATE_GROUP_LABELS = { az: 'A–Z', genre: 'Genre', decade: 'Decade', label: 'Label', colour: 'Colour' };
 export function crateGroupOptions(hasGenres = libraryHasGenres(), hasLabels = libraryHasLabels()){
   const out = hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
   if(hasLabels) out.push('label');
+  out.push('colour');   // CL6: always offered, every record has a sleeve
   return out;
+}
+
+// CL6 (docs/68_CRATE_IDEAS.md): Colour order. A cover's colour is the one
+// crate/colour.js samples once and keeps in S.crateColours ({h,s,l}, or 0
+// for a cover with no real colour). Bands run red to violet round the hue
+// circle, then black & white; a record not sampled yet waits at the end.
+export const COLOUR_BANDS = [
+  {label:'Red', from:345, swatch:'#C43B2E'}, {label:'Orange', from:15, swatch:'#D9772B'},
+  {label:'Yellow', from:45, swatch:'#E8C547'}, {label:'Green', from:70, swatch:'#5B8C5A'},
+  {label:'Blue', from:170, swatch:'#3E6E9E'}, {label:'Violet', from:255, swatch:'#7E5BA6'},
+];
+export const COLOUR_BW = 'Black & white';
+export const COLOUR_PENDING = 'Not sorted yet';
+const COLOUR_GREY_FLOOR = 0.14;   // the same "true grey" line as ui/art-color.js
+// hue measured from red's start, so the order reads red → violet
+export function colourHueRank(h){ return ((h - 345) % 360 + 360) % 360; }
+export function colourBandFor(c){
+  if(c === undefined) return COLOUR_PENDING;
+  if(!c || !(c.s >= COLOUR_GREY_FLOOR)) return COLOUR_BW;
+  const rank = colourHueRank(c.h);
+  let band = COLOUR_BANDS[0].label;
+  COLOUR_BANDS.forEach(b => { if(rank >= colourHueRank(b.from)) band = b.label; });
+  return band;
+}
+const COLOUR_ORDER = [...COLOUR_BANDS.map(b => b.label), COLOUR_BW, COLOUR_PENDING];
+export function colourSwatchFor(band){
+  const b = COLOUR_BANDS.find(x => x.label === band);
+  return b ? b.swatch : (band === COLOUR_BW ? '#8A8580' : '');
 }
 
 // CL1 (docs/68_CRATE_IDEAS.md): the Label sort. A label tag read from the
@@ -478,6 +507,32 @@ function buildCrateModel(group){
       }
       g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
       sections.push({key:'genre:' + g.key, label:g.key, start:secStart, end: items.length});
+    });
+  } else if(group === 'colour'){
+    // CL6: one section per colour band, red → violet, then black & white,
+    // then any record still waiting for its cover to be sampled. Inside a
+    // band, by hue, then light to dark.
+    const colours = S.crateColours || {};
+    records.forEach(r => {
+      const c = colours[r.albumId];
+      r.colourBand = colourBandFor(c);
+      r.colourHue = c ? colourHueRank(c.h) : 0;
+      r.colourL = c ? c.l : 0;
+    });
+    records.sort((a, b) => COLOUR_ORDER.indexOf(a.colourBand) - COLOUR_ORDER.indexOf(b.colourBand)
+      || (a.colourBand === COLOUR_BW ? 0 : a.colourHue - b.colourHue) || b.colourL - a.colourL
+      || compareCrateArtists(a.artist, b.artist) || crateCompareNames(a.album, b.album));
+    const groups = groupSortedRecords(records, r => r.colourBand);
+    const showDividers = groups.length >= 2;
+    groups.forEach(g => {
+      const secStart = items.length;
+      if(showDividers){
+        jumpIndex.set('key:' + g.key, items.length);
+        items.push({type:'div', kind:'colour', label:g.key, swatch: colourSwatchFor(g.key),
+          meta: fmtCount(g.records.length, 'ALBUM', 'ALBUMS'), panelSub:'Colour', key:g.key, idx: flatIdx(g.records)});
+      }
+      g.records.forEach(r => { byAlbumId.set(r.albumId, items.length); items.push(r); });
+      sections.push({key:'colour:' + g.key, label:g.key, swatch: colourSwatchFor(g.key), start:secStart, end: items.length});
     });
   } else if(group === 'label'){
     // CL1: one section per label with LABEL_BIN_MIN+ records, labels A–Z,

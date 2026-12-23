@@ -29,7 +29,7 @@ const {
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
   libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
   crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS, crateFlipMatches, FLIP_TO_LIMIT,
-  crateDividerRecords, shuffledRecordsIdx,
+  crateDividerRecords, shuffledRecordsIdx, colourBandFor, colourHueRank, COLOUR_BW, COLOUR_PENDING,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -46,7 +46,7 @@ function resetState(overrides){
     tracks: [], index: -1,
     crate: {pos: null, model: null, modelGroup: null, modelDirty: true, coldStartDone: false,
       pendingJumpKey: null, pendingJumpVariant: null, pendingJumpAlbum: null, sectionPos: {}},
-    crateGroup: 'az', crateAnchor: null, albumLastPlayed: {},
+    crateGroup: 'az', crateAnchor: null, albumLastPlayed: {}, crateColours: null,
   }, overrides);
 }
 
@@ -509,20 +509,20 @@ test('cratePullProgress: 0 with no card height or no lift, 1 once the lift reach
 });
 
 test('crateGroupOptions offers A–Z, Genre and Decade when genres exist (FT3)', () => {
-  assert.deepEqual(crateGroupOptions(true, false), ['az', 'genre', 'decade']);
+  assert.deepEqual(crateGroupOptions(true, false), ['az', 'genre', 'decade', 'colour']);
 });
 
 test('crateGroupOptions leaves Genre out when the library has no genre tags (FT3)', () => {
-  assert.deepEqual(crateGroupOptions(false, false), ['az', 'decade']);
+  assert.deepEqual(crateGroupOptions(false, false), ['az', 'decade', 'colour']);
 });
 
 test('CL1: crateGroupOptions adds Label once any file has a label', () => {
-  assert.deepEqual(crateGroupOptions(true, true), ['az', 'genre', 'decade', 'label']);
-  assert.deepEqual(crateGroupOptions(false, true), ['az', 'decade', 'label']);
+  assert.deepEqual(crateGroupOptions(true, true), ['az', 'genre', 'decade', 'label', 'colour']);
+  assert.deepEqual(crateGroupOptions(false, true), ['az', 'decade', 'label', 'colour']);
 });
 
 test('CRATE_GROUP_LABELS covers every crate grouping', () => {
-  assert.deepEqual(Object.keys(CRATE_GROUP_LABELS).sort(), ['az', 'decade', 'genre', 'label']);
+  assert.deepEqual(Object.keys(CRATE_GROUP_LABELS).sort(), ['az', 'colour', 'decade', 'genre', 'label']);
   assert.equal(CRATE_GROUP_LABELS.label, 'Label');
 });
 
@@ -584,6 +584,37 @@ function assertSectionsCoverEveryItem(model){
       'section ' + i + ' starts exactly where the previous one ends -- no gap, no overlap');
   }
 }
+
+// CL6 (docs/68_CRATE_IDEAS.md): Colour order
+test('CL6: colour bands run red to violet round the hue circle, greys are black & white', () => {
+  const at = h => colourBandFor({h, s: 0.6, l: 0.5});
+  assert.deepEqual([350, 10, 20, 50, 100, 200, 300, 340].map(at),
+    ['Red', 'Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Violet', 'Violet']);
+  assert.equal(colourBandFor(0), COLOUR_BW, 'no real colour');
+  assert.equal(colourBandFor({h: 200, s: 0.05, l: 0.5}), COLOUR_BW);
+  assert.equal(colourBandFor(undefined), COLOUR_PENDING, 'not sampled yet');
+  assert.ok(colourHueRank(350) < colourHueRank(10) && colourHueRank(10) < colourHueRank(300));
+});
+
+test('CL6: the colour crate has a section per band in order, light to dark inside one', () => {
+  const rec = (id, artist) => fakeTrack(id, { tags: { title: id, artist, album: 'Album ' + artist, albumArtist: artist, track: 1, disc: 1 } });
+  resetState({ crateGroup: 'colour', tracks: [rec('b', 'Blu'), rec('r1', 'Rosa'), rec('r2', 'Rubi'), rec('g', 'Grey'), rec('n', 'New')] });
+  let model = ensureCrateModel();
+  assert.deepEqual(model.sections.map(x => x.label), [COLOUR_PENDING], 'nothing sampled: one waiting section');
+  const idOf = artist => model.items.find(it => it.type === 'rec' && it.artist === artist).albumId;
+  S.crateColours = { [idOf('Blu')]: {h: 210, s: 0.5, l: 0.4}, [idOf('Rosa')]: {h: 0, s: 0.7, l: 0.3},
+    [idOf('Rubi')]: {h: 0, s: 0.7, l: 0.6}, [idOf('Grey')]: 0 };
+  S.crate.modelDirty = true;
+  model = ensureCrateModel();
+  assertSectionsCoverEveryItem(model);
+  assert.deepEqual(model.sections.map(x => x.label), ['Red', 'Blue', COLOUR_BW, COLOUR_PENDING]);
+  assert.ok(model.sections.every(x => x.key.startsWith('colour:')));
+  const red = model.sections[0];
+  assert.deepEqual(model.items.slice(red.start + 1, red.end).map(r => r.artist), ['Rubi', 'Rosa'], 'lighter first');
+  assert.equal(model.items[red.start].kind, 'colour');
+  assert.equal(model.items[red.start].swatch, model.sections[0].swatch);
+  assert.ok(model.sections[0].swatch);
+});
 
 // CL5 (docs/68_CRATE_IDEAS.md): Shuffle a bin
 test('CL5: a divider heads the records up to the next divider, and Shuffle keeps each record whole', () => {

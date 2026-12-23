@@ -34,3 +34,9 @@ Written Dec 23 from a clone after #637.
 
 - Every divider's catalog card has **Shuffle** beside Play all once it heads two or more records. It plays the records that divider heads (`crateDividerRecords()`: every record after it, up to the next divider or the end of its section) in a random order, each record's tracks still in their own play order (`shuffledRecordsIdx()`).
 - The two buttons sit together in `.crate-divider-actions`; Shuffle is the outline one. The player's own shuffle setting, if it's on, still applies to the queue, as it does to Play all.
+
+## CL6: Colour order
+
+- **Colour** is the last choice in the crate's Sort list, always offered. Records sit in bands, red → orange → yellow → green → blue → violet, then **Black & white** (a cover with no real colour, or none at all). Inside a band they go by hue, then light to dark. Each band is a section; its chip leads with a dot of its colour, so the chip row reads as a colour strip, and its divider shows the colour along its top edge.
+- **The colour pass** (`crate/colour.js`): when the crate is drawn in Colour and any record hasn't been sampled, one background pass reads each of those covers once (the small crate tier, through `crateArtSampleURL()`, outside the art cache), finds its main colour with `shareDominantColor()`, and saves the answers in the device-only `crateColours` meta key every 25 records and at the end. While it runs, the sort row's count reads "Sorting by colour · 40 of 300"; when it ends, the crate is drawn once more with every record in its band. Records it hasn't reached yet wait in a last section, **Not sorted yet**.
+- New records get their colour the next time the crate is drawn in Colour. A cover changed by an edit keeps the colour it was first given.
