@@ -157,3 +157,7 @@ Differences from the plan:
 - LRCLIB's own docs say its API allows browser requests from any site, but the live lookup from miziki.app couldn't be tried from the build machine. Ken's on-device lookup is the check; if it fails, dropping the `Lrclib-Client` header is the first thing to try.
 
 **What reached the iPhone broken:** nothing was reported in the chat by Dec 17, 2026. Each PR's description lists the iPhone check for that step; anything found there goes here, with the CLAUDE.md rule it leads to.
+
+## LY7: no seek bar with timed words (Ken, Dec 23)
+
+Ken: "it's enough to be able to skip to a specific location in the track from scrolling through the text itself. No need for the track seek down at the bottom." Mockup approved the same day. With timed words, Lyrics hides `#scrub`, `#markFlags` and `.lyrics-scrub-aid` (33-lyrics.css, a `:has(#lyricsView[data-state="timed"])` rule): a tap on a line, or the jump button while browsing, moves through the song. The times and controls stay. Plain words keep the bar, since they can't take you to a spot. Outside Lyrics nothing changes.
