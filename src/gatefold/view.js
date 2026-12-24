@@ -26,7 +26,8 @@ import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr, RPM
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
-import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumCreditRoll, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
+import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumCreditRoll, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
+import { appendGatefoldThreads } from './threads.js';
 import { isFavorite, toggleFavorite } from '../library/favorites.js';
 import { thumbURL } from '../library/thumbs.js';
 import { getCrateArtURL } from '../crate/tiers.js';
@@ -866,6 +867,13 @@ export function buildGatefoldLeftPanel(item){
 // MZF-1 (docs/70_MIZIKI_FORMAT.md): what Inside adds under the credits --
 // the singles pocket (rule 6) and the record line.
 function gatefoldInsideFormat(host, item){
+  // TH1 (docs/71_THREADS.md): what this record shares with the rest of
+  // your crate, under the credits and above the singles and the record.
+  appendGatefoldThreads(host, item.albumId, {
+    openPerson: name => openPersonOrArtist(name),
+    openThread: (kind, name) => openThread(kind, name),
+    thumbFor: albumId => thumbURL['album:' + albumId] || '',
+  });
   const trackIdx = albumTracks(item.albumId);
   const main = albumRecordParts(trackIdx, S.tracks).main;
   const singles = albumSingles(item.albumId, main);

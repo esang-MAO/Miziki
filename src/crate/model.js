@@ -14,6 +14,10 @@ import { albumFormatFor, discGroupsFor, albumRecordParts, companionRecordsFor } 
 import { RPM_45, formatRecordName, formatChipText, formatSizeText } from '../record-art/format.js';
 import { albumPlayOrder, trackSort } from '../library/model.js';
 import { isNewEditionRecord } from '../library/editions.js';
+// TH (docs/71_THREADS.md): moved to library/record-facts.js, outside the
+// app's large import cycle, so library/threads.js can read them too.
+import { firstGenreValue, labelKeyFor, albumGenreFor, albumArtistFor, albumYearFor } from '../library/record-facts.js';
+export { labelKeyFor, albumArtistFor, albumYearFor };
 
 // AU10 (docs/16_AUDIO.md §5): the one place a crate record's own format is
 // resolved -- the personal override (S.albumFormat) first, same as every
@@ -61,10 +65,6 @@ function localStaffPickIds(){
   try{ return MizikiSocial.getPins(); }catch(_e){ return []; }
 }
 
-function titleCaseGenre(s){
-  return s.split(/\s+/).filter(Boolean).map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
-}
-function firstGenreValue(raw){ return raw ? raw.split(/[;,]/)[0].trim() : ''; }
 // normKey() already lowercases/strips diacritics/collapses to [a-z0-9 ]+;
 // stripping a leading article on top of that gives the brief's sort key
 function crateSortKey(name){ return normKey(name).replace(/^(the|a|an)\s+/, ''); }
@@ -107,8 +107,12 @@ export function crateGroupOptions(hasGenres = libraryHasGenres(), hasLabels = li
   const out = hasGenres ? ['az', 'genre', 'decade'] : ['az', 'decade'];
   if(hasLabels) out.push('label');
   out.push('colour');   // CL6: always offered, every record has a sleeve
-  return out;
+  // TH5 (docs/71_THREADS.md): an order switched off in the Bins sheet
+  // leaves the Sort list. A–Z always stays.
+  return out.filter(k => k === 'az' || !crateHidden(k));
 }
+// TH5: true when the Bins sheet has switched off this bin or order.
+export function crateHidden(key){ return Array.isArray(S.crateHidden) && S.crateHidden.includes(key); }
 
 // CL6 (docs/68_CRATE_IDEAS.md): Colour order. A cover's colour is the one
 // crate/colour.js samples once and keeps in S.crateColours ({h,s,l}, or 0
@@ -146,68 +150,9 @@ export function libraryHasLabels(){ return S.tracks.some(t => t.details && t.det
 // share "Other labels", the way Genre folds its small groups into Other.
 export const LABEL_BIN_MIN = 3;
 export const OTHER_LABELS = 'Other labels';
-// "Blue Note" and "Blue Note Records" are one label: case, spacing,
-// punctuation and a trailing company word don't split it.
-const LABEL_SUFFIX = /\s+(records|recordings|music|entertainment|label|ltd\.?|inc\.?|llc)\s*$/i;
-export function labelKeyFor(name){
-  let s = String(name || '').trim();
-  for(let i = 0; i < 2; i++) s = s.replace(LABEL_SUFFIX, '');
-  return normKey(s.replace(/[.,]/g, '').replace(/\s+/g, ' ').trim());
-}
 
-function albumGenreFor(idx){
-  const counts = new Map();
-  idx.forEach((i, pos) => {
-    const g = firstGenreValue(S.tracks[i].details && S.tracks[i].details.genre);
-    if(!g) return;
-    const key = g.toLowerCase();
-    if(!counts.has(key)) counts.set(key, {count:0, display:titleCaseGenre(g), firstPos:pos});
-    counts.get(key).count++;
-  });
-  if(!counts.size) return '';
-  let best = null;
-  counts.forEach(v => { if(!best || v.count > best.count || (v.count === best.count && v.firstPos < best.firstPos)) best = v; });
-  return best.display;
-}
 
-// GF12 (docs/29_GATEFOLD.md): extracted out of buildCrateRecords() below so
-// library/view.js's own album entry points (the Albums tab and an artist's
-// album drill-down) resolve an album's artist the same way the crate
-// already does, rather than a second, looser guess — the two need to agree
-// since they can open the exact same gatefold for the exact same album.
-export function albumArtistFor(idx){
-  const tracks = idx.map(i => S.tracks[i]);
-  const artistSet = new Set(tracks.map(t => t.tags.artist));
-  const albumArtistSet = new Set(tracks.map(t => t.tags.albumArtist));
-  // Trap: when no track in the album carries an albumArtist tag at all (a
-  // common real-world case -- it's an optional tag many rippers never
-  // write), every track's tags.albumArtist is the same `undefined`, so the
-  // set still has size 1. Trusting that blindly picks undefined as the
-  // record's own artist, which reaches buildGatefoldTracklist()'s
-  // `item.artist.toUpperCase()` and throws. Guard: only trust the set's one
-  // value when it's a real, non-empty tag.
-  const [onlyAlbumArtist] = albumArtistSet;
-  if(albumArtistSet.size === 1 && onlyAlbumArtist) return onlyAlbumArtist;
-  if(artistSet.size > 1) return 'Various Artists';   // different artists, no consistent albumArtist
-  return tracks[0].tags.artist || 'Unknown Artist';
-}
 
-// an album's year is the most common non-zero t.details.year among its
-// tracks, ties going to the earliest (CRATE spec §2) — 0 means unknown
-export function albumYearFor(idx){
-  const counts = new Map();
-  idx.forEach(i => {
-    const y = S.tracks[i].details && S.tracks[i].details.year;
-    if(!y) return;
-    counts.set(y, (counts.get(y) || 0) + 1);
-  });
-  if(!counts.size) return 0;
-  let best = 0, bestCount = -1;
-  counts.forEach((count, year) => {
-    if(count > bestCount || (count === bestCount && year < best)) { best = year; bestCount = count; }
-  });
-  return best;
-}
 
 // CR2: "New arrivals" needs one addedAt per record, same "most recent
 // track wins" rule launch/intro.js's own resolveLastPlayedAlbum() helper
@@ -400,17 +345,20 @@ export function crateLatelyStale(model){
 
 function buildVirtualBins(records){
   const bins = [];
+  // TH5 (docs/71_THREADS.md): a bin switched off in the Bins sheet is
+  // left out here, so its section, chip and divider all go with it.
+  const keep = bin => { if(!crateHidden(bin.key)) bins.push(bin); };
   const now = Date.now();
   const byIdAll = new Map(records.map(r => [r.albumId, r]));
   const lately = crateLatelyIds(now).map(id => byIdAll.get(id)).filter(Boolean);
   if(lately.length){
-    bins.push({key:'lately', label:'LATELY', panelSub:'Lately',
+    keep({key:'lately', label:'LATELY', panelSub:'Lately',
       meta: fmtCount(lately.length, 'ALBUM', 'ALBUMS'), records: lately});
   }
   const newArrivals = records.filter(r => now - r.addedAt < NEW_ARRIVAL_WINDOW_MS)
     .sort((a, b) => b.addedAt - a.addedAt);
   if(newArrivals.length){
-    bins.push({key:'new', label:'NEW ARRIVALS', panelSub:'New arrivals',
+    keep({key:'new', label:'NEW ARRIVALS', panelSub:'New arrivals',
       meta: fmtCount(newArrivals.length, 'ALBUM', 'ALBUMS'), records: newArrivals});
   }
   // CR10 point 3: a third virtual bin, Sealed, for the desktop sidebar's
@@ -423,7 +371,7 @@ function buildVirtualBins(records){
   // of library/sealed.js, circular or otherwise.
   const sealed = S.sealedRecords ? records.filter(r => S.sealed.has(r.albumId)) : [];
   if(sealed.length){
-    bins.push({key:'sealed', label:'SEALED', panelSub:'Sealed',
+    keep({key:'sealed', label:'SEALED', panelSub:'Sealed',
       meta: fmtCount(sealed.length, 'ALBUM', 'ALBUMS'), records: sealed});
   }
   // AU10 (docs/16_AUDIO.md §5): "a 45s section (7″ and 12″ 45s) joins the
@@ -433,7 +381,7 @@ function buildVirtualBins(records){
   // other bin here).
   const fortyFives = records.filter(r => hasKnownFormat(r) && formatOf(r).speed === RPM_45);
   if(fortyFives.length){
-    bins.push({key:'45s', label:'45s · 7″ & 12″', panelSub:'45s',
+    keep({key:'45s', label:'45s · 7″ & 12″', panelSub:'45s',
       meta: fortyFives.length + ' RECORDS · 45 RPM', records: fortyFives});
   }
   const byId = new Map(records.map(r => [r.albumId, r]));
@@ -448,7 +396,7 @@ function buildVirtualBins(records){
     // toolchain (fontTools) not present in this repo, so it's left as a
     // known, flagged visual gap -- every text label here (including the
     // art's own aria-label) still reads "in rotation".
-    bins.push({key:'picks', label:'IN ROTATION', panelSub:'In rotation',
+    keep({key:'picks', label:'IN ROTATION', panelSub:'In rotation',
       meta: fmtCount(staffPicks.length, 'ALBUM', 'ALBUMS'), records: staffPicks});
   }
   return bins;

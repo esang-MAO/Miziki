@@ -16,13 +16,17 @@ import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
 import { showRoute } from '../shell/routes.js';
 import { songRow } from './view.js';
+import { renderThreadPage } from './thread-page.js';
 import { openLayer, afterLayersClosed } from '../shell/nav-stack.js';
 import { libGo } from './trail.js';
 import { classifyDynamics, albumGainDb, formatGainDb } from '../audio/loudness.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName, formatSpeedText, RPM_45 } from '../record-art/format.js';
 import { persistAlbumLinerNote } from '../history/sessions.js';
-import { emptyNote } from '../ui/parts.js';
+import { emptyNote, segmented } from '../ui/parts.js';
+import { creditPeople, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
+import { firstGenreValue, titleCaseGenre } from './record-facts.js';
+import { initialsOf } from './thread-page.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
 
@@ -83,8 +87,23 @@ function openPersonOrArtistNow(name, opts){
         v.mode = 'artists'; v.group = name; v.artistAlbum = null; v.playlist = null; v.picking = false; v.person = null;
       } else {
         if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
-        v.mode = 'person'; v.person = name; v.group = null; v.playlist = null; v.picking = false;
+        v.mode = 'person'; v.person = name; v.threadKind = 'person'; v.group = null; v.playlist = null; v.picking = false;
       }
+    }, { reopen: opts.reopen || null });
+  });
+}
+
+// TH2 (docs/71_THREADS.md): a label's, a genre's or a year's own page,
+// the same page a person gets (library/thread-page.js). `name` is what the
+// page is called and how it's looked up: "Tidewater", "Highlife", "2016".
+export function openThread(kind, name, opts = {}){
+  if(kind === 'person'){ openPersonOrArtist(name, opts); return; }
+  afterLayersClosed(['gatefold', 'player', 'credits'], () => {
+    $('#librarySearch').value = '';
+    showRoute('library');
+    libGo(v => {
+      if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
+      v.mode = 'person'; v.person = String(name); v.threadKind = kind; v.group = null; v.playlist = null; v.picking = false;
     }, { reopen: opts.reopen || null });
   });
 }
@@ -107,21 +126,6 @@ export function creditRow(label, names){
   return row;
 }
 
-function trackCreditRows(d){
-  const rows = [];
-  CREDIT_ROLE_BUCKETS.forEach(([key,label]) => { if((d[key]||[]).length) rows.push([label, d[key]]); });
-  if((d.performers||[]).length){
-    const byRole = new Map();
-    d.performers.forEach(p => {
-      const label = p.role || 'Performer';
-      if(!byRole.has(label)) byRole.set(label, []);
-      byRole.get(label).push(p.name);
-    });
-    byRole.forEach((names, label) => rows.push([label, names]));
-  }
-  return rows;
-}
-
 // Exported so the desktop side panel's "Credits" tab can target this at
 // #playerSideBody instead of the phone overlay's #creditsBody — same
 // render, just a different host.
@@ -134,70 +138,131 @@ function trackCreditRows(d){
 // only ever shown once a track with real credits content is loaded, but
 // reachable from the side panel before anything has ever played) renders
 // a plain fallback instead of throwing.
+// TH6 (docs/71_THREADS.md): People, Notes and Details as three tabs.
+// People groups the song's names by what they did (library/threads.js's
+// creditPeople()), each a row to tap with a count of your other records
+// they're on; Details' label, genre and year open their own pages. A tab
+// with nothing in it isn't offered, and a single tab shows no tab row.
+let creditsTab = 'people';
+
+function notesPane(d){
+  const comments = splitComments(d.comment);
+  if(!comments.length) return null;
+  const section = el('div','credit-section');
+  const qualifying = comments.filter(commentQualifies);
+  const notesList = el('div');
+  let showingAll = !qualifying.length;
+  const renderNotes = () => {
+    notesList.innerHTML = '';
+    (showingAll ? comments : qualifying).forEach(c => notesList.appendChild(el('p','credit-note', c)));
+  };
+  renderNotes();
+  section.appendChild(notesList);
+  if(qualifying.length && qualifying.length < comments.length){
+    const toggle = el('button','credit-toggle', 'Show all comments');
+    toggle.addEventListener('click', () => {
+      showingAll = !showingAll;
+      toggle.textContent = showingAll ? 'Show fewer comments' : 'Show all comments';
+      renderNotes();
+    });
+    section.appendChild(toggle);
+  }
+  return section;
+}
+
+function personButton(p){
+  const b = el('button', 'credit-person');
+  b.type = 'button';
+  b.appendChild(el('span', 'thread-avatar', initialsOf(p.name)));
+  const text = el('span', 'thread-person-text');
+  text.appendChild(el('b', null, p.name));
+  text.appendChild(el('em', null, p.roles.join(', ')));
+  b.appendChild(text);
+  if(p.others){
+    const tag = el('span', 'credit-count', '+' + p.others + (p.others === 1 ? ' record' : ' records'));
+    tag.setAttribute('aria-label', 'on ' + p.others + ' more of your records');
+    b.appendChild(tag);
+  }
+  b.addEventListener('click', () => openPersonOrArtist(p.name));
+  return b;
+}
+
+function peoplePane(groups){
+  if(!groups.length) return null;
+  const section = el('div','credit-section');
+  groups.forEach(g => {
+    section.appendChild(el('h3', null, g.label));
+    g.people.forEach(p => section.appendChild(personButton(p)));
+  });
+  prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistExists);
+  return section;
+}
+
+function threadChip(kind, name, count){
+  const text = name + (count > 1 ? ' \u00b7 ' + count : '');
+  if(count < 2) return el('span', 'credit-chip', text);
+  const b = el('button', 'credit-chip', text);
+  b.type = 'button';
+  b.setAttribute('aria-label', name + ', ' + count + ' of your records');
+  b.addEventListener('click', () => openThread(kind, name));
+  return b;
+}
+
+function detailsPane(d){
+  const genre = firstGenreValue(d.genre) ? titleCaseGenre(firstGenreValue(d.genre)) : '';
+  const chips = [];
+  if(d.label) chips.push(threadChip('label', d.label, labelRecordCount(d.label)));
+  if(genre) chips.push(threadChip('genre', genre, genreRecordCount(genre)));
+  if(d.year) chips.push(threadChip('year', String(d.year), yearRecordCount(d.year)));
+  const rows = [];
+  if(d.genre && d.genre !== genre) rows.push(['Genre', d.genre]);
+  if(d.catalog) rows.push(['Catalog #', d.catalog]);
+  if(d.isrc) rows.push(['ISRC', d.isrc]);
+  if(!chips.length && !rows.length) return null;
+  const section = el('div','credit-section');
+  if(chips.length){
+    const row = el('div', 'credit-chips');
+    chips.forEach(c => row.appendChild(c));
+    section.appendChild(row);
+  }
+  rows.forEach(([label, val]) => {
+    const row = el('div','credit-row');
+    row.appendChild(el('span','credit-role', label));
+    row.appendChild(el('span','credit-names', val));
+    section.appendChild(row);
+  });
+  return section;
+}
+
+// Exported so the desktop side panel's "Credits" tab can target this at
+// #playerSideBody instead of the phone overlay's #creditsBody -- same
+// render, just a different host. A falsy t (reachable from the side panel
+// before anything has ever played) renders a plain fallback.
 export function renderCreditsSheet(t, host){
   host = host || $('#creditsBody'); host.innerHTML = '';
   if(!t){ host.appendChild(el('p','note','Nothing is playing.')); return; }
   const d = t.details || emptyDetails();
-
-  const comments = splitComments(d.comment);
-  if(comments.length){
-    const section = el('div','credit-section');
-    section.appendChild(el('h3', null, 'Notes'));
-    const qualifying = comments.filter(commentQualifies);
-    const notesList = el('div');
-    let showingAll = !qualifying.length;
-    const renderNotes = () => {
-      notesList.innerHTML = '';
-      (showingAll ? comments : qualifying).forEach(c => notesList.appendChild(el('p','credit-note', c)));
-    };
-    renderNotes();
-    section.appendChild(notesList);
-    if(qualifying.length && qualifying.length < comments.length){
-      const toggle = el('button','credit-toggle', 'Show all comments');
-      toggle.addEventListener('click', () => {
-        showingAll = !showingAll;
-        toggle.textContent = showingAll ? 'Show fewer comments' : 'Show all comments';
-        renderNotes();
-      });
-      section.appendChild(toggle);
-    }
-    host.appendChild(section);
-  }
-
-  const creditRows = trackCreditRows(d);
-  if(creditRows.length){
-    const section = el('div','credit-section');
-    section.appendChild(el('h3', null, 'Credits'));
-    creditRows.forEach(([label, names]) => section.appendChild(creditRow(label, names)));
-    host.appendChild(section);
-  }
-
-  const detailRows = [];
-  if(d.genre) detailRows.push(['Genre', d.genre]);
-  if(d.year) detailRows.push(['Year', String(d.year)]);
-  if(d.label) detailRows.push(['Label', d.label]);
-  if(d.catalog) detailRows.push(['Catalog #', d.catalog]);
-  if(d.isrc) detailRows.push(['ISRC', d.isrc]);
-  if(detailRows.length){
-    const section = el('div','credit-section');
-    section.appendChild(el('h3', null, 'Details'));
-    detailRows.forEach(([label, val]) => {
-      const row = el('div','credit-row');
-      row.appendChild(el('span','credit-role', label));
-      row.appendChild(el('span','credit-names', val));
-      section.appendChild(row);
-    });
-    host.appendChild(section);
-  }
-
-  if(!host.children.length){
+  const panes = [
+    ['people', 'People', peoplePane(creditPeople(S.tracks.indexOf(t)))],
+    ['notes', 'Notes', notesPane(d)],
+    ['details', 'Details', detailsPane(d)],
+  ].filter(p => p[2]);
+  if(!panes.length){
     // UN5 point 1: emptyNote() only for the desktop side panel's own
     // "Credits" tab (player-side-panel.js) -- the phone's #creditsOverlay
-    // sheet shares this same render function but isn't named in the
-    // plan's table, so it keeps its existing plain fallback copy/look.
+    // sheet shares this same render function but keeps its plain fallback.
     if(host.id === 'playerSideBody') host.appendChild(emptyNote({ head: 'No credits.', sub: "These files don't carry any." }));
     else host.appendChild(el('p','note','No notes or credits found in this file.'));
+    return;
   }
+  const tab = panes.some(p => p[0] === creditsTab) ? creditsTab : panes[0][0];
+  if(panes.length > 1){
+    host.appendChild(segmented(panes.map(([value, label]) => ({value, label})), tab, v => {
+      creditsTab = v;
+      renderCreditsSheet(t, host);
+    }));
+  }
+  host.appendChild(panes.find(p => p[0] === tab)[2]);
 }
 
 export function openCreditsSheet(t){
@@ -462,31 +527,25 @@ function appendCreditFriendsLine(section, name, role){
   }).catch(()=>{});
 }
 
-export function renderPersonView(host, name){
-  const entry = peopleIndex.get(nameKey(name));
-  if(!entry || !entry.entries.length){
-    host.appendChild(el('p','note','No credits found for “' + name + '”.'));
-    return;
-  }
-  const byRole = new Map();
-  entry.entries.forEach(({trackIdx, role}) => {
-    const label = role || 'Performer';
-    if(!S.tracks[trackIdx]) return;
-    if(!byRole.has(label)) byRole.set(label, []);
-    if(!byRole.get(label).includes(trackIdx)) byRole.get(label).push(trackIdx);
+// TH2 (docs/71_THREADS.md): a person's (or a label's, a genre's, a
+// year's) own crate: their records on a line of years, who they're shared
+// with, and a person's credited songs under each record. Replaces the old
+// plain list of songs by role.
+// `opts` (from library/view.js): thumbFor(albumId, idx) and
+// openRecord(row, rows), so this file needs nothing more from view.js.
+export function renderPersonView(host, name, kind = 'person', opts = {}){
+  const shown = renderThreadPage(host, kind || 'person', name, {
+    songRow, setQueue,
+    openName: n => openPersonOrArtist(n),
+    openRecord: opts.openRecord || (() => {}),
+    thumbFor: opts.thumbFor || (() => ''),
+    // RF23's "N friends have records [person] [role]" line, one per role
+    afterPerson: (h, page) => {
+      if(!page.roles.length) return;
+      const section = el('div', 'credit-section');
+      h.appendChild(section);
+      page.roles.forEach(r => appendCreditFriendsLine(section, page.title, r.role));
+    },
   });
-  const everyIdx = [...new Set(entry.entries.map(e => e.trackIdx))].filter(i => S.tracks[i]);
-  const playAll = el('button','cta','Play all (' + everyIdx.length + (everyIdx.length===1?' track)':' tracks)'));
-  playAll.addEventListener('click', () => setQueue(everyIdx, 0, true));
-  host.appendChild(playAll);
-  [...byRole.entries()].sort((a,b) => byName(a[0], b[0])).forEach(([role, idxs]) => {
-    const section = el('div','credit-section');
-    section.appendChild(el('h3', null, role));
-    const ul = el('ul','tracklist');
-    idxs.slice().sort((a,b) => byName(S.tracks[a].tags.title, S.tracks[b].tags.title))
-      .forEach((i,pos) => ul.appendChild(songRow(i, idxs, pos)));
-    section.appendChild(ul);
-    host.appendChild(section);
-    appendCreditFriendsLine(section, name, role);
-  });
+  if(!shown) host.appendChild(el('p','note','No credits found for \u201c' + name + '\u201d.'));
 }

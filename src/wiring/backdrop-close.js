@@ -28,6 +28,7 @@ const OVERLAYS = [
   { overlay: '#recordSheetOverlay', layer: 'record-sheet' },
   { overlay: '#sleepOverlay', layer: 'sleep' },
   { overlay: '#marksOverlay', layer: 'marks' },   // BM3: closing the list loses nothing
+  { overlay: '#binsOverlay', layer: 'crate-bins' },   // TH5: each switch saves as it's flipped
   { overlay: '#sortMenuOverlay', layer: 'sort-menu' },
   { overlay: '#lookOverlay', layer: 'look' },
   { overlay: '#queueOverlay', layer: 'queue' },

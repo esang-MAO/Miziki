@@ -25,13 +25,14 @@ import { fmt } from '../util/text.js';
 import { setQueue, setQueueList, setQpos, playNext, addToQueue } from '../player/queue.js';
 import { testPressingFor, MIN_TEST_PRESSING_TRACKS } from '../pressing/test-pressing.js';
 import { buildTestJacket, jacketSides, jacketCaption } from '../pressing/test-jacket.js';
-import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet } from './credits.js';
+import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet, openPersonOrArtist } from './credits.js';
+import { appendLinkedShelf } from './linked.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
 import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
-import { byName, groupBy, groupAlbums, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning } from './model.js';
+import { byName, groupBy, groupAlbums, allIdx, idOf, idxOf, trackSort, mostCommonFormat, formatSuffix, mostPlayedTrackIdxFor, displayArtist, albumArtistNames, removeAlbumWarning, albumTracks } from './model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName } from '../record-art/format.js';
 import { overlays, artwork } from '../storage/repo.js';
@@ -1701,7 +1702,11 @@ function renderTracksBody(host){
   }
 
   else if(v.mode === 'person'){
-    renderPersonView(host, v.person);
+    renderPersonView(host, v.person, v.threadKind, {
+      thumbFor: (albumId, aidx) => thumbURL['album:' + albumId] || (S.tracks[aidx[0]] && S.tracks[aidx[0]].art) || '',
+      openRecord: (row, rows) => openAlbumFromLibrary(row.album, row.idx,
+        libraryOrigin('person', v.person, rows.map(r => [r.album, r.idx]))),
+    });
   }
 
   else if(v.mode === 'crateLoose'){
@@ -1865,6 +1870,9 @@ function renderTracksBody(host){
         (albumId, firstTrack) => thumbURL['album:' + albumId] || firstTrack.art);
       appendArtistHistory(host, v.group, idx);
       appendPressings(host, entries);
+      // TH9 (docs/71_THREADS.md): how this artist reaches others in your
+      // crate through the people they share
+      appendLinkedShelf(host, v.group, { openName: n => openPersonOrArtist(n), setQueue, recordIdx: id => albumTracks(id) });
       // Connected crate (docs/20_CONNECTED.md): related artists' records
       // under the shelf — stays hidden until the shared cache has some
       appendConnectedShelf(host, v.group);

@@ -29,7 +29,7 @@ const {
   crateAlbumJumpTarget, crateFlatAlbumOrder, crateLetterFor,
   libraryHasLabels, labelKeyFor, LABEL_BIN_MIN, OTHER_LABELS, crateLpCountFor,
   crateLatelyIds, crateLatelyStale, LATELY_WINDOW_MS, crateFlipMatches, FLIP_TO_LIMIT,
-  crateDividerRecords, shuffledRecordsIdx, colourBandFor, colourHueRank, COLOUR_BW, COLOUR_PENDING,
+  crateDividerRecords, shuffledRecordsIdx, colourBandFor, colourHueRank, COLOUR_BW, COLOUR_PENDING, crateHidden,
 } = await import('../../src/crate/model.js');
 const { S } = await import('../../src/state.js');
 
@@ -46,7 +46,7 @@ function resetState(overrides){
     tracks: [], index: -1,
     crate: {pos: null, model: null, modelGroup: null, modelDirty: true, coldStartDone: false,
       pendingJumpKey: null, pendingJumpVariant: null, pendingJumpAlbum: null, sectionPos: {}},
-    crateGroup: 'az', crateAnchor: null, albumLastPlayed: {}, crateColours: null,
+    crateGroup: 'az', crateAnchor: null, albumLastPlayed: {}, crateColours: null, crateHidden: [],
   }, overrides);
 }
 
@@ -1040,4 +1040,23 @@ test('MZF-1 rule 7: a record a new edition joined in the last two weeks wears a 
   assert.equal(stickerAriaLabel({ kind: 'edition' }), 'New edition');
   S.albumEditions = {};
   assert.deepEqual(stickerFor(r, false), { kind: 'new' });
+});
+
+// TH5 (docs/71_THREADS.md): the Bins sheet's switched-off bins and orders
+test('TH5: a switched-off bin leaves the crate, a switched-off order leaves Sort, A–Z always stays', () => {
+  const now = Date.now();
+  const rec = (id, artist) => fakeTrack(id, { addedAt: now - 60 * DAY_MS,
+    tags: { title: id, artist, album: 'Album ' + id, albumArtist: artist, track: 1, disc: 1 } });
+  resetState({ tracks: [rec('a', 'Ayo'), rec('b', 'Bix')] });
+  const first = ensureCrateModel();
+  const id = first.items.find(it => it.type === 'rec' && it.artist === 'Ayo').albumId;
+  S.albumLastPlayed = { [id]: now - DAY_MS };
+  S.crate.modelDirty = true;
+  assert.deepEqual(ensureCrateModel().sections.map(x => x.key), ['az', 'lately']);
+  S.crateHidden = ['lately'];
+  assert.equal(crateHidden('lately'), true);
+  S.crate.modelDirty = true;
+  assert.deepEqual(ensureCrateModel().sections.map(x => x.key), ['az'], 'Lately switched off');
+  S.crateHidden = ['decade', 'colour', 'az'];
+  assert.deepEqual(crateGroupOptions(true, true), ['az', 'genre', 'label'], 'A–Z stays even if asked to hide');
 });

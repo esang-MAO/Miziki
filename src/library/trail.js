@@ -12,7 +12,7 @@
 import { S } from '../state.js';
 import { pushPage, popPage, clearPages } from '../shell/nav-stack.js';
 
-const KEYS = ['mode', 'group', 'artistAlbum', 'playlist', 'person', 'personReturn', 'crateLooseIdx', 'crateLooseArtist', 'picking'];
+const KEYS = ['mode', 'group', 'artistAlbum', 'playlist', 'person', 'threadKind', 'personReturn', 'crateLooseIdx', 'crateLooseArtist', 'picking'];
 const trail = [];
 let render = () => {};
 
@@ -31,7 +31,7 @@ export function snapshotView(v){
 }
 
 export function sameView(a, b){
-  return ['mode', 'group', 'artistAlbum', 'playlist', 'person', 'crateLooseArtist']
+  return ['mode', 'group', 'artistAlbum', 'playlist', 'person', 'threadKind', 'crateLooseArtist']
     .every(k => (a[k] ?? null) === (b[k] ?? null));
 }
 

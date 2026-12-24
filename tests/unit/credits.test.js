@@ -31,7 +31,7 @@ function fakeEl(){
   const kids = [];
   const listeners = {};
   return {
-    textContent: '', style: {}, innerHTML: '', src: '', alt: '', value: '', hidden: false,
+    textContent: '', style: {}, dataset: {}, innerHTML: '', src: '', alt: '', value: '', hidden: false,
     classList: {
       add(...cs){ cs.forEach(c => classes.add(c)); },
       remove(...cs){ cs.forEach(c => classes.delete(c)); },
@@ -41,6 +41,8 @@ function fakeEl(){
     addEventListener(type, fn){ listeners[type] = fn; },
     _click(){ if(listeners.click) listeners.click({}); },
     appendChild(child){ kids.push(child); return child; },
+    append(...cs){ kids.push(...cs); },
+    replaceChildren(...cs){ kids.length = 0; kids.push(...cs); },
     get children(){ return kids; },
   };
 }
@@ -513,7 +515,38 @@ test('LY2: a track whose file only carries lyrics gets no "Lyrics" row in Credit
   const texts = [];
   const walk = (n) => { texts.push(n.textContent); n.children.forEach(walk); };
   host.children.forEach(walk);
-  assert.ok(texts.includes('Year'));
+  assert.ok(texts.includes('1999'), 'TH6: the year is a chip on Details');
   assert.ok(!texts.includes('Lyrics'));
   assert.ok(!texts.includes('Embedded'));
+});
+
+// TH6 (docs/71_THREADS.md): the credits page's People, Notes and Details tabs.
+const texts = host => { const out = []; const walk = n => { out.push(n.textContent); (n.children || []).forEach(walk); }; host.children.forEach(walk); return out; };
+
+test('TH6: People groups a song\'s names and counts their other records; tabs show when there\'s more than one', () => {
+  const d1 = emptyDetails(); d1.producers = ['Kojo Mensah']; d1.performers = [{ name: 'Efe Ola', role: 'keys' }]; d1.label = 'Tidewater'; d1.year = 2016;
+  const d2 = emptyDetails(); d2.producers = ['Kojo Mensah']; d2.label = 'Tidewater'; d2.year = 2016;
+  resetState({ tracks: [fakeTrack('a', { details: d1 }),
+    fakeTrack('b', { details: d2, tags: { title: 'b', artist: 'Other', album: 'Other Album', albumArtist: 'Other', track: 1, disc: 1 } })] });
+  const host = fakeEl();
+  renderCreditsSheet(S.tracks[0], host);
+  const seg = host.children[0];
+  assert.equal(seg.className, 'p-seg', 'People and Details: a tab row');
+  assert.deepEqual(seg.children.map(b => b.textContent), ['People', 'Details']);
+  const all = texts(host);
+  assert.ok(all.includes('Made it') && all.includes('Played on it'));
+  assert.ok(all.includes('Kojo Mensah') && all.includes('+1 record'), 'a producer on one more of your records');
+  assert.ok(all.includes('Efe Ola') && all.includes('keys'));
+  seg.children[1]._click();
+  const details = texts(host);
+  assert.ok(details.includes('Tidewater · 2') && details.includes('2016 · 2'), 'label and year chips count your records');
+});
+
+test('TH6: a song with only notes shows them alone, with no tab row', () => {
+  const d = emptyDetails(); d.comment = 'Recorded live to tape over two nights in a church hall outside Accra.';
+  resetState({ tracks: [fakeTrack('a', { details: d })] });
+  const host = fakeEl();
+  renderCreditsSheet(S.tracks[0], host);
+  assert.equal(host.children.length, 1);
+  assert.ok(texts(host).some(t => /church hall/.test(t)));
 });

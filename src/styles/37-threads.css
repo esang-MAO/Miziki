@@ -1,0 +1,87 @@
+/* ================= threads: how your records connect (docs/71_THREADS.md) =================
+   TH1 the gatefold's threads, TH2 a thread's own page (person, label,
+   genre, year), TH4 the "From here" card, TH5 the Bins sheet, TH6 the
+   credits page's people and chips, TH9 an artist page's "Linked to". */
+
+/* names as rows: a round initials badge, the name, a line under it */
+.thread-person, .credit-person{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:6px 0;
+  border:0;border-bottom:1px solid var(--line);background:none;color:var(--paper);text-align:left;cursor:pointer;
+  font-family:var(--body)}
+.thread-avatar{width:36px;height:36px;flex:none;border-radius:50%;display:grid;place-content:center;
+  background:var(--stock-manila);color:var(--sticker-ink,#2A1B38);font-family:var(--body);font-size:var(--fs-caption);font-weight:600}
+.thread-person-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.thread-person-text b{font-family:var(--body);font-size:var(--fs-body);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thread-person-text em{font-family:var(--body);font-style:normal;font-size:var(--fs-caption);color:var(--muted)}
+/* TH6: how many other records of yours a name is on, a small paper tag */
+.credit-count{flex:none;font-family:var(--hand);font-weight:700;font-size:15px;line-height:1.1;padding:0 7px 2px;border-radius:8px;
+  background:var(--stock-manila);color:var(--sticker-ink,#2A1B38);transform:rotate(-2deg);white-space:nowrap}
+.credit-chips{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:0 0 var(--sp-3)}
+.credit-chip{font-family:var(--body);font-size:var(--fs-body);color:var(--paper);border:1px solid var(--line);border-radius:999px;
+  padding:6px 14px;min-height:36px;background:none;display:inline-flex;align-items:center}
+button.credit-chip{cursor:pointer;border-color:rgba(239,233,223,.32)}
+#creditsBody .p-seg{margin:0 0 var(--sp-3)}
+
+/* TH2: a thread's own page */
+.thread-sub{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:0 0 var(--sp-3)}
+.thread-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 var(--sp-3)}
+.thread-chip{font-family:var(--body);font-size:var(--fs-caption);color:var(--paper);background:none;border:1px solid rgba(239,233,223,.32);
+  border-radius:999px;padding:5px 12px;min-height:32px;cursor:pointer}
+.thread-chip.is-on{background:var(--paper);color:#14110F;border-color:var(--paper);font-weight:600}
+.thread-line{display:flex;gap:var(--sp-3);overflow-x:auto;padding:4px 0 var(--sp-2);margin:0 0 var(--sp-3);
+  border-bottom:1px solid var(--line)}
+.thread-sleeve{flex:none;width:88px;display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:var(--paper);cursor:pointer}
+.thread-sleeve img, .thread-sleeve-blank{width:88px;height:88px;border-radius:3px;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.thread-sleeve-blank{display:grid;place-content:center;padding:6px;background:var(--stock-manila);color:var(--sticker-ink,#2A1B38);
+  font-family:var(--hand);font-weight:700;font-size:14px;line-height:1.1;text-align:center;overflow:hidden}
+.thread-sleeve-year{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);text-align:center}
+.thread-actions{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-4)}
+.thread-head{font-family:var(--display);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);
+  margin:var(--sp-4) 0 var(--sp-2)}
+.thread-rec-head{text-transform:none;letter-spacing:0;font-family:var(--body);font-weight:500;color:var(--paper)}
+
+/* TH1: the gatefold's threads, on the dark inside panel */
+.gf-threads{display:flex;flex-direction:column;margin:var(--sp-2) 0 0}
+.gf-thread{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:6px 0;border:0;
+  border-bottom:1px solid rgba(255,255,255,.08);background:none;color:var(--paper);text-align:left;cursor:pointer;font-family:var(--body)}
+.gf-thread-stack{position:relative;width:52px;height:40px;flex:none}
+.gf-thread-cover{position:absolute;top:0;width:40px;height:40px;border-radius:3px;overflow:hidden;
+  background:var(--stock-manila);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.gf-thread-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.gf-thread-cover:nth-child(1){left:12px;z-index:3}.gf-thread-cover:nth-child(2){left:6px;z-index:2}.gf-thread-cover:nth-child(3){left:0;z-index:1}
+.gf-thread-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.gf-thread-text b{font-family:var(--body);font-size:var(--fs-body);font-weight:500}
+.gf-thread-text em{font-family:var(--body);font-style:normal;font-size:var(--fs-caption);color:var(--muted)}
+.gf-thread-chev{color:var(--muted);font-family:var(--body);font-size:var(--fs-row)}
+
+/* TH9: an artist page's Linked to */
+.linked-shelf{margin:0 0 var(--sp-4)}
+.linked-path{display:flex;flex-direction:column}
+.linked-path .linked-node{border-bottom:0;min-height:48px}
+.linked-line{margin:0 0 0 18px;padding:6px 0 6px 26px;border-left:1px dashed rgba(232,217,168,.6);
+  font-family:var(--hand);font-weight:700;font-size:16px;color:var(--stock-manila)}
+.linked-play{margin-top:var(--sp-2)}
+
+/* TH4: "From here", where the mini player sits */
+.follow-thread{position:fixed;left:0;right:0;bottom:calc(var(--tabbar-h,calc(58px + env(safe-area-inset-bottom))) + 8px);
+  max-width:504px;margin:0 auto;z-index:41;padding:10px 14px 6px;border-radius:14px;
+  background:var(--sky2);border:1px solid var(--line);box-shadow:0 -6px 24px rgba(0,0,0,.45);color:var(--paper)}
+.follow-thread[hidden]{display:none}
+.follow-head{display:flex;align-items:center;justify-content:space-between;font-family:var(--body);font-size:var(--fs-caption);
+  font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
+.follow-close{width:44px;height:36px;border:0;background:none;color:var(--muted);font-family:var(--body);font-size:var(--fs-body);cursor:pointer}
+.follow-pick{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:6px 0;border:0;border-top:1px solid var(--line);
+  background:none;color:var(--paper);text-align:left;cursor:pointer;font-family:var(--body)}
+.follow-cover{width:40px;height:40px;flex:none;border-radius:3px;overflow:hidden;background:var(--stock-manila)}
+.follow-cover img{width:100%;height:100%;object-fit:cover;display:block}
+.follow-text{display:flex;flex-direction:column;min-width:0}
+.follow-text b{font-family:var(--body);font-size:var(--fs-body);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow-text em{font-family:var(--body);font-style:normal;font-size:var(--fs-caption);color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.follow-why{font-family:var(--hand);font-weight:700;font-size:15px;color:var(--stock-manila)}
+@media (min-width:1024px){
+  .follow-thread{z-index:101;left:auto;right:24px;bottom:24px;width:360px}
+}
+
+/* TH5: the Bins sheet */
+.bins-caption{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
+  color:var(--muted);margin:var(--sp-4) 0 var(--sp-1)}
+.crate-sort-menu .crate-sort-bins{color:var(--paper)}

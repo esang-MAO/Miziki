@@ -17,6 +17,12 @@ import {
   clampTiltDb, clampGraphicBandDb, clampPreampDb,
 } from '../audio/eq.js';
 
+// TH5 (docs/71_THREADS.md): what the Bins sheet can switch off -- the A–Z
+// bins (crate/model.js's buildVirtualBins keys) and the Sort orders other
+// than A–Z. Kept here, not in crate/, so this file stays free of the crate's
+// imports.
+export const CRATE_HIDEABLE = ['lately', 'new', 'sealed', '45s', 'picks', 'genre', 'decade', 'label', 'colour'];
+
 // SR1 (docs/56_SHARE_ROOM.md): the share styles are Room, Cover and Paper.
 // Room replaced Night, so a saved 'night' reads as Room. Anything else is
 // not a style (null).
@@ -34,7 +40,7 @@ export function shareStyleFrom(v){
 const KNOWN_PREF_KEYS = new Set([
   'mode', 'target', 'pace', 'char', 'shuffle', 'repeat', 'auto', 'sleevePullEnabled', 'librarySort',
   'bgAudio', 'launchIntro',
-  'libraryLayout', 'crateGroup', 'crateAnchor', 'albumSides',
+  'libraryLayout', 'crateGroup', 'crateAnchor', 'crateHidden', 'albumSides',
   'sealedRecords', 'playInFullPlayer', 'libraryRoomColour', 'connectedView',
   'shareStyle', 'shareFormatByCard',
   'theme', 'charDrift',
@@ -88,7 +94,7 @@ export function serializePrefs(S){
     mode: S.mode, target: S.target, pace: S.pace, char: S.char,
     shuffle: S.shuffle, repeat: S.repeat, auto: S.auto, sleevePullEnabled: S.sleevePullEnabled, librarySort: S.librarySort,
     bgAudio: S.bgAudio, launchIntro: S.launchIntro,
-    libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, albumSides: S.albumSides,
+    libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, crateHidden: S.crateHidden, albumSides: S.albumSides,
     sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer,
     libraryRoomColour: S.libraryRoomColour, connectedView: S.connectedView,
     shareStyle: S.shareStyle, shareFormatByCard: S.shareFormatByCard,
@@ -151,6 +157,7 @@ export function parsePrefs(raw){
   if(p.libraryLayout === 'crate' || p.libraryLayout === 'list') out.libraryLayout = p.libraryLayout;
   if(p.crateGroup === 'az' || p.crateGroup === 'genre' || p.crateGroup === 'decade' || p.crateGroup === 'label' || p.crateGroup === 'colour') out.crateGroup = p.crateGroup;
   if(p.crateAnchor) out.crateAnchor = p.crateAnchor;
+  if(Array.isArray(p.crateHidden)) out.crateHidden = [...new Set(p.crateHidden.filter(k => CRATE_HIDEABLE.includes(k)))];
   if(typeof p.albumSides === 'boolean') out.albumSides = p.albumSides;
   if(typeof p.sealedRecords === 'boolean') out.sealedRecords = p.sealedRecords;
   if(typeof p.playInFullPlayer === 'boolean') out.playInFullPlayer = p.playInFullPlayer;
