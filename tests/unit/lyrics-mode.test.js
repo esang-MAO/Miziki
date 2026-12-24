@@ -545,3 +545,14 @@ test('LY6: a track change ends browsing and the preview', async () => {
   lyricsHand('end');
   exitLyrics();
 });
+
+// LY7 (Ken, Dec 23): with timed words, no seek bar in Lyrics
+test('LY7: timed lyrics hide the seek bar, its marks and ticks; plain lyrics keep it', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../src/styles/33-lyrics.css', import.meta.url), 'utf8');
+  const rule = css.match(/([^{}]*)\{display:none\}\s*\.player-overlay\.lyrics-on:has\(#lyricsView\[data-state="timed"\]\) \.times/);
+  assert.ok(rule, 'the LY7 rule is there');
+  for(const sel of ['#scrub', '#markFlags', '.lyrics-scrub-aid'])
+    assert.ok(rule[1].includes(':has(#lyricsView[data-state="timed"]) ' + sel), sel + ' hides with timed words');
+  assert.ok(!/data-state="untimed"\][^{]*#scrub/.test(css), 'plain words keep the bar');
+});

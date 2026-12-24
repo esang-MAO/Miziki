@@ -138,6 +138,18 @@
 .player-overlay.lyrics-on:not(.eve-glance) .times,
 .player-overlay.lyrics-on:not(.eve-glance) .transport{opacity:.75}
 
+/* LY7 (Ken, Dec 23: "it's enough to be able to skip to a specific
+   location in the track from scrolling through the text itself. No need
+   for the track seek down at the bottom"): with timed words, the words
+   are how you move through the song (a tap on a line, or the jump button
+   while browsing), so the seek bar, its marks and its line ticks go. The
+   times and controls stay. Plain words can't take you to a spot, so the
+   bar stays for those. */
+.player-overlay.lyrics-on:has(#lyricsView[data-state="timed"]) #scrub,
+.player-overlay.lyrics-on:has(#lyricsView[data-state="timed"]) #markFlags,
+.player-overlay.lyrics-on:has(#lyricsView[data-state="timed"]) .lyrics-scrub-aid{display:none}
+.player-overlay.lyrics-on:has(#lyricsView[data-state="timed"]) .times{margin-top:var(--sp-2)}
+
 /* ---- in and out: a short fade of the whole stage ---- */
 @keyframes lyricsFade{from{opacity:0}to{opacity:1}}
 .player-overlay.lyrics-fade .stage{animation:lyricsFade .32s ease-out}
