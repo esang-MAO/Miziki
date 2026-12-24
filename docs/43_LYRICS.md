@@ -161,3 +161,7 @@ Differences from the plan:
 ## LY7: no seek bar with timed words (Ken, Dec 23)
 
 Ken: "it's enough to be able to skip to a specific location in the track from scrolling through the text itself. No need for the track seek down at the bottom." Mockup approved the same day. With timed words, Lyrics hides `#scrub`, `#markFlags` and `.lyrics-scrub-aid` (33-lyrics.css, a `:has(#lyricsView[data-state="timed"])` rule): a tap on a line, or the jump button while browsing, moves through the song. The times and controls stay. Plain words keep the bar, since they can't take you to a spot. Outside Lyrics nothing changes.
+
+## LY8: the words stop at the song line (Ken, Dec 23)
+
+On iPhone the words showed below the strip's song line, over the times and controls. The likely cause is Safari drawing the scaled playing line and its neighbours on layers that escape the masked scroller's clip. `.lyrics-frame` now clips to its own box (`overflow:hidden`, `contain:paint`, `clip-path:inset(0)`), which holds every layer inside it.

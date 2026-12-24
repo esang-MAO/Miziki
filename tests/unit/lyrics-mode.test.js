@@ -556,3 +556,12 @@ test('LY7: timed lyrics hide the seek bar, its marks and ticks; plain lyrics kee
     assert.ok(rule[1].includes(':has(#lyricsView[data-state="timed"]) ' + sel), sel + ' hides with timed words');
   assert.ok(!/data-state="untimed"\][^{]*#scrub/.test(css), 'plain words keep the bar');
 });
+
+// LY8 (Ken, Dec 23): the words never show below the song line
+test('LY8: the lyrics frame clips the words to its own box', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync(new URL('../../src/styles/33-lyrics.css', import.meta.url), 'utf8');
+  const rule = css.match(/\.player-overlay\.lyrics-on \.lyrics-frame\{([^}]*)\}/);
+  assert.ok(rule);
+  for(const d of ['overflow:hidden', 'contain:paint', 'clip-path:inset(0)']) assert.ok(rule[1].includes(d), d);
+});

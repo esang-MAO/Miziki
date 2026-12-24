@@ -40,7 +40,14 @@
    lines after it stay readable, the rest dim, sung lines dimmest. A long
    break shows three dots that fill. --muted is the same cream as
    --paper here, so brightness is opacity. */
-.player-overlay.lyrics-on .lyrics-frame{display:block;position:relative;flex:1 1 auto;min-height:0}
+.player-overlay.lyrics-on .lyrics-frame{display:block;position:relative;flex:1 1 auto;min-height:0;
+  overflow:hidden;contain:paint;clip-path:inset(0)}
+/* LY8 (Ken, Dec 23: "Lyrics should not show below the line that says the
+   song title/artist & where the lyrics are from"): the frame clips the
+   words to its own box. The scroller's own overflow didn't hold them on
+   iPhone; the likely cause is Safari drawing the scaled playing line and
+   its neighbours on layers that escape a masked scroller's clip. A clip
+   on the frame, which has no mask, holds every layer inside it. */
 .lyrics-view{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;text-align:center;padding:30vh 0 44vh;
   scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12%,#000 82%,transparent 100%);
