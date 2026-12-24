@@ -150,6 +150,7 @@ module.exports = [
       'src/library/connected.js',
       'src/library/stage-names.js',
       'src/library/discography.js',
+      'src/library/family.js',
       'src/library/delete.js',
       'src/library/edit.js',
       'src/library/import.js',

@@ -1,7 +1,7 @@
 /* ================= threads: how your records connect (docs/71_THREADS.md) =================
    TH1 the gatefold's threads, TH2 a thread's own page (person, label,
    genre, year), TH4 the "From here" card, TH5 the Bins sheet, TH6 the
-   credits page's people and chips, TH9 an artist page's "Linked to". */
+   credits page's people and chips, TH9 an artist page's "Linked to", TH7 a song's family. */
 
 /* names as rows: a round initials badge, the name, a line under it */
 .thread-person, .credit-person{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:52px;padding:6px 0;
@@ -85,3 +85,23 @@ button.credit-chip{cursor:pointer;border-color:rgba(239,233,223,.32)}
 .bins-caption{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
   color:var(--muted);margin:var(--sp-4) 0 var(--sp-1)}
 .crate-sort-menu .crate-sort-bins{color:var(--paper)}
+
+/* TH7: a song's family, a line from what it came from to what came after.
+   Each relative a card; the song itself in manila; the handwritten words
+   between them say how one led to the next. */
+.family-line{display:flex;flex-direction:column;align-items:stretch;gap:4px}
+.family-node{display:flex;align-items:center;gap:var(--sp-3);min-height:52px;padding:8px var(--sp-3);
+  border:1px solid var(--line);border-radius:10px}
+.family-dot{width:12px;height:12px;flex:none;border-radius:50%;background:rgba(239,233,223,.45)}
+.family-text{display:flex;flex-direction:column;min-width:0;flex:1}
+.family-text b{font-family:var(--body);font-size:var(--fs-body);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family-text em{font-family:var(--body);font-style:normal;font-size:var(--fs-caption);color:var(--muted);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.family-me{background:var(--stock-manila);border-color:var(--stock-manila);color:var(--sticker-ink,#2A1B38)}
+.family-me .family-dot{background:var(--sticker-ink,#2A1B38)}
+.family-me .family-text em{color:var(--sticker-ink,#2A1B38);opacity:.75}
+.family-arrow{align-self:center;font-family:var(--hand);font-weight:700;font-size:17px;color:var(--stock-manila);padding:0 0 2px}
+.family-arrow::after{content:" \2193"}
+.family-act{flex:none;font-family:var(--body);font-size:var(--fs-caption);color:var(--paper);background:none;
+  border:1px solid rgba(239,233,223,.32);border-radius:999px;padding:5px 12px;min-height:32px;cursor:pointer;white-space:nowrap}
+.family-own{background:var(--paper);color:#14110F;border-color:var(--paper);font-weight:600}

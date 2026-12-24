@@ -12,6 +12,11 @@
 //   → the legal_names() rows (migration 035) for up to LEGAL_BATCH credited
 //     names: which artist, if any, MusicBrainz lists each as the legal name
 //     of. One alias search per name not already cached.
+// POST { family: { artist, title } }  (TH7, docs/71_THREADS.md)
+//   → the recording_family() row (migration 037): what the song samples or
+//     covers, and what later sampled or covered it. One recording search,
+//     the recording's own page and, when it performs a work, that work's
+//     page: three calls at most.
 //
 // One lookup makes up to about 25 MusicBrainz calls, a little over a
 // second apart (search, the artist, their bands, their recordings, the
@@ -44,6 +49,7 @@ import {
   genresOf, sharesGenre, bandmatesFrom, coCreditsFrom, pickRelated,
   onTracksByReleaseGroup, mainLabelsFrom, labelArtistsFrom, BIG_LABEL_ARTISTS,
   stageNameFrom, legalNameQuery, LEGAL_BATCH, discographyFrom,
+  songKey, pickRecording, recordingQuery, familyFrom, performedWork,
   BUSY_RETRIES, busyWaitMs, FRESH_DAYS, fetchedAtFor,
 } from "../_shared/mb-connections.js";
 
@@ -162,6 +168,42 @@ Deno.serve(async (req) => {
     }
     const { data } = await db.rpc("legal_names", { p_names: keys });
     return json({ status: "ok", items: data || [] });
+  }
+
+  // TH7: a song's family -- samples and covers, both ways.
+  if (body.family && typeof body.family === "object") {
+    const fam = body.family as Record<string, unknown>;
+    const fartist = String(fam.artist || "").slice(0, 200);
+    const ftitle = String(fam.title || "").slice(0, 200);
+    const fkey = songKey(fartist, ftitle);
+    if (!fkey) return json({ error: "artist and title required" }, 400);
+    const { data: had } = await db.from("mb_recording_family").select("fetched_at").eq("song_key", fkey).maybeSingle();
+    if (had && Date.now() - Date.parse(had.fetched_at) < FRESH_MS) {
+      const { data } = await db.rpc("recording_family", { p_song_key: fkey });
+      return json(data);
+    }
+    const deadline = Date.now() + TIME_BUDGET_MS;
+    try {
+      const hit = pickRecording(await mb(`/recording?query=${encodeURIComponent(recordingQuery(fartist, ftitle))}&limit=10`, ua, deadline), fartist, ftitle);
+      let items: unknown[] = [];
+      if (hit) {
+        const rec = await mb(`/recording/${hit.mbid}?inc=recording-rels+work-rels+artist-credits`, ua, deadline);
+        const workId = performedWork(rec);
+        let work = null;
+        if (workId) {
+          try { work = await mb(`/work/${workId}?inc=recording-rels+artist-credits`, ua, deadline); }
+          catch (e) { console.warn("mb-connections family work skipped", fkey, String(e)); }
+        }
+        items = familyFrom(rec, work);
+      }
+      const up = await db.from("mb_recording_family").upsert({ song_key: fkey, recording_mbid: hit ? hit.mbid : null, items, fetched_at: new Date().toISOString() });
+      if (up.error) throw up.error;
+      const { data } = await db.rpc("recording_family", { p_song_key: fkey });
+      return json(data);
+    } catch (e) {
+      console.error("mb-connections family failed for", fkey, e);
+      return json({ status: "error", items: [] }, 502);
+    }
   }
 
   // MZF-1: an artist's albums, singles and EPs with their release dates.

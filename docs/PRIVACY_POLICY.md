@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: December 21, 2026**
+**Last updated: December 24, 2026**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -93,7 +93,10 @@ optional account features (sign-in, backup, social).
   listen to. In the same way, when a record's credits name someone who
   isn't an artist in your library and isn't in that cache yet, the
   server asks MusicBrainz whether the name is an artist's legal name, so
-  the credit can open that artist's page. Only the name is sent.
+  the credit can open that artist's page. Only the name is sent. And
+  when you open a song's credits, the server may ask MusicBrainz which
+  songs it samples or covers, and which sampled or covered it. Only that
+  song's artist and title are sent.
 
 ## Who can see what
 
