@@ -147,6 +147,7 @@ function applyPrefs(p){
   }
   if(p.crateGroup === 'az' || p.crateGroup === 'genre' || p.crateGroup === 'decade' || p.crateGroup === 'label' || p.crateGroup === 'colour') S.crateGroup = p.crateGroup;
   if(p.crateAnchor) S.crateAnchor = p.crateAnchor;
+  if(p.crateHidden) S.crateHidden = p.crateHidden;
   if(typeof p.albumSides === 'boolean'){
     S.albumSides = p.albumSides;
     const b = $('#sidesToggle'); if(b) b.setAttribute('aria-checked', String(S.albumSides));

@@ -3,7 +3,7 @@ import { $ } from '../util/dom.js';
 import { sleep } from '../util/async.js';
 import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
-import { trackTier } from '../record-art/tiers.js';
+import { trackTier, albumKey } from '../record-art/tiers.js';
 import { applyDiscVariant } from '../record-art/looks.js';
 import { recordSides, recordKey, sameRecord } from '../pressing/test-pressing.js';
 import { renderTracks } from '../library/view.js';
@@ -90,6 +90,10 @@ export function cancelRunout(){
 // The rest state: nothing loaded, the platter empty (empty-platter.js).
 // Desktop keeps the player open on the empty slipmat; a phone slides it shut.
 export function clearToRest(){
+  // TH4 (docs/71_THREADS.md): the record that just finished, for the
+  // empty platter's "From here" card
+  const finished = current();
+  const followFrom = finished && finished.tags && finished.tags.album !== 'Unknown Album' ? albumKey(finished) : null;
   setQueueList([]); S.baseQueue = []; setQpos(0); S.testPressing = null;
   S.index = -1; S.pendingShellInfo = null; S.shellAlbumId = null;
   S.outgoingArt = null; S.outgoingHasArt = false;
@@ -102,7 +106,7 @@ export function clearToRest(){
   // it was on for a prior, unrelated session.
   S.privateSpin = false;
   applyDiscVariant(null);
-  showEmptyPlatter({ keepPlayerOpen: isDesktopShell() });
+  showEmptyPlatter({ keepPlayerOpen: isDesktopShell(), followFrom });
   S.platterEmpty = true;
   stopSleepState();
   renderMiniPlayer();

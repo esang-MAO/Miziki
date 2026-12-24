@@ -65,7 +65,7 @@ export const S = {
   // reads it). Runtime only -- never saved, never a prefs field.
   rpmEase:null,
   baseQueue:[], queue:[], qpos:0, shuffle:false, repeat:'off',
-  playlists:[], view:{mode:'songs', group:null, artistAlbum:null, playlist:null, person:null, personReturn:null,
+  playlists:[], view:{mode:'songs', group:null, artistAlbum:null, playlist:null, person:null, threadKind:null, personReturn:null,
     crateLooseIdx:null, crateLooseArtist:null, picking:false, editSelecting:false},
   editSelection: new Set(),
   // which artists' records share an album title, and which of them keeps the
@@ -490,6 +490,10 @@ S.libraryLayout = 'crate';
 S.view.mode = 'crate';
 S.crateGroup = 'az';
 S.crateAnchor = null;
+// TH5 (docs/71_THREADS.md): the crate bins and Sort orders switched off in
+// the Bins sheet (crate/bins.js), as keys from CRATE_HIDEABLE. A–Z is never
+// one of them. Saved and backed up with the other prefs.
+S.crateHidden = [];
 // gatefold spec §A5: on by default, saved like the other library-tools prefs
 S.albumSides = true;
 // SEALED spec §2/§3 — albums imported after this feature ships stay

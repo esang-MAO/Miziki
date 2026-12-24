@@ -30,7 +30,7 @@ const els = new Map();
 globalThis.window = { scrollY: 0, addEventListener(){} };
 
 let lastGroups = null, lastItems = [];
-const calls = {closeLayer: 0, pull: 0};
+const calls = {closeLayer: 0, pull: 0, bins: 0};
 let canPull = true;
 
 mock.module(src('util/dom.js'), { namedExports: {
@@ -56,6 +56,7 @@ mock.module(src('crate/model.js'), { namedExports: {
   CRATE_GROUP_LABELS: {az: 'A–Z', genre: 'Genre', decade: 'Decade'},
 }});
 mock.module(src('crate/ticker.js'), { namedExports: { updateTicker(){} } });
+mock.module(src('crate/bins.js'), { namedExports: { openBinsSheet(){ calls.bins++; }, BINS_LABEL: 'Bins' } });
 mock.module(src('crate/view.js'), { namedExports: {
   crateCanPull(){ return canPull; }, pullRecordFromCrate(){ calls.pull++; return 'a'; },
 }});
@@ -63,13 +64,14 @@ mock.module(src('crate/view.js'), { namedExports: {
 const { openCrateSortMenu, PULL_LABEL } = await import('../../src/crate/sort-menu.js');
 const { S } = await import('../../src/state.js');
 
-beforeEach(() => { calls.closeLayer = 0; calls.pull = 0; canPull = true; S.crateGroup = 'genre'; });
+beforeEach(() => { calls.closeLayer = 0; calls.pull = 0; calls.bins = 0; canPull = true; S.crateGroup = 'genre'; });
 
 test('PK2: Pull one for me comes first, in its own group above the orders', () => {
   openCrateSortMenu(fakeEl());
-  assert.equal(lastGroups.length, 2);
+  assert.equal(lastGroups.length, 3);
   assert.deepEqual(lastGroups[0].map(g => g.label), [PULL_LABEL]);
   assert.deepEqual(lastGroups[1].map(g => g.label), ['A–Z', 'Genre', 'Decade']);
+  assert.deepEqual(lastGroups[2].map(g => g.label), ['Bins…'], 'TH5: the Bins sheet, last');
   assert.equal(PULL_LABEL, 'Pull one for me');
 });
 
@@ -87,7 +89,7 @@ test('PK2: the pull row is a plain menuitem, never checked; the order in use is'
 test('PK2: with nothing to pull, the list is just the orders', () => {
   canPull = false;
   openCrateSortMenu(fakeEl());
-  assert.equal(lastGroups.length, 1);
+  assert.equal(lastGroups.length, 2);
   assert.ok(!lastItems.some(i => i.label === PULL_LABEL));
   assert.equal(lastItems[1].getAttribute('aria-checked'), 'true');
 });
@@ -143,4 +145,14 @@ test('PK2: an empty crate clears the handle, so the row hides', () => {
   const view = read('src/crate/view.js');
   // CL3 puts the Lately freshness check ahead of the model read
   assert.match(view, /export function renderCrate\(host\)\{\n(?:  \/\/[^\n]*\n  if\(crateLatelyStale[^\n]*\n)?  const model = ensureCrateModel\(\);\n  crateHandle = null;/);
+});
+
+test('TH5: Bins… is a plain row, never checked, and opens the Bins sheet', () => {
+  openCrateSortMenu(fakeEl());
+  const bins = lastItems[lastItems.length - 1];
+  assert.ok(bins.classList.contains('crate-sort-bins'));
+  assert.equal(bins.getAttribute('aria-checked'), null);
+  bins.onClick();
+  assert.equal(calls.closeLayer, 1);
+  assert.equal(calls.bins, 1);
 });

@@ -11,11 +11,14 @@ import { $ } from '../util/dom.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
 import { renderMarks } from '../player/marks-ui.js';
 import { forceCloseLayer } from './nav-stack.js';
+import { showFollowThread, hideFollowThread } from './follow-thread.js';
 
 const TRACK_CONTROLS = ['#playerShareIconBtn', '#queueBtn', '#playerQueueBtn', '#sleepTimerBtn',
   '#trackInfoBtn', '#playerFavBtn'];
 
-export function showEmptyPlatter({ keepPlayerOpen = false } = {}){
+// TH4 (docs/71_THREADS.md): `followFrom`, the record a queue just finished
+// on, offers the records it leads to; every other caller hides that card.
+export function showEmptyPlatter({ keepPlayerOpen = false, followFrom = null } = {}){
   $('#trackName').textContent = 'Nothing on the platter';
   $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
   $('#nowSideKicker').textContent = '';
@@ -29,4 +32,5 @@ export function showEmptyPlatter({ keepPlayerOpen = false } = {}){
   $('#sleeve').style.display = 'none';
   TRACK_CONTROLS.forEach(sel => { const b = $(sel); if(b) b.style.display = 'none'; });
   renderMarks(null);   // BM2: the bookmark rows and tags hide with the rows above
+  if(followFrom) showFollowThread(followFrom); else hideFollowThread();
 }

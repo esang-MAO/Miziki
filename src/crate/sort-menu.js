@@ -22,6 +22,7 @@ import { updateTicker } from './ticker.js';
 import { crateCanPull, pullRecordFromCrate } from './view.js';
 import { clearPulledAlbum } from './pick.js';
 import { setCrateColourListeners, loadCrateColours } from './colour.js';
+import { openBinsSheet, BINS_LABEL } from './bins.js';
 
 const LAYER = 'crate-sort-menu';
 export const PULL_LABEL = 'Pull one for me';
@@ -36,11 +37,14 @@ export function openCrateSortMenu(btn){
     onClick: () => pickCrateGroup(key),
   }));
   const canPull = crateCanPull();
-  const list = listMenu(canPull ? [[{label: PULL_LABEL, onClick: pullOne}], orders] : [orders]);
+  // TH5 (docs/71_THREADS.md): the Bins sheet, last, under its own divider.
+  const bins = [{label: BINS_LABEL + '\u2026', onClick: openBins}];
+  const list = listMenu(canPull ? [[{label: PULL_LABEL, onClick: pullOne}], orders, bins] : [orders, bins]);
   // Mark the order in use. The check is drawn by CSS (05-parts.css's
   // .is-current), the paper colour, never amber (amber never signals state).
   const items = Array.from(list.querySelectorAll('.p-list-menu-item'));
   if(canPull) items.shift().classList.add('crate-sort-pull');
+  items.pop().classList.add('crate-sort-bins');
   items.forEach((item, i) => {
     item.setAttribute('role', 'menuitemradio');
     const current = options[i] === S.crateGroup;
@@ -65,6 +69,11 @@ export function closeCrateSortMenu(){
   if(menu) menu.classList.remove('open');
   if(scrim) scrim.classList.remove('open');
   if(btn) btn.setAttribute('aria-expanded', 'false');
+}
+
+function openBins(){
+  closeLayer(LAYER);
+  openBinsSheet();
 }
 
 function pullOne(){

@@ -6,13 +6,15 @@
    dialog. */
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
+import { openBinsSheet } from '../crate/bins.js';
+import { setFollowOpener, wireFollowThread } from '../shell/follow-thread.js';
 import { queueSave } from '../storage/meta.js';
 import { wireCrateSortMenu } from '../crate/sort-menu.js';
 import { wireCrateFlipTo } from '../crate/flip-to.js';
 import {
   renderTracks, enterSelectMode, exitSelectMode, selectAllVisible,
   openConfirmDelete, closeConfirmDelete, confirmDeleteAction,
-  applyTrackNumbersInOrder,
+  applyTrackNumbersInOrder, openAlbumFromLibrary,
 } from '../library/view.js';
 import { deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
@@ -23,6 +25,8 @@ import { applyLibraryRoom } from '../library/room-colour.js';
 import { libClear } from '../library/trail.js';
 import { onCrateArtist } from '../crate/view.js';
 import { openPersonOrArtist } from '../library/credits.js';
+import { thumbURL } from '../library/thumbs.js';
+import { albumTracks } from '../library/model.js';
 
 export function wireLibraryView(){
   // LN1: the crate card's artist name opens their page.
@@ -118,6 +122,13 @@ export function wireLibraryView(){
   // navRow at the top of the Library tools sheet itself (a judgment
   // call -- see miziki.html's own comment on #libToolsSheetOverlay).
   $('#libToolsSelectRow').addEventListener('click', ()=>{ forceCloseLayer('lib-tools-sheet'); enterSelectMode(); });
+  // TH4 (docs/71_THREADS.md): the "From here" card opens a record the way
+  // the library does, and shows the same covers.
+  setFollowOpener(p => openAlbumFromLibrary(p.album, albumTracks(p.albumId)),
+    (albumId, idx) => thumbURL['album:' + albumId] || (S.tracks[idx[0]] && S.tracks[idx[0]].art) || '');
+  wireFollowThread();
+  // TH5 (docs/71_THREADS.md): Library tools' own way into the Bins sheet.
+  $('#crateBinsRow').addEventListener('click', ()=>{ if(isLibraryToolsPanelOpen()) forceCloseLayer('lib-tools-sheet'); openBinsSheet(); });
   $('#selectCancel').addEventListener('click', exitSelectMode);
   $('#selectAll').addEventListener('click', selectAllVisible);
   $('#selectEdit').addEventListener('click', ()=>{

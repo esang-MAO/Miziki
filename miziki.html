@@ -73,6 +73,7 @@
 <link rel="stylesheet" href="/src/styles/34-weather.css">
 <link rel="stylesheet" href="/src/styles/35-library-room.css">
 <link rel="stylesheet" href="/src/styles/36-city-rooms.css">
+<link rel="stylesheet" href="/src/styles/37-threads.css">
 </head>
 <body id="app">
 <!-- NV1: the sky gradient, as a real position:fixed layer instead of
@@ -300,6 +301,11 @@
               <button data-layout="crate" aria-pressed="true">Crate</button>
             </div>
           </div>
+          <!-- TH5 (docs/71_THREADS.md): which crate bins and Sort orders show -->
+          <button class="lib-tools-row2" id="crateBinsRow" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);text-align:left">
+            <span class="k">Crate bins<em>Choose which bins and orders show</em></span>
+            <span class="g-chev">›</span>
+          </button>
           <div class="lib-tools-row2">
             <span class="k">Sides A / B</span>
             <button id="sidesToggle" class="switch" role="switch" aria-checked="true" aria-label="Sides A / B"><span class="switch-track"><i></i></span></button>
@@ -472,6 +478,12 @@
 <div class="sr-only" id="nowPlayingLive" aria-live="polite"></div>
 
 <!-- MINI PLAYER + TAB BAR: persistent shell across all three routes -->
+<!-- TH4 (docs/71_THREADS.md): "From here", the records a finished record
+     leads to (shell/follow-thread.js), where the mini player sits -->
+<section class="follow-thread" id="followThread" aria-label="From here" hidden>
+  <div class="follow-head"><span>From here</span><button class="follow-close" id="followThreadClose" type="button" aria-label="Close">✕</button></div>
+  <div id="followThreadList"></div>
+</section>
 <div class="mini-player" id="miniPlayer" style="display:none">
   <!-- progress hairline, shown only while S.resumePending (shell/mini-player.js) -->
   <span class="mini-progress" id="miniProgress" aria-hidden="true"><span id="miniProgressBar"></span></span>
@@ -1496,6 +1508,14 @@
 <!-- BM3 (docs/46_BOOKMARKS.md decision 5): the Marks list, opened from
      the player's ⋯ menu. Same .edit-overlay/.edit-sheet shape as
      #sleepOverlay above; filled by src/player/marks-sheet.js. -->
+<!-- TH5 (docs/71_THREADS.md): the Bins sheet (crate/bins.js), opened from
+     the crate's Sort list and from Library tools. -->
+<div class="edit-overlay" id="binsOverlay" role="dialog" aria-modal="true" aria-label="Bins" aria-hidden="true">
+  <div class="edit-sheet bins-sheet" id="binsSheetBox" style="max-width:420px">
+    <div id="binsHead"></div>
+    <div id="binsBody"></div>
+  </div>
+</div>
 <div class="edit-overlay" id="marksOverlay" role="dialog" aria-modal="true" aria-label="Marks" aria-hidden="true">
   <div class="edit-sheet marks-sheet" id="marksSheetBox" style="max-width:420px">
     <div id="marksHead"></div>

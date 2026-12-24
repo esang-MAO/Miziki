@@ -32,7 +32,7 @@ mock.module(new URL('../../src/library/credits.js', import.meta.url).href, {
   namedExports: {
     albumLinerNotes(){ return ''; }, albumCreditRoll(){ return new Map(); },
     albumDynamicsNote(){ return null; }, buildDynamicsNoteEl(){ return {}; },
-    openPersonOrArtist(){},
+    openPersonOrArtist(){}, openThread(){},
     // GF7 (docs/29_GATEFOLD.md)
     albumLinerNoteIsOverride(){ return false; }, albumLinerNotesSource(){ return null; },
     setAlbumLinerNoteOverride(){}, clearAlbumLinerNoteOverride(){},

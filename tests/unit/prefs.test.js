@@ -8,7 +8,7 @@ function fakeS(overrides = {}){
     char: { wow: 0.30, sat: 0.35, soft: 0.40, comp: 0.35, scratch: true },
     shuffle: false, repeat: 'off', auto: true, sleevePullEnabled: true, librarySort: 'artist',
     bgAudio: false, launchIntro: true,
-    libraryLayout: 'crate', crateGroup: 'az', crateAnchor: 'some-anchor', albumSides: false,
+    libraryLayout: 'crate', crateGroup: 'az', crateAnchor: 'some-anchor', crateHidden: ['new', 'colour'], albumSides: false,
     sealedRecords: true, playInFullPlayer: true, libraryRoomColour: true, connectedView: 'albums',
     shareStyle: 'room', shareFormatByCard: { nowPlaying: 'story', crate: 'square' },
     theme: 'auto',
@@ -42,7 +42,7 @@ test('round trip: parsePrefs(serializePrefs(S)) returns every field with the sam
     mode: S.mode, target: S.target, pace: S.pace, char: S.char,
     shuffle: S.shuffle, repeat: S.repeat, auto: S.auto, sleevePullEnabled: S.sleevePullEnabled, librarySort: S.librarySort,
     bgAudio: S.bgAudio, launchIntro: S.launchIntro,
-    libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, albumSides: S.albumSides,
+    libraryLayout: S.libraryLayout, crateGroup: S.crateGroup, crateAnchor: S.crateAnchor, crateHidden: S.crateHidden, albumSides: S.albumSides,
     sealedRecords: S.sealedRecords, playInFullPlayer: S.playInFullPlayer, libraryRoomColour: S.libraryRoomColour, connectedView: S.connectedView,
     shareStyle: S.shareStyle, shareFormatByCard: S.shareFormatByCard,
     theme: S.theme,
@@ -782,4 +782,11 @@ test('old saved data: a Night share style loads as Room; an unknown one is left 
   assert.equal(parsePrefs({ shareStyle: 'night' }).shareStyle, 'room');
   assert.equal(parsePrefs({ shareStyle: 'paper' }).shareStyle, 'paper');
   assert.equal('shareStyle' in parsePrefs({ shareStyle: 'neon' }), false);
+});
+
+// TH5 (docs/71_THREADS.md): the Bins sheet's switched-off bins and orders.
+test('crateHidden: only known keys survive, once each, and an old save without it keeps the default', () => {
+  assert.deepEqual(parsePrefs({ crateHidden: ['new', 'az', 'new', 'nonsense', 'label'] }).crateHidden, ['new', 'label']);
+  assert.equal(parsePrefs({}).crateHidden, undefined);
+  assert.equal(parsePrefs({ crateHidden: 'new' }).crateHidden, undefined);
 });

@@ -30,7 +30,7 @@ import {
   ensureCrateModel, invalidateCrateModel, crateLatelyStale, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, crateLpCountFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
-  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx, crateDividerRecords, shuffledRecordsIdx,
+  sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx, crateDividerRecords, shuffledRecordsIdx, crateHidden,
 } from './model.js';
 import { resolveLastPlayedAlbum } from '../launch/intro.js';
 import { libGo } from '../library/trail.js';
@@ -254,6 +254,8 @@ function updateCrateGroupToggleUI(){
   const hasGenres = libraryHasGenres();
   if(!hasGenres && S.crateGroup === 'genre'){ S.crateGroup = 'az'; invalidateCrateModel(); queueSave(); }
   if(S.crateGroup === 'label' && !libraryHasLabels()){ S.crateGroup = 'az'; invalidateCrateModel(); queueSave(); }
+  // TH5 (docs/71_THREADS.md): an order switched off in the Bins sheet
+  if(S.crateGroup !== 'az' && crateHidden(S.crateGroup)){ S.crateGroup = 'az'; invalidateCrateModel(); queueSave(); }
   // RF8 (docs/12_REFINE.md): one home for this control (#crateGroupToggleTab),
   // shown on every platform, not gated on isDesktopShell(). renderTracks()
   // already hides it by default on every render; this is the one place
