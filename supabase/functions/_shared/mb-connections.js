@@ -361,3 +361,79 @@ export function fetchedAtFor(partial, nowMs){
   const back = partial ? (FRESH_DAYS - PARTIAL_REFRESH_DAYS) * 24 * 60 * 60 * 1000 : 0;
   return new Date(nowMs - back).toISOString();
 }
+
+// ---- TH7 (docs/71_THREADS.md): a song's family ----
+// The cache key for one song: the same normName() the client's normKey()
+// matches, artist then title.
+export function songKey(artist, title){
+  const a = normName(artist), t = normName(title);
+  return a && t ? a + '|' + t : '';
+}
+// An artist credit as MusicBrainz writes it ("Ade feat. Bisi").
+export function creditText(ac){
+  return (Array.isArray(ac) ? ac : []).map(c => (c && (c.name || (c.artist && c.artist.name)) || '') + ((c && c.joinphrase) || '')).join('').trim();
+}
+// The one recording a search found for this artist and title: score at
+// least MIN_SCORE, the title equal after normName(), and the artist among
+// its credited names. Anything less is a miss: a wrong family is worse
+// than none.
+export function pickRecording(searchJson, artist, title){
+  const wantT = normName(title), wantA = normName(artist);
+  if(!wantT || !wantA) return null;
+  for(const r of (searchJson && searchJson.recordings) || []){
+    if((r.score || 0) < MIN_SCORE || normName(r.title) !== wantT) continue;
+    const names = (r['artist-credit'] || []).flatMap(c => [c && c.name, c && c.artist && c.artist.name]);
+    if(names.some(n => normName(n) === wantA) || normName(creditText(r['artist-credit'])) === wantA) return { mbid: r.id };
+  }
+  return null;
+}
+// The search for that recording.
+export function recordingQuery(artist, title){
+  const clean = s => String(s || '').replace(/["\\]/g, '').slice(0, 200);
+  return 'recording:"' + clean(title) + '" AND artist:"' + clean(artist) + '"';
+}
+export const FAMILY_PER_REL = 8;
+const yearText = d => (/^(\d{4})/.exec(String(d || '')) || [])[1] || '';
+const isCover = rel => (rel.attributes || []).some(a => String(a).toLowerCase() === 'cover');
+
+// The recording's own lookup (inc=recording-rels+work-rels+artist-credits)
+// and, when it performs a work, that work's lookup (inc=recording-rels+
+// artist-credits) → [{rel, title, artist, year}], earlier ties first.
+//   samples / sampled_by: a "samples material" relationship to another
+//     recording, forward (this one samples it) or backward;
+//   cover_of: this recording is a cover, and the work's other recordings
+//     that aren't covers are the originals;
+//   covered_by: this recording isn't a cover, and the work's recordings
+//     that are.
+export function familyFrom(recordingJson, workJson){
+  const out = [], seen = new Set();
+  const add = (rel, r) => {
+    if(!r || !r.title || (recordingJson && r.id === recordingJson.id)) return;
+    const artist = creditText(r['artist-credit']).slice(0, 300);
+    const key = rel + '|' + normName(r.title) + '|' + normName(artist);
+    if(seen.has(key) || out.filter(x => x.rel === rel).length >= FAMILY_PER_REL) return;
+    seen.add(key);
+    out.push({ rel, title: String(r.title).slice(0, 300), artist, year: yearText(r['first-release-date']) });
+  };
+  const rels = (recordingJson && recordingJson.relations) || [];
+  rels.forEach(rel => {
+    if(rel.type !== 'samples material' || rel['target-type'] !== 'recording') return;
+    add(rel.direction === 'backward' ? 'sampled_by' : 'samples', rel.recording);
+  });
+  const perf = rels.find(rel => rel.type === 'performance' && rel['target-type'] === 'work');
+  if(perf && workJson){
+    const mine = isCover(perf);
+    ((workJson.relations) || []).forEach(rel => {
+      if(rel.type !== 'performance' || rel['target-type'] !== 'recording') return;
+      if(mine && !isCover(rel)) add('cover_of', rel.recording);
+      else if(!mine && isCover(rel)) add('covered_by', rel.recording);
+    });
+  }
+  const order = { samples: 0, cover_of: 1, sampled_by: 2, covered_by: 3 };
+  return out.sort((a, b) => order[a.rel] - order[b.rel] || (a.year || '9999').localeCompare(b.year || '9999') || a.title.localeCompare(b.title));
+}
+// Which work, if any, the recording performs.
+export function performedWork(recordingJson){
+  const perf = ((recordingJson && recordingJson.relations) || []).find(rel => rel.type === 'performance' && rel['target-type'] === 'work');
+  return perf && perf.work && perf.work.id || null;
+}

@@ -1289,6 +1289,27 @@ const artistDiscography = (name, nameNorm) => guarded(async () => {
   discographyCache.set(nameNorm, out);
   return out;
 });
+// TH7 (docs/71_THREADS.md): a song's samples and covers, both ways, from
+// the shared cache (migration 037); asks the mb-connections function to
+// fill it when signed in and the cache is missing or stale. What the
+// server sends MusicBrainz: the song's artist and title only. One answer
+// per song per session.
+// → { ok, status, items: [{rel, title, artist, year}] }
+const familyCache = new Map();
+const recordingFamily = (artist, title, songKey) => guarded(async () => {
+  if (!songKey) return { ok: true, status: 'missing', items: [] };
+  if (familyCache.has(songKey)) return familyCache.get(songKey);
+  let res = (await rpc('recording_family', { p_song_key: songKey })) || { status: 'missing', items: [] };
+  if ((res.status === 'missing' || res.status === 'stale') && X.st.auth === 'ready' && X.sb.functions) {
+    try {
+      const { data, error } = await X.sb.functions.invoke('mb-connections', { body: { family: { artist, title } } });
+      if (!error && data && (data.status === 'fresh' || data.status === 'stale' || data.status === 'nomatch')) res = data;
+    } catch (_e) { /* function not deployed yet, or offline: keep what the cache had */ }
+  }
+  const out = { ok: true, status: res.status, items: Array.isArray(res.items) ? res.items : [] };
+  if (out.status !== 'missing') familyCache.set(songKey, out);
+  return out;
+});
 const homeFeed = ({ limit = 50, before } = {}) => guarded(async () => ({
   ok: true, events: (await rpc('home_feed_rich', { p_limit: limit, p_before: before || new Date().toISOString() })) || []
 }));
@@ -1482,7 +1503,7 @@ root.MizikiSocial = {
   syncNow, confirmRemovals,
   // people, and reading other people's crates -- SO1: each answers
   // socialOff() without a server call while the social side is off.
-  // artistConnections, stageNames and artistDiscography stay open:
+  // artistConnections, stageNames, artistDiscography and recordingFamily stay open:
   // MusicBrainz data, not friends'.
   ...gateAll({
     searchProfiles, follow, unfollow, respondToRequest, removeFollower, listRequests, listFollowing, listFollowers,
@@ -1491,7 +1512,7 @@ root.MizikiSocial = {
     friendsStickerCounts, friendsStickerDetail, friendsStickerCountsByKeys, getCountInStickers, setCountInStickers,
     getListeningRhythm
   }),
-  artistConnections, stageNames, artistDiscography,
+  artistConnections, stageNames, artistDiscography, recordingFamily,
   // helpers (also used by tests / UI)
   releaseKey, labelColor, sha256hex, mizikiAdapter,
   _internals: { X, buildItems, normAlbum, normArtist, cleanNote }

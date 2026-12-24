@@ -550,3 +550,23 @@ test('TH6: a song with only notes shows them alone, with no tab row', () => {
   assert.equal(host.children.length, 1);
   assert.ok(texts(host).some(t => /church hall/.test(t)));
 });
+
+// TH7 (docs/71_THREADS.md): a Family tab once MusicBrainz lists the song's samples or covers.
+test('TH7: a song with known relatives gets a Family tab; one without gets none', async () => {
+  const { rememberFamily } = await import('../../src/library/family.js');
+  const d = emptyDetails(); d.producers = ['Kojo Mensah'];
+  resetState({ tracks: [fakeTrack('a', { details: d })] });
+  const t = S.tracks[0];
+  let host = fakeEl();
+  renderCreditsSheet(t, host);
+  assert.equal(host.children.length, 1, 'People alone, no tab row while nothing is known');
+  rememberFamily(t.tags.artist, t.tags.title, [{ rel: 'sampled_by', title: 'Lights Out', artist: 'Dee Akin', year: '2024' }]);
+  host = fakeEl();
+  renderCreditsSheet(t, host);
+  const seg = host.children[0];
+  assert.deepEqual(seg.children.map(b => b.textContent), ['People', 'Family']);
+  seg.children[1]._click();
+  const all = texts(host);
+  assert.ok(all.includes('Lights Out') && all.includes('Dee Akin \u00b7 2024') && all.includes('sampled in'));
+  assert.ok(trackHasCreditsContent(fakeTrack('z', { details: emptyDetails(), tags: t.tags })), 'relatives alone show the credits button');
+});

@@ -29,6 +29,7 @@ import { firstGenreValue, titleCaseGenre } from './record-facts.js';
 import { initialsOf } from './thread-page.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
+import { familyFor, loadFamily, familyPane, findElsewhere } from './family.js';
 
 const COMMENT_JUNK_RE = /^(ripped|encoded|exact audio copy|eac|cuetools|from musicbrainz)/i;
 const CREDIT_ROLE_BUCKETS = [['composers','Composer'],['lyricists','Lyricist'],['producers','Producer'],
@@ -43,6 +44,7 @@ export function trackHasCreditsContent(t){
   if(CREDIT_ROLE_BUCKETS.some(([k]) => (d[k]||[]).length)) return true;
   if((d.performers||[]).length) return true;
   if(d.genre || d.year || d.label || d.catalog || d.isrc) return true;
+  if((familyFor(t) || []).length) return true;
   return splitComments(d.comment).length > 0;
 }
 
@@ -126,6 +128,20 @@ export function creditRow(label, names){
   return row;
 }
 
+// TH7: the Family tab, once the shared cache has answered for this song.
+// Until then there's no tab; when the answer comes and what was drawn for
+// this song is still showing, the credits are drawn again with it.
+function familyTab(t){
+  const items = familyFor(t);
+  return items ? familyPane(t, items, { play: i => setQueue([i], 0, true), find: findElsewhere }) : null;
+}
+function redrawWithFamily(t, host, shown){
+  if(familyFor(t)) return;
+  loadFamily(t).then(got => {
+    if(got && got.length && shown && typeof host.contains === 'function' && host.contains(shown)) renderCreditsSheet(t, host);
+  });
+}
+
 // Exported so the desktop side panel's "Credits" tab can target this at
 // #playerSideBody instead of the phone overlay's #creditsBody — same
 // render, just a different host.
@@ -138,7 +154,8 @@ export function creditRow(label, names){
 // only ever shown once a track with real credits content is loaded, but
 // reachable from the side panel before anything has ever played) renders
 // a plain fallback instead of throwing.
-// TH6 (docs/71_THREADS.md): People, Notes and Details as three tabs.
+// TH6 (docs/71_THREADS.md): People, Notes and Details as three tabs, and
+// TH7's Family when MusicBrainz lists the song's samples or covers.
 // People groups the song's names by what they did (library/threads.js's
 // creditPeople()), each a row to tap with a count of your other records
 // they're on; Details' label, genre and year open their own pages. A tab
@@ -246,6 +263,7 @@ export function renderCreditsSheet(t, host){
     ['people', 'People', peoplePane(creditPeople(S.tracks.indexOf(t)))],
     ['notes', 'Notes', notesPane(d)],
     ['details', 'Details', detailsPane(d)],
+    ['family', 'Family', familyTab(t)],
   ].filter(p => p[2]);
   if(!panes.length){
     // UN5 point 1: emptyNote() only for the desktop side panel's own
@@ -253,6 +271,7 @@ export function renderCreditsSheet(t, host){
     // sheet shares this same render function but keeps its plain fallback.
     if(host.id === 'playerSideBody') host.appendChild(emptyNote({ head: 'No credits.', sub: "These files don't carry any." }));
     else host.appendChild(el('p','note','No notes or credits found in this file.'));
+    redrawWithFamily(t, host, host.lastChild);
     return;
   }
   const tab = panes.some(p => p[0] === creditsTab) ? creditsTab : panes[0][0];
@@ -263,6 +282,7 @@ export function renderCreditsSheet(t, host){
     }));
   }
   host.appendChild(panes.find(p => p[0] === tab)[2]);
+  redrawWithFamily(t, host, host.lastChild);
 }
 
 export function openCreditsSheet(t){

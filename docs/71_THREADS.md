@@ -61,6 +61,15 @@ Proposed by Claude (Dec 24); Ken confirms them by merging:
 
 **Not in this step:** anything that reaches MusicBrainz from the phone.
 
+**How it works:**
+- Migration 037 adds `mb_recording_family`, keyed `normName(artist)|normName(title)`, and `recording_family()`, the same missing / nomatch / fresh / stale answer as `artist_discography()` (migration 036). Public catalog data, no user anywhere.
+- `mb-connections` takes `{ family: { artist, title } }`: one recording search (an exact title, the artist among its credits, score 95 or more, or it's a miss), the recording's page (its "samples material" relationships, both ways) and, when it performs a work, the work's page (covers: a cover's originals are the work's recordings that aren't covers; an original's covers are those that are). Three calls at most, up to 8 relatives of each kind, cached 30 days.
+- `src/library/family.js` asks once per song per session, only through `MizikiSocial.recordingFamily()`. The credits page adds the Family tab when the answer has any relatives, and draws itself again when the answer comes while that song's credits are still showing.
+- The tab is a line: what the song samples or covers above it, the song itself in manila, what sampled or covered it below, with "sampled in" or "covered by" between. A relative in your crate (same title, same artist with any "feat." part left off) plays from it; one that isn't has Find it, a web search for its artist and title on tap, the same as a friend's record's Listen elsewhere. MusicBrainz lists no shop for a recording, so there's no Buy.
+- The privacy policy says the server sends MusicBrainz a song's artist and title for this.
+
+**Supabase, after merge:** run `037_recording_family.sql`, then redeploy `mb-connections`. Until both are done there's no Family tab, and nothing else changes.
+
 ---
 
 ## After
