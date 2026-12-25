@@ -26,7 +26,11 @@ import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr, RPM
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
-import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumCreditRoll, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
+import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
+import { albumCreditPeople } from '../library/threads.js';
+import { appendCreditGroups } from '../library/credit-rows.js';
+import { prefetchStageNames } from '../library/stage-names.js';
+import { leadArtistNamed } from '../library/lead-artist.js';
 import { appendGatefoldThreads } from './threads.js';
 import { isFavorite, toggleFavorite } from '../library/favorites.js';
 import { thumbURL } from '../library/thumbs.js';
@@ -641,19 +645,6 @@ function gatefoldCompanionSection(host, rec, trackIdx, playHandler){
   });
 }
 
-// credit names close the gatefold before opening the person view, so the
-// crate underneath isn't left showing a stale position when it reopens
-// TY3 (docs/22_TYPE.md)/GF1 (docs/29_GATEFOLD.md point 5): a token class in
-// 11-gatefold.css, not an inline color/textDecoration write, for the same
-// underline every credit name uses.
-function gatefoldCreditLink(name){
-  const b = el('button','gf-credit-link', name);
-  // LN1: openPersonOrArtist() closes the gatefold itself, then opens the
-  // page once that close has left history.
-  b.addEventListener('click', () => openPersonOrArtist(name));
-  return b;
-}
-
 // RF22 (docs/12_REFINE.md, "words that invite", point 1): the empty
 // sleeve note rotates through one of these four prompts rather than
 // always showing the same generic line — a nudge toward something worth
@@ -824,8 +815,8 @@ export function buildGatefoldLeftPanel(item){
   const host = el('div', 'gf-left-panel');
   host.appendChild(buildLinerNotesHeading(item));
   const liner = albumLinerNotes(item.albumId);
-  const roll = albumCreditRoll(item.albumId);
-  if(!liner && !roll.size){
+  const credits = albumCreditPeople(item.albumId, albumTracks(item.albumId));
+  if(!liner && !credits.length){
     host.appendChild(el('h3', null, item.album));
     const metaBits = [item.year || null, item.genre || null,
       item.trackCount + (item.trackCount===1?' track':' tracks'), fmt(item.idx.reduce((s,i)=>s+(S.tracks[i].duration||0),0))].filter(Boolean);
@@ -843,15 +834,15 @@ export function buildGatefoldLeftPanel(item){
     return host;
   }
   if(liner) host.appendChild(el('p','gf-liner', liner));
-  if(roll.size){
-    roll.forEach((names, label) => {
-      const row = el('div','gf-credit-row');
-      row.appendChild(el('em', null, label));
-      const cell = el('span');
-      names.forEach((n,i) => { if(i) cell.appendChild(document.createTextNode(', ')); cell.appendChild(gatefoldCreditLink(n)); });
-      row.appendChild(cell);
-      host.appendChild(row);
-    });
+  // GC2 (docs/72_GATEFOLD_CREDITS.md): each person once, in the credits
+  // page's own groups and rows. openPersonOrArtist() closes the gatefold
+  // itself, then opens the page once that close has left history (LN1).
+  if(credits.length){
+    const section = el('div', 'gf-credits');
+    section.appendChild(el('p', 'gf-liner-label', 'Credits'));
+    appendCreditGroups(section, credits, { open: name => openPersonOrArtist(name), fold: true });
+    host.appendChild(section);
+    prefetchStageNames(credits.flatMap(g => g.people.map(p => p.name)), name => !!leadArtistNamed(name));
   }
   // GF1 point 3: THE MASTER block, under the credits.
   const dynamicsNote = albumDynamicsNote(item.albumId);

@@ -20,6 +20,7 @@ import { S } from '../state.js';
 import { nameKey } from '../util/text.js';
 import { albumKey } from './album-key.js';
 import { leadArtistOf, leadArtistNamed, creditedNames } from './lead-artist.js';
+import { creditReader } from './credit-names.js';
 import { labelKeyFor, albumArtistFor, albumYearFor, albumGenreFor } from './record-facts.js';
 
 // The tag buckets library/tags/details.js fills, with the role each names.
@@ -66,13 +67,14 @@ function addPerson(map, name, role){
   map.get(key).roles.add(role);
 }
 
-// Everyone one song credits, by nameKey.
-export function songPeople(t, lead){
+// Everyone one song credits, by nameKey. `read` splits a combined credit
+// into its people (credit-names.js); a pass over many songs hands its own in.
+export function songPeople(t, lead, read = creditReader()){
   const m = new Map();
   const d = t && t.details;
   if(d){
-    ROLE_BUCKETS.forEach(([k, role]) => (d[k] || []).forEach(n => addPerson(m, n, role)));
-    (d.performers || []).forEach(p => addPerson(m, p.name, p.role || 'Performer'));
+    ROLE_BUCKETS.forEach(([k, role]) => (d[k] || []).forEach(raw => read(raw).forEach(n => addPerson(m, n, role))));
+    (d.performers || []).forEach(p => read(p.name).forEach(n => addPerson(m, n, p.role || 'Performer')));
   }
   // A featured artist counts once they have a page of their own here, so
   // the name shows as the Artists list spells it.
@@ -88,6 +90,7 @@ export function threadIndex(){
   const tracks = S.tracks || [];
   const sig = fingerprint(tracks);
   if(memo && memo.tracks === tracks && memo.sig === sig) return memo.index;
+  const read = creditReader();
   const byAlbum = new Map();
   tracks.forEach((t, i) => {
     if(!t || !t.tags || t.tags.album === 'Unknown Album') return;
@@ -102,7 +105,7 @@ export function threadIndex(){
     for(const i of idx){ const l = tracks[i].details && tracks[i].details.label; if(l){ label = l; break; } }
     const rec = {albumId, album: tracks[idx[0]].tags.album, artist: albumArtistFor(idx), leads,
       year: albumYearFor(idx), label, labelKey: labelKeyFor(label), genre: albumGenreFor(idx), idx, people: new Map()};
-    idx.forEach(i => songPeople(tracks[i], leadArtistOf(i)).forEach((p, key) => {
+    idx.forEach(i => songPeople(tracks[i], leadArtistOf(i), read).forEach((p, key) => {
       if(!rec.people.has(key)) rec.people.set(key, {name: p.name, roles: new Set()});
       p.roles.forEach(r => rec.people.get(key).roles.add(r));
     }));
@@ -168,7 +171,8 @@ export function threadsForAlbum(albumId, limit = 4){
 function recordRow(ix, id, roles, personKey){
   const r = ix.records.get(id);
   // A person's page plays only the songs that credit them.
-  const credited = personKey ? r.idx.filter(i => songPeople(S.tracks[i], leadArtistOf(i)).has(personKey)) : r.idx;
+  const read = personKey ? creditReader() : null;
+  const credited = personKey ? r.idx.filter(i => songPeople(S.tracks[i], leadArtistOf(i), read).has(personKey)) : r.idx;
   return {albumId: id, album: r.album, artist: r.artist, year: r.year, idx: r.idx, credited, roles: roles ? [...roles] : []};
 }
 const byYear = (a, b) => (a.year || 9999) - (b.year || 9999) || a.album.localeCompare(b.album);
@@ -227,23 +231,46 @@ export function threadPageSub(page){
     + (i ? r.count : r.count + ' of your record' + (r.count === 1 ? '' : 's'))).join(' · ');
 }
 
-// The credits page's People tab for one song: everyone it credits, in the
-// three groups, each with how many other records of yours they're on.
-export function creditPeople(trackIdx){
-  const t = S.tracks[trackIdx];
-  if(!t) return [];
+// People (nameKey -> {name, roles}) in the three groups, each with how many
+// records of yours besides `albumId` they're on. `firstKeys` go first in
+// their group whatever they did.
+function groupPeople(people, albumId, firstKeys = new Set()){
   const ix = threadIndex();
-  const albumId = t.tags && t.tags.album !== 'Unknown Album' ? albumKey(t) : null;
   const groups = new Map(ROLE_GROUPS.map(([g]) => [g, []]));
-  songPeople(t, leadArtistOf(trackIdx)).forEach((p, key) => {
+  people.forEach((p, key) => {
     const all = ix.people.get(key);
     const others = all ? [...all.records.keys()].filter(id => id !== albumId).length : 0;
     const roles = [...p.roles].sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b));
-    groups.get(roleGroup(roles[0])).push({name: p.name, roles, others});
+    groups.get(roleGroup(roles[0])).push({name: p.name, roles, others, first: firstKeys.has(key)});
   });
   return ROLE_GROUPS.map(([g, label]) => ({group: g, label,
-    people: groups.get(g).sort((a, b) => roleRank(a.roles[0]) - roleRank(b.roles[0]) || a.name.localeCompare(b.name))}))
+    people: groups.get(g).sort((a, b) => b.first - a.first || roleRank(a.roles[0]) - roleRank(b.roles[0]) || a.name.localeCompare(b.name))}))
     .filter(g => g.people.length);
+}
+
+// The credits page's People tab for one song: everyone it credits, in the
+// three groups.
+export function creditPeople(trackIdx){
+  const t = S.tracks[trackIdx];
+  if(!t) return [];
+  const albumId = t.tags && t.tags.album !== 'Unknown Album' ? albumKey(t) : null;
+  return groupPeople(songPeople(t, leadArtistOf(trackIdx)), albumId);
+}
+
+// GC2 (docs/72_GATEFOLD_CREDITS.md): the gatefold's credits, everyone on
+// any of the record's songs (`idx`) once, the record's own artist first.
+export function albumCreditPeople(albumId, idx){
+  const read = creditReader();
+  const people = new Map(), leads = new Set();
+  idx.forEach(i => {
+    const lead = leadArtistOf(i);
+    leads.add(nameKey(lead));
+    songPeople(S.tracks[i], lead, read).forEach((p, key) => {
+      if(!people.has(key)) people.set(key, {name: p.name, roles: new Set()});
+      p.roles.forEach(r => people.get(key).roles.add(r));
+    });
+  });
+  return groupPeople(people, albumId, leads);
 }
 
 // How many records of yours share a label or a year (for the credits

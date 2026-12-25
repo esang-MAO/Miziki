@@ -26,7 +26,9 @@ import { persistAlbumLinerNote } from '../history/sessions.js';
 import { emptyNote, segmented } from '../ui/parts.js';
 import { creditPeople, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
 import { firstGenreValue, titleCaseGenre } from './record-facts.js';
-import { initialsOf } from './thread-page.js';
+import { appendCreditGroups } from './credit-rows.js';
+import { creditReader } from './credit-names.js';
+import { withoutAdverts } from './comment-adverts.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
 import { familyFor, loadFamily, familyPane, findElsewhere } from './family.js';
@@ -35,7 +37,8 @@ const COMMENT_JUNK_RE = /^(ripped|encoded|exact audio copy|eac|cuetools|from mus
 const CREDIT_ROLE_BUCKETS = [['composers','Composer'],['lyricists','Lyricist'],['producers','Producer'],
   ['conductors','Conductor'],['arrangers','Arranger'],['engineers','Engineer'],['mixers','Mixer'],['remixers','Remixer']];
 
-function splitComments(raw){ return (raw || '').split(/\n\s*\n+/).map(s => s.trim()).filter(Boolean); }
+// GC3 (docs/72_GATEFOLD_CREDITS.md): a downloader's advert is never a comment
+function splitComments(raw){ return (raw || '').split(/\n\s*\n+/).map(s => withoutAdverts(s.trim())).filter(Boolean); }
 function commentQualifies(c){ return !COMMENT_JUNK_RE.test(c.trim()) && (c.length >= 40 || /\n/.test(c)); }
 
 export function trackHasCreditsContent(t){
@@ -187,30 +190,10 @@ function notesPane(d){
   return section;
 }
 
-function personButton(p){
-  const b = el('button', 'credit-person');
-  b.type = 'button';
-  b.appendChild(el('span', 'thread-avatar', initialsOf(p.name)));
-  const text = el('span', 'thread-person-text');
-  text.appendChild(el('b', null, p.name));
-  text.appendChild(el('em', null, p.roles.join(', ')));
-  b.appendChild(text);
-  if(p.others){
-    const tag = el('span', 'credit-count', '+' + p.others + (p.others === 1 ? ' record' : ' records'));
-    tag.setAttribute('aria-label', 'on ' + p.others + ' more of your records');
-    b.appendChild(tag);
-  }
-  b.addEventListener('click', () => openPersonOrArtist(p.name));
-  return b;
-}
-
 function peoplePane(groups){
   if(!groups.length) return null;
   const section = el('div','credit-section');
-  groups.forEach(g => {
-    section.appendChild(el('h3', null, g.label));
-    g.people.forEach(p => section.appendChild(personButton(p)));
-  });
+  appendCreditGroups(section, groups, { open: name => openPersonOrArtist(name) });
   prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistExists);
   return section;
 }
@@ -445,6 +428,7 @@ export function buildDynamicsNoteEl(note){
 
 // de-duplicated by role + normKey(name) across every track on the album
 export function albumCreditRoll(albumId){
+  const read = creditReader();   // GC1: a combined credit is each of its people
   const seen = new Set(), byRole = new Map();
   const addCredit = (label, name) => {
     const key = label + '|' + nameKey(name);
@@ -456,8 +440,8 @@ export function albumCreditRoll(albumId){
   albumTracks(albumId).forEach(i => {
     const d = S.tracks[i].details;
     if(!d) return;
-    CREDIT_ROLE_BUCKETS.forEach(([key,label]) => (d[key]||[]).forEach(n => addCredit(label, n)));
-    (d.performers||[]).forEach(p => addCredit(p.role || 'Performer', p.name));
+    CREDIT_ROLE_BUCKETS.forEach(([key,label]) => (d[key]||[]).forEach(raw => read(raw).forEach(n => addCredit(label, n))));
+    (d.performers||[]).forEach(p => read(p.name).forEach(n => addCredit(p.role || 'Performer', n)));
   });
   return byRole;
 }
@@ -485,6 +469,7 @@ export const PERSON_ROLE_KEYS = CREDIT_ROLE_BUCKETS.map(([k]) => k);
 
 export function rebuildPeopleIndex(){
   peopleIndex = new Map();
+  const read = creditReader();
   const addPerson = (name, role, trackIdx) => {
     const n = (name || '').trim(); if(!n) return;
     const key = nameKey(n); if(!key) return;
@@ -494,8 +479,8 @@ export function rebuildPeopleIndex(){
   S.tracks.forEach((t, i) => {
     const d = t.details;
     if(!d) return;
-    PERSON_ROLE_KEYS.forEach(key => (d[key]||[]).forEach(name => addPerson(name, CREDIT_ROLE_BUCKETS.find(b=>b[0]===key)[1], i)));
-    (d.performers||[]).forEach(p => addPerson(p.name, p.role || 'Performer', i));
+    PERSON_ROLE_KEYS.forEach(key => (d[key]||[]).forEach(raw => read(raw).forEach(name => addPerson(name, CREDIT_ROLE_BUCKETS.find(b=>b[0]===key)[1], i))));
+    (d.performers||[]).forEach(p => read(p.name).forEach(name => addPerson(name, p.role || 'Performer', i)));
   });
 }
 

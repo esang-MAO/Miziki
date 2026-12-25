@@ -12,6 +12,11 @@
 .thread-person-text{display:flex;flex-direction:column;min-width:0;flex:1}
 .thread-person-text b{font-family:var(--body);font-size:var(--fs-body);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .thread-person-text em{font-family:var(--body);font-style:normal;font-size:var(--fs-caption);color:var(--muted)}
+/* GC2 (docs/72_GATEFOLD_CREDITS.md): in the gatefold a long group keeps
+   the rest of its rows hidden until its pill is tapped */
+.credit-person[hidden]{display:none}
+.credit-more{display:inline-flex;align-items:center;min-height:44px;margin:var(--sp-2) 0 0;padding:0 18px;border:1px solid rgba(239,233,223,.32);
+  border-radius:999px;background:none;color:var(--paper);font-family:var(--body);font-size:var(--fs-body);font-weight:500;cursor:pointer}
 /* TH6: how many other records of yours a name is on, a small paper tag */
 .credit-count{flex:none;font-family:var(--hand);font-weight:700;font-size:15px;line-height:1.1;padding:0 7px 2px;border-radius:8px;
   background:var(--stock-manila);color:var(--sticker-ink,#2A1B38);transform:rotate(-2deg);white-space:nowrap}

@@ -536,10 +536,35 @@ test('TH6: People groups a song\'s names and counts their other records; tabs sh
   const all = texts(host);
   assert.ok(all.includes('Made it') && all.includes('Played on it'));
   assert.ok(all.includes('Kojo Mensah') && all.includes('+1 record'), 'a producer on one more of your records');
-  assert.ok(all.includes('Efe Ola') && all.includes('keys'));
+  assert.ok(all.includes('Efe Ola') && all.includes('Keys'));
   seg.children[1]._click();
   const details = texts(host);
   assert.ok(details.includes('Tidewater · 2') && details.includes('2016 · 2'), 'label and year chips count your records');
+});
+
+// GC3 (docs/72_GATEFOLD_CREDITS.md)
+const ADVERT = 'Music from Deezer, Spotify, Apple Music, YouTube \u2014 all in one easy-to-use bot!';
+test('GC3: a downloader\'s advert is never the liner notes, and real notes beside it are', () => {
+  const d = emptyDetails(); d.comment = ADVERT;
+  resetState({ tracks: [fakeTrack('a', { details: d })] });
+  assert.equal(albumLinerNotes('album'), '');
+  assert.equal(albumLinerNotesSource('album'), null);
+  assert.equal(trackHasCreditsContent({ details: d }), false, 'nothing else in the file: no credits button');
+  const note = 'Recorded live over two nights in Accra.';
+  d.comment = note + ' Mixed at home in the rain.\n\n' + ADVERT;
+  assert.equal(albumLinerNotes('album'), note + ' Mixed at home in the rain.');
+  setAlbumLinerNoteOverride('album', ADVERT);
+  assert.equal(albumLinerNotes('album'), ADVERT, 'what you typed yourself is never touched');
+});
+
+test('GC1: a combined credit is each of its people in the album roll and the people index', () => {
+  const d1 = emptyDetails(); d1.composers = ['Bebe', 'Bebe & Brisa Flow'];
+  resetState({ tracks: [fakeTrack('a', { details: d1 })] });
+  assert.deepEqual(albumCreditRoll('album').get('Composer'), ['Bebe', 'Brisa Flow']);
+  rebuildPeopleIndex();
+  const host = fakeEl();
+  renderPersonView(host, 'Brisa Flow');
+  assert.equal(songRowMock.mock.calls.length, 1);
 });
 
 test('TH6: a song with only notes shows them alone, with no tab row', () => {

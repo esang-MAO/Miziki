@@ -1,0 +1,66 @@
+// GC1 (docs/72_GATEFOLD_CREDITS.md): reading a combined credit into its people.
+import { test, beforeEach } from 'node:test';
+import assert from 'node:assert/strict';
+
+const { S } = await import('../../src/state.js');
+const { creditReader, _resetCreditNames } = await import('../../src/library/credit-names.js');
+
+const details = o => Object.assign({ composers: [], lyricists: [], producers: [], conductors: [], arrangers: [],
+  engineers: [], mixers: [], remixers: [], performers: [] }, o);
+const tr = (artist, d = {}, album = artist) => ({ tags: { artist, albumArtist: artist, album, title: 't' }, details: details(d) });
+const writes = (...composers) => tr('Someone', { composers });
+
+beforeEach(() => { S.albumSplits = {}; S.albumEditions = {}; _resetCreditNames(); });
+const read = (raw, ...tracks) => { S.tracks = tracks; return creditReader()(raw); };
+
+test('the credits from Ken\'s screenshot: eight people, the artist spelled as the Artists list spells them', () => {
+  const composers = ['Bebe', 'Bebe & Felipe Salvego', 'Bebe & Tássia Reis', 'Bebe & Machado & Lio Soares & Lay', 'Bebe & Brisa Flow', 'Bebe & Felipe Salvego & Marissol Mwaba'];
+  const performers = ['author/Bebe', 'author/Bebe & author/Tássia Reis', 'author/Bebe & author/Machado & author/Lio Soares & author/Lay',
+    'author/Bebe & author/Brisa Flow', 'author/Bebe & author/Marissol Mwaba'];
+  S.tracks = [tr('Bebé', { composers, performers: performers.map(name => ({ name, role: '' })) })];
+  const r = creditReader();
+  assert.deepEqual([...new Set([...composers, ...performers].flatMap(r))],
+    ['Bebé', 'Felipe Salvego', 'Tássia Reis', 'Machado', 'Lio Soares', 'Lay', 'Brisa Flow', 'Marissol Mwaba']);
+});
+
+test('a tag that labels each name is split with nothing else to go on', () => {
+  assert.deepEqual(read('author/Ade & author/Bisi', writes('author/Ade & author/Bisi')), ['Ade', 'Bisi']);
+  assert.deepEqual(read('author/Ade', writes('author/Ade')), ['Ade']);
+  assert.deepEqual(read('AC/DC', writes('AC/DC')), ['AC/DC']);
+});
+
+test('a name with no sign of separate people stays whole', () => {
+  for(const name of ['Earth, Wind & Fire', 'Simon & Garfunkel', 'Lennon & McCartney', 'Crosby, Stills, Nash & Young', 'Bach, Johann Sebastian'])
+    assert.deepEqual(read(name, writes(name)), [name]);
+  assert.deepEqual(read('Simon & Garfunkel', writes('Simon & Garfunkel', 'Paul Simon')), ['Simon & Garfunkel']);
+});
+
+test('an artist in the library stays whole, alone or inside a longer credit', () => {
+  assert.deepEqual(read('TiRon & Ayomari', tr('TiRon & Ayomari'), writes('TiRon', 'Ayomari')), ['TiRon & Ayomari']);
+  assert.deepEqual(read('Tiron & Ayomari & Bebe', tr('TiRon & Ayomari'), writes('Bebe')), ['TiRon & Ayomari', 'Bebe']);
+});
+
+test('a backing band stays with its singer, even when the singer is credited alone', () => {
+  assert.deepEqual(read('Bob Marley & The Wailers', writes('Bob Marley')), ['Bob Marley & The Wailers']);
+  assert.deepEqual(read('Bebe & Bob Marley & The Wailers', writes('Bebe')), ['Bebe', 'Bob Marley & The Wailers']);
+  assert.deepEqual(read('Bebe & La Lupe', writes('Bebe', 'La Lupe')), ['Bebe', 'La Lupe'], 'unless what follows is credited by itself');
+});
+
+test('commas: one known name isn\'t enough for "Last, First"', () => {
+  assert.deepEqual(read('Bach, Johann Sebastian', writes('Bach')), ['Bach, Johann Sebastian']);
+  assert.deepEqual(read('Ade, Bisi', writes('Ade', 'Bisi')), ['Ade', 'Bisi']);
+  assert.deepEqual(read('Ade, Bisi & Chidi', writes('Ade')), ['Ade', 'Bisi', 'Chidi']);
+  assert.deepEqual(read('Sammy Davis, Jr. & Ade', writes('Ade')), ['Sammy Davis, Jr.', 'Ade']);
+});
+
+test('names with no Latin letters are told apart, and empty text is nobody', () => {
+  assert.deepEqual(read('雨の音 & 星', writes('雨の音')), ['雨の音', '星']);
+  assert.deepEqual(read('', writes()), []);
+  assert.deepEqual(read('Ade & ', writes('Ade & ')), ['Ade']);
+});
+
+test('a retag is seen without being told', () => {
+  assert.deepEqual(read('Ade & Bisi', writes('Ade & Bisi')), ['Ade & Bisi']);
+  S.tracks[0].details.producers = ['Ade'];
+  assert.deepEqual(creditReader()('Ade & Bisi'), ['Ade', 'Bisi']);
+});
