@@ -20,31 +20,15 @@ import { S } from '../state.js';
 import { nameKey } from '../util/text.js';
 import { albumKey } from './album-key.js';
 import { leadArtistOf, leadArtistNamed, creditedNames } from './lead-artist.js';
-import { creditReader } from './credit-names.js';
+import { creditReader, eachPersonCredited } from './credit-names.js';
+import { ROLE_GROUPS, roleGroup, roleRank, roleInSentence } from './credit-roles.js';
 import { labelKeyFor, albumArtistFor, albumYearFor, albumGenreFor } from './record-facts.js';
 
 // The tag buckets library/tags/details.js fills, with the role each names.
 export const ROLE_BUCKETS = [['composers','Composer'],['lyricists','Lyricist'],['producers','Producer'],
   ['conductors','Conductor'],['arrangers','Arranger'],['engineers','Engineer'],['mixers','Mixer'],['remixers','Remixer']];
 export const FEATURED = 'Featured';
-const MADE = new Set(['Composer', 'Lyricist', 'Producer', 'Arranger', 'Conductor']);
-const BOARD = new Set(['Engineer', 'Mixer', 'Remixer']);
-const BOARD_WORDS = /master|mix|engineer|record(ed|ing)|tracking/i;
-
-// The three groups the credits page shows people in.
-export const ROLE_GROUPS = [['made', 'Made it'], ['played', 'Played on it'], ['board', 'Behind the board']];
-export function roleGroup(role){
-  if(MADE.has(role)) return 'made';
-  if(BOARD.has(role) || BOARD_WORDS.test(role || '')) return 'board';
-  return 'played';
-}
-// Which kind of tie counts most: who produced it, then who played on it,
-// then who wrote it, then who recorded or mixed it.
-export function roleRank(role){
-  if(role === 'Producer') return 0;
-  const g = roleGroup(role);
-  return g === 'played' ? 1 : g === 'made' ? 2 : 3;
-}
+export { ROLE_GROUPS, roleGroup, roleRank };
 
 function fingerprint(tracks){
   let h = 2166136261 >>> 0;
@@ -73,8 +57,7 @@ export function songPeople(t, lead, read = creditReader()){
   const m = new Map();
   const d = t && t.details;
   if(d){
-    ROLE_BUCKETS.forEach(([k, role]) => (d[k] || []).forEach(raw => read(raw).forEach(n => addPerson(m, n, role))));
-    (d.performers || []).forEach(p => read(p.name).forEach(n => addPerson(m, n, p.role || 'Performer')));
+    eachPersonCredited(d, read, (name, role) => addPerson(m, name, role));
   }
   // A featured artist counts once they have a page of their own here, so
   // the name shows as the Artists list spells it.
@@ -227,7 +210,7 @@ export function threadPageSub(page){
   if(page.kind === 'year') return recs + ' from ' + page.title;
   if(page.kind === 'genre') return recs + ' filed under ' + page.title;
   if(!page.roles.length) return 'On ' + recs;
-  return page.roles.slice(0, 3).map((r, i) => (i ? r.role.toLowerCase() : r.role) + ' on '
+  return page.roles.slice(0, 3).map((r, i) => (i ? roleInSentence(r.role) : r.role) + ' on '
     + (i ? r.count : r.count + ' of your record' + (r.count === 1 ? '' : 's'))).join(' · ');
 }
 
@@ -296,7 +279,7 @@ export function bothReason(name, rolesHere, rolesThere){
   const shared = [...rolesHere].filter(r => rolesThere.has(r)).sort((a, b) => roleRank(a) - roleRank(b))[0];
   if(shared && PAST[shared]) return name + ' ' + PAST[shared] + ' both';
   if(shared === FEATURED) return name + ' is featured on both';
-  if(shared) return name + ' plays on both';
+  if(shared && roleGroup(shared) === 'played') return name + ' plays on both';
   return name + ' is on both';
 }
 // Played in the last three days: not offered again yet.
@@ -364,7 +347,7 @@ function stepLine(ix, id, toKey, toName){
   if(isLeadOf(rec, toKey)) return rec.album + ' is ' + toName + '\u2019s record';
   const p = rec.people.get(toKey);
   const role = p ? bestRole(p.roles) : '';
-  return toName + ', ' + (role === FEATURED ? 'featured' : role.toLowerCase()) + ' on ' + rec.album;
+  return toName + ', ' + roleInSentence(role) + ' on ' + rec.album;
 }
 
 // Up to three other lead artists this one reaches through shared people,

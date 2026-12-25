@@ -27,7 +27,8 @@ import { emptyNote, segmented } from '../ui/parts.js';
 import { creditPeople, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
 import { firstGenreValue, titleCaseGenre } from './record-facts.js';
 import { appendCreditGroups } from './credit-rows.js';
-import { creditReader } from './credit-names.js';
+import { creditReader, eachPersonCredited } from './credit-names.js';
+import { roleInSentence } from './credit-roles.js';
 import { withoutAdverts } from './comment-adverts.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
@@ -438,10 +439,7 @@ export function albumCreditRoll(albumId){
     byRole.get(label).push(name);
   };
   albumTracks(albumId).forEach(i => {
-    const d = S.tracks[i].details;
-    if(!d) return;
-    CREDIT_ROLE_BUCKETS.forEach(([key,label]) => (d[key]||[]).forEach(raw => read(raw).forEach(n => addCredit(label, n))));
-    (d.performers||[]).forEach(p => read(p.name).forEach(n => addCredit(p.role || 'Performer', n)));
+    eachPersonCredited(S.tracks[i].details, read, (name, role) => addCredit(role, name));
   });
   return byRole;
 }
@@ -477,10 +475,7 @@ export function rebuildPeopleIndex(){
     peopleIndex.get(key).entries.push({trackIdx, role});
   };
   S.tracks.forEach((t, i) => {
-    const d = t.details;
-    if(!d) return;
-    PERSON_ROLE_KEYS.forEach(key => (d[key]||[]).forEach(raw => read(raw).forEach(name => addPerson(name, CREDIT_ROLE_BUCKETS.find(b=>b[0]===key)[1], i))));
-    (d.performers||[]).forEach(p => read(p.name).forEach(name => addPerson(name, p.role || 'Performer', i)));
+    eachPersonCredited(t.details, read, (name, role) => addPerson(name, role, i));
   });
 }
 
@@ -511,7 +506,7 @@ function appendCreditFriendsLine(section, name, role){
     const friends = [...byFriend.values()];
     const n = friends.length;
     const btn = el('button','link-btn credit-friends-btn',
-      n + (n === 1 ? ' friend has' : ' friends have') + ' records ' + name + ' ' + role.toLowerCase());
+      n + (n === 1 ? ' friend has' : ' friends have') + ' records ' + name + ' ' + roleInSentence(role));
     const list = el('ul','credit-friends-list'); list.hidden = true;
     friends.sort((a,b) => byName(a.name, b.name)).forEach(f => {
       const li = el('li');

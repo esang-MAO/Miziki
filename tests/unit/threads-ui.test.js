@@ -173,3 +173,19 @@ test('GC2: a hidden row really is hidden, and the gatefold has no role lists lef
   assert.match(read('src/styles/37-threads.css'), /\.credit-person\[hidden\]\{display:none\}/);
   assert.doesNotMatch(read('src/gatefold/view.js') + read('src/styles/11-gatefold.css'), /gf-credit-row|gatefoldCreditLink/);
 });
+
+test('GC4: Ken\'s record: everyone under what they did, not all as Performer', () => {
+  const p = name => ({ name, role: '' });
+  S.tracks = [{ id: '1', tags: { album: 'Big', title: 'a', artist: 'Kendrick Lamar', albumArtist: 'Kendrick Lamar' }, details: {
+    lyricists: ['Daniel Tannenbaum, Jason Pounds'], composers: ['Duval Timothy & Sam Dew'],
+    performers: [p('mainartist/Kendrick Lamar'), p('aandrcoordinator/Juanita "Niya" Morton'), p('additionalengineer/Sean Tallman'), p('additionalproducer/Beach Noise'),
+      p('additionalproducer/Bekon'), p('additionalproducer/Duval Timothy'), p('backgroundvocalist/Bekon'), p('backgroundvocalist/Daniel Tannenbaum'),
+      p('choirarranger/Denise Stoudmire'), p('coproducer/Baby Keem'), p('coproducer/J.LBS')] } }];
+  const groups = albumCreditPeople('big', [0]);
+  assert.deepEqual(groups.map(g => [g.label, g.people.map(x => x.name + ': ' + rolesLine(x.roles))]), [
+    ['Made it', ['Baby Keem: Co-producer', 'Beach Noise: Additional producer', 'Bekon: Additional producer, background vocalist',
+      'Duval Timothy: Additional producer, composer', 'J.LBS: Co-producer', 'Denise Stoudmire: Choir arranger', 'Jason Pounds: Lyricist', 'Sam Dew: Composer']],
+    ['Played on it', ['Kendrick Lamar: Performer', 'Daniel Tannenbaum: Background vocalist, lyricist']],
+    ['Behind the board', ['Juanita "Niya" Morton: A&R coordinator', 'Sean Tallman: Additional engineer']],
+  ]);
+});

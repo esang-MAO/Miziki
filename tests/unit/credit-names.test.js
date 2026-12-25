@@ -59,6 +59,28 @@ test('names with no Latin letters are told apart, and empty text is nobody', () 
   assert.deepEqual(read('Ade & ', writes('Ade & ')), ['Ade']);
 });
 
+test('GC5: the lists of full names from Ken\'s screenshots are separate people', () => {
+  assert.deepEqual(read('Daniel Tannenbaum, Jason Pounds, Kendrick Lamar Duckworth', writes()), ['Daniel Tannenbaum', 'Jason Pounds', 'Kendrick Lamar Duckworth']);
+  assert.deepEqual(read('Dacoury Dahi Natche, Jason Kevin Pounds', writes()), ['Dacoury Dahi Natche', 'Jason Kevin Pounds']);
+  assert.deepEqual(read('Duval Timothy & Sam Dew & Bill K. Kapri', writes()), ['Duval Timothy', 'Sam Dew', 'Bill K. Kapri']);
+  assert.deepEqual(read('Duval Timothy, Sounwave & Bekon', writes()), ['Duval Timothy', 'Sounwave', 'Bekon']);
+  assert.deepEqual(read('Duval Timothy & Sounwave', writes()), ['Duval Timothy', 'Sounwave']);
+  assert.deepEqual(read('Kendrick Lamar, Sounwave', writes()), ['Kendrick Lamar', 'Sounwave']);
+  assert.deepEqual(read('Sounwave, Bekon, FNZ', writes()), ['Sounwave', 'Bekon', 'FNZ']);
+});
+
+test('GC5: one person or one act still stays whole', () => {
+  for(const name of ['van Beethoven, Ludwig', 'Tyler, The Creator', 'Angus & Julia Stone', 'Blood, Sweat & Tears', 'Emerson, Lake & Palmer', 'Hall & Oates',
+    'Sammy Davis, Jr.', 'Gladys Knight & The Pips', 'Bob Seger & Silver Bullet Band'])
+    assert.deepEqual(read(name, writes(name)), [name]);
+  assert.deepEqual(read('Vaughan Williams, Ralph', writes('Ralph Vaughan Williams')), ['Vaughan Williams, Ralph']);
+  assert.deepEqual(read('Tyler, The Creator & Frank Ocean', writes()), ['Tyler, The Creator', 'Frank Ocean']);
+});
+
+test('GC5: a name found in a list counts for the rest of the library', () => {
+  assert.deepEqual(read('Angus & Julia Stone', writes('Julia Stone, Ama Sefa')), ['Angus', 'Julia Stone']);
+});
+
 test('a retag is seen without being told', () => {
   assert.deepEqual(read('Ade & Bisi', writes('Ade & Bisi')), ['Ade & Bisi']);
   S.tracks[0].details.producers = ['Ade'];

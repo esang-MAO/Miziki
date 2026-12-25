@@ -7,17 +7,15 @@
    import cycle. Text by textContent only. */
 import { el } from '../util/dom.js';
 import { initialsOf } from './thread-page.js';
-import { ROLE_BUCKETS, FEATURED } from './threads.js';
+import { roleInSentence } from './credit-roles.js';
 
 // A group longer than this shows its first few until "Show all" is tapped.
 export const GROUP_FOLD_OVER = 8;
 export const GROUP_FOLD_SHOWS = 6;
 
-// "Producer, composer", "Keys, backing vocals": our own role names go lower
-// case after the first; a role as the file words it ("MC") is left alone.
-const OWN_ROLES = new Set(ROLE_BUCKETS.map(([, role]) => role).concat(FEATURED, 'Performer'));
+// "Producer, composer", "Keys, backing vocals"
 export function rolesLine(roles){
-  const line = roles.map((r, i) => (i && OWN_ROLES.has(r)) ? r.toLowerCase() : r).join(', ');
+  const line = roles.map((r, i) => i ? roleInSentence(r) : r).join(', ');
   return line.charAt(0).toUpperCase() + line.slice(1);
 }
 

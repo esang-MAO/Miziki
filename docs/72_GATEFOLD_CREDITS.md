@@ -27,7 +27,7 @@ From the mockup he approved:
 
 `library/credit-names.js` (new, pure over `S`): `creditReader()` reads a credited text into its names.
 
-- **Split** when every part has the tag's own label ("author/A & author/B"), or when one part is credited by itself somewhere in the library or is an artist in it. With commas alone and two parts, both must be known, so "Bach, Johann Sebastian" stays whole.
+- **Split** when every part has the tag's own label ("author/A & author/B"), or when one part is credited by itself somewhere in the library or is an artist in it. With commas alone and two parts, both must be known, so "Bach, Johann Sebastian" stays whole. (GC5 below splits more.)
 - **Whole** when it's an artist in the library, alone or inside a longer credit; when what follows the "&" is a backing band ("& The Wailers") not credited by itself; or when nothing says otherwise.
 - **Spelling:** a name that is a library artist's is spelled as the Artists list spells it. Labels such as "author/" come off.
 - Used by the threads index, the credits page, the gatefold, the artist page's credits, the people index and search's People. Nothing is saved and no file changes. The `credit:` and `composer:` search fields still match the text as the file has it.
@@ -47,6 +47,22 @@ From the mockup he approved:
 **Removes:** the gatefold's Composer and Performer lists with their commas and centred links (`gatefoldCreditLink()`, `.gf-credit-row`).
 
 **Not in this step:** editing credits; asking MusicBrainz who a combined name is.
+
+## GC4 and GC5: roles, and lists with commas
+
+From Ken (Dec 25), after GC1-GC3 merged, with four screenshots of one record: "In a lot of records names separated by commas are not being recognized as being multiple people. And people who had other roles on records are not being categorized under the right role. Instead just being sorted under 'Performer'". A second PR.
+
+**GC4, roles.** Those files put everyone in PERFORMER with their job run together in front of the name ("backgroundvocalist/Valentine Coker", "coproducer/Baby Keem"). GC1 knew only seven such labels and threw the job away. `library/credit-roles.js` (new, pure) reads any of them into a role ("Background vocalist", "Co-producer", "A&R coordinator") and puts it in the right group; a job written after a name ("Kojo Mensah (producer)") goes the same way. "author" is a lyricist, so a record whose performers were all labelled "author" now shows them under Made it. The tags that already name a job (COMPOSER, PRODUCER) keep it.
+
+**GC5, commas.** GC1 split a list only when a name in it was credited alone somewhere. Now it also splits when every part is a full name; when there are three or more and one is a full name, or there's no "&"; and when there are two and the first is a full name. Names found that way count for the rest of the library. Still whole: single words with "&" ("Earth, Wind & Fire"), "Last, First", backing bands, a shared surname ("Angus & Julia Stone") and any artist in the library.
+
+**Known limits:** two spellings of one person ("Duval Timothy", "Duval Kojo Bankole Timothy") are still two people. A band named with two full names that isn't an artist in the library is read as two people.
+
+**Tests (Claude runs):** `credit-roles.test.js` (new), plus additions to `credit-names.test.js` and `threads-ui.test.js` with the names and labels from the screenshots.
+
+**Preview focus (Ken runs):** the same record: Made it, Played on it and Behind the board, and no names with commas left; a person's page and its role chips; a band with "&".
+
+**Removes:** GC1's fixed list of seven labels; three separate loops over a song's credit tags, now `eachPersonCredited()`.
 
 ---
 
