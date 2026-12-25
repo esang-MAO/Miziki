@@ -27,7 +27,7 @@ mock.module(new URL('../../src/library/credits.js', import.meta.url).href, {
   namedExports: {
     albumLinerNotes(){ return ''; }, albumCreditRoll(){ return new Map(); },
     albumDynamicsNote(){ return null; }, buildDynamicsNoteEl(){ return {}; },
-    openPersonOrArtist(){}, openThread(){},
+    openPerson(){}, openThread(){},
     albumLinerNoteIsOverride(){ return false; }, albumLinerNotesSource(){ return null; },
     setAlbumLinerNoteOverride(){}, clearAlbumLinerNoteOverride(){},
     openCreditsSheet: openCreditsSheetMock, trackHasCreditsContent: trackHasCreditsContentMock,

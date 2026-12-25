@@ -21,7 +21,7 @@ import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
 import { isFavorite } from './favorites.js';
 import { creditReader } from './credit-names.js';
-import { openPersonOrArtist, personEntryFor, PERSON_ROLE_KEYS } from './credits.js';
+import { openPerson, personEntryFor, PERSON_ROLE_KEYS } from './credits.js';
 import { libGo } from './trail.js';
 import { queueSave } from '../storage/meta.js';
 import { renderTracks, groupRow, songRow, artistRow, playlistMosaicArt, openAlbumFromLibrary, libraryOrigin } from './view.js';
@@ -527,7 +527,7 @@ export function renderSearchResults(host, query){
       const entry = personEntryFor(name);
       const count = entry ? new Set(entry.entries.map(e => e.trackIdx)).size : 0;
       const row = groupRow(name, count + (count===1?' credit':' credits'), [],
-        () => { $('#librarySearch').value = ''; resetSearchFilter(); openPersonOrArtist(name); });
+        () => { $('#librarySearch').value = ''; resetSearchFilter(); openPerson(name); });
       host.appendChild(highlightRowLabel(row, '.g-text b', name, textQ));
     });
   }

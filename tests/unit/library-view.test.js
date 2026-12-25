@@ -158,7 +158,7 @@ mock.module(new URL('../../src/library/credits.js', import.meta.url).href, {
     albumCreditRoll(){ return new Map(); }, creditRow(){ return fakeEl(); },
     renderPersonView(){},
     // library/connected.js (the artist page's Connected shelf) imports these
-    isLibraryArtist(){ return false; }, openPersonOrArtist(){},
+    isLibraryArtist(){ return false; }, openPersonOrArtist(){}, artistPageFor(){ return null; },
     // UN3: the row menu's own "Credits and notes" item
     openCreditsSheet: openCreditsSheetMock,
   },

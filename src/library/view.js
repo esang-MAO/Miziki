@@ -25,7 +25,7 @@ import { fmt } from '../util/text.js';
 import { setQueue, setQueueList, setQpos, playNext, addToQueue } from '../player/queue.js';
 import { testPressingFor, MIN_TEST_PRESSING_TRACKS } from '../pressing/test-pressing.js';
 import { buildTestJacket, jacketSides, jacketCaption } from '../pressing/test-jacket.js';
-import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet, openPersonOrArtist } from './credits.js';
+import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet, openPersonOrArtist, artistPageFor } from './credits.js';
 import { appendLinkedShelf } from './linked.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
@@ -1578,8 +1578,18 @@ function renderTracksBody(host){
   // room for, and the title moves out of the header row entirely (point
   // 1), which the crumb's own single label slot can't do either.
   const isPlaylistDetail = v.mode === 'playlists' && v.playlist !== null;
-  crumb.style.display = (inside && !isArtistPage && !isPlaylistDetail) ? 'flex' : 'none';
-  if(inside && !isArtistPage && !isPlaylistDetail){
+  // GC8 (docs/72_GATEFOLD_CREDITS.md): a credited person's page has the
+  // artist page's kind of header, its name as the page's own title.
+  const isPersonPage = v.mode === 'person' && (v.threadKind || 'person') === 'person';
+  const hasOwnHeader = isArtistPage || isPlaylistDetail || isPersonPage;
+  const leavePerson = () => {
+    const r = v.personReturn;
+    v.person = null; v.personReturn = null;
+    if(r){ v.mode = r.mode; v.group = r.group; v.artistAlbum = r.artistAlbum; v.playlist = r.playlist; }
+    else v.mode = 'songs';
+  };
+  crumb.style.display = (inside && !hasOwnHeader) ? 'flex' : 'none';
+  if(inside && !hasOwnHeader){
     crumb.innerHTML = '';
     const atArtistAlbum = v.mode === 'artists' && v.artistAlbum !== null;
     // an album or loose-tracks page reached from the crate says so, and
@@ -1591,12 +1601,7 @@ function renderTracksBody(host){
     const back = el('button','crumb-back', '‹ ' + (libBackLabel() || (fromCrate ? 'Crate' : 'Back')));
     back.addEventListener('click', ()=>{
       if(libBack()) return;
-      if(v.mode === 'person'){
-        const r = v.personReturn;
-        v.person = null; v.personReturn = null;
-        if(r){ v.mode = r.mode; v.group = r.group; v.artistAlbum = r.artistAlbum; v.playlist = r.playlist; }
-        else v.mode = 'songs';
-      }
+      if(v.mode === 'person') leavePerson();
       else if(v.mode === 'crateLoose'){ v.mode = 'songs'; v.crateLooseIdx = null; v.crateLooseArtist = null; }
       else if(v.mode === 'untaggedSongs'){ v.mode = 'artists'; }
       else if(atArtistAlbum) v.artistAlbum = null;
@@ -1702,7 +1707,18 @@ function renderTracksBody(host){
   }
 
   else if(v.mode === 'person'){
-    renderPersonView(host, v.person, v.threadKind, {
+    let body = host;
+    if(isPersonPage){
+      const artist = artistPageFor(v.person);
+      const toArtist = artist && el('button', 'cta ghost small', 'Artist page');
+      if(toArtist){ toArtist.type = 'button'; toArtist.addEventListener('click', () => openPersonOrArtist(artist)); }
+      const header = backHeader(libBackLabel() || 'Back', '', toArtist);
+      header.backBtn.addEventListener('click', () => { if(libBack()) return; leavePerson(); renderTracks(); });
+      host.appendChild(header);
+      body = el('div');   // the page redraws itself under its header
+      host.appendChild(body);
+    }
+    renderPersonView(body, v.person, v.threadKind, {
       thumbFor: (albumId, aidx) => thumbURL['album:' + albumId] || (S.tracks[aidx[0]] && S.tracks[aidx[0]].art) || '',
       openRecord: (row, rows) => openAlbumFromLibrary(row.album, row.idx,
         libraryOrigin('person', v.person, rows.map(r => [r.album, r.idx]))),

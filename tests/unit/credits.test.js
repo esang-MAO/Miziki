@@ -145,7 +145,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 });
 
 const {
-  trackHasCreditsContent, openPersonOrArtist, creditRow,
+  trackHasCreditsContent, openPersonOrArtist, openPerson, artistPageFor, creditRow,
   openCreditsSheet, closeCreditsSheet, updateCreditsButtonForCurrent, renderCreditsSheet,
   albumLinerNotes, albumCreditRoll, albumCreditPairs, rebuildPeopleIndex, renderPersonView,
   // GF7 (docs/29_GATEFOLD.md)
@@ -232,6 +232,19 @@ test('openPersonOrArtist routes to the person view for a credited name that is n
   openPersonOrArtist('Some Producer');
   assert.equal(S.view.mode, 'person');
   assert.equal(S.view.person, 'Some Producer');
+});
+
+// GC8 (docs/72_GATEFOLD_CREDITS.md)
+test('GC8: a credited name opens its own page, an artist of yours too; one nothing credits falls back to the artist page', () => {
+  const d = emptyDetails(); d.composers = ['Artist'];
+  resetState({ tracks: [fakeTrack('a', { details: d })] });
+  openPerson('Artist');
+  assert.deepEqual([S.view.mode, S.view.person, S.view.threadKind], ['person', 'Artist', 'person']);
+  assert.equal(artistPageFor('Artist'), 'Artist');
+  assert.equal(artistPageFor('Some Producer'), null);
+  resetState({ tracks: [fakeTrack('a')] });
+  openPerson('Artist');
+  assert.deepEqual([S.view.mode, S.view.group], ['artists', 'Artist']);
 });
 
 test('openPersonOrArtist remembers where to return to from a non-person view', () => {

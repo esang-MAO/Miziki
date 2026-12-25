@@ -17,6 +17,7 @@ import { setQueue } from '../player/queue.js';
 import { showRoute } from '../shell/routes.js';
 import { songRow } from './view.js';
 import { renderThreadPage } from './thread-page.js';
+import { renderPersonPage } from './person-page.js';
 import { openLayer, afterLayersClosed } from '../shell/nav-stack.js';
 import { libGo } from './trail.js';
 import { classifyDynamics, albumGainDb, formatGainDb } from '../audio/loudness.js';
@@ -24,7 +25,7 @@ import { albumFormatFor } from '../shell/ceremony-timing.js';
 import { formatRecordName, formatSpeedText, RPM_45 } from '../record-art/format.js';
 import { persistAlbumLinerNote } from '../history/sessions.js';
 import { emptyNote, segmented } from '../ui/parts.js';
-import { creditPeople, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
+import { creditPeople, isCredited, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
 import { firstGenreValue, titleCaseGenre } from './record-facts.js';
 import { appendCreditGroups } from './credit-rows.js';
 import { creditReader, eachPersonCredited } from './credit-names.js';
@@ -87,12 +88,23 @@ export function openPersonOrArtist(name, opts = {}){
   }
   openPersonOrArtistNow(creditTarget(name), opts);
 }
-function openPersonOrArtistNow(name, opts){
+// GC8 (docs/72_GATEFOLD_CREDITS.md): a name in the credits opens their own
+// page, the albums and songs that credit them, an artist of yours too. That
+// page's Artist page pill goes on to the artist's (artistPageFor()).
+export function openPerson(name, opts = {}){
+  if(isCredited(name)) openPersonOrArtistNow(name, opts, true);
+  else openPersonOrArtist(name, opts);
+}
+export function artistPageFor(name){
+  const to = creditTarget(name);
+  return artistExists(to) ? to : null;
+}
+function openPersonOrArtistNow(name, opts, asPerson = false){
   afterLayersClosed(['gatefold', 'player', 'credits'], () => {
     $('#librarySearch').value = '';
     showRoute('library');
     libGo(v => {
-      if(artistExists(name)){
+      if(!asPerson && artistExists(name)){
         v.mode = 'artists'; v.group = name; v.artistAlbum = null; v.playlist = null; v.picking = false; v.person = null;
       } else {
         if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
@@ -106,7 +118,7 @@ function openPersonOrArtistNow(name, opts){
 // the same page a person gets (library/thread-page.js). `name` is what the
 // page is called and how it's looked up: "Tidewater", "Highlife", "2016".
 export function openThread(kind, name, opts = {}){
-  if(kind === 'person'){ openPersonOrArtist(name, opts); return; }
+  if(kind === 'person'){ openPerson(name, opts); return; }
   afterLayersClosed(['gatefold', 'player', 'credits'], () => {
     $('#librarySearch').value = '';
     showRoute('library');
@@ -119,7 +131,7 @@ export function openThread(kind, name, opts = {}){
 
 function creditLinkButton(name){
   const b = el('button','credit-link', name);
-  b.addEventListener('click', () => openPersonOrArtist(name));
+  b.addEventListener('click', () => openPerson(name));
   return b;
 }
 function creditNamesCell(names){
@@ -197,7 +209,7 @@ function notesPane(d){
 function peoplePane(groups){
   if(!groups.length) return null;
   const section = el('div','credit-section');
-  appendCreditGroups(section, groups, { open: name => openPersonOrArtist(name) });
+  appendCreditGroups(section, groups, { open: name => openPerson(name) });
   prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistNamed);
   return section;
 }
@@ -530,25 +542,33 @@ function appendCreditFriendsLine(section, name, role){
   }).catch(()=>{});
 }
 
-// TH2 (docs/71_THREADS.md): a person's (or a label's, a genre's, a
-// year's) own crate: their records on a line of years, who they're shared
-// with, and a person's credited songs under each record. Replaces the old
-// plain list of songs by role.
-// `opts` (from library/view.js): thumbFor(albumId, idx) and
-// openRecord(row, rows), so this file needs nothing more from view.js.
-export function renderPersonView(host, name, kind = 'person', opts = {}){
-  const shown = renderThreadPage(host, kind || 'person', name, {
-    songRow, setQueue,
-    openName: n => openPersonOrArtist(n),
-    openRecord: opts.openRecord || (() => {}),
-    thumbFor: opts.thumbFor || (() => ''),
-    // RF23's "N friends have records [person] [role]" line, one per role
-    afterPerson: (h, page) => {
-      if(!page.roles.length) return;
-      const section = el('div', 'credit-section');
-      h.appendChild(section);
-      page.roles.forEach(r => appendCreditFriendsLine(section, page.title, r.role));
-    },
+// A song's row on a person's page: the album's own track number, and what
+// they did on it in place of the artist, which the album row above gives.
+function creditedSongRow(i, queue, {track, sub}){
+  return songRow(i, queue, 0, li => {
+    li.querySelector('.t-idx').textContent = track ? String(track).padStart(2, '0') : '\u2013';
+    li.querySelector('.t-art').remove();
+    const line = li.querySelector('.t-name em');
+    if(sub) line.textContent = sub; else line.remove();
   });
+}
+
+// A person's page (GC8, person-page.js), or a label's, a genre's or a
+// year's (TH2, docs/71_THREADS.md). `opts` (from library/view.js):
+// thumbFor(albumId, idx) and openRecord(row, rows), so this file needs
+// nothing more from view.js.
+export function renderPersonView(host, name, kind = 'person', opts = {}){
+  const deps = { setQueue, openRecord: opts.openRecord || (() => {}), thumbFor: opts.thumbFor || (() => '') };
+  const shown = (kind || 'person') !== 'person'
+    ? renderThreadPage(host, kind, name, {...deps, openName: n => openPersonOrArtist(n)})
+    : renderPersonPage(host, name, {...deps, songRow: creditedSongRow, openName: n => openPerson(n),
+      // RF23's "N friends have records [person] [role]" line, one per role
+      afterPerson: (h, page) => {
+        if(!page.roles.length) return;
+        const section = el('div', 'credit-section');
+        h.appendChild(section);
+        page.roles.forEach(r => appendCreditFriendsLine(section, page.title, r.role));
+      },
+    });
   if(!shown) host.appendChild(el('p','note','No credits found for \u201c' + name + '\u201d.'));
 }

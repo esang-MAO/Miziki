@@ -58,7 +58,7 @@ test('a person\'s page: their records oldest first, their roles, and who they wo
   assert.deepEqual(page.records.map(r => r.album), ['Night Market', 'Blue Hour', 'Harbour Lights']);
   assert.deepEqual(page.roles, [{ role: 'keys', count: 2 }, { role: 'vocals', count: 1 }]);
   assert.deepEqual(page.workedWith.map(w => w.name), ['Ama Sefa', 'Mira Osei', 'Yaw Darko']);
-  assert.equal(threadPageSub(page), 'keys on 2 of your records · vocals on 1');
+  assert.deepEqual(page.records.map(r => r.songs.map(s => [S.tracks[s.idx].tags.title, s.roles.join()])), [[['Stalls', 'keys']], [['Dusk', 'vocals']], [['Lanterns', 'keys']]]);
   assert.equal(threadPageSub(threadPage('label', 'Tidewater')), 'The label on 2 of your records');
   assert.equal(threadPageSub(threadPage('year', '2016')), '3 of your records from 2016');
   assert.equal(threadPage('person', 'nobody'), null);
@@ -112,7 +112,7 @@ test('GC6: a person spelled two ways is one person across records, and the artis
   S.tracks[1].details.performers = [{ name: 'Efe Ola', role: 'vocals' }];
   const page = threadPage('person', 'Efe Ola');
   assert.equal(page.title, 'Efe Tunde Ola');
-  assert.deepEqual(page.records.map(r => [r.album, r.credited.length]), [['Night Market', 1], ['Blue Hour', 1], ['Harbour Lights', 2]]);
+  assert.deepEqual(page.records.map(r => [r.album, r.songs.length]), [['Night Market', 1], ['Blue Hour', 1], ['Harbour Lights', 2]]);
   const th = threadsForAlbum('harbour lights');
   assert.ok(!th.some(t => t.name.startsWith('Ama')), 'the record\'s own artist is not a thread');
   assert.ok(threadPage('person', 'Kojo Mensah').workedWith.some(w => w.name === 'Ama Sefa'), 'artists keep the name their page has');

@@ -37,7 +37,7 @@ Proposed by Claude (Dec 24); Ken confirms them by merging:
 **Changes:**
 - `library/threads.js` (new, pure over `S`): the index and its readers, `threadsForAlbum()`, `threadPage()`, `creditPeople()`, `followPicks()`, `linkPaths()`.
 - `library/record-facts.js` (new): `labelKeyFor()`, `albumArtistFor()`, `albumYearFor()`, `albumGenreFor()` moved unchanged out of `crate/model.js`, which re-exports the first three, so the new modules stay outside the large import cycle (`scripts/cycles.mjs`). The screens get what lives inside that cycle handed in.
-- `library/thread-page.js` (new): the page; `credits.js`'s `renderPersonView()` draws it, and `openThread()` opens a label's, genre's or year's page through the same `'person'` library mode, with `S.view.threadKind` saying which.
+- `library/thread-page.js` (new): the page (a person's is `person-page.js` since GC8, docs/72_GATEFOLD_CREDITS.md); `credits.js`'s `renderPersonView()` draws it, and `openThread()` opens a label's, genre's or year's page through the same `'person'` library mode, with `S.view.threadKind` saying which.
 - `gatefold/threads.js` (new): the gatefold's rows.
 - `library/linked.js` (new): Linked to, on the artist page after Your pressings.
 - `shell/follow-thread.js` (new) and `#followThread` in `miziki.html`: From here, shown by `showEmptyPlatter({followFrom})`.

@@ -6,18 +6,12 @@
    How a name opens is handed in, so this stays outside the app's large
    import cycle. Text by textContent only. */
 import { el } from '../util/dom.js';
-import { initialsOf } from './thread-page.js';
-import { roleInSentence } from './credit-roles.js';
+import { initialsOf, foldPill } from './thread-page.js';
+import { rolesLine } from './credit-roles.js';
 
 // A group longer than this shows its first few until "Show all" is tapped.
 export const GROUP_FOLD_OVER = 8;
 export const GROUP_FOLD_SHOWS = 6;
-
-// "Producer, composer", "Keys, backing vocals"
-export function rolesLine(roles){
-  const line = roles.map((r, i) => i ? roleInSentence(r) : r).join(', ');
-  return line.charAt(0).toUpperCase() + line.slice(1);
-}
 
 export function personRow(p, open){
   const b = el('button', 'credit-person');
@@ -41,26 +35,8 @@ export function personRow(p, open){
 export function appendCreditGroups(host, groups, {open, fold = false}){
   groups.forEach(g => {
     host.appendChild(el('h3', null, g.label));
-    const folds = fold && g.people.length > GROUP_FOLD_OVER;
-    const extra = [];
-    g.people.forEach((p, i) => {
-      const row = personRow(p, open);
-      if(folds && i >= GROUP_FOLD_SHOWS){ row.hidden = true; extra.push(row); }
-      host.appendChild(row);
-    });
-    if(!folds) return;
-    const more = el('button', 'credit-more');
-    more.type = 'button';
-    const label = shown => {
-      more.textContent = shown ? 'Show fewer' : 'Show all ' + g.people.length;
-      more.setAttribute('aria-expanded', String(shown));
-    };
-    label(false);
-    more.addEventListener('click', () => {
-      const show = extra[0].hidden;
-      extra.forEach(r => { r.hidden = !show; });
-      label(show);
-    });
-    host.appendChild(more);
+    const rows = g.people.map(p => personRow(p, open));
+    rows.forEach(r => host.appendChild(r));
+    if(fold && rows.length > GROUP_FOLD_OVER) host.appendChild(foldPill(rows.slice(GROUP_FOLD_SHOWS), 'Show all ' + rows.length));
   });
 }

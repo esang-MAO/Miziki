@@ -26,7 +26,7 @@ import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr, RPM
 import { etchingFor } from '../record-art/etchings.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
-import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumDynamicsNote, buildDynamicsNoteEl, openPersonOrArtist, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
+import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumDynamicsNote, buildDynamicsNoteEl, openPerson, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
 import { albumCreditPeople } from '../library/threads.js';
 import { appendCreditGroups } from '../library/credit-rows.js';
 import { prefetchStageNames } from '../library/stage-names.js';
@@ -835,12 +835,12 @@ export function buildGatefoldLeftPanel(item){
   }
   if(liner) host.appendChild(el('p','gf-liner', liner));
   // GC2 (docs/72_GATEFOLD_CREDITS.md): each person once, in the credits
-  // page's own groups and rows. openPersonOrArtist() closes the gatefold
+  // page's own groups and rows. openPerson() closes the gatefold
   // itself, then opens the page once that close has left history (LN1).
   if(credits.length){
     const section = el('div', 'gf-credits');
     section.appendChild(el('p', 'gf-liner-label', 'Credits'));
-    appendCreditGroups(section, credits, { open: name => openPersonOrArtist(name), fold: true });
+    appendCreditGroups(section, credits, { open: name => openPerson(name), fold: true });
     host.appendChild(section);
     prefetchStageNames(credits.flatMap(g => g.people.map(p => p.name)), name => !!leadArtistNamed(name));
   }
@@ -861,7 +861,7 @@ function gatefoldInsideFormat(host, item){
   // TH1 (docs/71_THREADS.md): what this record shares with the rest of
   // your crate, under the credits and above the singles and the record.
   appendGatefoldThreads(host, item.albumId, {
-    openPerson: name => openPersonOrArtist(name),
+    openPerson: name => openPerson(name),
     openThread: (kind, name) => openThread(kind, name),
     thumbFor: albumId => thumbURL['album:' + albumId] || '',
   });

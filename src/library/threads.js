@@ -121,9 +121,8 @@ export function threadIndex(){
 }
 
 const isLeadOf = (rec, key) => rec.leadKeys.has(key);
-export function bestRole(roles){
-  return [...roles].sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b))[0];
-}
+const byRank = roles => [...roles].sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b));
+export const bestRole = roles => byRank(roles)[0];
 const moreRecords = n => n + ' more of your records';
 
 // The gatefold's "Threads in your crate": up to `limit` ties between this
@@ -155,11 +154,16 @@ export function threadsForAlbum(albumId, limit = 4){
   return persons.slice(0, room).concat(extra).slice(0, limit);
 }
 
-function recordRow(ix, id, roles, personKey, read){
-  const r = ix.records.get(id);
-  // A person's page plays only the songs that credit them.
-  const credited = personKey ? r.idx.filter(i => songPeople(S.tracks[i], leadArtistOf(i), read).has(personKey)) : r.idx;
-  return {albumId: id, album: r.album, artist: r.artist, year: r.year, idx: r.idx, credited, roles: roles ? [...roles] : []};
+const inTrackOrder = (a, b) => (S.tracks[a].tags.disc || 0) - (S.tracks[b].tags.disc || 0) || (S.tracks[a].tags.track || 0) - (S.tracks[b].tags.track || 0) || a - b;
+// `songs`, for a person: the songs that credit them, in the album's order,
+// each {idx, track, roles}, the closest job first.
+function recordRow(ix, id, personKey, read, leadOf){
+  const r = ix.records.get(id), songs = [];
+  if(personKey) r.idx.slice().sort(inTrackOrder).forEach(i => {
+    const p = songPeople(S.tracks[i], leadOf[i], read).get(personKey);
+    if(p) songs.push({idx: i, track: S.tracks[i].tags.track || 0, roles: byRank(p.roles)});
+  });
+  return {albumId: id, album: r.album, artist: r.artist, year: r.year, idx: r.idx, songs};
 }
 const byYear = (a, b) => (a.year || 9999) - (b.year || 9999) || a.album.localeCompare(b.album);
 
@@ -172,8 +176,9 @@ export function threadPage(kind, key){
     const p = ix.people.get(read.keyOf(key));
     if(!p) return null;
     title = p.name; self = nameKey(p.name);
+    const leadOf = leadArtists();
     p.records.forEach((roles, id) => {
-      rows.push(recordRow(ix, id, roles, self, read));
+      rows.push(recordRow(ix, id, self, read, leadOf));
       roles.forEach(r => roleCounts.set(r, (roleCounts.get(r) || 0) + 1));
     });
   } else if(kind === 'label'){
@@ -205,17 +210,15 @@ export function threadPage(kind, key){
   return {kind, key, title, records: rows, roles, workedWith};
 }
 
-// The person page's line under the name: "Producer on 4 of your records ·
-// keys on 1".
+// A label's, year's or genre's line under its name.
 export function threadPageSub(page){
   const n = page.records.length, recs = n + ' of your record' + (n === 1 ? '' : 's');
   if(page.kind === 'label') return 'The label on ' + recs;
-  if(page.kind === 'year') return recs + ' from ' + page.title;
-  if(page.kind === 'genre') return recs + ' filed under ' + page.title;
-  if(!page.roles.length) return 'On ' + recs;
-  return page.roles.slice(0, 3).map((r, i) => (i ? roleInSentence(r.role) : r.role) + ' on '
-    + (i ? r.count : r.count + ' of your record' + (r.count === 1 ? '' : 's'))).join(' · ');
+  return recs + (page.kind === 'year' ? ' from ' : ' filed under ') + page.title;
 }
+
+// Whether any song on a record of yours credits this name.
+export function isCredited(name){ return threadIndex().people.has(creditReader().keyOf(name)); }
 
 // People (nameKey -> {name, roles}) in the three groups, each with how many
 // records of yours besides `albumId` they're on. Someone with jobs in two
@@ -229,7 +232,7 @@ function groupPeople(people, albumId, firstKeys = new Set()){
     const all = ix.people.get(key);
     const others = all ? [...all.records.keys()].filter(id => id !== albumId).length : 0;
     groups.forEach((list, g) => {
-      const roles = [...p.roles].filter(r => roleGroup(r) === g).sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b));
+      const roles = byRank(p.roles).filter(r => roleGroup(r) === g);
       if(roles.length) list.push({name: p.name, roles, others, first: firstKeys.has(key)});
     });
   });
