@@ -37,7 +37,7 @@ export function sameView(a, b){
 
 // What the back button says for going back to `snap`.
 export function trailLabel(snap, playlists){
-  if(snap.reopen) return 'Now playing';
+  if(snap.reopen) return snap.reopenLabel || 'Now playing';
   if(snap.mode === 'person' && snap.person) return snap.person;
   if(snap.mode === 'crateLoose' && snap.crateLooseArtist) return snap.crateLooseArtist;
   if(snap.mode === 'untaggedSongs') return 'Songs without an artist';
@@ -58,10 +58,12 @@ function restore(snap){
 
 // Opens a library page: `change(S.view)` sets the new view. `opts.reopen`
 // is called when Back returns here, for a page opened from somewhere that
-// isn't a library view (the player).
+// isn't a library view: the player, or an open record, which gives its
+// name as `opts.label` (GC9, docs/72_GATEFOLD_CREDITS.md).
 export function libGo(change, opts = {}){
   const snap = snapshotView(S.view);
   snap.reopen = opts.reopen || null;
+  snap.reopenLabel = opts.label || null;
   change(S.view);
   if(!snap.reopen && sameView(snap, S.view)){ render(); return; }
   trail.push(snap);

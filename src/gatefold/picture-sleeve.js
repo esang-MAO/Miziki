@@ -25,13 +25,13 @@ import { setQueue } from '../player/queue.js';
 import { play } from '../player/transport.js';
 import { runStartSequence } from '../shell/start-sequence.js';
 import { openPlayerViaSheet } from '../shell/player-overlay.js';
-import { GF, gatefoldTrackIndices, buildGatefoldLeftPanel } from './view.js';
+import { GF, gatefoldTrackIndices, buildGatefoldLeftPanel, setSleeveReturn } from './view.js';
 import { backButtonText, backButtonName } from './exits.js';
 import { openLayer, forceCloseLayer } from '../shell/nav-stack.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import { albumPressingTrack, selectVariant, getVariantDef } from '../record-art/tiers.js';
 
-let SLEEVE = null;   // {item, returnFocus}, null when closed
+let SLEEVE = null;   // {item, origin, returnFocus}, null when closed
 
 // A single: exactly one side, exactly one track (Ken: "a single should be
 // one side with ≤1 track") -- a track-count check only, independent of
@@ -89,7 +89,7 @@ export function openPictureSleeve(item, opts){
   if(SLEEVE || GF) return;
   const trackIdx = gatefoldTrackIndices(item);
   if(trackIdx.length !== 1) return;
-  SLEEVE = {item, returnFocus: document.activeElement};
+  SLEEVE = {item, origin: opts && opts.origin, returnFocus: document.activeElement};
   const sheet = $('#pictureSleeve');
   sheet.setAttribute('aria-label', item.album + ' by ' + item.artist);
 
@@ -140,6 +140,13 @@ export function openPictureSleeve(item, opts){
   requestAnimationFrame(() => { sheet.classList.add('show'); body.focus({ preventScroll: true }); });
   openLayer('picture-sleeve', closePictureSleeve, { instantClose: closePictureSleeveInstant, container: sheet });
 }
+
+// GC9 (docs/72_GATEFOLD_CREDITS.md): Back from a page opened here.
+setSleeveReturn(() => {
+  if(!SLEEVE) return {};
+  const {item, origin} = SLEEVE;
+  return { label: item.album, reopen: () => openPictureSleeve(item, { origin }) };
+});
 
 export async function closePictureSleeve(){
   if(!SLEEVE) return;
