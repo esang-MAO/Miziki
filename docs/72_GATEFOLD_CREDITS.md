@@ -101,6 +101,19 @@ From Ken (Dec 25): "Tapping a name should open a page showing the albums and spe
 
 **Removes:** the person page's strip of covers and its separate song lists, `threadPageSub()`'s person line, and a second copy of the Show all pill.
 
+## GC9: Back goes to the record
+
+From Ken (Dec 25), with GC8 live: "The page should lead back to the specific album gatefold not just the crate".
+
+- A page opened inside a record (a name, a thread, a song's credits sheet) reads "‹ Harbour Lights" and Back, the phone's own too, reopens that record as it was left: the same side, scroll and unfolded groups, with no opening swing. Its own back button still goes where the record was first opened from.
+- A single's picture sleeve does the same. It also closes when a name in it is tapped; before, the page opened underneath it.
+- A name in the player's credits sheet goes back to the player, as its artist line already did.
+- `library/trail.js`'s `libGo()` takes a `label` beside `reopen`; `gatefold/view.js`'s `gatefoldReturn()` gives both.
+
+**Tests (Claude runs):** `library-trail.test.js`, `credits.test.js`.
+
+**Preview focus (Ken runs):** Inside, Show all, a name far down, then Back; go further (an album or Worked with) and come back a step at a time; a single; the swipe-back gesture.
+
 ---
 
 ## After

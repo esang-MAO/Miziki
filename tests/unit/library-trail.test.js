@@ -108,6 +108,20 @@ test('a page opened from the player reopens it on the way back', () => {
   assert.equal(S.view.mode, 'crate');
 });
 
+test('GC9: a page opened inside a record is named after it, and Back reopens it over the page it was on', () => {
+  reset();
+  const seen = [];
+  trail.libGo(v => { v.mode = 'person'; v.person = 'Madlib'; }, { label: 'Harbour Lights', reopen: () => seen.push(S.view.mode) });
+  assert.equal(trail.libBackLabel(), 'Harbour Lights');
+  openArtist('Ab-Soul');
+  assert.equal(trail.libBackLabel(), 'Madlib');
+  trail.libBack();
+  assert.equal(trail.libBackLabel(), 'Harbour Lights', 'still there after going further');
+  assert.deepEqual(seen, []);
+  trail.libBack();
+  assert.deepEqual(seen, ['crate']);
+});
+
 test('a library tab starts over: pages and their history entries go', () => {
   reset();
   const before = pos;

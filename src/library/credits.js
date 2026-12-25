@@ -66,10 +66,12 @@ export function isLibraryArtist(name){ return artistExists(name); }
 // the name was tapped. Anything covering the library (the gatefold, the
 // player, the credits sheet) closes first, and the page opens once that
 // close has left history. `opts.reopen` runs when Back comes back here
-// (the player's artist link reopens the player).
+// (the player's artist link reopens the player, a name inside a record
+// reopens the record), and `opts.label` is what that Back is called.
 // LC1 (docs/64_CREDIT_LINKS.md): a credited legal name opens the artist
 // page of the stage name it stands for, when that artist is in the
 // library. A lookup still on its way gets a moment to land.
+const COVERS_LIBRARY = ['gatefold', 'picture-sleeve', 'player', 'credits'];
 const STAGE_WAIT_MS = 1500;
 // GC6 (docs/72_GATEFOLD_CREDITS.md): so does an artist's full name.
 const artistNamed = name => leadArtistNamed(name) || creditReader().artistFor(name);
@@ -100,7 +102,7 @@ export function artistPageFor(name){
   return artistExists(to) ? to : null;
 }
 function openPersonOrArtistNow(name, opts, asPerson = false){
-  afterLayersClosed(['gatefold', 'player', 'credits'], () => {
+  afterLayersClosed(COVERS_LIBRARY, () => {
     $('#librarySearch').value = '';
     showRoute('library');
     libGo(v => {
@@ -110,7 +112,7 @@ function openPersonOrArtistNow(name, opts, asPerson = false){
         if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
         v.mode = 'person'; v.person = name; v.threadKind = 'person'; v.group = null; v.playlist = null; v.picking = false;
       }
-    }, { reopen: opts.reopen || null });
+    }, opts);
   });
 }
 
@@ -119,13 +121,13 @@ function openPersonOrArtistNow(name, opts, asPerson = false){
 // page is called and how it's looked up: "Tidewater", "Highlife", "2016".
 export function openThread(kind, name, opts = {}){
   if(kind === 'person'){ openPerson(name, opts); return; }
-  afterLayersClosed(['gatefold', 'player', 'credits'], () => {
+  afterLayersClosed(COVERS_LIBRARY, () => {
     $('#librarySearch').value = '';
     showRoute('library');
     libGo(v => {
       if(v.mode !== 'person') v.personReturn = {mode:v.mode, group:v.group, artistAlbum:v.artistAlbum, playlist:v.playlist};
       v.mode = 'person'; v.person = String(name); v.threadKind = kind; v.group = null; v.playlist = null; v.picking = false;
-    }, { reopen: opts.reopen || null });
+    }, opts);
   });
 }
 
@@ -180,6 +182,10 @@ function redrawWithFamily(t, host, shown){
 // they're on; Details' label, genre and year open their own pages. A tab
 // with nothing in it isn't offered, and a single tab shows no tab row.
 let creditsTab = 'people';
+// Where Back from a page opened here goes, when the sheet was opened over
+// something that isn't the library (GC9): gives openPerson()'s `opts`.
+const noReturn = () => ({});
+let creditsReturn = noReturn;
 
 function notesPane(d){
   const comments = splitComments(d.comment);
@@ -209,7 +215,7 @@ function notesPane(d){
 function peoplePane(groups){
   if(!groups.length) return null;
   const section = el('div','credit-section');
-  appendCreditGroups(section, groups, { open: name => openPerson(name) });
+  appendCreditGroups(section, groups, { open: name => openPerson(name, creditsReturn()) });
   prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistNamed);
   return section;
 }
@@ -220,7 +226,7 @@ function threadChip(kind, name, count){
   const b = el('button', 'credit-chip', text);
   b.type = 'button';
   b.setAttribute('aria-label', name + ', ' + count + ' of your records');
-  b.addEventListener('click', () => openThread(kind, name));
+  b.addEventListener('click', () => openThread(kind, name, creditsReturn()));
   return b;
 }
 
@@ -284,7 +290,8 @@ export function renderCreditsSheet(t, host){
   redrawWithFamily(t, host, host.lastChild);
 }
 
-export function openCreditsSheet(t){
+export function openCreditsSheet(t, returnTo = noReturn){
+  creditsReturn = returnTo;
   $('#creditsTitle').textContent = t.tags.title;
   renderCreditsSheet(t);
   const overlay = $('#creditsOverlay');
@@ -293,6 +300,7 @@ export function openCreditsSheet(t){
   openLayer('credits', closeCreditsSheet, { container: overlay });
 }
 export function closeCreditsSheet(){
+  creditsReturn = noReturn;
   $('#creditsOverlay').classList.remove('open');
   $('#creditsOverlay').setAttribute('aria-hidden','true');
 }

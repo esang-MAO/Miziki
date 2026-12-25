@@ -96,8 +96,9 @@ mock.module(new URL('../../src/social/screens/friend-store.js', import.meta.url)
 // "stop the chain at the door" reasoning as every other mock in this file;
 // nav-stack.js's own push/pop/popstate behavior is covered by its own
 // tests/unit/nav-stack.test.js.
+let closedLayers = [];
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){}, afterLayersClosed(_ids, fn){ fn(); }, pageDepth(){ return 0; }, },
+  namedExports: { openLayer(){}, closeLayer(){}, forceCloseLayer(){}, pushPage(){}, popPage(){ return false; }, clearPages(){}, afterLayersClosed(ids, fn){ closedLayers = ids; fn(); }, pageDepth(){ return 0; }, },
 });
 mock.module(new URL('../../src/shell/start-sequence.js', import.meta.url).href, {
   namedExports: { runStartSequence(){} },
@@ -145,7 +146,7 @@ mock.module(new URL('../../src/storage/meta.js', import.meta.url).href, {
 });
 
 const {
-  trackHasCreditsContent, openPersonOrArtist, openPerson, artistPageFor, creditRow,
+  trackHasCreditsContent, openPersonOrArtist, openPerson, openThread, artistPageFor, creditRow,
   openCreditsSheet, closeCreditsSheet, updateCreditsButtonForCurrent, renderCreditsSheet,
   albumLinerNotes, albumCreditRoll, albumCreditPairs, rebuildPeopleIndex, renderPersonView,
   // GF7 (docs/29_GATEFOLD.md)
@@ -245,6 +246,17 @@ test('GC8: a credited name opens its own page, an artist of yours too; one nothi
   resetState({ tracks: [fakeTrack('a')] });
   openPerson('Artist');
   assert.deepEqual([S.view.mode, S.view.group], ['artists', 'Artist']);
+});
+
+test('GC9: a name opened from inside a record carries the way back to it, and closes a picture sleeve too', async () => {
+  const { libBackLabel } = await import('../../src/library/trail.js');
+  const d = emptyDetails(); d.composers = ['Jane Doe'];
+  resetState({ tracks: [fakeTrack('a', { details: d })] });
+  openPerson('Jane Doe', { label: 'Harbour Lights', reopen(){} });
+  assert.equal(libBackLabel(), 'Harbour Lights');
+  openThread('year', '2016', { label: 'Night Market', reopen(){} });
+  assert.equal(libBackLabel(), 'Night Market');
+  assert.ok(['gatefold', 'picture-sleeve', 'player', 'credits'].every(id => closedLayers.includes(id)));
 });
 
 test('openPersonOrArtist remembers where to return to from a non-person view', () => {

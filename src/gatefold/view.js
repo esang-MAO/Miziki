@@ -420,7 +420,7 @@ export function gatefoldTrackMenuOpenCredits(){
   if(!gfTrackMenuCtx) return;
   const t = S.tracks[gfTrackMenuCtx.i];
   forceCloseLayer('gf-track-menu', {skipHistory: true});
-  if(t) openCreditsSheet(t);
+  if(t) openCreditsSheet(t, gatefoldReturn);
 }
 // RW7 (docs/23_RHYTHM_AND_WEAR.md): pure per-side play-count sums, from
 // trackPlayCounts summed over each side's own track indices -- pulled out
@@ -811,6 +811,24 @@ function buildLinerNotesHeading(item){
   return row;
 }
 
+// GC9 (docs/72_GATEFOLD_CREDITS.md): Back from a page opened inside a record
+// comes back to that record as it was left: the same side, scrolled to the
+// same place, with the same groups unfolded. openPerson()'s and
+// openThread()'s `opts`, read at the tap, before the record closes.
+const GF_SCROLLERS = ['#gfTracklist', '#gfLeft', '#gfFlatBody'];
+const foldPills = () => [...$('#gatefold').querySelectorAll('.credit-more')];
+function gatefoldReturn(){
+  if(!GF) return {};
+  const {item, origin, panel} = GF;
+  const place = { panel, tops: GF_SCROLLERS.map(sel => $(sel).scrollTop), unfolded: foldPills().map(b => b.getAttribute('aria-expanded') === 'true') };
+  return { label: item.album, reopen: () => openGatefold(item, { origin, place }) };
+}
+// The picture sleeve shows the same panel; it hands in its own way back,
+// since it imports this file.
+let sleeveReturn = () => ({});
+export function setSleeveReturn(fn){ sleeveReturn = fn; }
+const recordReturn = () => GF ? gatefoldReturn() : sleeveReturn();
+
 export function buildGatefoldLeftPanel(item){
   const host = el('div', 'gf-left-panel');
   host.appendChild(buildLinerNotesHeading(item));
@@ -840,7 +858,7 @@ export function buildGatefoldLeftPanel(item){
   if(credits.length){
     const section = el('div', 'gf-credits');
     section.appendChild(el('p', 'gf-liner-label', 'Credits'));
-    appendCreditGroups(section, credits, { open: name => openPerson(name), fold: true });
+    appendCreditGroups(section, credits, { open: name => openPerson(name, recordReturn()), fold: true });
     host.appendChild(section);
     prefetchStageNames(credits.flatMap(g => g.people.map(p => p.name)), name => !!leadArtistNamed(name));
   }
@@ -861,8 +879,8 @@ function gatefoldInsideFormat(host, item){
   // TH1 (docs/71_THREADS.md): what this record shares with the rest of
   // your crate, under the credits and above the singles and the record.
   appendGatefoldThreads(host, item.albumId, {
-    openPerson: name => openPerson(name),
-    openThread: (kind, name) => openThread(kind, name),
+    openPerson: name => openPerson(name, recordReturn()),
+    openThread: (kind, name) => openThread(kind, name, recordReturn()),
     thumbFor: albumId => thumbURL['album:' + albumId] || '',
   });
   const trackIdx = albumTracks(item.albumId);
@@ -2209,6 +2227,17 @@ async function runGatefoldOpen(mode){
   $('#gfTracklist').focus({ preventScroll: true });
 }
 
+// GC9: straight to where the record was left, with no opening swing.
+function gatefoldSettleAt(mode, place){
+  gatefoldSettledState(mode);
+  gatefoldChromeIn($('#gatefold'));
+  gatefoldSwitchPanel(place.panel);
+  $('#gfCamera').style.transition = 'none';
+  $('#gfCamera').style.setProperty('--gf-s', '1');
+  foldPills().forEach((b, i) => { if(place.unfolded[i]) b.click(); });
+  GF_SCROLLERS.forEach((sel, i) => { $(sel).scrollTop = place.tops[i]; });
+}
+
 // GX3 (docs/47_GATEFOLD_EXITS.md decision 14): everything that fills the
 // open overlay with one record -- geometry, tint, sleeve pockets,
 // tracklist, inside-left panel, info strip, covers -- split out of
@@ -2437,7 +2466,8 @@ export function openGatefold(item, opts){
   gatefoldRelayoutSleeveRows();
   gatefoldUpdateUnfold();
   gatefoldWireGestures();
-  runGatefoldOpen(mode);
+  const place = opts && opts.place;
+  if(!place) runGatefoldOpen(mode);
   // GX1 (docs/47_GATEFOLD_EXITS.md decision 1): the mini-player and the
   // tab bar/desktop sidebar are drawn over the open record (z-index 40 over
   // 30), so they stay reachable too rather than going inert with the rest
@@ -2445,6 +2475,7 @@ export function openGatefold(item, opts){
   // routeFromTab()); the mini-player opens the player as the next layer up.
   openLayer('gatefold', closeGatefold, { instantClose: closeGatefoldInstant,
     container: [overlay, ...GATEFOLD_LIVE_CHROME_IDS.map(id => document.getElementById(id))] });
+  if(place) gatefoldSettleAt(mode, place);   // after openLayer(), so the panel has the focus
 }
 
 export async function closeGatefold(){

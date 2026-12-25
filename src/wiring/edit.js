@@ -11,6 +11,7 @@ import {
 import { albumKey } from '../record-art/tiers.js';
 import { openCreditsSheet } from '../library/credits.js';
 import { closeLayer, closeLayerThen } from '../shell/nav-stack.js';
+import { openPlayer } from '../shell/player-overlay.js';
 import { getAlbumBackCoverBlob, setAlbumBackCoverImage, clearAlbumBackCoverImage } from '../gatefold/back-cover.js';
 import { refreshGatefoldBackCover } from '../gatefold/view.js';
 
@@ -26,7 +27,7 @@ export function wireEdit(){
   });
   $('#trackInfoBtn').addEventListener('click', ()=>{
     closeLayerThen('player-overflow-menu', ()=>{
-      const t = current(); if(t) openCreditsSheet(t);
+      const t = current(); if(t) openCreditsSheet(t, () => ({ reopen: openPlayer }));
     });
   });
   $('#creditsClose').addEventListener('click', () => closeLayer('credits'));
