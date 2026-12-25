@@ -123,3 +123,9 @@ export function roleInSentence(role){
   const r = String(role || '');
   return /^[A-Z][a-z]/.test(r) && r.slice(1) === r.slice(1).toLowerCase() && wordsIn(squash(r)) ? r.charAt(0).toLowerCase() + r.slice(1) : r;
 }
+
+// "Producer, composer", "Keys, backing vocals"
+export function rolesLine(roles){
+  const line = roles.map((r, i) => i ? roleInSentence(r) : r).join(', ');
+  return line.charAt(0).toUpperCase() + line.slice(1);
+}

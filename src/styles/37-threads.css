@@ -34,7 +34,21 @@
 .thread-sleeve-year{text-align:center}
 .thread-actions{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-4)}
 .thread-head{margin:var(--sp-4) 0 var(--sp-2)}
-.thread-rec-head{text-transform:none;letter-spacing:0;font-weight:500;color:var(--paper)}
+
+/* GC8 (docs/72_GATEFOLD_CREDITS.md): a credited person's page, each album
+   and under it the songs that credit them */
+.person-album{display:flex;align-items:center;gap:14px;width:100%;margin-top:var(--sp-5);padding:0 0 var(--sp-3);border:0;
+  border-bottom:1px solid var(--line);background:none;color:var(--paper);text-align:left;cursor:pointer;font-family:var(--body)}
+.person-album img, .person-album .thread-sleeve-blank{width:76px;height:76px;flex:none;border-radius:3px;object-fit:cover;box-shadow:0 4px 10px rgba(0,0,0,.4)}
+.person-album-text{flex:1;min-width:0}
+.person-album-text b, .person-album-text em{display:block}
+.person-album-text b{font-size:var(--fs-title);line-height:var(--lh-title);font-weight:500}
+.person-album-text em{font-style:normal;font-size:var(--fs-body);line-height:var(--lh-body);color:var(--muted)}
+.person-songs{margin-top:0}
+.person-songs li{padding:var(--sp-1) 0;border-bottom:1px solid var(--line);contain-intrinsic-size:auto 53px}
+.person-songs li[hidden]{display:none}
+.person-songs .t-idx{width:24px;font-size:var(--fs-body)}
+.person-songs + .credit-more{margin-top:var(--sp-3)}
 
 /* TH1: the gatefold's threads, on the dark inside panel */
 .gf-threads{display:flex;flex-direction:column;margin:var(--sp-2) 0 0}

@@ -85,6 +85,22 @@ From Ken (Dec 25), on the same PR: "A person spelled two ways should just show o
 
 **Preview focus (Ken runs):** the same record: one row per person in each group, the full names; a tap on the record's own artist; a person's page and its count; two people with alike names who should have stayed apart.
 
+## GC8: the page a name opens
+
+From Ken (Dec 25): "Tapping a name should open a page showing the albums and specific songs the person is credited on. Give me a mock up before building". Then, on the mockup (artifact "Miziki person page"): "Build it". Its own PR.
+
+- `library/person-page.js` (new) replaces the person half of `thread-page.js`: their full name, how many songs and albums credit them, job pills, Play and Shuffle, then each album (oldest first) with its cover, "2 of 11 songs" and what they did, and right under it the songs that credit them, with the album's own track numbers. Songs say which job when it varies on that album. Worked with comes last.
+- The job pills filter songs too. Before, they filtered only the albums.
+- An album with more than six credited songs shows five and a "Show all N songs" pill.
+- `openPerson()` opens it from every credit: the gatefold, the credits page, a song's threads, search's People, and Worked with. An artist of yours gets it too, with an Artist page pill at the top; before, their name in the credits skipped to the artist page. The player's artist line, the crate and the artist shelves still open the artist page.
+- A label's, genre's or year's page is unchanged.
+
+**Tests (Claude runs):** `threads-ui.test.js`, `threads.test.js`, `credits.test.js`.
+
+**Preview focus (Ken runs):** a producer on several albums, an artist's name in their own credits and its Artist page pill, Back from each, a job pill then Play, light theme.
+
+**Removes:** the person page's strip of covers and its separate song lists, `threadPageSub()`'s person line, and a second copy of the Show all pill.
+
 ---
 
 ## After

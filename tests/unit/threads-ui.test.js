@@ -58,24 +58,63 @@ const deps = () => {
   } };
 };
 
-test('TH2: a person\'s page draws their records oldest first, plays only their songs, and filters by role', () => {
+const { renderPersonPage, albumCreditLine } = await import('../../src/library/person-page.js');
+const personPage = (name, d) => {
   const host = fakeEl('div');
+  assert.equal(renderPersonPage(host, name, d), true);
+  const kids = cls => host.children.filter(c => c.className === cls);
+  return { host, kids, albums: () => kids('person-album').map(texts).map(t => t.filter(Boolean).slice(-4, -1)),
+    songs: () => kids('tracklist person-songs').map(ul => ul.children.filter(li => !li.hidden).map(li => li.textContent)) };
+};
+
+test('GC8: a person\'s page has each album, oldest first, with only the songs that credit them under it', () => {
   const { calls, d } = deps();
-  assert.equal(renderThreadPage(host, 'person', 'Efe Ola', d), true);
-  const all = texts(host);
-  assert.ok(all.includes('keys on 2 of your records · vocals on 1'));
-  const line = host.children.find(c => c.className === 'thread-line');
-  assert.deepEqual(line.children.map(b => b.getAttribute('aria-label')),
-    ['Night Market, Yaw Darko, 1999', 'Blue Hour, Mira Osei, 2016', 'Harbour Lights, Ama Sefa, 2016']);
-  line.children[0]._click();
+  const page = personPage('Efe Ola', d);
+  assert.ok(texts(page.host).includes('Credited on 3 songs, 3 albums'));
+  assert.deepEqual(page.albums(), [['Night Market', 'Yaw Darko \u00b7 1999', 'Keys'], ['Blue Hour', 'Mira Osei \u00b7 2016', 'Vocals'],
+    ['Harbour Lights', 'Ama Sefa \u00b7 2016', '1 of 2 songs \u00b7 keys']], 'a single needs no count');
+  assert.deepEqual(page.songs(), [['Stalls'], ['Dusk'], ['Lanterns']], 'Tide doesn\'t credit them');
+  page.kids('person-album')[0]._click();
   assert.deepEqual(calls.opened, ['Night Market']);
-  const play = host.children.find(c => c.className === 'thread-actions').children[0];
+  const play = page.kids('thread-actions')[0].children[0];
+  assert.equal(play.textContent, 'Play 3 songs');
   play._click();
-  assert.deepEqual(calls.queue[0][0].map(i => S.tracks[i].tags.title).sort(), ['Dusk', 'Lanterns', 'Stalls'], 'Tide doesn\'t credit them');
-  const chips = host.children.find(c => c.className === 'thread-chips');
-  chips.children[2]._click();   // vocals
-  const line2 = host.children.find(c => c.className === 'thread-line');
-  assert.equal(line2.children.length, 1);
+  assert.deepEqual(calls.queue[0][0].map(i => S.tracks[i].tags.title), ['Stalls', 'Dusk', 'Lanterns']);
+  assert.ok(page.host.children.indexOf(page.kids('thread-head')[0]) > page.host.children.indexOf(page.kids('tracklist person-songs')[2]), 'Worked with comes last');
+  page.kids('thread-person')[0]._click();
+  assert.deepEqual(calls.names, ['Ama Sefa']);
+  assert.equal(renderPersonPage(fakeEl('div'), 'Nobody', d), false);
+});
+
+test('GC8: the job pills filter the songs, which are in the album\'s order and say which job when it varies', () => {
+  const { d } = deps(), rows = [];
+  d.songRow = (i, queue, opts) => { const e = fakeEl('li'); e.textContent = S.tracks[i].tags.title; rows.push([e.textContent, queue.length, opts]); return e; };
+  S.tracks[0].tags.track = 5; S.tracks[1].tags.track = 2;
+  S.tracks[0].details.composers = ['Kojo Mensah'];
+  const page = personPage('Kojo Mensah', d);
+  assert.deepEqual(page.songs(), [['Stalls'], ['Tide', 'Lanterns']]);
+  assert.deepEqual(rows, [['Stalls', 3, { track: 0, sub: '' }], ['Tide', 3, { track: 2, sub: 'Producer' }], ['Lanterns', 3, { track: 5, sub: 'Producer, composer' }]]);
+  assert.deepEqual(page.albums()[1], ['Harbour Lights', 'Ama Sefa \u00b7 2016', 'Every song \u00b7 producer, composer']);
+  const pills = page.kids('thread-chips')[0].children;
+  assert.deepEqual(pills.map(p => p.textContent), ['All', 'Producer', 'Composer']);
+  pills[2]._click();
+  assert.deepEqual(page.songs(), [['Lanterns']]);
+  assert.ok(texts(page.host).includes('Composer on 1 song, 1 album'));
+  assert.equal(albumCreditLine([{ roles: ['MC'] }], 4), '1 of 4 songs \u00b7 MC');
+});
+
+test('GC8: an album with more than six credited songs shows five until its pill is tapped', () => {
+  const { d } = deps();
+  S.tracks = Array.from({ length: 8 }, (_, i) => tr('Long One', 's' + i, 'Ama Sefa', { producers: ['Kojo Mensah'] }));
+  const page = personPage('Kojo Mensah', d);
+  assert.equal(page.songs()[0].length, 5);
+  const more = page.kids('credit-more')[0];
+  assert.equal(more.textContent, 'Show all 8 songs');
+  more._click();
+  assert.equal(page.songs()[0].length, 8);
+  assert.equal(more.textContent, 'Show fewer');
+  S.tracks.length = 6;
+  assert.equal(personPage('Kojo Mensah', d).kids('credit-more').length, 0, 'six fit');
 });
 
 test('TH2: a label\'s page lists its records and artists; an unknown thread draws nothing', () => {
@@ -85,7 +124,7 @@ test('TH2: a label\'s page lists its records and artists; an unknown thread draw
   const all = texts(host);
   assert.ok(all.includes('The label on 2 of your records'));
   assert.ok(all.includes('Artists') && all.includes('Ama Sefa') && all.includes('Mira Osei'));
-  assert.equal(renderThreadPage(fakeEl('div'), 'person', 'Nobody', d), false);
+  assert.equal(renderThreadPage(fakeEl('div'), 'label', 'Nobody', d), false);
   assert.equal(initialsOf('Kojo Mensah'), 'KM');
   assert.equal(initialsOf('.Paak'), 'P');
   assert.deepEqual(shuffledCopy([1, 2, 3], () => 0).sort(), [1, 2, 3]);
@@ -132,7 +171,8 @@ test('TH4: From here shows the records a finished record leads to, and hides on 
 });
 
 // GC2 (docs/72_GATEFOLD_CREDITS.md)
-const { appendCreditGroups, rolesLine } = await import('../../src/library/credit-rows.js');
+const { appendCreditGroups } = await import('../../src/library/credit-rows.js');
+const { rolesLine } = await import('../../src/library/credit-roles.js');
 const { albumCreditPeople } = await import('../../src/library/threads.js');
 const { readFileSync } = await import('node:fs');
 

@@ -37,7 +37,7 @@
    line-clamp below is this page's own addition on top, since .p-title's
    other callers (plain screen titles) don't need a cap. */
 .artist-page-title{padding:var(--sp-2) 0 var(--sp-4)}
-.artist-page-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.artist-page-name{padding-bottom:.12em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .artist-page-meta{margin:var(--sp-1) 0 0;font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 
 /* ---- Artists/Songs: sticky letter heads + the crate's rail, reused ---- */
