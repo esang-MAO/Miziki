@@ -3,11 +3,13 @@
    (genre, label, collaborators, etc) and across a user's library", so one
    record leads to the next. Everything here is worked out from what the
    files already carry (details.* credits, the label, the year) and the
-   lead artist rule (lead-artist.js): no network, nothing saved.
+   lead artist rule (lead-artist.js): no network, nothing saved. A person
+   the files spell several ways is one person here, under their full name
+   (GC6, docs/72_GATEFOLD_CREDITS.md).
 
    One index over the library, rebuilt only when what it reads changes:
-   - records: albumId -> {albumId, album, artist, leads, year, label,
-     labelKey, idx, people: Map(nameKey -> {name, roles:Set})}
+   - records: albumId -> {albumId, album, artist, leads, leadKeys, year,
+     label, labelKey, idx, people: Map(nameKey -> {name, roles:Set})}
    - people: nameKey -> {name, records: Map(albumId -> Set(role))}
    - labels: labelKey -> {name, records:Set}; genres: the same by the
      record's genre; years: year -> Set(albumId)
@@ -19,7 +21,7 @@
 import { S } from '../state.js';
 import { nameKey } from '../util/text.js';
 import { albumKey } from './album-key.js';
-import { leadArtistOf, leadArtistNamed, creditedNames } from './lead-artist.js';
+import { leadArtists, leadArtistOf, creditedNames } from './lead-artist.js';
 import { creditReader, eachPersonCredited } from './credit-names.js';
 import { ROLE_GROUPS, roleGroup, roleRank, roleInSentence } from './credit-roles.js';
 import { labelKeyFor, albumArtistFor, albumYearFor, albumGenreFor } from './record-facts.js';
@@ -62,8 +64,8 @@ export function songPeople(t, lead, read = creditReader()){
   // A featured artist counts once they have a page of their own here, so
   // the name shows as the Artists list spells it.
   creditedNames(t, lead).forEach(n => {
-    const named = leadArtistNamed(n);
-    if(named && nameKey(named) !== nameKey(lead)) addPerson(m, named, FEATURED);
+    const named = read.artistNamed(n);
+    if(named && read.keyOf(named) !== read.keyOf(lead)) addPerson(m, read.fullName(named), FEATURED);
   });
   return m;
 }
@@ -73,7 +75,8 @@ export function threadIndex(){
   const tracks = S.tracks || [];
   const sig = fingerprint(tracks);
   if(memo && memo.tracks === tracks && memo.sig === sig) return memo.index;
-  const read = creditReader();
+  // both once for the whole pass: each call re-checks every song
+  const read = creditReader(), leadOf = leadArtists();
   const byAlbum = new Map();
   tracks.forEach((t, i) => {
     if(!t || !t.tags || t.tags.album === 'Unknown Album') return;
@@ -83,12 +86,13 @@ export function threadIndex(){
   });
   const records = new Map(), people = new Map(), labels = new Map(), genres = new Map(), years = new Map();
   byAlbum.forEach((idx, albumId) => {
-    const leads = new Set(idx.map(i => leadArtistOf(i)).filter(Boolean));
+    const leads = new Set(idx.map(i => leadOf[i]).filter(Boolean));
     let label = '';
     for(const i of idx){ const l = tracks[i].details && tracks[i].details.label; if(l){ label = l; break; } }
     const rec = {albumId, album: tracks[idx[0]].tags.album, artist: albumArtistFor(idx), leads,
+      leadKeys: new Set([...leads].map(read.keyOf)),
       year: albumYearFor(idx), label, labelKey: labelKeyFor(label), genre: albumGenreFor(idx), idx, people: new Map()};
-    idx.forEach(i => songPeople(tracks[i], leadArtistOf(i), read).forEach((p, key) => {
+    idx.forEach(i => songPeople(tracks[i], leadOf[i], read).forEach((p, key) => {
       if(!rec.people.has(key)) rec.people.set(key, {name: p.name, roles: new Set()});
       p.roles.forEach(r => rec.people.get(key).roles.add(r));
     }));
@@ -116,7 +120,7 @@ export function threadIndex(){
   return index;
 }
 
-const isLeadOf = (rec, key) => [...rec.leads].some(l => nameKey(l) === key);
+const isLeadOf = (rec, key) => rec.leadKeys.has(key);
 export function bestRole(roles){
   return [...roles].sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b))[0];
 }
@@ -151,10 +155,9 @@ export function threadsForAlbum(albumId, limit = 4){
   return persons.slice(0, room).concat(extra).slice(0, limit);
 }
 
-function recordRow(ix, id, roles, personKey){
+function recordRow(ix, id, roles, personKey, read){
   const r = ix.records.get(id);
   // A person's page plays only the songs that credit them.
-  const read = personKey ? creditReader() : null;
   const credited = personKey ? r.idx.filter(i => songPeople(S.tracks[i], leadArtistOf(i), read).has(personKey)) : r.idx;
   return {albumId: id, album: r.album, artist: r.artist, year: r.year, idx: r.idx, credited, roles: roles ? [...roles] : []};
 }
@@ -163,14 +166,14 @@ const byYear = (a, b) => (a.year || 9999) - (b.year || 9999) || a.album.localeCo
 // A thread's own page: a person's, a label's or a year's records, oldest
 // first, with who they share them with. null when nothing matches.
 export function threadPage(kind, key){
-  const ix = threadIndex();
+  const ix = threadIndex(), read = creditReader();
   let rows = [], title = '', roleCounts = new Map(), self = null;
   if(kind === 'person'){
-    const p = ix.people.get(nameKey(key));
+    const p = ix.people.get(read.keyOf(key));
     if(!p) return null;
     title = p.name; self = nameKey(p.name);
     p.records.forEach((roles, id) => {
-      rows.push(recordRow(ix, id, roles, self));
+      rows.push(recordRow(ix, id, roles, self, read));
       roles.forEach(r => roleCounts.set(r, (roleCounts.get(r) || 0) + 1));
     });
   } else if(kind === 'label'){
@@ -192,7 +195,7 @@ export function threadPage(kind, key){
   rows.sort(byYear);
   const worked = new Map();
   rows.forEach(row => ix.records.get(row.albumId).leads.forEach(lead => {
-    if(!lead || nameKey(lead) === self || lead === 'Unknown Artist') return;
+    if(!lead || (self && read.keyOf(lead) === self) || lead === 'Unknown Artist') return;
     worked.set(lead, (worked.get(lead) || 0) + 1);
   }));
   const workedWith = [...worked.entries()].map(([name, count]) => ({name, count}))
@@ -215,16 +218,20 @@ export function threadPageSub(page){
 }
 
 // People (nameKey -> {name, roles}) in the three groups, each with how many
-// records of yours besides `albumId` they're on. `firstKeys` go first in
-// their group whatever they did.
+// records of yours besides `albumId` they're on. Someone with jobs in two
+// groups is in both, with that group's jobs under their name (GC7,
+// docs/72_GATEFOLD_CREDITS.md). `firstKeys` go first in their groups
+// whatever they did.
 function groupPeople(people, albumId, firstKeys = new Set()){
   const ix = threadIndex();
   const groups = new Map(ROLE_GROUPS.map(([g]) => [g, []]));
   people.forEach((p, key) => {
     const all = ix.people.get(key);
     const others = all ? [...all.records.keys()].filter(id => id !== albumId).length : 0;
-    const roles = [...p.roles].sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b));
-    groups.get(roleGroup(roles[0])).push({name: p.name, roles, others, first: firstKeys.has(key)});
+    groups.forEach((list, g) => {
+      const roles = [...p.roles].filter(r => roleGroup(r) === g).sort((a, b) => roleRank(a) - roleRank(b) || a.localeCompare(b));
+      if(roles.length) list.push({name: p.name, roles, others, first: firstKeys.has(key)});
+    });
   });
   return ROLE_GROUPS.map(([g, label]) => ({group: g, label,
     people: groups.get(g).sort((a, b) => b.first - a.first || roleRank(a.roles[0]) - roleRank(b.roles[0]) || a.name.localeCompare(b.name))}))
@@ -241,13 +248,13 @@ export function creditPeople(trackIdx){
 }
 
 // GC2 (docs/72_GATEFOLD_CREDITS.md): the gatefold's credits, everyone on
-// any of the record's songs (`idx`) once, the record's own artist first.
+// any of the record's songs (`idx`), the record's own artist first.
 export function albumCreditPeople(albumId, idx){
   const read = creditReader();
   const people = new Map(), leads = new Set();
   idx.forEach(i => {
     const lead = leadArtistOf(i);
-    leads.add(nameKey(lead));
+    leads.add(read.keyOf(lead));
     songPeople(S.tracks[i], lead, read).forEach((p, key) => {
       if(!people.has(key)) people.set(key, {name: p.name, roles: new Set()});
       p.roles.forEach(r => people.get(key).roles.add(r));
@@ -329,15 +336,14 @@ export const LINK_MAX_STEPS = 4;
 export const LINK_LIMIT = 3;
 function nameAdjacency(ix){
   if(ix.byName) return ix.byName;
-  const byName = new Map();
+  const byName = new Map(), read = creditReader();
   const add = (key, name, id) => {
     if(!byName.has(key)) byName.set(key, {name, records: new Set()});
     byName.get(key).records.add(id);
   };
-  ix.records.forEach((rec, id) => {
-    rec.leads.forEach(l => { if(l && l !== 'Unknown Artist') add(nameKey(l), l, id); });
-    rec.people.forEach((p, key) => add(key, p.name, id));
-  });
+  // artists first, so one keeps the name their page has
+  ix.records.forEach((rec, id) => rec.leads.forEach(l => { if(l && l !== 'Unknown Artist') add(read.keyOf(l), l, id); }));
+  ix.records.forEach((rec, id) => rec.people.forEach((p, key) => add(key, p.name, id)));
   ix.byName = byName;
   return byName;
 }
@@ -356,7 +362,7 @@ function stepLine(ix, id, toKey, toName){
 export function linkPaths(artist){
   const ix = threadIndex();
   const adj = nameAdjacency(ix);
-  const start = nameKey(artist);
+  const read = creditReader(), start = read.keyOf(artist);
   if(!adj.has(start)) return [];
   const prev = new Map([[start, null]]);
   let frontier = [start];
@@ -366,7 +372,7 @@ export function linkPaths(artist){
       const recs = [...adj.get(key).records].sort();
       for(const id of recs){
         const rec = ix.records.get(id);
-        const names = [...rec.leads].filter(l => l && l !== 'Unknown Artist').map(l => nameKey(l)).concat([...rec.people.keys()]);
+        const names = [...rec.leads].filter(l => l && l !== 'Unknown Artist').map(read.keyOf).concat([...rec.people.keys()]);
         for(const k of names){
           if(prev.has(k)) continue;
           prev.set(k, {from: key, via: id, step});
@@ -377,7 +383,7 @@ export function linkPaths(artist){
     frontier = next;
   }
   const leadKeys = new Set();
-  ix.records.forEach(rec => rec.leads.forEach(l => { if(l && l !== 'Unknown Artist') leadKeys.add(nameKey(l)); }));
+  ix.records.forEach(rec => rec.leads.forEach(l => { if(l && l !== 'Unknown Artist') leadKeys.add(read.keyOf(l)); }));
   const targets = [...prev.entries()].filter(([k, v]) => v && k !== start && leadKeys.has(k))
     .sort((a, b) => b[1].step - a[1].step || adj.get(a[0]).name.localeCompare(adj.get(b[0]).name))
     .slice(0, LINK_LIMIT);

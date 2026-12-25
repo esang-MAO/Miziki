@@ -106,6 +106,19 @@ test('a featured artist with records of their own is a tie too', () => {
   assert.equal(threadPage('person', 'Mira Osei').records.length, 1, 'a lead artist\'s own records are on their artist page, not here');
 });
 
+test('GC6: a person spelled two ways is one person across records, and the artist\'s full name is still the artist', () => {
+  S.tracks[0].details.composers = ['Ama Sefa Boateng'];
+  S.tracks[0].details.performers = [{ name: 'Efe Tunde Ola', role: 'keys' }];
+  S.tracks[1].details.performers = [{ name: 'Efe Ola', role: 'vocals' }];
+  const page = threadPage('person', 'Efe Ola');
+  assert.equal(page.title, 'Efe Tunde Ola');
+  assert.deepEqual(page.records.map(r => [r.album, r.credited.length]), [['Night Market', 1], ['Blue Hour', 1], ['Harbour Lights', 2]]);
+  const th = threadsForAlbum('harbour lights');
+  assert.ok(!th.some(t => t.name.startsWith('Ama')), 'the record\'s own artist is not a thread');
+  assert.ok(threadPage('person', 'Kojo Mensah').workedWith.some(w => w.name === 'Ama Sefa'), 'artists keep the name their page has');
+  assert.deepEqual(linkPaths('Yaw Darko').find(l => l.name === 'Mira Osei').path.map(p => p.name), ['Yaw Darko', 'Efe Tunde Ola', 'Mira Osei']);
+});
+
 test('a retag is seen without being told', () => {
   threadsForAlbum('harbour lights');
   S.tracks[2].details.producers = ['Someone Else'];

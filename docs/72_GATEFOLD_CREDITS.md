@@ -19,7 +19,7 @@ From Ken (Dec 25):
 
 From the mockup he approved:
 
-3. **Each person once,** under Made it, Played on it and Behind the board, with everything they did under their name. The record's own artist comes first in their group.
+3. **Each person once,** under Made it, Played on it and Behind the board, with everything they did under their name. The record's own artist comes first in their group. (Changed by GC7 below: once in each group they have a job in.)
 4. **A group of more than eight** shows its first six and a "Show all N" pill (a pill, after his Dec 25 note on buttons). The credits page, one song at a time, never folds.
 5. **When a combined name is split:** see GC1. When nothing shows it's separate people, it stays whole, as before.
 
@@ -56,13 +56,34 @@ From Ken (Dec 25), after GC1-GC3 merged, with four screenshots of one record: "I
 
 **GC5, commas.** GC1 split a list only when a name in it was credited alone somewhere. Now it also splits when every part is a full name; when there are three or more and one is a full name, or there's no "&"; and when there are two and the first is a full name. Names found that way count for the rest of the library. Still whole: single words with "&" ("Earth, Wind & Fire"), "Last, First", backing bands, a shared surname ("Angus & Julia Stone") and any artist in the library.
 
-**Known limits:** two spellings of one person ("Duval Timothy", "Duval Kojo Bankole Timothy") are still two people. A band named with two full names that isn't an artist in the library is read as two people.
+**Known limits:** a band named with two full names that isn't an artist in the library is read as two people.
 
 **Tests (Claude runs):** `credit-roles.test.js` (new), plus additions to `credit-names.test.js` and `threads-ui.test.js` with the names and labels from the screenshots.
 
 **Preview focus (Ken runs):** the same record: Made it, Played on it and Behind the board, and no names with commas left; a person's page and its role chips; a band with "&".
 
 **Removes:** GC1's fixed list of seven labels; three separate loops over a song's credit tags, now `eachPersonCredited()`.
+
+## GC6 and GC7: one spelling, and every group
+
+From Ken (Dec 25), on the same PR: "A person spelled two ways should just show one spelling (full name). If they have multiple roles they can be listed in each section as is warranted".
+
+**GC6, one spelling.** `library/one-spelling.js` (new, pure) works out which names are one person, and `creditReader()` answers their fullest name everywhere a credit is read: the gatefold, the credits page, a person's page and counts, threads, search.
+
+- **One person** when both names are on one record, every word of the shorter is in the longer in order, and they share a first or last name: "Jason Pounds" and "Jason Kevin Pounds", "Kendrick Lamar" and "Kendrick Lamar Duckworth". An initial stands for a name when the last names match ("D. Natche"). A single word ("Sampha", "Sampha Sisay") needs both on one song and nobody else in the library starting with it. Once one record shows it, every record reads that way.
+- **Still two** when they never share a record ("John Adams", "John Luther Adams"), both have records of their own here, the shorter could be two people, only one is a Jr., or either is a band or an orchestra.
+- **The record's artist too:** their rows show the full name, and a tap still opens their artist page, which keeps the name on the sleeve. The Artists list doesn't change.
+- The same letters written two ways ("SAM DEW") show one way, and "Pounds, Jason" reads as Jason Pounds when that name is credited too. Search finds a person by either spelling.
+
+**GC7, every group.** Someone with jobs in two groups is in both, each with that group's jobs under their name. This replaces "once" in decision 3.
+
+**Known limits:** a stage name and a legal name with no word in common ("Sounwave", "Mark Spears") are still two people, since the files don't say they're one.
+
+**Also fixed:** the threads index checked every song's artist again for each song, so its time grew with the square of the library. On a made-up 8,400 songs it went from 75 seconds to under half of one.
+
+**Tests (Claude runs):** additions to `credit-names.test.js`, `threads.test.js` and `threads-ui.test.js`.
+
+**Preview focus (Ken runs):** the same record: one row per person in each group, the full names; a tap on the record's own artist; a person's page and its count; two people with alike names who should have stayed apart.
 
 ---
 

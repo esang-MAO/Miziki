@@ -70,13 +70,16 @@ export function isLibraryArtist(name){ return artistExists(name); }
 // page of the stage name it stands for, when that artist is in the
 // library. A lookup still on its way gets a moment to land.
 const STAGE_WAIT_MS = 1500;
+// GC6 (docs/72_GATEFOLD_CREDITS.md): so does an artist's full name.
+const artistNamed = name => leadArtistNamed(name) || creditReader().artistFor(name);
 export function creditTarget(name){
-  if(artistExists(name)) return leadArtistNamed(name);
+  const artist = artistNamed(name);
+  if(artist) return artist;
   const stage = stageNameOf(name);
   return (stage && artistExists(stage)) ? leadArtistNamed(stage) : name;
 }
 export function openPersonOrArtist(name, opts = {}){
-  const pending = artistExists(name) ? null : stageNamePending(name);
+  const pending = artistNamed(name) ? null : stageNamePending(name);
   if(pending){
     Promise.race([pending, new Promise(r => setTimeout(r, STAGE_WAIT_MS))])
       .then(() => openPersonOrArtistNow(creditTarget(name), opts));
@@ -122,7 +125,7 @@ function creditLinkButton(name){
 function creditNamesCell(names){
   const span = el('span','credit-names');
   names.forEach((n, i) => { if(i) span.appendChild(document.createTextNode(', ')); span.appendChild(creditLinkButton(n)); });
-  prefetchStageNames(names, artistExists);   // LC1: names stay as credited; only where a tap goes changes
+  prefetchStageNames(names, artistNamed);   // LC1: names stay as credited; only where a tap goes changes
   return span;
 }
 export function creditRow(label, names){
@@ -195,7 +198,7 @@ function peoplePane(groups){
   if(!groups.length) return null;
   const section = el('div','credit-section');
   appendCreditGroups(section, groups, { open: name => openPersonOrArtist(name) });
-  prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistExists);
+  prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistNamed);
   return section;
 }
 

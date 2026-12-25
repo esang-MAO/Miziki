@@ -236,8 +236,11 @@ export function searchLibrary(query){
     if((d.label && searchKey(d.label).includes(textQ)) || (d.catalog && searchKey(d.catalog).includes(textQ))){
       if(!songs.includes(i)) songs.push(i);
     }
-    // GC1 (docs/72_GATEFOLD_CREDITS.md): each person in a combined credit
-    trackAllCreditNames(t).forEach(raw => readCredit(raw).forEach(n => { if(searchKey(n).includes(textQ)) people.add(n); }));
+    // GC1 and GC6 (docs/72_GATEFOLD_CREDITS.md): each person in a combined
+    // credit, by their full name, found by the way it's credited too
+    trackAllCreditNames(t).forEach(raw => readCredit.people(raw).forEach(p => {
+      if(searchKey(p.name).includes(textQ) || (p.said !== p.name && searchKey(p.said).includes(textQ))) people.add(p.name);
+    }));
   });
   return { artists: [...artists].sort(byName), albums: [...albums].map(id => [id, albumTitleOf(id)]).sort((a, b) => byName(a[1], b[1])).map(([id]) => id), songs, playlists,
     people: [...people].sort(byName), genres: [...genres].sort(byName) };
