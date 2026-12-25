@@ -20,6 +20,7 @@ import { albumKey, trackIdentityKey, trackTier } from '../record-art/tiers.js';
 import { emptyDetails } from './tags/index.js';
 import { setQueue } from '../player/queue.js';
 import { isFavorite } from './favorites.js';
+import { creditReader } from './credit-names.js';
 import { openPersonOrArtist, personEntryFor, PERSON_ROLE_KEYS } from './credits.js';
 import { libGo } from './trail.js';
 import { queueSave } from '../storage/meta.js';
@@ -221,7 +222,7 @@ export function searchLibrary(query){
   if(textQ && !parsed.fields.length){
     S.playlists.forEach((pl, n) => { if(searchKey(pl.name).includes(textQ)) playlists.push(n); });
   }
-  const leads = leadArtists();
+  const leads = leadArtists(), readCredit = creditReader();
   S.tracks.forEach((t, i) => {
     if(!parsed.fields.every(f => trackMatchesField(t, f))) return;
     if(!textQ){ songs.push(i); return; }
@@ -235,7 +236,8 @@ export function searchLibrary(query){
     if((d.label && searchKey(d.label).includes(textQ)) || (d.catalog && searchKey(d.catalog).includes(textQ))){
       if(!songs.includes(i)) songs.push(i);
     }
-    trackAllCreditNames(t).forEach(n => { if(searchKey(n).includes(textQ)) people.add(n); });
+    // GC1 (docs/72_GATEFOLD_CREDITS.md): each person in a combined credit
+    trackAllCreditNames(t).forEach(raw => readCredit(raw).forEach(n => { if(searchKey(n).includes(textQ)) people.add(n); }));
   });
   return { artists: [...artists].sort(byName), albums: [...albums].map(id => [id, albumTitleOf(id)]).sort((a, b) => byName(a[1], b[1])).map(([id]) => id), songs, playlists,
     people: [...people].sort(byName), genres: [...genres].sort(byName) };

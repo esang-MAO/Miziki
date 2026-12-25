@@ -428,13 +428,13 @@
   text-transform:uppercase;color:var(--muted)}
 .gf-liner-yours{font-family:var(--data);letter-spacing:0;text-transform:none}
 .gf-liner-edit-btn{min-height:32px;min-width:32px;padding:0 6px;font-size:var(--fs-body);font-weight:500;color:var(--paper);opacity:.9}
-.gf-left .gf-credit-row, .picture-sleeve-body .gf-credit-row{display:flex;justify-content:space-between;gap:10px;font-size:var(--fs-body);
-  padding:5px 0;border-bottom:1px solid rgba(255,255,255,.08)}
-.gf-left .gf-credit-row em, .picture-sleeve-body .gf-credit-row em{font-style:normal;color:var(--muted)}
-/* GF1 point 5: gatefoldCreditLink() drops its inline color/textDecoration
-   writes for this class. */
-.gf-left .gf-credit-row .gf-credit-link, .picture-sleeve-body .gf-credit-row .gf-credit-link{color:var(--paper);
-  text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+/* GC2 (docs/72_GATEFOLD_CREDITS.md): the credits page's own rows
+   (.credit-person, 37-threads.css) in every home of this panel; only the
+   group headings need saying again, over .gf-left's own h3. */
+.gf-left-panel .gf-credits{margin:0 0 14px}
+.gf-liner-head + .gf-credits{margin-top:var(--sp-3)}
+.gf-left-panel .gf-credits h3{font-family:var(--display);font-size:var(--fs-caption);letter-spacing:.08em;
+  text-transform:uppercase;color:var(--muted);margin:var(--sp-3) 0 2px}
 /* .picture-sleeve-body (src/gatefold/picture-sleeve.js, docs/17_SINGLES.md)
    reuses gatefoldSocialControlsHTML()/buildGatefoldLeftPanel() verbatim
    for its own rating/sleeve-note/pin controls and left-panel content —

@@ -130,3 +130,46 @@ test('TH4: From here shows the records a finished record leads to, and hides on 
   hideFollowThread();
   assert.equal(card.hidden, true);
 });
+
+// GC2 (docs/72_GATEFOLD_CREDITS.md)
+const { appendCreditGroups, rolesLine } = await import('../../src/library/credit-rows.js');
+const { albumCreditPeople } = await import('../../src/library/threads.js');
+const { readFileSync } = await import('node:fs');
+
+test('GC2: a record\'s credits list each person once, the record\'s own artist first in their group', () => {
+  S.tracks = [
+    { id: '1', tags: { album: 'Tide', title: 'a', artist: 'Yaw', albumArtist: 'Yaw' }, details: { composers: ['Yaw & Abena'], performers: [{ name: 'Abena', role: 'bass' }, { name: 'Yaw', role: 'vocals' }] } },
+    { id: '2', tags: { album: 'Tide', title: 'b', artist: 'Yaw', albumArtist: 'Yaw' }, details: { composers: ['Yaw', 'Kofi'], producers: ['Kofi'] } },
+  ];
+  const groups = albumCreditPeople('tide', [0, 1]);
+  assert.deepEqual(groups.map(g => [g.label, g.people.map(p => p.name + ': ' + rolesLine(p.roles))]), [
+    ['Made it', ['Kofi: Producer, composer']],
+    ['Played on it', ['Yaw: Vocals, composer', 'Abena: Bass, composer']],
+  ]);
+  assert.deepEqual(albumCreditPeople('nothing', []), []);
+});
+
+test('GC2: a long group shows six until Show all is tapped, and only where asked to fold', () => {
+  const people = n => [{ label: 'Played on it', people: Array.from({ length: n }, (_, i) => ({ name: 'P' + i, roles: ['bass'], others: i ? 0 : 2 })) }];
+  const opened = [];
+  const draw = (n, fold) => { const h = fakeEl('div'); appendCreditGroups(h, people(n), { open: x => opened.push(x), fold }); return h.children; };
+  const kids = draw(13, true);
+  const rows = kids.filter(c => c.className === 'credit-person'), more = kids.at(-1);
+  assert.equal(rows.filter(r => !r.hidden).length, 6);
+  assert.equal(more.textContent, 'Show all 13');
+  more._click();
+  assert.equal(rows.filter(r => !r.hidden).length, 13);
+  assert.equal(more.textContent, 'Show fewer');
+  more._click();
+  assert.equal(rows.filter(r => !r.hidden).length, 6);
+  rows[0]._click();
+  assert.deepEqual(opened, ['P0']);
+  assert.equal(draw(8, true).filter(c => c.className === 'credit-more').length, 0, 'eight fit');
+  assert.equal(draw(13, false).filter(c => c.hidden).length, 0, 'the credits page shows everyone');
+});
+
+test('GC2: a hidden row really is hidden, and the gatefold has no role lists left', () => {
+  const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
+  assert.match(read('src/styles/37-threads.css'), /\.credit-person\[hidden\]\{display:none\}/);
+  assert.doesNotMatch(read('src/gatefold/view.js') + read('src/styles/11-gatefold.css'), /gf-credit-row|gatefoldCreditLink/);
+});
