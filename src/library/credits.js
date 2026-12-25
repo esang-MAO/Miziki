@@ -27,7 +27,8 @@ import { emptyNote, segmented } from '../ui/parts.js';
 import { creditPeople, labelRecordCount, genreRecordCount, yearRecordCount } from './threads.js';
 import { firstGenreValue, titleCaseGenre } from './record-facts.js';
 import { appendCreditGroups } from './credit-rows.js';
-import { creditReader } from './credit-names.js';
+import { creditReader, eachPersonCredited } from './credit-names.js';
+import { roleInSentence } from './credit-roles.js';
 import { withoutAdverts } from './comment-adverts.js';
 import { socialFeaturesOn } from '../social/social-on.js';
 import { stageNameOf, stageNamePending, prefetchStageNames } from './stage-names.js';
@@ -69,13 +70,16 @@ export function isLibraryArtist(name){ return artistExists(name); }
 // page of the stage name it stands for, when that artist is in the
 // library. A lookup still on its way gets a moment to land.
 const STAGE_WAIT_MS = 1500;
+// GC6 (docs/72_GATEFOLD_CREDITS.md): so does an artist's full name.
+const artistNamed = name => leadArtistNamed(name) || creditReader().artistFor(name);
 export function creditTarget(name){
-  if(artistExists(name)) return leadArtistNamed(name);
+  const artist = artistNamed(name);
+  if(artist) return artist;
   const stage = stageNameOf(name);
   return (stage && artistExists(stage)) ? leadArtistNamed(stage) : name;
 }
 export function openPersonOrArtist(name, opts = {}){
-  const pending = artistExists(name) ? null : stageNamePending(name);
+  const pending = artistNamed(name) ? null : stageNamePending(name);
   if(pending){
     Promise.race([pending, new Promise(r => setTimeout(r, STAGE_WAIT_MS))])
       .then(() => openPersonOrArtistNow(creditTarget(name), opts));
@@ -121,7 +125,7 @@ function creditLinkButton(name){
 function creditNamesCell(names){
   const span = el('span','credit-names');
   names.forEach((n, i) => { if(i) span.appendChild(document.createTextNode(', ')); span.appendChild(creditLinkButton(n)); });
-  prefetchStageNames(names, artistExists);   // LC1: names stay as credited; only where a tap goes changes
+  prefetchStageNames(names, artistNamed);   // LC1: names stay as credited; only where a tap goes changes
   return span;
 }
 export function creditRow(label, names){
@@ -194,7 +198,7 @@ function peoplePane(groups){
   if(!groups.length) return null;
   const section = el('div','credit-section');
   appendCreditGroups(section, groups, { open: name => openPersonOrArtist(name) });
-  prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistExists);
+  prefetchStageNames(groups.flatMap(g => g.people.map(p => p.name)), artistNamed);
   return section;
 }
 
@@ -438,10 +442,7 @@ export function albumCreditRoll(albumId){
     byRole.get(label).push(name);
   };
   albumTracks(albumId).forEach(i => {
-    const d = S.tracks[i].details;
-    if(!d) return;
-    CREDIT_ROLE_BUCKETS.forEach(([key,label]) => (d[key]||[]).forEach(raw => read(raw).forEach(n => addCredit(label, n))));
-    (d.performers||[]).forEach(p => read(p.name).forEach(n => addCredit(p.role || 'Performer', n)));
+    eachPersonCredited(S.tracks[i].details, read, (name, role) => addCredit(role, name));
   });
   return byRole;
 }
@@ -477,10 +478,7 @@ export function rebuildPeopleIndex(){
     peopleIndex.get(key).entries.push({trackIdx, role});
   };
   S.tracks.forEach((t, i) => {
-    const d = t.details;
-    if(!d) return;
-    PERSON_ROLE_KEYS.forEach(key => (d[key]||[]).forEach(raw => read(raw).forEach(name => addPerson(name, CREDIT_ROLE_BUCKETS.find(b=>b[0]===key)[1], i))));
-    (d.performers||[]).forEach(p => read(p.name).forEach(name => addPerson(name, p.role || 'Performer', i)));
+    eachPersonCredited(t.details, read, (name, role) => addPerson(name, role, i));
   });
 }
 
@@ -511,7 +509,7 @@ function appendCreditFriendsLine(section, name, role){
     const friends = [...byFriend.values()];
     const n = friends.length;
     const btn = el('button','link-btn credit-friends-btn',
-      n + (n === 1 ? ' friend has' : ' friends have') + ' records ' + name + ' ' + role.toLowerCase());
+      n + (n === 1 ? ' friend has' : ' friends have') + ' records ' + name + ' ' + roleInSentence(role));
     const list = el('ul','credit-friends-list'); list.hidden = true;
     friends.sort((a,b) => byName(a.name, b.name)).forEach(f => {
       const li = el('li');

@@ -136,15 +136,15 @@ const { appendCreditGroups, rolesLine } = await import('../../src/library/credit
 const { albumCreditPeople } = await import('../../src/library/threads.js');
 const { readFileSync } = await import('node:fs');
 
-test('GC2: a record\'s credits list each person once, the record\'s own artist first in their group', () => {
+test('GC7: a record\'s credits list each person once in every group they have a job in, the record\'s own artist first', () => {
   S.tracks = [
     { id: '1', tags: { album: 'Tide', title: 'a', artist: 'Yaw', albumArtist: 'Yaw' }, details: { composers: ['Yaw & Abena'], performers: [{ name: 'Abena', role: 'bass' }, { name: 'Yaw', role: 'vocals' }] } },
     { id: '2', tags: { album: 'Tide', title: 'b', artist: 'Yaw', albumArtist: 'Yaw' }, details: { composers: ['Yaw', 'Kofi'], producers: ['Kofi'] } },
   ];
   const groups = albumCreditPeople('tide', [0, 1]);
   assert.deepEqual(groups.map(g => [g.label, g.people.map(p => p.name + ': ' + rolesLine(p.roles))]), [
-    ['Made it', ['Kofi: Producer, composer']],
-    ['Played on it', ['Yaw: Vocals, composer', 'Abena: Bass, composer']],
+    ['Made it', ['Yaw: Composer', 'Kofi: Producer, composer', 'Abena: Composer']],
+    ['Played on it', ['Yaw: Vocals', 'Abena: Bass']],
   ]);
   assert.deepEqual(albumCreditPeople('nothing', []), []);
 });
@@ -172,4 +172,33 @@ test('GC2: a hidden row really is hidden, and the gatefold has no role lists lef
   const read = p => readFileSync(new URL('../../' + p, import.meta.url), 'utf8');
   assert.match(read('src/styles/37-threads.css'), /\.credit-person\[hidden\]\{display:none\}/);
   assert.doesNotMatch(read('src/gatefold/view.js') + read('src/styles/11-gatefold.css'), /gf-credit-row|gatefoldCreditLink/);
+});
+
+test('GC4 and GC7: Ken\'s record: everyone under what they did, not all as Performer', () => {
+  const p = name => ({ name, role: '' });
+  S.tracks = [{ id: '1', tags: { album: 'Big', title: 'a', artist: 'Kendrick Lamar', albumArtist: 'Kendrick Lamar' }, details: {
+    lyricists: ['Daniel Tannenbaum, Jason Pounds'], composers: ['Duval Timothy & Sam Dew'],
+    performers: [p('mainartist/Kendrick Lamar'), p('aandrcoordinator/Juanita "Niya" Morton'), p('additionalengineer/Sean Tallman'), p('additionalproducer/Beach Noise'),
+      p('additionalproducer/Bekon'), p('additionalproducer/Duval Timothy'), p('backgroundvocalist/Bekon'), p('backgroundvocalist/Daniel Tannenbaum'),
+      p('choirarranger/Denise Stoudmire'), p('coproducer/Baby Keem'), p('coproducer/J.LBS')] } }];
+  const groups = albumCreditPeople('big', [0]);
+  assert.deepEqual(groups.map(g => [g.label, g.people.map(x => x.name + ': ' + rolesLine(x.roles))]), [
+    ['Made it', ['Baby Keem: Co-producer', 'Beach Noise: Additional producer', 'Bekon: Additional producer', 'Duval Timothy: Additional producer, composer',
+      'J.LBS: Co-producer', 'Daniel Tannenbaum: Lyricist', 'Denise Stoudmire: Choir arranger', 'Jason Pounds: Lyricist', 'Sam Dew: Composer']],
+    ['Played on it', ['Kendrick Lamar: Performer', 'Bekon: Background vocalist', 'Daniel Tannenbaum: Background vocalist']],
+    ['Behind the board', ['Juanita "Niya" Morton: A&R coordinator', 'Sean Tallman: Additional engineer']],
+  ]);
+});
+
+test('GC6: a person spelled two ways is one row under their full name, the record\'s artist included', () => {
+  const p = name => ({ name, role: '' });
+  const tags = { album: 'Big', title: 'a', artist: 'Kendrick Lamar', albumArtist: 'Kendrick Lamar' };
+  S.tracks = [
+    { id: '1', tags, details: { composers: ['Kendrick Lamar Duckworth & Duval Kojo Bankole Timothy'], performers: [p('mainartist/Kendrick Lamar'), p('additionalproducer/Duval Timothy')] } },
+    { id: '2', tags: { ...tags, album: 'Other' }, details: { performers: [p('producer/Duval Timothy')] } },
+  ];
+  assert.deepEqual(albumCreditPeople('big', [0]).map(g => [g.label, g.people.map(x => x.name + ': ' + rolesLine(x.roles) + ' +' + x.others)]), [
+    ['Made it', ['Kendrick Lamar Duckworth: Composer +0', 'Duval Kojo Bankole Timothy: Additional producer, composer +1']],
+    ['Played on it', ['Kendrick Lamar Duckworth: Performer +0']],
+  ]);
 });
