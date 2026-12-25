@@ -11,7 +11,7 @@
 }
 button{font-family:var(--body);color:var(--paper);background:none;border:0;cursor:pointer}
 /* point 5: prev/next glyphs at 24px (was the 14px body-text size). */
-.tbtn{flex:none;width:44px;height:44px;border:1px solid var(--line);border-radius:50%;display:grid;place-content:center;
+.tbtn{flex:none;width:44px;height:44px;border:1px solid var(--ring);border-radius:50%;display:grid;place-content:center;
       font-size:24px;background:rgba(255,255,255,.03)}
 .tbtn .skip-glyph{width:20px;height:20px;fill:currentColor;display:block}
 .tbtn:active{background:rgba(255,255,255,.09)}

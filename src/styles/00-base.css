@@ -73,8 +73,9 @@
   /* TX1: the full player's own "after dark" dim (03-sleeve-pull.css),
      per theme -- light's are a softer ink, not dark's dimmed cream. */
   --night-paper:#DCD6CC; --night-muted:#A39A90; --night-cream:#DCD6CC;
-  /* TX1: a pill's or floating button's own edge and fill on the sky. */
-  --pill-edge:rgba(239,233,223,.32); --pill-fill:rgba(239,233,223,.06);
+  /* TX1: a pill's or round button's fill on the sky (PL1: its edge is
+     --ring); --float-fill is a button that floats over other things. */
+  --pill-fill:rgba(239,233,223,.06);
   --float-fill:rgba(16,26,32,.7);
   /* TX1: small text tinted by the time of day (--phase-color, written by
      player/clock.js). The phase colours are pale, so light mixes them
@@ -125,10 +126,11 @@
   --fs-giant:44px;   --lh-giant:1;
   --fs-numeral:64px; --lh-numeral:1;
 
-  /* TY1: the three tracking values every caps/Antonio rule in the app
-     picks from -- see CLAUDE.md's "Tracking follows size" rule. No other
-     letter-spacing value belongs in src/styles. */
-  --track-caps:.08em; --track-display:-.01em; --track-numeral:-.015em;
+  /* TY1: the tracking values every caps/mono/figure rule in the app picks
+     from -- see CLAUDE.md's "Tracking follows size" rule. Antonio takes
+     none (PL3, docs/73_PILLS_AND_LETTERING.md). No other letter-spacing
+     value belongs in src/styles. */
+  --track-caps:.08em; --track-data:.04em; --track-numeral:-.015em;
 
   /* TY7 (docs/22_TYPE.md): the line-length cap for any run of prose on
      desktop -- ~60 characters of Archivo at 16px (Ruder 50-60, Kunz
@@ -142,11 +144,14 @@
   --sp-1:4px; --sp-2:8px; --sp-3:12px; --sp-4:16px;
   --sp-5:24px; --sp-6:32px; --sp-7:48px; --sp-8:64px;
 
-  /* Radii: 4px controls, 12px cards, circles (unchanged, already 50%
-     throughout -- no new token needed for a value that's already a
-     constant). */
-  --radius-control:4px;
+  /* Radii (PL1/PL2, docs/73_PILLS_AND_LETTERING.md): --radius-pill is
+     anything you tap or type in, --radius-panel a panel, menu or sheet
+     (half a 44px pill, so the two nest), --radius-card a paper card and
+     --radius-art a small sleeve, cover or swatch. Circles stay 50%. */
+  --radius-pill:999px;
+  --radius-panel:22px;
   --radius-card:12px;
+  --radius-art:4px;
 
   /* Elevation: a tight contact shadow plus a soft cast shadow, each pair
      routed through --shadow so light theme (22-theme.css, which redefines

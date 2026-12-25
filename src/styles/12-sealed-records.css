@@ -145,7 +145,7 @@
   width:88px;height:88px;background:none;border-radius:50%}
 .sealed-front-sticker{position:absolute;left:calc(var(--sf-left) + 16px);top:calc(var(--sf-top) + 20px);padding:6px 10px;
   background:#E8D9A8;color:#26202C;border-radius:2px;transform:rotate(-5deg);box-shadow:0 2px 4px rgba(0,0,0,.35);
-  font-family:var(--hand);font-size:22px;font-weight:700;line-height:1;pointer-events:none}
+  font-family:var(--hand);font-weight:700;line-height:1;pointer-events:none;font-size:var(--fs-title)}
 .sealed-front-text{position:absolute;left:var(--sf-left);width:var(--sf-size);top:calc(var(--sf-top) + var(--sf-size) + var(--sp-4))}
 .sealed-front-text h3{margin:0;font-family:var(--display);font-size:var(--fs-title);font-weight:600}
 .sealed-front-artist{margin:2px 0;font-size:var(--fs-body);color:var(--muted)}
@@ -194,9 +194,9 @@
    (CR3's own sticker kit, 10-crate.css's .crate-sticker-new/-friends). */
 .seal-sticker{position:absolute;top:10%;right:6%;max-width:60%;
   background:var(--stock-manila);color:#2A1B38;transform:rotate(-2deg);
-  font-family:var(--hand);font-size:18px;font-weight:700;
+  font-family:var(--hand);font-weight:700;
   padding:1px var(--sp-2) 3px;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.3);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:var(--fs-title);line-height:1.1}
 .shrink-tear-line{position:absolute;left:0;top:0;height:7.5%;width:100%;
   transform-origin:0% 0%;background:rgba(255,255,255,.28);box-shadow:0 1px 0 rgba(255,255,255,.35);
   transform:scaleX(var(--tear-progress))}

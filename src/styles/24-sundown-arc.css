@@ -13,9 +13,5 @@
    sliding .sd-tabs-indicator went with it (routes.js's
    selectSundownView() no longer mirrors a data-selected attribute). */
 
-.sd-eyebrow{
-  font-family:var(--body); font-size:var(--fs-caption); font-weight:500;
-  letter-spacing:var(--track-caps); text-transform:uppercase;
-  color:var(--muted); margin:0 0 var(--sp-2);
-}
+.sd-eyebrow{ margin:0 0 var(--sp-2); }
 .sd-eyebrow.sd-previewing{ color:var(--paper); }

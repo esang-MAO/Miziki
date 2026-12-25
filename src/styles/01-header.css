@@ -48,24 +48,20 @@
 #hdrProfileSettingsBtn{color:var(--paper);flex:none}
 /* PS3 (docs/50_PROFILE_SIDES.md decision 10): the Room/Record control
    between the plate and the gear -- the app's one segmented() look
-   (05-parts.css), just shorter to sit in this 44px row. */
+   (05-parts.css), 44px like the gear beside it. */
 .hdr-profile-sides{flex:none}
 .hdr-profile-sides:empty{display:none}
-.hdr-sides-seg{min-height:36px;padding:2px}
-.hdr-sides-seg button{flex:0 0 auto;min-height:30px;padding:0 var(--sp-3);font-size:var(--fs-caption)}
+.hdr-sides-seg button{padding:0 10px}
 /* search + add icons now sit on the library tabs row itself (#libNav) */
 .hdr-actions{display:flex;flex:0 0 auto}
-/* 44px square. The last one's glyph sits on the page's own right edge, so
-   its empty side hangs into the margin and the four tabs fit beside the
-   icons on a 390px phone. */
-.hdr-actions .hdr-icon-btn:last-child{margin-right:-12px}
-.hdr-icon-btn{width:44px;height:44px;display:grid;place-content:center;color:var(--paper)}
+/* PL1 (docs/73_PILLS_AND_LETTERING.md): round buttons (05-parts.css). The
+   last one hangs into the page's margin and over its neighbour's empty
+   edge, so the four tabs still fit beside the icons on a 390px phone. */
+.hdr-actions .hdr-icon-btn:last-child{margin:0 -8px 0 -4px}
 .hdr-icon-btn svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.hdr-icon-btn[aria-expanded="true"],.hdr-icon-btn.active{color:var(--paper)}
 /* search field replaces the whole header row while active */
 .hdr-search-row{display:flex;align-items:center;gap:10px}
-.hdr-search-field{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2);height:44px;padding:0 var(--sp-3);
-  border:1px solid var(--cream);border-radius:8px;background:color-mix(in srgb,var(--cream) 6%,transparent)}
+.hdr-search-field{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
 .hdr-search-field svg{width:16px;height:16px;flex:0 0 auto;color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.8}
 .hdr-search-field input{flex:1;min-width:0;background:none;border:0;color:var(--paper);font-size:var(--fs-row);font-family:var(--body)}
 .hdr-search-field input:focus-visible{outline:none} /* the field's own border is the ring */
@@ -82,12 +78,12 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    single-line rows. */
 .overflow-scrim{position:fixed;inset:0;background:rgba(6,10,13,.55);z-index:60;display:none}
 .overflow-scrim.open{display:block}
-.overflow-menu{position:absolute;width:220px;border-radius:12px;background:var(--popover);
+.overflow-menu{position:absolute;width:236px;border-radius:var(--radius-panel);background:var(--popover);
   border:1px solid var(--line);box-shadow:var(--sh-3);padding:6px;z-index:61;
   display:none;flex-direction:column}
 .overflow-menu.open{display:flex}
-.overflow-menu-row{display:flex;align-items:center;width:100%;min-height:48px;text-align:left;padding:0 10px;border-radius:6px;
-  font-family:var(--body);font-size:var(--fs-row);font-weight:500;color:var(--paper)}
+/* a listMenu() inside one: the menu around it already is the panel */
+.overflow-menu>.p-list-menu{padding:0;border-radius:0;background:none}
 /* FS15 (docs/25_FROM_SCRATCH.md): "remaining time Archivo tabular" --
    #sleepTimerBtn is this same row style; its own digits ("Sleep: 15 min")
    just need tabular figures, not a separate rule. */
@@ -96,7 +92,6 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    position, "Marks" with the count, each figure on the right. */
 .mark-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3)}
 .mark-row-fig{color:var(--muted);font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
-.overflow-menu-row:active{background:var(--sel)}
 /* RF21 (docs/12_REFINE.md): the one menuitemcheckbox row in this menu
    (player "···" -> "Don't share this session") -- a plain circle that
    fills with a checkmark on aria-checked, the same attribute-driven
@@ -156,12 +151,7 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    record-count row, under the tab row -- chip left, count right, nothing
    else on it. */
 .crate-sort-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-2)}
-/* TY2: the A-Z chip -- Archivo, sentence case, no tracking. FS6: a real
-   36px pill, not an implicit height from padding. */
-.crate-group-cycle{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;height:36px;
-  padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;
-  font-family:var(--body);font-size:var(--fs-body);font-weight:500;
-  color:var(--paper);touch-action:manipulation;white-space:nowrap}
+.crate-group-cycle{flex:0 0 auto}
 .crate-group-cycle:active{background:var(--sel)}
 .crate-group-cycle svg{width:12px;height:12px;fill:none;stroke:var(--muted);stroke-width:2;
   stroke-linecap:round;stroke-linejoin:round}
@@ -169,27 +159,24 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    --fs-caption (12) and --fs-body (14) tokens; the plan's own literal
    figure, kept as-is rather than rounded to the nearest token. */
 .crate-record-count{font-family:var(--body);font-size:13px;color:var(--muted);white-space:nowrap}
-/* CL4 (docs/68_CRATE_IDEAS.md): Flip to -- a round button the Sort pill's
-   height at the row's right end, and the search box it opens over the
-   crate. */
-.crate-find-btn{flex:0 0 auto;width:36px;height:36px;display:inline-flex;align-items:center;justify-content:center;
-  border:1px solid var(--line);border-radius:50%;background:none;color:var(--paper);touch-action:manipulation}
-.crate-find-btn:active{background:var(--sel)}
+/* CL4 (docs/68_CRATE_IDEAS.md): Flip to -- a round button, drawn the Sort
+   pill's height at the row's right end, its circle on the page's edge, and the search box it opens over the crate. */
+.crate-find-btn{margin:0 -4px}
 .crate-find-btn svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
 .crate-flip{position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:61;
   max-width:480px;margin:0 auto;display:flex;flex-direction:column;gap:8px}
-.crate-flip-bar{display:flex;align-items:center;gap:10px;height:44px;padding:0 6px 0 14px;border-radius:12px;
-  background:var(--popover);border:1px solid var(--line);box-shadow:var(--sh-3)}
+.crate-flip-bar{display:flex;align-items:center;gap:10px;padding-right:6px;
+  background:var(--popover);box-shadow:var(--sh-3)}
 .crate-flip-input{flex:1 1 auto;min-width:0;height:100%;border:0;background:none;outline:none;
   font-family:var(--body);font-size:16px;color:var(--paper)}
 .crate-flip-input::placeholder{color:var(--muted)}
 .crate-flip-cancel{flex:0 0 auto;height:36px;padding:0 10px;border:0;background:none;
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
-.crate-flip-results{display:flex;flex-direction:column;border-radius:12px;overflow:hidden;
+.crate-flip-results{display:flex;flex-direction:column;border-radius:var(--radius-panel);overflow:hidden;
   background:var(--popover);border:1px solid var(--line);box-shadow:var(--sh-3)}
 .crate-flip-results:empty{display:none}
 .crate-flip-row{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:52px;
-  padding:6px 14px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--paper)}
+  padding:6px 18px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;color:var(--paper)}
 .crate-flip-row:last-child{border-bottom:0}
 .crate-flip-row:active{background:var(--sel)}
 .crate-flip-name{font-family:var(--body);font-size:15px;font-weight:600;max-width:100%;
@@ -201,7 +188,7 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
    takes the room between Sort and the count, centred, and can shrink to
    nothing so the count never wraps. */
 .crate-now-slot{flex:1 1 auto;min-width:0;display:flex;justify-content:center}
-/* FT3: the Sort list is narrower than the 220px overflow menus. PK2
+/* FT3: the Sort list is narrower than the other overflow menus. PK2
    (docs/45_PICK_A_RECORD.md): 180px fits "Pull one for me" on one line,
    and that row reads a weight heavier than the orders under it (a weight
    change, never a colour: it's an action, not a state). */
@@ -210,11 +197,10 @@ mark.hl{background:none;color:var(--paper);font-weight:600}
 
 /* Profile > Library tools (S1 §5) */
 .lib-tools{margin-top:28px}
-.lib-tools-caption{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
-  color:var(--muted);margin:22px 0 var(--sp-1)}
+.lib-tools-caption{margin:22px 0 var(--sp-1)}
 .lib-tools-row2{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
-.lib-tools-row2 .k{font-size:var(--fs-body)}
-.lib-tools-row2 .k em{display:block;font-style:normal;font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.4}
+.lib-tools-row2 .k{font-size:var(--fs-row);font-weight:500}
+.lib-tools-row2 .k em{display:block;font-weight:400;font-style:normal;font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.4}
 .lib-tools-danger .k{color:var(--danger)}
 .lib-tools-danger .k em{color:var(--muted)}
 /* BD5 (docs/38_BEFORE_THE_DOMAIN.md): the storage-usage line and its

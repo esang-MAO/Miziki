@@ -84,10 +84,13 @@ test('CG6: the player\'s More button dots take the title color, sized, on a chip
   const svg = ruleFor(css, '#playerOverflowBtn svg');
   assert.match(svg, /fill:currentColor/);
   assert.match(svg, /width:22px;height:22px/);
-  const btn = css.slice(css.indexOf('#playerOverflowBtn{position:relative'));
-  assert.match(ruleFor(btn, '#playerOverflowBtn'), /width:44px;height:44px/);
-  assert.match(ruleFor(btn, '#playerOverflowBtn'), /color:var\(--paper\)/);
-  assert.match(ruleFor(css, '#playerOverflowBtn::before'), /border-radius:50%/);
+  // PL1: the shared round button (05-parts.css) draws the chip, 44px to tap
+  assert.match(read('miziki.html'), /class="icon-btn" id="playerOverflowBtn"/);
+  const parts = read('src/styles/05-parts.css');
+  const btn = parts.slice(parts.indexOf('/* ---- round button ----'), parts.indexOf('/* ---- switcher ----'));
+  assert.match(ruleFor(btn, '.icon-btn, .gf-turn-over'), /width:44px; height:44px/);
+  assert.match(ruleFor(btn, '.icon-btn, .gf-turn-over'), /color:var\(--paper\)/);
+  assert.match(ruleFor(btn, '.icon-btn:not(.mini-sun-btn)::before, .gf-turn-over::before'), /border-radius:50%/);
   assert.match(css, /#playerOverflowBtn\[aria-expanded="true"\]::before\{/);
 });
 

@@ -5,14 +5,18 @@
    source of truth, not this file's own guesses. DOM helpers that build
    these from JS live in src/ui/parts.js.
 
-   Several of the canvas's own exact pixel values below don't land on an
-   existing --fs-* / --sp-* / --track-* token (22px sheet title, 15px button
-   type, 10px button radius, 11px segmented-control radius, 14px/46px
-   list-menu radius+row height, 52px back-header row, .02em sheet-title
-   tracking). Kept pixel-exact rather than bent onto the nearest token --
-   matching the approved design 1:1 is this step's whole point -- each is
-   marked "(canvas-exact)" at its own rule below. Flagged in the UN2 PR for
-   Ken's awareness, same posture as UN1's ring/dot contrast-floor call.
+   Two of the canvas's own pixel values don't land on a token (22px sheet
+   title, 52px back-header row) and are kept exact, marked "(canvas-exact)".
+
+   PL1-PL3 (docs/73_PILLS_AND_LETTERING.md): everything you tap is one of
+   five shapes, drawn here for every screen that uses it -- the 44px pill,
+   the 36px small pill, the switcher (a pill inside a pill), the round
+   button and the field -- with one edge (--ring) and one fill (--pill-fill)
+   between them. A screen's own file keeps only where the thing sits. The
+   lettering is further down: one label, one set of figures, one printed
+   line. A dark or paper surface that needs other colours sets the tokens
+   (--paper, --ring, --pill-fill, --on-paper) on itself; it never restyles
+   the control.
 
    Where an existing class already did one of these jobs, it's aliased
    onto the class here (composed into the same selector list) rather than
@@ -26,48 +30,70 @@
    spacing/color, which this picks up now. */
 .p-title,
 .listening-season-title b{
-  font-family:var(--display); font-weight:700; font-size:var(--fs-hero); line-height:var(--lh-hero);
-  letter-spacing:var(--track-display); color:var(--paper); margin:0;
+  font-family:var(--display); font-weight:600; font-size:var(--fs-hero); line-height:var(--lh-hero);
+  letter-spacing:0; color:var(--paper); margin:0;
 }
 
 /* ---- sheet title ---- */
-/* 22px/.02em: canvas-exact, see file-top note. */
+/* 22px: canvas-exact, see file-top note. */
 .p-sheet-title{
-  font-family:var(--display); font-weight:600; font-size:22px; letter-spacing:.02em; color:var(--paper); margin:0;
+  font-family:var(--display); font-weight:600; font-size:22px; letter-spacing:0; color:var(--paper); margin:0;
 }
 
 /* ---- section label ----
-   UN18: .store-section-head h2 (18-storefront.css) folds into this once
-   the storefront moves to .p-label directly -- it's #homeBody's own
-   small-mono-kicker override of the same heading that already pointed
-   this direction first. UN13 (docs/36_UNIFORMITY.md point 1, "Card labels
-   use .p-label, not mono caps") folds .rhythm-card-head ("Listening
-   rhythm") in the same way. .profile-section-head ("Most spun") is not
-   here: it takes the later shared label in 25-day-arc-v2.css. */
-.p-label,
-.store-section-head h2,
-.rhythm-card-head{
-  font-family:var(--body); font-weight:600; font-size:var(--fs-caption); letter-spacing:var(--track-caps);
-  text-transform:uppercase; color:var(--muted); margin:0;
+   PL3 (docs/73_PILLS_AND_LETTERING.md): the one label, on every screen --
+   Archivo caps at the caption size, 600. It was four (Antonio caps, mono
+   caps at .14em, Archivo 500, Archivo 600). Colour is --muted unless the
+   screen says otherwise; margins and hairlines stay with the screen. */
+.p-label, .store-section-head h2, .rhythm-card-head, .lib-tools-caption, .settings-section-head,
+.profile-section-head, .share-section-label, .slider-head span, .slipmat-zoom-label, .now-kicker,
+.credit-section h3, .gf-left-panel .gf-credits h3, .dynamics-label, .thread-head, .gf-side-head b,
+.gf-disc-eyebrow, .gf-liner-label, .gf-social-caption, .picture-sleeve-artist, .queue-section-label,
+.queue-section-head, .look-option-group, .liner-edit-artist, .sd-eyebrow, .sd-section-label, .sd-charcard-label,
+.connected-role, .follow-head, .bins-caption, .social-nav-title, .store-kicker, .store-section-head button,
+.store-records-count, .store-found-mono, .pressing-family-label, .pressings-sort-label, .rec-label,
+.record-front-counts, .record-rating-label, .record-track-anchor, .artist-eyebrow, .artist-history-title,
+.artist-history-stat span, .connected-eyebrow, .rest-eyebrow, .day-dial-live{
+  font-family:var(--body); font-weight:600; font-size:var(--fs-caption); line-height:var(--lh-caption);
+  letter-spacing:var(--track-caps); text-transform:uppercase; color:var(--muted); margin:0;
+}
+
+/* ---- figures ----
+   PL3: times, counts, positions and readings in a running screen. Archivo
+   with even-width numbers, so a changing figure doesn't jitter. */
+.dynamics-gain, .t-dur, .st-time, .st-idx, .eq-slider-value, .resting-meta, .sd-charcard-fine-row span,
+.sd-trend-rate b, .sd-night-card-head span, .thread-sleeve-year, .crate-rail-item, .letter-rail-item,
+.record-track-pos, .record-track-count, .lyrics-aim-time, .lyrics-meta, .crate-hold-title,
+.crate-hold-preview-label, .crate-info-played, .gf-single-order, .rec-found, .store-dig-text small,
+.store-crate-artist, .store-crate-pressing{
+  font-family:var(--body); font-size:var(--fs-caption); letter-spacing:0; font-variant-numeric:tabular-nums; color:var(--muted);
+}
+
+/* ---- what a record has printed on it ----
+   PL3: the running screens' only use of Plex Mono -- format, sample rate,
+   catalogue line, and the crate dividers' own printed count. */
+.now .spec, .gf-left .gf-meta-line, .picture-sleeve-body .gf-meta-line, .gf-info-meta, .credit-format-line,
+.crate-format-chip, .crate-divider-meta{
+  font-family:var(--data); font-size:var(--fs-caption); letter-spacing:var(--track-data);
 }
 
 /* ---- back header ----
    backHeader(to, title, rightEl) (src/ui/parts.js). UN18: .crumb-back
    (02-stage-platter.css) folds into .p-back-link below once every back-
-   row call site has moved to backHeader(). */
+   row call site has moved to backHeader(). LN1 (docs/55_LIBRARY_NAV.md):
+   the link names the page it returns to ("‹ A Tribe Called Quest"), so a
+   long name ends with "…" instead of squeezing the title and ⋯ beside it.
+   PL1: a 44px pill (line-height is that less its edges), shared with the
+   gatefold's and a single's own Back. */
 .p-back-header{ display:flex; align-items:center; gap:var(--sp-3); height:52px /* canvas-exact */; }
 .p-back-link,
-.crumb-back{
-  font-family:var(--body); font-size:var(--fs-body); font-weight:500; color:var(--paper);
-  background:none; border:0; padding:var(--sp-2) 0; min-height:44px; display:flex; align-items:center;
-}
-/* LN1 (docs/55_LIBRARY_NAV.md): the back link names the page it returns to
-   ("‹ A Tribe Called Quest"), so a long name ends with "…" instead of
-   squeezing the title and ⋯ beside it. */
-.p-back-link,
-.crumb-back{
-  display:block; line-height:28px; max-width:55%; flex:0 1 auto;
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left;
+.crumb-back,
+.gf-back,
+.picture-sleeve-close{
+  display:block; min-height:44px; max-width:55%; flex:0 1 auto; padding:0 14px; box-sizing:border-box;
+  border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill); color:var(--paper);
+  font-family:var(--body); font-size:var(--fs-body); font-weight:500; line-height:42px; text-align:left;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
 }
 .p-back-title{
   flex:1; text-align:center; font-family:var(--display); font-weight:600; font-size:var(--fs-title);
@@ -79,52 +105,55 @@
    sheetHeader(title) (src/ui/parts.js). UN18: .edit-close (16-edit-
    sheet.css) folds into .p-sheet-close below. */
 .p-sheet-header{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-3); }
-.p-sheet-close,
-.edit-close{
-  width:44px; height:44px; display:flex; align-items:center; justify-content:center;
-  color:var(--muted); font-size:var(--fs-row); background:none; border:0; flex:0 0 auto;
-}
 
-/* ---- segmented control ----
-   .p-seg + segmented(opts, value, onChange) (src/ui/parts.js).
-   UN18: .seg (16-edit-sheet.css), .sd-tabs/.sd-drift-seg/.sd-preset-seg/
-   .sd-depth-seg/.sd-surface-noise-seg/.sd-night-pitch-seg (25-day-arc-
-   v2.css) fold into this once their own screens move to segmented(). The
-   sd- and .sd-tabs selectors keep their own grid-template-columns (2, 3
-   or 5 across)
-   -- that's layout, not look, and UN2 only unifies the look. */
-.p-seg,
-.seg,
-.sd-tabs,
-.sd-drift-seg,
-.sd-preset-seg,
-.sd-depth-seg,
-.sd-surface-noise-seg,
-.sd-night-pitch-seg{
-  display:flex; border:1px solid var(--line); border-radius:11px /* canvas-exact */; background:var(--field);
-  padding:3px; gap:0; min-height:40px;
+/* ---- round button ----
+   PL1: one icon, drawn 36 across and tapped at 44. The ring is the ::before,
+   behind the icon (z-index -1 inside its own stacking context). */
+.p-sheet-close, .edit-close, .social-close, .sundown-sheet-close, .hdr-icon-btn, .crate-find-btn, .follow-close,
+.eq-param-remove, .social-nav-back, .icon-btn, .gf-turn-over{
+  position:relative; isolation:isolate; box-sizing:border-box; flex:none; width:44px; height:44px; padding:0;
+  border:0; border-radius:50%; background:none; color:var(--paper);
+  display:grid; place-content:center; font-size:var(--fs-body); line-height:1; cursor:pointer;
 }
-.p-seg button,
-.seg button,
-.sd-tabs button,
-.sd-drift-seg button,
-.sd-preset-seg button,
-.sd-depth-seg button,
-.sd-surface-noise-seg button,
-.sd-night-pitch-seg button{
-  flex:1 1 0; min-width:0; border:0; background:transparent; color:var(--muted); cursor:pointer;
-  font-family:var(--body); font-size:var(--fs-body); font-weight:500; border-radius:8px;
-  padding:var(--sp-1) var(--sp-2); white-space:normal; text-align:center; line-height:1.25;
+.p-sheet-close::before, .edit-close::before, .social-close::before, .hdr-icon-btn::before, .crate-find-btn::before,
+.follow-close::before, .eq-param-remove::before, .social-nav-back::before, .icon-btn:not(.mini-sun-btn)::before, .gf-turn-over::before{
+  content:''; position:absolute; inset:4px; z-index:-1; border-radius:50%;
+  border:1px solid var(--ring); background:var(--pill-fill);
 }
-.p-seg button[aria-pressed="true"],
-.seg button[aria-pressed="true"],
-.sd-tabs button[aria-selected="true"],
-.sd-drift-seg button[aria-pressed="true"],
-.sd-preset-seg button[aria-pressed="true"],
-.sd-depth-seg button[aria-pressed="true"],
-.sd-surface-noise-seg button[aria-pressed="true"],
-.sd-night-pitch-seg button[aria-pressed="true"]{
-  background:var(--paper); color:var(--sky1); font-weight:600;
+.p-sheet-close:active::before, .edit-close:active::before, .social-close:active::before, .hdr-icon-btn:active::before,
+.crate-find-btn:active::before, .follow-close:active::before, .eq-param-remove:active::before,
+.social-nav-back:active::before, .icon-btn:not(.mini-sun-btn):active::before, .gf-turn-over:active::before{ background:var(--sel); }
+.social-nav-back{ font-size:var(--fs-title); }
+/* the drawn circle, not its tap area, lines up with the sheet's edge */
+.p-sheet-header, .edit-head{ margin-right:-4px; }
+
+/* ---- switcher ----
+   .p-seg + segmented(opts, value, onChange) (src/ui/parts.js); every other
+   selector here is an older pick-one-of-N row that keeps its own class.
+   PL1: a pill inside a pill, 44 tall. Each choice is as wide as its word
+   plus an equal share of what's left, so "Deepest" and "Sun" both fit on
+   one line (docs/73_PILLS_AND_LETTERING.md has the widths). */
+.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg, .sd-night-pitch-seg,
+.gf-panel-toggle, .gf-flat-seg{
+  display:flex; gap:0; box-sizing:border-box; min-height:44px; padding:3px;
+  border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill);
+}
+.p-seg button, .seg button, .sd-tabs button, .sd-drift-seg button, .sd-preset-seg button, .sd-depth-seg button,
+.sd-surface-noise-seg button, .sd-night-pitch-seg button, .gf-panel-toggle button, .gf-flat-seg button{
+  position:relative; flex:1 1 auto; min-width:0; min-height:36px; padding:0 6px; border:0; border-radius:var(--radius-pill);
+  background:none; color:var(--paper); cursor:pointer; white-space:nowrap; text-align:center;
+  font-family:var(--body); font-size:var(--fs-body); font-weight:500; line-height:1.25;
+}
+.p-seg button[aria-pressed="true"], .seg button[aria-pressed="true"], .sd-tabs button[aria-selected="true"],
+.sd-drift-seg button[aria-pressed="true"], .sd-preset-seg button[aria-pressed="true"],
+.sd-depth-seg button[aria-pressed="true"], .sd-surface-noise-seg button[aria-pressed="true"],
+.sd-night-pitch-seg button[aria-pressed="true"], .gf-panel-toggle button[aria-pressed="true"],
+.gf-flat-seg button[aria-pressed="true"]{
+  background:var(--paper); color:var(--on-paper); font-weight:600;
+}
+/* the smallest phones with Larger text on: five words don't fit at 16px */
+@media (max-width:350px){
+  :root.larger-text :is(.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg, .sd-night-pitch-seg) button{ font-size:14px; }
 }
 
 /* ---- toggle row ----
@@ -163,35 +192,72 @@
 .p-nav-chevron{ color:var(--muted); font-size:var(--fs-body); }
 
 /* ---- buttons ----
-   .p-btn/.p-btn--primary/.p-btn--danger (src/ui/parts.js's emptyNote()
-   also uses .p-btn--primary directly). 15px/10px: canvas-exact, see
-   file-top note. UN18: .cta/.cta.ghost (16-edit-sheet.css) fold into
-   .p-btn/.p-btn (secondary is the plain look already); .cta.danger folds
-   into .p-btn--danger. */
-.p-btn,
-.cta{
-  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
-  border-radius:10px; padding:11px var(--sp-4); font-family:var(--body); font-size:15px; font-weight:500;
-  border:1.5px solid var(--ring); color:var(--paper); background:none; transition:color .5s,border-color .5s;
+   PL1: the 44px pill. Quiet is the plain look; --primary is filled, one to
+   a screen; --danger is a red edge with no fill. .cta (and .cta.ghost,
+   which is the same thing) is the older name for .p-btn. */
+.p-btn, .cta, .sd-audition-pure, .store-edit-btn, .store-follow-btn, .store-vis-chip, .gf-pin-btn, .gf-unfold,
+.credit-more, .crate-hold-preview-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box; min-height:44px;
+  padding:var(--sp-2) 20px; border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill);
+  color:var(--paper); font-family:var(--body); font-size:var(--fs-row); font-weight:500; line-height:1.2; letter-spacing:0;
+  text-align:center; cursor:pointer; transition:color .5s,border-color .5s;
 }
-.p-btn--primary{ border-color:transparent; background:var(--paper); color:var(--sky1); }
-.p-btn--danger,
-.cta.danger{ border-color:var(--danger-line); color:var(--danger); background:none; }
+.p-btn--primary, .crate-hold-preview-btn, .sd-audition-pure[aria-pressed="true"]{
+  background:var(--paper); border-color:var(--paper); color:var(--on-paper); font-weight:600;
+}
+.p-btn--danger, .cta.danger{ border-color:var(--danger-line); color:var(--danger); background:none; }
+.p-btn:not(.p-btn--primary):active{ background:var(--sel); }
+
+/* ---- small pill ----
+   PL1: drawn 36 tall and tapped at 44 (the ::after). A chip that filters,
+   a button in a row of other things. Filled when it's the one in use. */
+.cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate-section-chip, .crate-now-chip, .crate-divider-playall,
+.now-focus-pill, .now-phase-pill, .gf-side-play-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip,
+.eq-auto-btn, .sd-audition-btn:not(.sd-audition-pure), .sd-now-btn, .pressings-sort-chip, .profile-jump-chip,
+.search-chip, .shelf-jump, .route-refresh-btn{
+  position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box;
+  min-height:36px; padding:0 14px; border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill);
+  color:var(--paper); font-family:var(--body); font-size:var(--fs-body); font-weight:500; line-height:1.2; letter-spacing:0;
+  white-space:nowrap; touch-action:manipulation;
+}
+button:is(.cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate-section-chip, .crate-divider-playall,
+.now-focus-pill, .now-phase-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip, .eq-auto-btn, .sd-audition-btn,
+.sd-now-btn, .pressings-sort-chip, .profile-jump-chip, .search-chip, .shelf-jump, .route-refresh-btn)::after{
+  content:''; position:absolute; inset:-5px 0;
+}
+.crate-section-chip.current, .crate-divider-playall:not(.crate-divider-shuffle), .thread-chip.is-on, .family-act.family-own,
+.eq-preset-chip.active, .eq-auto-btn.active, .now-focus-pill[aria-pressed="true"], .sd-audition-btn[aria-pressed="true"],
+.sd-now-btn.previewing, .pressings-sort-chip.on, .profile-jump-chip.on, .search-chip.is-active, .shelf-jump.on{
+  background:var(--paper); border-color:var(--paper); color:var(--on-paper); font-weight:600;
+}
+
+/* ---- fields ----
+   PL1: the 44px pill, its words left-aligned; more than one line takes the
+   panels' corner instead. */
+.pl-input, .hdr-search-field, .crate-flip-bar, .eq-param-type, .gf-note-anchor-select{
+  box-sizing:border-box; height:44px; padding:0 18px; border:1px solid var(--ring); border-radius:var(--radius-pill);
+  background:var(--pill-fill); color:var(--paper); font-family:var(--body); font-size:var(--fs-row);
+}
+#linerEditText, .gf-note-input, .debug-log-text{
+  box-sizing:border-box; width:100%; padding:var(--sp-3) 18px; border:1px solid var(--ring); border-radius:var(--radius-panel);
+  background:var(--pill-fill); color:var(--paper); font-family:var(--body); font-size:var(--fs-row); line-height:1.5; resize:none;
+}
 
 /* ---- list menu ----
-   listMenu(groups) (src/ui/parts.js). 14px/46px: canvas-exact, see
-   file-top note. */
-.p-list-menu{ background:var(--popover); border-radius:14px; overflow:hidden; }
+   listMenu(groups) (src/ui/parts.js). PL2: rows inset 6 inside the panel's
+   corner, so a pressed row's own pill sits inside it. */
+.p-list-menu{ background:var(--popover); border-radius:var(--radius-panel); padding:6px; overflow:hidden; }
 .p-list-menu-item{
-  display:block; width:100%; min-height:46px; padding:0 var(--sp-4); text-align:left;
-  font-family:var(--body); font-size:var(--fs-row); color:var(--paper); background:none; border:0;
+  display:block; box-sizing:border-box; width:100%; min-height:44px; padding:0 14px; text-align:left; border-radius:var(--radius-pill);
+  font-family:var(--body); font-size:var(--fs-row); font-weight:500; color:var(--paper); background:none; border:0;
 }
+.p-list-menu-item:active{ background:var(--sel); }
 .p-list-menu-item--danger{ color:var(--danger); }
 /* FT3 (docs/41_FIT.md): the choice in use in a pick-one list (the crate's
-   Sort list). A check in the text colour, never amber. */
-.p-list-menu-item.is-current{ display:flex; align-items:center; justify-content:space-between; }
+   Sort list). A tint and a check in the text colour, never amber. */
+.p-list-menu-item.is-current{ display:flex; align-items:center; justify-content:space-between; background:var(--sel); }
 .p-list-menu-item.is-current::after{ content:'✓'; color:var(--paper); }
-.p-list-menu-divider{ height:1px; background:var(--line); margin:0 var(--sp-4); }
+.p-list-menu-divider{ height:1px; background:var(--line); margin:6px 14px; }
 
 /* ---- empty note ----
    emptyNote({head, sub, action}) (src/ui/parts.js). */
@@ -206,7 +272,7 @@
    both: --paper and --ring are light theme's own values (22-theme.css),
    which its buttons and focus rings then pick up. */
 .p-empty-note{
-  --paper:#26202C; --ring:rgba(38,32,44,.55);
+  --paper:#26202C; --on-paper:var(--stock-card); --ring:rgba(38,32,44,.55); --pill-fill:transparent;
   background:var(--stock-card); color:var(--paper); border-radius:var(--radius-card);
   padding:var(--sp-5) var(--sp-4) var(--sp-4); text-align:center; position:relative;
 }
@@ -214,14 +280,13 @@
   position:absolute; top:-8px; left:50%; transform:translateX(-50%) rotate(-2deg);
   width:64px; height:18px; background:var(--amber-tint); opacity:.85;
 }
-.p-empty-note-head{ font-family:var(--hand); font-size:var(--fs-hero); margin:var(--sp-2) 0 var(--sp-1); }
+.p-empty-note-head{ font-family:var(--hand); font-weight:700; font-size:var(--fs-hero); margin:var(--sp-2) 0 var(--sp-1); }
 .p-empty-note-sub{ font-family:var(--body); font-size:var(--fs-body); margin:0 0 var(--sp-3); }
 /* UN5 point 1: the library empty state's own Choose files/Choose folder
    pair -- emptyNote()'s `actions` option, stacked full-width since the
    card itself is already centred and narrow. */
 .p-empty-note-actions{ display:flex; flex-direction:column; gap:var(--sp-2); }
 .p-empty-note-actions .p-btn{ width:100%; }
-.p-empty-note .p-btn--primary{ color:var(--stock-card); }
 .p-empty-note-link{
   display:block; width:100%; margin-top:var(--sp-2); padding:var(--sp-1) 0; border:0; background:none;
   font-family:var(--body); font-size:var(--fs-body); color:var(--paper); text-decoration:underline; text-underline-offset:2px;

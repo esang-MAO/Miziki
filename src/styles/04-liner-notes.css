@@ -1,7 +1,6 @@
 /* ---------- liner notes / credits / search chips ---------- */
 .credit-section{margin:0 0 18px}
-.credit-section h3{font-family:var(--display);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;
-  color:var(--muted);margin:0 0 var(--sp-2)}
+.credit-section h3{margin:0 0 var(--sp-2)}
 .credit-row{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);
   font-size:var(--fs-body)}
 .credit-row:last-child{border-bottom:none}
@@ -11,8 +10,7 @@
   font:inherit;cursor:pointer;padding:0}
 .credit-note{font-size:var(--fs-caption);line-height:1.55;color:var(--paper);white-space:pre-wrap;margin:0 0 10px}
 /* AU10 (docs/16_AUDIO.md §5): "12″ EP · 45 RPM" under the title. */
-.credit-format-line{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;
-  color:var(--paper);margin:0 0 var(--sp-2)}
+.credit-format-line{color:var(--paper);margin:0 0 var(--sp-2)}
 .credit-toggle{font-size:var(--fs-caption);color:var(--muted);text-decoration:underline;background:none;border:0;cursor:pointer;padding:0}
 
 /* RF23 (docs/12_REFINE.md): the person view's "N friends have records
@@ -23,13 +21,6 @@
 .credit-friends-list li{margin:var(--sp-1) 0}
 .credit-friends-list .link-btn{font-size:var(--fs-caption)}
 .search-chips{display:flex;flex-wrap:wrap;gap:6px;margin:var(--sp-2) 0}
-.search-chip{border:1px solid var(--line);border-radius:12px;padding:var(--sp-1) 10px;font-size:var(--fs-caption);color:var(--muted);
-  background:rgba(255,255,255,.03)}
-/* LB9 (docs/36A_LIBRARY_AND_LAUNCH.md point 2): the type filter's own
-   "filled when on" state (decision 14) -- same posture as .p-seg's
-   selected-segment fill (05-parts.css), just on the existing chip shape
-   rather than a new control. */
-.search-chip.is-active{background:var(--paper);color:var(--sky1);border-color:var(--paper);font-weight:600}
 /* "Searching artist: Theo" -- shown only when the query used the field:
    syntax (updateSearchHint(), src/library/search.js). */
 .search-hint{font-size:var(--fs-caption);color:var(--muted);margin:2px 0 var(--sp-2)}
@@ -49,8 +40,8 @@
    pressing-tier ranking (see library/credits.js's own comment). */
 .dynamics-note{margin:0 0 var(--sp-4);padding-top:var(--sp-2);border-top:1px solid var(--line)}
 .dynamics-head{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-2)}
-.dynamics-label{font-family:var(--display);font-size:var(--fs-caption);letter-spacing:.08em;text-transform:uppercase;color:var(--paper)}
-.dynamics-gain{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+.dynamics-label{color:var(--paper)}
+.dynamics-gain{white-space:nowrap}
 .dynamics-meter{height:4px;border-radius:2px;background:var(--line);margin:var(--sp-2) 0;overflow:hidden}
 .dynamics-meter span{display:block;height:100%;background:var(--cream)}
 .dynamics-sentence{font-size:var(--fs-caption);color:var(--muted);margin:0}
@@ -98,9 +89,9 @@
 .mark-flags[hidden]{display:none}
 .mark-flag{position:absolute;bottom:0;width:44px;height:44px;transform:translateX(-50%);
   display:flex;align-items:flex-end;justify-content:center;padding:0;border:0;background:none;cursor:pointer}
-.mark-flag-tag{font-family:var(--hand);font-weight:700;font-size:15px;line-height:1.1;color:var(--sticker-ink);
+.mark-flag-tag{font-family:var(--hand);font-weight:700;line-height:1.1;color:var(--sticker-ink);
   background:var(--stock-manila);border-radius:8px;padding:0 6px 2px;min-width:20px;text-align:center;
-  transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+  transform:rotate(-2deg);box-shadow:0 1px 2px rgba(0,0,0,.25);font-size:var(--fs-row)}
 .mark-flag-line{position:absolute;top:100%;left:50%;width:1px;height:var(--mark-drop);
   background:var(--cream);pointer-events:none}
 .mark-flag:focus-visible{outline:none}
@@ -112,7 +103,6 @@
 .marks-row{display:flex;align-items:center;gap:var(--sp-2);border-bottom:1px solid var(--line)}
 .marks-row-go{flex:1;display:flex;align-items:center;gap:var(--sp-3);min-height:52px;padding:0;border:0;
   background:none;color:var(--paper);text-align:left;cursor:pointer}
-.marks-row-go .mark-flag-tag{font-size:17px}
 .marks-row-time{font-family:var(--body);font-size:var(--fs-row);font-variant-numeric:tabular-nums}
 .marks-row-x{width:44px;height:44px;flex:0 0 auto;padding:0;border:0;background:none;color:var(--muted);
   font-size:20px;cursor:pointer}

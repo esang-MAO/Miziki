@@ -21,14 +21,12 @@
 
 .profile-empty-cover{display:flex;align-items:center;justify-content:center;color:var(--muted);
   font-size:var(--fs-hero);opacity:.6}
-.profile-empty{border:1px dashed var(--line);border-radius:8px;padding:var(--sp-4);text-align:center;margin-top:14px}
+.profile-empty{border:1px dashed var(--line);border-radius:var(--radius-panel);padding:var(--sp-4);text-align:center;margin-top:14px}
 .profile-empty p{margin:0;font-size:var(--fs-caption);color:var(--muted)}
 
-.profile-section{width:100%;background:var(--raised);border:1px solid var(--line);border-radius:14px;
-  text-align:left;margin-top:18px;padding:var(--sp-4)}
-/* Its font, case and colour are the shared section label's
-   (25-day-arc-v2.css). */
-.profile-section-head{margin:0;font-weight:600;display:flex;align-items:center;justify-content:space-between;
+.profile-section{width:100%;background:var(--raised);border:1px solid var(--line);
+  text-align:left;margin-top:18px;padding:var(--sp-4);border-radius:var(--radius-panel)}
+.profile-section-head{display:flex;align-items:center;justify-content:space-between;
   padding-bottom:10px;border-bottom:1px solid var(--line)}
 /* Both the Achievements div and the Collection button share the bordered
    card look above now (one style for the whole tab); this rule is just
@@ -49,8 +47,8 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
    forward button) fades rather than hides, so the row's width never
    shifts as someone browses back and forward through it. */
 .listening-season-header{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:20px}
-.listening-season-nav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);
-  background:var(--panel);color:var(--paper);font-family:var(--body);font-size:var(--fs-title);line-height:1}
+.listening-season-nav{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:1px solid var(--ring);
+  background:var(--pill-fill);color:var(--paper);font-family:var(--body);font-size:var(--fs-title);line-height:1}
 .listening-season-nav:disabled{opacity:.3}
 .listening-season-title{flex:1;min-width:0;text-align:center}
 /* font/weight/color now live on .p-title (05-parts.css); this stays for
@@ -81,34 +79,23 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
    own sticker (18-storefront.css's .pressing-card-found) -- a "paper
    sticker," per the spec, never the app's one reserved accent (--amber
    never signals state, CLAUDE.md). */
-.listening-played-sticker{display:inline-block;font-family:var(--hand);font-size:var(--fs-body);
-  color:#5A4A3A;margin-top:4px}
+.listening-played-sticker{display:inline-block;font-family:var(--hand);
+  color:#5A4A3A;margin-top:4px;font-size:var(--fs-row);font-weight:700}
 
 .settings-section{margin-top:22px}
-.settings-section-head{font-weight:500;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:var(--sp-3)}
-/* DA4 (docs/DAY_ARC.md, docs/design/day-arc/README.md): a 2x2 grid once
-   Nychthemeron made this a four-button row — "the grid gives the long
-   word room at 320-390px." Overrides .seg's own display:flex (16-
-   edit-sheet.css) the same way this rule's pre-DA4 width:100% already
-   did — later in the cascade, equal specificity. white-space:normal is
-   a defensive fallback, not something the four labels are expected to
-   actually need at this width — "wrap rather than truncate" per the
-   doc's own instruction, in case a very large text-zoom setting ever
-   makes one not fit. */
-/* FT6 (docs/41_FIT.md): one row of four. UN4 shortened Nychthemeron's
-   label to "Sun", so the 2x2 grid only cost a row. */
-.settings-appearance{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.settings-appearance button{text-align:center;white-space:normal;line-height:1.3}
+.settings-section-head{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:var(--sp-3)}
+/* the four theme choices, one row (the shared switcher, 05-parts.css) */
+.settings-appearance{width:100%}
 .settings-link-row{display:flex;align-items:center;justify-content:space-between;width:100%;
-  background:none;border:0;border-bottom:1px solid var(--line);color:var(--paper);font-size:var(--fs-body);
-  padding:14px 2px;text-align:left}
+  background:none;border:0;border-bottom:1px solid var(--line);color:var(--paper);
+  padding:14px 2px;text-align:left;font-size:var(--fs-row);font-weight:500}
 .settings-link-row:last-child{border-bottom:0}
 .settings-link-row .g-chev{color:var(--muted)}
 /* AU6 (docs/16_AUDIO.md §3): the EQ row's own state text ("CUSTOM · ON"),
    grouped with the chevron so a 3rd flex child doesn't get spaced evenly
    across .settings-link-row's own justify-content:space-between. */
 .settings-link-right{display:flex;align-items:center;gap:8px}
-.settings-link-value{font-size:var(--fs-caption);color:var(--muted)}
+.settings-link-value{font-size:var(--fs-caption);font-weight:400;color:var(--muted)}
 
 /* DA5 (docs/DAY_ARC.md, docs/design/day-arc/README.md "Listening
    rhythm"): the profile-home card — a 7-wedge phase ring (a plain CSS
@@ -117,7 +104,7 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
    verdict, and "a record for each phase" rows. QC3 (docs/24_QUIET_COUNTS.md)
    removed the locked "N of 20 plays" card this rule used to style — below
    the gate, nothing renders at all now. */
-.rhythm-card{margin-top:22px;border:1px solid var(--line);border-radius:6px;padding:var(--sp-4)}
+.rhythm-card{margin-top:22px;border:1px solid var(--line);padding:var(--sp-4);border-radius:var(--radius-panel)}
 /* font/case/color now live on .p-label (05-parts.css); this stays for
    the underline and the gap below it. */
 .rhythm-card-head{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
@@ -126,7 +113,7 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
   display:grid;place-content:center}
 .rhythm-ring-center{width:62%;height:62%;border-radius:50%;background:var(--panel);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
-.rhythm-ring-center b{font-family:var(--display);font-size:var(--fs-title);line-height:1}
+.rhythm-ring-center b{font-family:var(--display);font-size:var(--fs-title);line-height:1;font-weight:600}
 .rhythm-ring-center span{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
   text-transform:uppercase;color:var(--muted)}
 .rhythm-legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -169,9 +156,9 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
   background-size:cover;background-position:center;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
 .slipmat-plus{position:absolute;inset:0;display:grid;place-content:center;font-size:var(--fs-hero);color:var(--muted)}
 .slipmat-actions{margin-top:var(--sp-3)}
-.slipmat-editor{margin-top:14px;padding:14px;border:1px solid var(--line);border-radius:10px;background:var(--raised)}
+.slipmat-editor{margin-top:14px;padding:var(--sp-4);border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--raised)}
 .slipmat-editor-title{font-size:var(--fs-caption);font-weight:600;margin-bottom:var(--sp-3)}
-.slipmat-drop{min-height:130px;border:1.5px dashed var(--line);border-radius:12px;display:grid;
+.slipmat-drop{min-height:130px;border:1px dashed var(--line);border-radius:var(--radius-panel);display:grid;
   place-content:center;justify-items:center;text-align:center;gap:var(--sp-2);padding:var(--sp-3);margin-bottom:10px}
 .slipmat-drop.over{border-color:var(--paper)}
 .slipmat-error:empty{display:none}
@@ -187,14 +174,11 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
   font-weight:600;font-size:var(--fs-title);letter-spacing:.32em;padding-left:.32em;color:#EFE9DF;opacity:.9;
   text-shadow:0 1px 6px rgba(0,0,0,.5);pointer-events:none}
 .slipmat-zoom{display:flex;align-items:center;gap:10px;margin-bottom:6px}
-.slipmat-zoom-label{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
 .slipmat-zoom input{flex:1}
 
 /* PN1 (docs/62_RECORDS_LISTENING.md): Listening and Records side by side,
    under the back header, so you can hop between them without going back
    to your Profile. */
 .profile-jump{display:flex;gap:var(--sp-2);margin:0 0 var(--sp-3)}
-.profile-jump-chip{flex:1;appearance:none;border:1px solid var(--line);background:none;border-radius:999px;
-  padding:6px 12px;font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);cursor:pointer}
-.profile-jump-chip.on{background:var(--sel);color:var(--paper);border-color:var(--ring);font-weight:600;cursor:default}
-.profile-jump-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.profile-jump-chip{flex:1;cursor:pointer}
+.profile-jump-chip.on{cursor:default}

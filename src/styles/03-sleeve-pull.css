@@ -88,30 +88,25 @@
 /* FS5 (docs/25_FROM_SCRATCH.md point 1): the top row sits above the title
    now -- the kicker left, #playerOverflowBtn right. */
 .now-top-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-1);margin-bottom:var(--sp-1)}
-/* FS4's kicker style ("Side A", --muted, caps, --track-caps); :empty hides
+/* the kicker ("Side A") is the shared section label; :empty hides
    it outright when there's no side to show (Sides off, or no album). When
    it's hidden, #playerOverflowBtn is .now-top-row's only visible flex
    child, and justify-content:space-between collapses a single child to
    flex-start -- the button would land on the left instead of the right.
    margin-left:auto keeps it pinned right either way, with no effect when
    the kicker is showing (space-between already pushes it there). */
-.now-kicker{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted)}
 .now-kicker:empty{display:none}
-#playerOverflowBtn{margin-left:auto}
 /* CG6 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): easy to find in
    Light and Dark. The dots had no size or fill of their own, so they drew
    in the SVG default black, all but invisible on the dark player. They
    take the title's color now (--paper: cream in Dark, ink in Light, and
-   the night phase's softer cream), at 22px, on a faint round chip of the
-   same color, in a 44px tap area. The negative margins keep the row's own
-   height and the button's right edge where the 26px button had them. */
-#playerOverflowBtn{position:relative;width:44px;height:44px;margin:-9px -11px calc(var(--sp-1) - 9px) auto;color:var(--paper)}
-#playerOverflowBtn::before{content:'';position:absolute;inset:6px;border-radius:50%;
-  background:color-mix(in srgb,var(--paper) 12%,transparent);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--paper) 14%,transparent);transition:background .15s}
-#playerOverflowBtn[aria-expanded="true"]::before{background:color-mix(in srgb,var(--paper) 22%,transparent)}
-#playerOverflowBtn svg{position:relative;width:22px;height:22px;fill:currentColor}
+   the night phase's softer cream), at 22px. PL1: the chip behind them is
+   the round button every screen has (05-parts.css). The negative margins
+   keep the row's own height, and put the drawn circle on the page's right
+   edge; margin-left:auto keeps it there with no kicker beside it. */
+#playerOverflowBtn{margin:-9px -4px calc(var(--sp-1) - 9px) auto}
+#playerOverflowBtn[aria-expanded="true"]::before{background:var(--sel)}
+#playerOverflowBtn svg{width:22px;height:22px;fill:currentColor}
 /* title row is just the title now -- Credits/notes, Favorite and Share
    moved into the overflow menu (point 1). */
 .now-title-row{display:flex;align-items:center;justify-content:center}
@@ -161,30 +156,31 @@
 @media (max-width:1023px){
   .now .now-bottom-row{margin-top:clamp(var(--sp-2),1.8vh,var(--sp-4));margin-top:clamp(var(--sp-2),1.8dvh,var(--sp-4))}
 }
-.now .spec{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);letter-spacing:.06em}
+.now .spec{color:var(--muted)}
 /* PL8 item 10 (docs/19_PLAYER.md): #trackSpec alone is tappable (its own
    Untouched/Converted/Shaped state) -- #trackSpecPhase, the sibling .spec
    just below it, is not. */
 #trackSpec{cursor:pointer}
 /* FS5 (docs/25_FROM_SCRATCH.md point 6): the bottom row -- phase pill
    left, Focus pill + queue icon right. */
-.now-bottom-row{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-top:var(--sp-4)}
+.now-bottom-row{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:var(--sp-4)}
 /* --accent-text, not raw --amber: this is actual small text on the sky
    background, and plain --amber doesn't clear 4.5:1 there at this size
    (tests/unit/contrast.test.js) -- --accent-text is the amber family's
    own small-text-safe variant, same reasoning RF12 already gives it
    everywhere else amber-family text sits under 18px. */
-.now-phase-pill{display:flex;align-items:center;gap:6px;color:var(--accent-text);
-  font-family:var(--body);font-size:var(--fs-body);font-weight:500}
-.now-phase-glyph{width:18px;height:18px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;
-  stroke-linecap:round;stroke-linejoin:round}
-.now-bottom-right{display:flex;align-items:center;gap:var(--sp-2)}
-/* FS10 (docs/25_FROM_SCRATCH.md point 1): "outlined (1px rgba(239,233,
-   223,.32), 6% fill), three-ring icon, 'Focus'." */
-.now-focus-pill{display:flex;align-items:center;gap:6px;font-family:var(--body);font-size:var(--fs-caption);
-  font-weight:500;color:var(--paper);border:1px solid var(--pill-edge);
-  background:var(--pill-fill);border-radius:999px;padding:6px 14px}
-.now-focus-pill svg{width:16px;height:16px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.5}
+.now-phase-pill{color:var(--accent-text)}
+/* PL1 (docs/73_PILLS_AND_LETTERING.md): four pieces on one line, "Golden
+   hour" the longest of them, so this row's pills are a little tighter and
+   the queue button's margins take back its tap area. */
+.now-bottom-row .now-phase-pill, .now-bottom-row .now-focus-pill{padding:0 10px;gap:5px}
+.now-bottom-row .icon-btn{margin:-4px -4px -4px -2px}
+@media (max-width:389px){ .now-bottom-row .now-focus-pill svg{display:none} }
+@media (max-width:350px){ .now-bottom-row .now-phase-glyph{display:none} }
+.now-phase-glyph{flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.7;
+  stroke-linecap:round;stroke-linejoin:round;width:15px;height:15px}
+.now-bottom-right{display:flex;align-items:center;gap:5px}
+.now-focus-pill svg{width:15px;height:15px;flex:0 0 auto;fill:none;stroke:currentColor;stroke-width:1.5}
 
 /* FS5 point 8: "after dark" -- night only, the player's own cream/muted
    dim and the label loses ~20% brightness. A local override of the two
@@ -198,9 +194,6 @@
    used in light, where it turned the player's text almost white. */
 .player-overlay[data-phase="night"]{--cream:var(--night-cream);--muted:var(--night-muted);--paper:var(--night-paper)}
 .player-overlay[data-phase="night"] .label{filter:brightness(.8)}
-
-.icon-btn{flex:0 0 auto;width:26px;height:26px;border-radius:50%;display:grid;place-content:center;
-  font-size:var(--fs-row);color:var(--muted);margin-bottom:var(--sp-1)}
 
 /* FS10: hides the overflow menu's/bottom row's own Queue affordances
    while Focus is on, independent of their own "hidden until a track is
@@ -226,18 +219,15 @@
 /* UN11 (docs/36_UNIFORMITY.md point 4): "Done" becomes a secondary
    button, not bare text -- the shared .p-btn look (05-parts.css) applied
    via a class on the element itself (miziki.html), so this rule only
-   needs to toggle it on; min-height:44px/padding already come from
-   .p-btn, just overridden smaller to fit this compact top-row spot. */
-.player-overlay.focus-on .focus-done-btn{display:inline-flex;min-height:32px;padding:6px var(--sp-3)}
+   needs to toggle it on; the small pill (PL1), to fit this top row. */
+.player-overlay.focus-on .focus-done-btn{display:inline-flex}
 .player-overlay.focus-on #trackSpec,
 .player-overlay.focus-on #trackSpecPhase,
 .player-overlay.focus-on #nowBottomRow{display:none}
 /* Point 3: "between sides" restyles the existing flip action
    (docs/15_SURFACE_NOISE.md §4's own #flipPrompt, now GS5's
-   docs/30_GROOVES_AND_SHELF.md) rather than adding a new one -- outlined,
-   not the solid everyday .cta. #runoutPutAwayBtn is already a borderless
-   .link-btn, so it needs no Focus-mode override of its own. */
-.player-overlay.focus-on #flipPrompt{background:none;border:1px solid var(--pill-edge);color:var(--paper)}
+   docs/30_GROOVES_AND_SHELF.md) rather than adding a new one: the plain
+   44px pill it already is everywhere, so it needs no rule here. */
 .focus-status-line{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);margin:var(--sp-1) 0 0}
 .focus-status-line:empty{display:none}
 
@@ -255,7 +245,7 @@
 .resting-kicker{color:var(--phase-ink)}   /* TX1: mixed with ink in light (22-theme.css) */
 /* RW4: "Side A · ended 6:31 PM," mono, on the right -- the --data
    whitelist's own "share-card timestamps" case (CLAUDE.md). */
-.resting-meta{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.resting-meta{flex:0 0 auto;white-space:nowrap}
 .resting-meta:empty{display:none}
 .resting-body{font-family:var(--body);font-size:var(--fs-body);color:var(--paper);margin:var(--sp-1) 0 var(--sp-2)}
 /* TP4 (docs/44_TEST_PRESSINGS.md): between a test pressing's sides, the
