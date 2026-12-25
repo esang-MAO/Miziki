@@ -153,31 +153,23 @@
   margin-bottom:var(--sp-3);
 }
 .sd-phase-word{
-  margin:0; font-family:var(--display); font-size:var(--fs-hero); line-height:var(--lh-hero);
-  letter-spacing:var(--track-display); color:var(--paper);
+  margin:0; font-family:var(--display); font-weight:600; font-size:var(--fs-hero); line-height:var(--lh-hero);
+  color:var(--paper);
 }
 .sd-trend-rate{ flex:none; text-align:right; }
 .sd-trend-word{
   display:block; font-family:var(--body); font-size:var(--fs-caption); color:var(--muted);
 }
-.sd-trend-rate b{
-  display:block; font-family:var(--data); font-size:var(--fs-row); font-variant-numeric:tabular-nums;
-  color:var(--paper); font-weight:500;   /* HD6: Plex Mono's heaviest face; 600 was faked */
-}
+.sd-trend-rate b{ display:block; font-weight:600; color:var(--paper); }
 
 /* FS12 point 2: the disc's own "LIVE" mono badge over the time -- hidden
    while previewing (dial-view.js's paintDayView(), S.previewMin !== 0). */
-.day-dial-live{
-  display:block; font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.14em;
-  text-transform:uppercase; color:var(--on-accent); opacity:.8; margin-bottom:1px;
-}
+.day-dial-live{ display:block; color:var(--on-accent); opacity:.8; margin-bottom:1px; }
 
-/* FS12 point 2: "Through the night" -- Antonio 20, a different treatment
-   from the shared mono section-label look below on purpose (it's a real
-   heading, not a caption), so it gets its own class rather than widening
-   .sd-heading's shared contract. */
+/* FS12 point 2: "Through the night" -- a real heading, not a label, so
+   Antonio 20. */
 .sd-night-heading{
-  margin:22px 0 var(--sp-2); font-family:var(--display); font-size:var(--fs-title);
+  margin:22px 0 var(--sp-2); font-family:var(--display); font-weight:600; font-size:var(--fs-title);
   line-height:var(--lh-title); color:var(--paper);
 }
 
@@ -197,16 +189,16 @@
    the other two, which stay cut. */
 .sd-night-card{
   display:flex; flex-direction:column; gap:6px;
-  padding:var(--sp-3) var(--sp-4); border-radius:var(--radius-card);
+  padding:var(--sp-3) var(--sp-4); border-radius:var(--radius-panel);
   background:var(--panel); margin-bottom:var(--sp-3);
 }
 .sd-night-card[hidden]{ display:none; }
 .sd-night-card-head{ display:flex; align-items:baseline; justify-content:space-between; }
 .sd-night-card-head h3{
   margin:0; font-family:var(--display); font-weight:600; font-size:var(--fs-hero); line-height:var(--lh-hero);
-  letter-spacing:var(--track-display); text-transform:uppercase; color:var(--paper);
+  text-transform:uppercase; color:var(--paper);
 }
-.sd-night-card-head span{ font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.06em; color:var(--paper); }
+.sd-night-card-head span{ color:var(--paper); }
 
 /* §4.2 item 4 (PR 5) / FS12 point 2: the hint row + the Now pill
    (sentence case, Archivo -- replaces the caps "NOW" button and the
@@ -215,18 +207,7 @@
   display:flex; align-items:center; justify-content:flex-end; gap:var(--sp-2); margin-bottom:var(--sp-4);
   font-family:var(--body); font-size:var(--fs-caption); color:var(--muted);
 }
-.sd-now-btn{
-  flex:none; min-width:44px; min-height:28px; padding:0 var(--sp-3);
-  border-radius:999px; border:1px solid var(--line); background:transparent;
-  color:var(--muted); font-family:var(--body); font-size:var(--fs-caption); font-weight:500;
-  touch-action:manipulation;
-}
-/* Filled amber while a preview is active (S.previewMin !== 0) — toggled
-   by dial-view.js's renderDialView(), the same "repaint reflects state"
-   shape every other readout on this view already uses. */
-.sd-now-btn.previewing{
-  background:var(--paper); border-color:var(--paper); color:var(--on-paper);
-}
+.sd-now-btn{ flex:none; }
 
 
 /* ============== §4.3 (PR 6): the Sound view ============== */
@@ -238,73 +219,17 @@
    .sound-dial-label/.sound-dial-tone-caption, #sdSkySoundA/B's own
    .sd-sky-bg-sound height) went with it. */
 
-/* UN4 (docs/36_UNIFORMITY.md point 7): Sound view's section labels move
-   onto .p-label (05-parts.css, Archivo caps) -- out of the shared mono-
-   caps family below, which every other screen (Library tools, Settings,
-   Profile home, Share) still uses unchanged. */
-.sd-section-label{
-  font-family:var(--body); font-weight:600; font-size:var(--fs-caption); letter-spacing:var(--track-caps);
-  text-transform:uppercase; color:var(--muted);
-  margin:var(--sp-1) 0 6px;
-}
+.sd-section-label{ margin:var(--sp-1) 0 6px; }
 
 /* FS12 point 3: everything below the Vinyl row only applies to Vinyl --
    dimmed and inert (audio/mode.js's setMode()) while it's off. */
 .sd-sound-dim{ opacity:.4; }
 
-/* FS12 point 3: "Vinyl as the first row: Antonio 28 label" -- upsized/
-   restyled for just this one row, now toggleRow()'s own .p-toggle-label
-   (UN4, docs/36_UNIFORMITY.md point 7) rather than .row .k. */
-.sd-vinyl-label{
-  font-family:var(--display); font-size:var(--fs-hero); line-height:var(--lh-hero);
-  letter-spacing:var(--track-display); color:var(--paper);
-}
 
 /* FS12 point 3: the Fine-tune/EQ rows reuse .settings-link-row/
    .settings-link-right/.settings-link-value/.g-chev as-is (src/styles/
    17-profile.css) -- the same row shape Profile's own EQ row already
    uses, not a second copy. */
-
-/* One section-label look for every tab (the design mocks' own ".sec":
-   mono, 10px, .14em, uppercase, muted). Each rule below keeps its own
-   margin/padding/border; only the type treatment is shared, so Library
-   tools, Sundown, Sound, Settings and the Profile home read the same. */
-.lib-tools-caption,
-.settings-section-head,
-.profile-section-head,
-.share-section-label{
-  font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.14em; text-transform:uppercase; color:var(--muted);
-}
-
-/* §4.3 item 3 / FS12 point 1: one shared look for every "pick one of N"
-   group in the sheet -- the Day|Sound tabs (2), the depth control (5),
-   and every other group here. UN4 (docs/36_UNIFORMITY.md point 2): the
-   look itself (padding, font-size, white-space, the pressed fill) is now
-   .p-seg's (05-parts.css), since .sd-tabs/.sd-drift-seg/.sd-preset-seg/
-   .sd-depth-seg/.sd-surface-noise-seg/.sd-night-pitch-seg are aliased
-   onto .p-seg there. This file keeps only the per-group column count --
-   that's layout, not look -- plus .sd-tabs' own aria-selected (tablist)
-   in place of aria-pressed. The old fixed 12px font-size + overflow:
-   hidden here is what cut night-depth's labels to "Gentl"/"Mediu"/
-   "Deepe" -- .p-seg already wraps instead of clipping. */
-.sd-tabs,
-.sd-drift-seg,
-.sd-preset-seg,
-.sd-depth-seg,
-.sd-surface-noise-seg,
-.sd-night-pitch-seg{
-  display:grid; grid-template-columns:repeat(3, minmax(0, 1fr));
-}
-.sd-tabs,
-.sd-night-pitch-seg{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
-.sd-depth-seg{ grid-template-columns:repeat(5, minmax(0, 1fr)); }
-/* FT5 (docs/41_FIT.md): five one-word options in a 328px-wide desktop
-   panel (or a 375pt phone) leave "Deepest" no room inside .p-seg's 8px
-   side padding, so it ran past its own segment -- 4px a side here gives
-   it the room without shrinking the type. */
-.sd-depth-seg button{ padding-left:var(--sp-1); padding-right:var(--sp-1); }
-.sd-tabs button[aria-selected="true"]{ background:var(--paper); color:var(--sky1); font-weight:600; }
-
 
 /* §4.3 item 4: four character cards, 2x2 — read-only readouts of the
    current (drifted) value; presets below are how they're set. */
@@ -312,17 +237,13 @@
   display:grid; grid-template-columns:repeat(2, 1fr); gap:var(--sp-2); margin-bottom:18px;
 }
 .sd-charcard{
-  box-sizing:border-box; width:100%; padding:9px var(--sp-3) 10px; border-radius:14px;
+  box-sizing:border-box; width:100%; padding:var(--sp-3) var(--sp-4) 14px; border-radius:var(--radius-panel);
   background:var(--panel); border:1px solid var(--line);
   display:flex; flex-direction:column; gap:2px; text-align:left;
   font-family:inherit; color:inherit; min-height:44px; cursor:pointer;
 }
 .sd-charcard[aria-expanded="true"]{ border-color:var(--paper); }
-.sd-charcard-label{
-  margin:0; font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.1em; text-transform:uppercase;
-  color:var(--muted);
-}
-.sd-charcard b{ font-family:var(--display); font-size:var(--fs-title); line-height:1.1; color:var(--paper); }
+.sd-charcard b{ font-size:var(--fs-row); font-weight:600; line-height:var(--lh-row); color:var(--paper); }
 .sd-charcard-track{
   position:relative; margin-top:5px; height:4px; border-radius:2px; background:var(--field);
 }
@@ -338,7 +259,7 @@
    than squeezing into one card's own half-width column. */
 .sd-charcard-fine{
   grid-column:1 / -1; box-sizing:border-box; display:flex; flex-direction:column; gap:var(--sp-2);
-  margin:-var(--sp-1) 0 var(--sp-1); padding:var(--sp-2) var(--sp-3); border-radius:10px;
+  margin:-var(--sp-1) 0 var(--sp-1); padding:var(--sp-3) var(--sp-4); border-radius:var(--radius-panel);
   background:var(--raised); border:1px solid var(--line);
 }
 /* an author display:flex above would otherwise always beat the UA
@@ -348,53 +269,32 @@
 .sd-charcard-fine[hidden]{ display:none; }
 .sd-charcard-fine-row{ display:flex; align-items:center; gap:10px; }
 .sd-charcard-fine-row input[type="range"]{ flex:1; }
-.sd-charcard-fine-row span{
-  flex:none; min-width:34px; text-align:right; font-family:var(--data); font-size:var(--fs-caption);letter-spacing:.08em; color:var(--muted);
-}
+.sd-charcard-fine-row span{ flex:none; min-width:34px; text-align:right; }
 
 /* RF28 ("what am I hearing"): press-and-hold audition buttons. aria-pressed
    is the only state that ever changes here -- src/wiring/character.js sets
    it true on pointerdown and false on release, same moment the hold itself
    starts/stops in audio/engine.js. */
-.sd-audition-btn{
-  align-self:flex-start; box-sizing:border-box; padding:6px var(--sp-3); border-radius:var(--radius-control);
-  background:var(--field); border:1px solid var(--line); color:var(--muted);
-  font-family:var(--data); font-size:var(--fs-caption); letter-spacing:.02em;
-  cursor:pointer; touch-action:manipulation; -webkit-user-select:none; user-select:none;
-}
-.sd-audition-btn[aria-pressed="true"]{ background:var(--paper); color:var(--on-paper); border-color:var(--paper); }
+.sd-audition-btn{ align-self:flex-start; cursor:pointer; -webkit-user-select:none; user-select:none; }
 /* UN4 (docs/36_UNIFORMITY.md point 7): "Hear it without Vinyl" becomes a
-   full-width secondary button (.p-btn's own look, 05-parts.css) -- its
-   own rule rather than the small per-card "Hear it alone" chip look
-   .sd-audition-btn still gives those (unnamed by this plan step), since
-   the two no longer share a look even though both are the same press-
-   and-hold mechanism (src/wiring/character.js). Stays tap-to-toggle with
-   aria-pressed (Oct 30 decision), just restyled when pressed to match
-   .p-btn--primary instead of the small chip's own fill. */
-.sd-audition-pure{
-  align-self:stretch; width:100%; box-sizing:border-box; text-align:center; margin:0 0 18px;
-  min-height:44px; border-radius:10px; padding:11px var(--sp-4);
-  font-family:var(--body); font-size:15px; font-weight:500; letter-spacing:0;
-  border:1.5px solid var(--ring); background:none; color:var(--paper);
-}
-.sd-audition-pure[aria-pressed="true"]{ background:var(--paper); color:var(--sky1); border-color:transparent; }
+   full-width secondary button (.p-btn's own look, 05-parts.css) rather
+   than the small per-card "Hear it alone" pill. Stays tap-to-toggle with
+   aria-pressed (Oct 30 decision), filled like .p-btn--primary while on. */
+.sd-audition-pure{ align-self:stretch; width:100%; margin:0 0 18px; }
 
 /* Home tab, brought in line with the other three: section heads use the
-   same mono label + hairline as Settings/Library tools instead of the
+   same label + hairline as Settings/Library tools instead of the
    big display heading Profile's storefront keeps (scoped to #homeBody so
    that page is untouched), and the feed's former inline styles live here. */
 #homeBody .store-section-head{
   margin:22px 0 10px; padding-bottom:10px; border-bottom:1px solid var(--line);
 }
-#homeBody .store-section-head h2{
-  font-family:var(--data); font-size:var(--fs-caption); font-weight:400; letter-spacing:.14em; color:var(--muted);
-}
-/* FS9 (docs/25_FROM_SCRATCH.md point 2): "This morning" opts back into
-   the display heading the line above takes away -- scoped to this one
+/* FS9 (docs/25_FROM_SCRATCH.md point 2): "This morning" is a display
+   heading, not a label -- scoped to this one
    section only (home.js's own home-section-head--display modifier). */
 #homeBody .store-section-head.home-section-head--display h2{
-  font-family:var(--display); font-weight:700; font-size:var(--fs-title); line-height:var(--lh-title);
-  letter-spacing:.01em; text-transform:none; color:var(--paper);
+  font-family:var(--display); font-weight:600; font-size:var(--fs-title); line-height:var(--lh-title);
+  letter-spacing:0; text-transform:none; color:var(--paper);
 }
 /* The "from friends" muted kicker beside it -- #homeBody .store-section-head
    is already a flex row with justify-content:space-between. */

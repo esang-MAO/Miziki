@@ -66,7 +66,7 @@
    since this is a passing position marker, not a heading. Archivo 14 for
    the artist already matches --fs-body exactly. */
 .crate-letter-line{display:flex;align-items:baseline;gap:6px;min-width:0}
-.crate-letter-line-letter{font-family:var(--display);font-weight:700;font-size:18px;color:var(--paper);flex:none}
+.crate-letter-line-letter{font-family:var(--display);font-size:18px;color:var(--paper);flex:none;font-weight:600}
 .crate-letter-line-artist{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* CR14 (docs/14_CRATE_SECTIONS.md PR 2): previous/next arrows, the active
@@ -77,7 +77,7 @@
   margin-bottom:var(--sp-2)}
 /* 44px to tap; the negative margin keeps the row's own height */
 .crate-section-arrow{background:none;border:none;padding:0;width:44px;height:44px;margin:-8px 0;cursor:pointer;
-  font-family:var(--display);font-size:var(--fs-title);line-height:1;color:var(--muted-2)}
+  font-family:var(--display);font-size:var(--fs-title);line-height:1;color:var(--muted-2);font-weight:600}
 .crate-section-arrow:disabled{opacity:.25;cursor:default}
 .crate-section-mid{display:flex;flex-direction:column;align-items:center;gap:4px}
 /* FS6 (docs/25_FROM_SCRATCH.md point 3): Archivo 14/600, sentence case --
@@ -99,18 +99,10 @@
 .crate-section-chips-scroll{display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent 100%);
   mask-image:linear-gradient(to right,#000 calc(100% - 32px),transparent 100%);
-  padding:2px 32px 2px 0;scroll-padding-inline:4px}
+  padding:4px 32px 4px 0;scroll-padding-inline:4px} /* 4px: the chips' tap areas */
 .crate-section-chips-scroll::-webkit-scrollbar{display:none}
-/* "the current section is filled (--paper)" -- a filled background plus a
-   weight change, never amber (CLAUDE.md: "amber never signals state" --
-   a pressed/selected state is a ring, fill or weight change, not a colour
-   that wasn't already there). */
-.crate-section-chip{flex:none;font-family:var(--body);font-size:var(--fs-body);font-weight:500;
-  color:var(--muted);background:var(--field);border:none;border-radius:999px;
-  padding:6px var(--sp-3);cursor:pointer;white-space:nowrap}
-.crate-section-chip.current{background:var(--paper);color:var(--sky1);font-weight:600}
+.crate-section-chip{flex:none}
 /* CL6: a colour section's chip leads with a dot of its band */
-.crate-section-chip.has-swatch{display:inline-flex;align-items:center;gap:6px}
 .crate-section-chip.has-swatch::before{content:'';width:10px;height:10px;border-radius:50%;
   background:var(--chip-swatch);box-shadow:0 0 0 1px var(--line)}
 .crate-stage{position:relative;height:var(--crate-stage-h);overflow:hidden;perspective:1000px;perspective-origin:50% 30%;
@@ -230,16 +222,15 @@
   display:flex;align-items:center;justify-content:center;background:rgba(42,27,56,.08);
   font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.1em;
   text-transform:uppercase;opacity:.85;overflow:hidden;white-space:nowrap}
-.crate-divider-label{font-family:var(--display);font-weight:700;font-size:var(--fs-giant);letter-spacing:.02em;text-align:center;
-  line-height:1.05;word-break:break-word}
+.crate-divider-label{font-family:var(--display);font-size:var(--fs-giant);text-align:center;
+  line-height:1.05;word-break:break-word;font-weight:600}
 /* TY6 (docs/22_TYPE.md): the pre-drawn bin-word art replaces the Antonio
    text above for the four fixed words -- sized by height like a dropped-in
    wordmark, capped to the card's own stock width so "New arrivals"/"Staff
    picks" never spill past the inner rule (10-crate.css's own 14px inset). */
 .crate-divider-label-art{display:flex;justify-content:center}
 .crate-divider-label-art svg{height:38px;width:auto;max-width:100%}
-.crate-divider-meta{position:absolute;bottom:12px;left:0;right:0;text-align:center;
-  font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em}
+.crate-divider-meta{position:absolute;bottom:12px;left:0;right:0;text-align:center}
 /* FS6 (docs/25_FROM_SCRATCH.md point 4): the A-Z letter divider only --
    a kraft (manila) card, tilted -1.5deg, with a strip of tape at the top
    same visual language as .artist-history-tape (27-library-sleeves.css). */
@@ -249,29 +240,19 @@
 .crate-divider.crate-divider-letter{background:var(--stock-manila);transform:rotate(-1.5deg) scale(1.04)}
 .crate-divider-tape{position:absolute;top:-9px;left:50%;width:68px;height:18px;margin-left:-34px;
   background:rgba(239,233,223,.8);transform:rotate(2deg);z-index:1}
-/* 18px/20px aren't spec'd literally like the label's ~58px -- sized by eye
-   against the hand-lettered label and the card's own 54x22px tab box/14px
-   inset, not tied to a token since Caveat's own cap-height runs small for
-   its point size. */
-.crate-divider-tab-hand{font-family:var(--hand);font-weight:500;font-size:18px;letter-spacing:0;
+/* PL3: handwriting is one weight at three sizes (16, 20, 28); the tab and
+   the count line are the middle one. */
+.crate-divider-tab-hand{font-family:var(--hand);font-weight:700;font-size:var(--fs-title);line-height:1;letter-spacing:0;
   text-transform:none;background:none;opacity:1}
 .crate-divider-label-hand{font-family:var(--hand);font-weight:700;font-size:58px;letter-spacing:0;
   line-height:1}
-.crate-divider-meta-hand{font-family:var(--hand);font-weight:500;font-size:20px;letter-spacing:0;
+.crate-divider-meta-hand{font-family:var(--hand);font-weight:700;font-size:var(--fs-title);line-height:1;letter-spacing:0;
   text-transform:none}
-/* CR2 point 4: the divider catalog card's own PLAY ALL button — outlined
-   aubergine on cream, plays the bin/artist/letter/genre in order via the
-   divider item's own flattened idx list (crate/model.js's flatIdx()). */
-/* TY2: a button ("Play all") -- Archivo, sentence case. */
-.crate-divider-playall{display:inline-block;margin-top:var(--sp-2);
-  padding:var(--sp-1) var(--sp-4);border:1px solid #2A1B38;border-radius:var(--radius-control);
-  background:var(--cream);color:#2A1B38;font-family:var(--body);font-size:var(--fs-body);
-  font-weight:500;cursor:pointer}
-/* CL5 (docs/68_CRATE_IDEAS.md): Play all and Shuffle side by side;
-   Shuffle is the quieter outline of the two */
+/* CR2 point 4: a divider's Play all plays the bin/artist/letter/genre in
+   order via the divider item's own flattened idx list (crate/model.js's
+   flatIdx()). CL5 (docs/68_CRATE_IDEAS.md): Shuffle beside it is the
+   quieter outline of the two (05-parts.css's small pill). */
 .crate-divider-actions{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
-.crate-divider-actions>.crate-divider-playall{margin-top:0}
-.crate-divider-actions>.crate-divider-shuffle{background:none;color:var(--paper);border-color:var(--line)}
 /* CR14 (docs/14_CRATE_SECTIONS.md PR 2, "the letter rail moves to the left
    edge"): the rail is left-aligned now — plain letters, no box/border/
    pill chrome of their own (the rail-item rule below resets any default
@@ -288,21 +269,18 @@
   transition:opacity .2s;z-index:70}
 .crate-rail.crate-rail-hidden{opacity:0;pointer-events:none}
 .crate-rail.crate-rail-idle{opacity:0;pointer-events:none}
-.crate-rail-item{position:absolute;left:0;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.04em;
-  color:var(--muted-2);transform:translateY(-50%);white-space:nowrap;
+.crate-rail-item{position:absolute;left:0;color:var(--muted-2);transform:translateY(-50%);white-space:nowrap;
   background:none;border:none;padding:0;margin:0;cursor:pointer}
 .crate-rail-item.crate-rail-current{color:var(--paper);font-weight:500}
 .crate-rail-item.crate-rail-dim{opacity:.28}
 .crate-rail-bubble{position:fixed;width:68px;height:68px;border-radius:50%;background:var(--cream);color:#2A1B38;
-  display:grid;place-content:center;font-family:var(--display);font-weight:700;font-size:var(--fs-hero);letter-spacing:.02em;
+  display:grid;place-content:center;font-family:var(--display);font-weight:600;font-size:var(--fs-hero);
   pointer-events:none;z-index:60;box-shadow:0 8px 20px rgba(0,0,0,.4)}
 .crate-info{margin-top:var(--sp-3);min-height:84px}
-.crate-info h3{font-family:var(--display);font-weight:700;font-size:var(--fs-title);margin:0 0 2px;letter-spacing:.02em}
+.crate-info h3{font-family:var(--display);font-weight:600;font-size:var(--fs-title);margin:0 0 2px}
 .crate-info .crate-info-sub{font-size:var(--fs-caption);color:var(--muted);margin:0 0 2px}
-.crate-info .crate-info-meta{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);letter-spacing:.06em}
-.crate-now-chip{display:inline-flex;align-items:center;gap:6px;font-family:var(--body);font-size:var(--fs-caption);font-weight:500;
-  color:var(--paper);border:1px solid var(--paper);border-radius:12px;padding:var(--sp-1) 10px;
-  margin-left:10px;background:color-mix(in srgb,var(--cream) 10%,transparent)}
+.crate-info .crate-info-meta{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums}
+.crate-now-chip{margin-left:10px}
 /* CR1: "now-playing as text in the phase colour" — no pill, no border; the
    crate's header row (above) is a plain flex line, so this just needs to
    be inline text, coloured by the same --phase-color token the day arc
@@ -325,10 +303,7 @@
 /* FT3 (docs/41_FIT.md): now in the sort row (01-header.css
    .crate-now-slot), 36px to match the Sort pill so the row's height never
    changes when it appears. */
-.crate-topbar{display:none;align-items:center;gap:8px;height:36px;width:fit-content;max-width:100%;min-width:0;
-  padding:0 var(--sp-3) 0 10px;margin:0;
-  border:1px solid var(--line);border-radius:999px;background:var(--field);
-  font-family:var(--body);font-size:var(--fs-caption);font-weight:500;color:var(--paper);cursor:pointer}
+.crate-topbar{display:none;width:fit-content;max-width:100%;min-width:0;margin:0;cursor:pointer}
 .crate-topbar.show{display:flex}
 .crate-topbar-icon{flex:none;width:14px;height:14px;fill:currentColor}
 /* FT3 (docs/41_FIT.md): "Now playing: {album}" in whatever room the sort
@@ -359,7 +334,7 @@
 .crate-flat-item .t-name b,.crate-flat-item .t-name em{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crate-flat-item .t-name b{font-weight:500;font-size:var(--fs-row)}
 .crate-flat-item .t-name em{font-style:normal;font-size:var(--fs-body);color:var(--muted)}
-.crate-flat-divider{font-family:var(--display);font-weight:700;font-size:var(--fs-row);color:var(--muted);padding:var(--sp-1) 0}
+.crate-flat-divider{font-family:var(--display);font-size:var(--fs-row);color:var(--muted);padding:var(--sp-1) 0;font-weight:600}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 @media (prefers-reduced-motion:reduce){.crate-rail-bubble{transition:none}}
 
@@ -370,10 +345,10 @@
    cardboard lip this comment used to describe was removed — Ken's own
    call, 2026-10-21: "no longer needed in crate view.") */
 .crate-empty .crate-stage{height:138px}
-.crate-empty-card{--paper:#26202C;--ring:rgba(38,32,44,.55); /* cream in both themes, so its button is dark in both, like .p-empty-note */
+.crate-empty-card{--paper:#26202C;--on-paper:var(--cream);--ring:rgba(38,32,44,.55);--pill-fill:transparent; /* cream in both themes, so its button is dark in both, like .p-empty-note */
   margin-top:var(--sp-4);border-radius:var(--radius-card);background:var(--cream);color:#2A1B38;
   padding:var(--sp-5) var(--sp-4);text-align:center;box-shadow:var(--sh-2)}
-.crate-empty-title{font-family:var(--display);font-weight:700;font-size:var(--fs-hero);letter-spacing:.02em;margin:0 0 var(--sp-1)}
+.crate-empty-title{font-family:var(--display);font-weight:600;font-size:var(--fs-hero);margin:0 0 var(--sp-1)}
 .crate-empty-sub{font-size:var(--fs-caption);color:#5A4A38;margin:0 0 var(--sp-4)}
 
 /* CR3 (docs/13_CRATE.md) point 1: "one .crate-sticker element per card,
@@ -392,8 +367,8 @@
    stays mono (sample-rate/bit-depth is the mono whitelist's own item),
    so only these two override the base rule's font/size/transform/caps. */
 .crate-sticker-new,.crate-sticker-edition,.crate-sticker-friends,.crate-sticker-pulled{
-  font-family:var(--hand);font-weight:700;font-size:16px;letter-spacing:0;
-  text-transform:none;padding:0 8px 3px}
+  font-family:var(--hand);font-weight:700;letter-spacing:0;
+  text-transform:none;padding:0 8px 3px;font-size:var(--fs-row)}
 .crate-sticker-new{background:#F0D650;transform:rotate(-3deg)}
 /* MZF-1 rule 7: the new arrival's yellow, for a record a new edition joined */
 .crate-sticker-edition{background:#F0D650;transform:rotate(-3deg)}
@@ -405,7 +380,7 @@
    Reduce Motion list it rides in the title line instead of a corner. */
 .crate-sticker-pulled{background:var(--stock-manila);border-radius:10px;transform:rotate(-2deg)}
 .crate-card-pulled .seal-date-tag{visibility:hidden}
-.crate-sticker.crate-flat-pulled{position:static;display:inline-block;margin-left:6px;font-size:14px;
+.crate-sticker.crate-flat-pulled{position:static;display:inline-block;margin-left:6px;
   vertical-align:middle;transform:rotate(-1deg)}
 /* CC3 (docs/34_CARE_AND_CONTROL.md): for a row with no cover-art box to
    anchor against (Fresh for you) -- same wording/background, laid out
@@ -430,11 +405,8 @@
 /* AU10 (docs/16_AUDIO.md §5): the format sticker -- "7″ · 45"/"12″ · 45" --
    own slot, bottom left, independent of .crate-sticker's achievement slot
    (top right) above, since a card can carry both at once. */
-/* FS6 (docs/25_FROM_SCRATCH.md point 6): mono, 11px -- up from 8px, still
-   the mono whitelist's own format-chip item. */
 .crate-format-chip{position:absolute;left:8px;bottom:8px;z-index:60;
-  font-family:var(--data);font-weight:500;font-size:11px;letter-spacing:.08em;
-  text-transform:uppercase;background:var(--cream);color:#1A1410;
+  font-weight:500;text-transform:uppercase;background:var(--cream);color:#1A1410;
   box-shadow:0 1px 2px rgba(0,0,0,.35);padding:3px 6px;border-radius:2px;
   pointer-events:none;white-space:nowrap}
 
@@ -455,19 +427,19 @@
    (crate/view.js) available-height budget, clipping the front record's
    own cover in .crate-stage above -- on a long enough title, or a short
    enough screen, right out of view. One step back down to --fs-title
-   (20px, below --track-display's own 28px floor, so the hero-only
-   tracking token comes off too), this card's own tighter padding (10px
+   (20px, so the hero-only
+   tracking came off too), this card's own tighter padding (10px
    top -> --sp-2, --sp-3 bottom -> --sp-2), and a 2-line clamp on the
    title itself (the same pattern storefront.js's own activity text and
    the library sleeve's own title already use) together bound this
    card's height regardless of how long a given album's title is, so the
    stage can't be starved down to nothing by one unusually long one. */
-.crate-catalog-card h3{font-family:var(--display);font-weight:700;font-size:var(--fs-title);line-height:var(--lh-title);margin:0 0 2px;
+.crate-catalog-card h3{font-family:var(--display);font-weight:600;font-size:var(--fs-title);line-height:var(--lh-title);margin:0 0 2px;
   display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .crate-catalog-card .crate-info-sub{font-family:var(--body);font-size:var(--fs-row);font-weight:500;color:#2A1B38;margin:0 0 4px}
 .crate-catalog-card .crate-info-meta{font-family:var(--body);font-size:13px;letter-spacing:0;color:#5E534B}
-.crate-catalog-card .crate-now-chip{color:#2A1B38;border-color:#2A1B38;background:rgba(42,27,56,.08)}
-.crate-info-played{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.1em;color:#5A4A52;margin:2px 0 0}
+.crate-catalog-card .crate-now-chip{color:#2A1B38;border-color:rgba(42,27,56,.55);background:none}
+.crate-info-played{color:#5A4A52;margin:2px 0 0}
 /* FS2 (docs/25_FROM_SCRATCH.md): "primary play buttons on paper" --
    an ink disc with a paper glyph, not a cream fill, since it sits on the
    paper-colored catalog card rather than the app's dark chrome. */
@@ -514,10 +486,11 @@
   .crate-info .crate-catalog-card .crate-info-meta{display:inline;margin:0;
     font-family:var(--body);font-size:13px;font-weight:400;letter-spacing:0;color:var(--muted)}
   .crate-info .crate-catalog-card .crate-info-meta::before{content:' · '}
-  .crate-info .crate-catalog-play{width:auto;height:36px;padding:0 14px;border-radius:999px;
-    background:var(--cream);color:var(--on-accent);font-family:var(--body);font-size:var(--fs-body);font-weight:600;
-    display:flex;align-items:center;gap:6px}
+  .crate-info .crate-catalog-play{width:auto;height:36px;padding:0 14px;border-radius:var(--radius-pill);
+    background:var(--paper);color:var(--on-paper);font-family:var(--body);font-size:var(--fs-body);font-weight:600;
+    display:flex;align-items:center;gap:6px;position:relative}
   .crate-info .crate-catalog-play::after{content:'Play'}
+  .crate-info .crate-catalog-play::before{content:'';position:absolute;inset:-4px 0} /* 44px to tap */
   /* the front record is the one playing: say so where Play was */
   .crate-info .crate-catalog-card.is-playing .crate-catalog-play{display:none}
   .crate-info .crate-catalog-card.is-playing .crate-catalog-body::after{content:'● ' attr(data-platter);flex:none;
@@ -528,8 +501,6 @@
   .crate-info>.crate-info-sub{display:none}
   .crate-info>.crate-info-meta{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .crate-info>.crate-divider-actions{grid-column:2;grid-row:1 / span 2;margin:0}
-  .crate-info .crate-divider-actions>.crate-divider-playall{margin:0;height:36px;border-radius:999px;border:0}
-  .crate-info .crate-divider-actions>.crate-divider-shuffle{border:1px solid var(--line)}
 }
 
 
@@ -542,27 +513,27 @@
 .crate-hold-scrim{position:fixed;inset:0;background:rgba(6,10,13,.55);z-index:60}
 .crate-hold-card{position:fixed;left:50%;bottom:calc(var(--sp-7) + env(safe-area-inset-bottom,0px));
   transform:translateX(-50%);z-index:61;width:min(300px,calc(100vw - var(--sp-6)));
-  background:var(--cream);color:#2A1B38;border-radius:var(--radius-card);
-  box-shadow:var(--sh-3);padding:var(--sp-3);display:flex;flex-direction:column;gap:2px}
-.crate-hold-title{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.04em;
-  color:#5A4A52;margin:0 var(--sp-1) var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.crate-hold-btn{display:block;width:100%;text-align:left;background:none;border:none;
-  border-radius:var(--radius-control);padding:var(--sp-2) var(--sp-1);margin:0;
-  font-family:var(--data);font-size:var(--fs-row);color:#2A1B38;cursor:pointer}
+  /* cream in both themes, so its own ink and edges are dark in both */
+  --paper:#2A1B38;--on-paper:#EFE9DF;--muted:#5A4A52;--ring:rgba(42,27,56,.55);--pill-fill:transparent;
+  background:var(--cream);color:var(--paper);border-radius:var(--radius-panel);
+  box-shadow:var(--sh-3);padding:var(--sp-3) 6px 6px;display:flex;flex-direction:column;gap:2px}
+.crate-hold-title{margin:0 14px var(--sp-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crate-hold-btn{display:block;box-sizing:border-box;width:100%;min-height:44px;text-align:left;background:none;border:none;
+  border-radius:var(--radius-pill);padding:0 14px;margin:0;
+  font-family:var(--body);font-size:var(--fs-row);font-weight:500;color:var(--paper);cursor:pointer}
 .crate-hold-btn:active,.crate-hold-btn:focus-visible{background:rgba(42,27,56,.08)}
 
 /* AU12 (docs/16_AUDIO.md §7): the Preview button at the top of the hold
    card, and its "Previewing the hook" state (label, progress bar, level
    meter, stop button) — src/audio/hook-preview.js drives the audio,
    crate/view.js's openCrateHoldCard() drives this markup. */
-.crate-hold-preview{margin:0 var(--sp-1) var(--sp-2)}
-.crate-hold-preview-btn{display:block;width:100%;text-align:center;background:#2A1B38;
-  border:none;border-radius:var(--radius-control);padding:var(--sp-2) var(--sp-1);
-  font-family:var(--data);font-size:var(--fs-row);font-weight:500;color:var(--on-dark);cursor:pointer}
-.crate-hold-preview-btn:active,.crate-hold-preview-btn:focus-visible{background:#44314F}
+.crate-hold-preview{margin:0 6px var(--sp-2)}
+.crate-hold-preview-btn{width:100%}
+/* both set their own display, so [hidden] needs saying */
+.crate-hold-preview-btn[hidden],.crate-hold-preview-status[hidden]{display:none}
+.crate-hold-preview-btn:active,.crate-hold-preview-btn:focus-visible{background:#44314F;border-color:#44314F}
 .crate-hold-preview-status{display:flex;flex-direction:column;gap:4px;padding:var(--sp-2) var(--sp-1)}
-.crate-hold-preview-label{margin:0;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.02em;
-  color:#5A4A52;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crate-hold-preview-label{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crate-hold-preview-bar{height:3px;border-radius:2px;background:rgba(42,27,56,.12);overflow:hidden}
 .crate-hold-preview-bar-fill{height:100%;width:0;background:#2A1B38;transition:width .1s linear}
 .crate-hold-preview-meter{height:2px;border-radius:1px;background:rgba(42,27,56,.08);overflow:hidden}

@@ -55,12 +55,22 @@ function block(text, selector){
   }
   return out;
 }
+// what a shared control gets from 05-parts.css: every rule whose selector
+// list has it, in order (block() finds a rule by its last selector only)
+function shared(text, selector){
+  const out = {};
+  for(const m of text.matchAll(/([^{}]+)\{([^{}]*)\}/g)){
+    if(m[1].split(',').some(s => s.trim() === selector)) Object.assign(out, block('x{' + m[2] + '}', 'x'));
+  }
+  assert.ok(Object.keys(out).length, 'missing ' + selector);
+  return out;
+}
 const base = css('00-base.css'), theme = css('22-theme.css');
 const DARK = block(base, ':root');
 const LIGHT = { ...DARK, ...block(theme, ':root[data-theme="light"]') };
 const LIGHT_AUTO = block(theme, ':root:not([data-theme])');
 const DARK_PINNED = block(theme, ':root[data-theme="dark"]');
-const TX1 = ['--on-paper', '--night-paper', '--night-muted', '--night-cream', '--pill-edge', '--pill-fill', '--float-fill', '--phase-ink'];
+const TX1 = ['--on-paper', '--night-paper', '--night-muted', '--night-cream', '--pill-fill', '--float-fill', '--phase-ink'];
 const tok = (set, name) => hex(set[name]);
 
 // ---- the sky's phase anchors and phase colours, read from player/clock.js ----
@@ -247,8 +257,8 @@ test('the empty note\'s words, buttons and rings are readable on its paper, in b
     const on = { ...set, ...block(parts, '.p-empty-note') };
     const get = v => { const m = /^var\((--[\w-]+)\)$/.exec(v); return m ? get(on[m[1]]) : color(v); };
     const card = get(on.background).c;
-    const btn = block(parts, '.cta');
-    const primary = { ...block(parts, '.p-btn--primary'), ...block(parts, '.p-empty-note .p-btn--primary') };
+    const btn = shared(parts, '.cta');
+    const primary = shared(parts, '.p-btn--primary');
     const ring = get(on['--ring']);
     const checks = [
       ['words', get(on.color).c, card, 4.5],
@@ -280,17 +290,21 @@ test('the speed switch, the Inside switch, Done, Select and Remove, the queue do
     const lit = block(stage, '.speed-toggle span.active');
     const litFill = flat(lit.background, plinth);
     const panel = { ...set, ...block(gf, '.gf-right, .gf-face, .gf-flat-tracks') };
-    const done = { ...block(parts, '.p-btn--primary'), ...block(gf, '.gf-mode-bar .p-btn--primary') };
+    const done = shared(parts, '.p-btn--primary');
+    // PL1: the top bar's three pieces are a solid piece of the record's tint
+    const bar = { ...set, ...block(gf, '.gf-back, .gf-panel-toggle, .gf-more-btn') };
+    const tint = /^color-mix\(in srgb,var\(--gf-tint-to,(#\w+)\) (\d+)%,(#\w+)\)$/.exec(bar['--pill-fill']);
+    const barFill = mix(hex(tint[1]), tint[2] / 100, hex(tint[3]));
+    const on = shared(parts, '.gf-panel-toggle button[aria-pressed="true"]');
     const box = block(single, '.picture-sleeve-box'), inBox = { ...set, ...box };
     const row = flat(block(single, '.picture-sleeve-play').background, get(box.background).c, inBox);
     const dot = /li\.queue-current::after\{[^}]*background:([^;]+);/.exec(sheet)[1];
     const checks = [
       ['speed, off', flat(block(stage, '.speed-toggle span').color, plinth), plinth, 4.5],
       ['speed, on', flat(lit.color, litFill), litFill, 4.5],
-      // GS3: the top bar's Tracks | Inside switch, on the page's own sky
-      ['Inside, off', get(block(gf, '.gf-panel-toggle button').color).c, get('var(--sky1)').c, 4.5],
-      ['Inside, on', get(block(gf, '.gf-panel-toggle button[aria-pressed="true"]').color).c,
-        get(block(gf, '.gf-panel-toggle button[aria-pressed="true"]').background).c, 4.5],
+      // GS3: the top bar's Tracks | Inside switch
+      ['Inside, off', get(shared(parts, '.gf-panel-toggle button').color, bar).c, barFill, 4.5],
+      ['Inside, on', get(on.color, bar).c, get(on.background, bar).c, 4.5],
       // GS1: Select's outline and Remove's red, on the dark panel
       ['Select ring', over(get('var(--ring)', panel).c, get('var(--ring)', panel).a, color('#1C1226').c), color('#1C1226').c, 3],
       ['Remove', get('var(--danger)', panel).c, color('#1C1226').c, 4.5],

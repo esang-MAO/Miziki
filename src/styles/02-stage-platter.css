@@ -137,7 +137,7 @@
 .needle-drop-tag{position:absolute;left:0;top:0;transform:translate(-50%,-160%);
   opacity:0;pointer-events:none;white-space:nowrap;
   font-family:var(--hand);font-size:var(--fs-row);color:var(--on-dark);
-  text-shadow:0 1px 3px rgba(0,0,0,.6);transition:opacity .15s}
+  text-shadow:0 1px 3px rgba(0,0,0,.6);transition:opacity .15s;font-weight:700}
 .needle-drop-tag.on{opacity:1}
 /* holds a snapshot of the disc's previous background and fades it out to
    reveal the new one underneath — used for same-album metal/tier changes
@@ -355,12 +355,13 @@
    over" -- a passive indicator, never tappable itself (the format comes
    from the record or the edit sheet's own override), mirroring the sun
    knob's own plinth-fill look on the platter's opposite corner. */
-.speed-toggle{position:absolute;left:4%;bottom:6%;z-index:4;display:flex;
-  background:var(--plinth);border-radius:10px;padding:2px;gap:1px;
+.speed-toggle{position:absolute;left:4%;bottom:6%;z-index:4;display:flex;box-sizing:border-box;min-height:36px;padding:4px;
+  background:var(--plinth);border-radius:var(--radius-pill);
   box-shadow:inset 0 1px 0 var(--plinth-edge)}
-.speed-toggle span{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;
+.speed-toggle span{display:grid;place-content:center;min-width:32px;padding:0 6px;border-radius:var(--radius-pill);
+  font-family:var(--body);font-size:var(--fs-caption);font-weight:500;
   /* the plinth is dark in both themes, so its words are light in both */
-  color:rgba(239,233,223,.72);padding:3px 6px;border-radius:8px;transition:color .2s,background .2s}
+  color:rgba(239,233,223,.72);transition:color .2s,background .2s}
 .speed-toggle span.active{color:var(--on-dark);background:rgba(255,255,255,.08)}
 
 /* SURFACE_NOISE §5: dead-wax etchings -- hidden at rest (the .runout fade-up
@@ -392,7 +393,6 @@
    -- it's the mono whitelist's own "format chips, sample-rate/bit-depth"
    kind of reading, not a tabular-figures one, now that the row's layout
    has a dedicated mono column ending in the 44px ⋯ button. */
-.t-dur{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);font-variant-numeric:tabular-nums}
 /* NV6 (docs/11_SMOOTH_NAVIGATION.md): a library of thousands of rows costs
    nothing to lay out or paint once it's scrolled off screen — the browser
    skips layout/paint/hit-testing for anything content-visibility:auto hides,
@@ -432,12 +432,7 @@
 .g-text b{display:block;font-weight:500;font-size:var(--fs-row);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .g-text em{font-style:normal;font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 .g-chev{color:var(--muted);font-size:var(--fs-title)}
-/* FS13 (docs/25_FROM_SCRATCH.md): "fields on --field with a 1px edge" --
-   was a literal rgba() white tint, not theme-reactive. Covers the Edit
-   sheet's own text fields and #librarySearch (focus ring is already the
-   app-wide :focus-visible rule, 05-parts.css). */
-.pl-input{flex:1;min-width:140px;background:var(--field);border:1px solid var(--line);
-  border-radius:3px;color:var(--paper);font-family:var(--body);font-size:var(--fs-row);padding:10px var(--sp-3)}
+.pl-input{flex:1;min-width:140px}
 /* FS5 (docs/25_FROM_SCRATCH.md point 3): the artist line -- Archivo 16/500
    cream (was fs-caption/--muted). */
 .by{font-family:var(--body);font-weight:500;font-size:var(--fs-row);color:var(--paper);margin-bottom:5px}
@@ -461,8 +456,8 @@
 .movers{display:flex;align-items:center;gap:2px;flex:0 0 auto}
 .mv-grip{width:20px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--muted);
   font-size:var(--fs-row);letter-spacing:.2em;cursor:grab}
-.mv{width:44px;height:44px;border:1px solid var(--line);border-radius:3px;color:var(--muted);
-  font-size:var(--fs-row);letter-spacing:.10em;line-height:1}
+.mv{width:44px;height:44px;border:1px solid var(--ring);border-radius:50%;background:var(--pill-fill);color:var(--paper);
+  font-size:var(--fs-row);line-height:1}
 .mv:active{color:var(--paper);border-color:var(--paper)}
 /* RF8 (docs/12_REFINE.md), restyled by LB7 (docs/36A_LIBRARY_AND_LAUNCH.md
    decision 4): one line under the tabs, no hairline (point 2's "remove

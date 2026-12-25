@@ -315,7 +315,7 @@
   .sidebar-sundown:hover,.sidebar-sundown:focus-visible{background:var(--raised)}
   /* DA3 (docs/DAY_ARC.md): the phase block's own mirror — see
      src/player/clock.js's drawSun() for what writes into these two. */
-  .sidebar-sundown-phase{font-family:var(--display);font-size:var(--fs-title);text-transform:uppercase;letter-spacing:var(--track-caps);color:var(--paper);margin-bottom:2px}
+  .sidebar-sundown-phase{font-family:var(--display);font-size:var(--fs-title);text-transform:uppercase;color:var(--paper);margin-bottom:2px;font-weight:600}
   .sidebar-sundown-leg{font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 
   /* D7: "Keep the route id, change only the visible label on desktop" —
@@ -509,9 +509,8 @@
   .gatefold{left:var(--sidebar-width);right:0}
 
   .gatefold.gf-wide .gf-turn-over-btn{
-    display:block;position:absolute;left:calc(50% - 190px);
-    top:calc(560px + 44px + var(--sp-2));width:380px;min-height:44px;
-    text-align:center;z-index:3;
+    display:flex;position:absolute;left:calc(50% - 190px);
+    top:calc(560px + 44px + var(--sp-2));width:380px;z-index:3;
   }
 }
 
@@ -538,7 +537,6 @@
   .player-overlay.at-rest .transport{display:none !important}
   .player-overlay.at-rest .slipmat-rest{display:grid}
   .player-overlay.at-rest .rest-hint{display:block;max-width:340px}
-  .rest-eyebrow{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
   .rest-hint h2{font-family:var(--display);font-weight:600;font-size:var(--fs-hero);letter-spacing:0;margin:6px 0 var(--sp-2)}
   .rest-hint p{color:var(--muted);margin:0 0 var(--sp-4);line-height:1.45}
   @keyframes changeSleeveOutLeft{

@@ -33,6 +33,10 @@ test('the pill is a quiet cream outline with a 44px target, no amber', () => {
   const css = readFileSync(new URL('../../src/styles/11-gatefold.css', import.meta.url), 'utf8');
   const rules = css.slice(css.indexOf('.gf-side-play{'), css.indexOf('.gf-side-play:focus-visible .gf-side-play-pill'));
   assert.match(rules, /min-height:44px/);
-  assert.match(rules, /border:1px solid var\(--on-dark\)/);
   assert.doesNotMatch(rules, /amber|--accent/);
+  // PL1: the outline is the shared small pill's, on the panel's own cream edge
+  const parts = readFileSync(new URL('../../src/styles/05-parts.css', import.meta.url), 'utf8');
+  const small = /\n\.cta\.small,[^{}]*\.gf-side-play-pill,[^{}]*\{([^}]*)\}/.exec(parts)[1];
+  assert.match(small, /border:1px solid var\(--ring\)/);
+  assert.match(css, /\.gf-right, \.gf-face, \.gf-flat-tracks\{[^}]*--ring:rgba\(239,233,223,\.55\)/);
 });

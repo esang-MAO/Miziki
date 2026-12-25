@@ -12,13 +12,12 @@
   display:flex;align-items:flex-end;justify-content:center;
   visibility:hidden;pointer-events:none;transition:visibility 0s linear .2s}
 .edit-overlay.open{visibility:visible;pointer-events:auto;transition:visibility 0s linear 0s}
-/* FS14 (docs/25_FROM_SCRATCH.md): "sheet per FS12's sheet style" -- the
-   16px top radius FS12 gave .sundown-sheet, shared here since every sheet
-   on .edit-overlay (Edit track, sign-in, record) uses this one shell. */
+/* every sheet on .edit-overlay (Edit track, sign-in, record) uses this one
+   shell, with the panels' corner on top (PL2, docs/73_PILLS_AND_LETTERING.md) */
 /* FT5 (docs/41_FIT.md): overscroll-behavior:contain -- scrolling to
    either end of a sheet no longer carries on into the page behind it. */
 .edit-sheet{width:100%;max-width:520px;max-height:86vh;max-height:86dvh;overflow-y:auto;overscroll-behavior:contain;box-sizing:border-box;
-  background:var(--sky2);border-top:1px solid var(--line);border-radius:16px 16px 0 0;
+  background:var(--sky2);border-top:1px solid var(--line);border-radius:var(--radius-panel) var(--radius-panel) 0 0;
   padding:18px 20px calc(20px + env(safe-area-inset-bottom));
   transform:translateY(100%);transition:transform .2s ease-out}
 .edit-overlay.open .edit-sheet{transform:translateY(0)}
@@ -35,12 +34,10 @@
    in UN18" posture UN2 used for .cta/.seg. .edit-close is already
    aliased onto .p-sheet-close there. */
 .edit-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);margin-bottom:14px}
-.edit-head span{font-family:var(--display);font-weight:600;font-size:22px;letter-spacing:.02em;color:var(--paper)}
-/* UN2 (docs/36_UNIFORMITY.md): aliased onto .p-sheet-close in
-   05-parts.css -- delete this selector in UN18 once every call site
-   moves to sheetHeader(). */
-.social-close{width:44px;height:44px;margin:-6px -var(--sp-2) -6px 0;color:var(--muted);font-size:var(--fs-row);
-  display:flex;align-items:center;justify-content:center}
+.edit-head span{font-family:var(--display);font-weight:600;font-size:22px;color:var(--paper)}
+/* aliased onto .p-sheet-close (05-parts.css); its row has no height to
+   spare, so it hangs a little past it */
+.social-close{margin:-6px 0}
 .edit-art-row{display:flex;align-items:center;gap:14px;margin-bottom:6px}
 .edit-art-preview{width:64px;height:64px;border-radius:4px;overflow:hidden;background:var(--panel);
   display:grid;place-content:center;flex:0 0 auto;color:var(--muted);font-family:var(--display);font-size:var(--fs-row)}
@@ -68,8 +65,10 @@
 .undo-banner{position:fixed;left:16px;right:16px;bottom:calc(var(--chrome-h) + var(--sp-3));
   max-width:488px;margin:0 auto;z-index:60;
   display:flex;align-items:center;justify-content:space-between;gap:10px;
-  background:rgba(10,14,18,.95);border:1px solid var(--line);border-radius:6px;padding:10px 14px;
-  font-size:var(--fs-caption)}
+  /* PL2: --popover follows the theme; this was near-black in Light too,
+     with Light's own ink on it */
+  background:var(--popover);color:var(--paper);border:1px solid var(--line);border-radius:var(--radius-panel);
+  padding:6px 6px 6px 18px;font-size:var(--fs-body)}
 
 /* library row edit affordance + multi-select mode */
 .t-edit{width:26px;height:26px;color:var(--muted);font-size:var(--fs-row);flex:0 0 auto}
@@ -81,15 +80,13 @@
 .select-bar{display:flex;flex-direction:column;gap:var(--sp-2);padding:10px 0;border-bottom:1px solid var(--line)}
 .select-bar .stack{margin-top:0}
 /* FS13 (docs/25_FROM_SCRATCH.md): "ghost buttons as outlined pills, the
-   count in Archivo 14 tabular" -- scoped to this bar alone; .cta.ghost's
-   plain 3px radius stays the shared default everywhere else it's used. */
-.select-bar .cta.ghost{border-radius:999px}
+   count in Archivo 14 tabular"; every button is that pill now (PL1). */
 #selectCount{font-family:var(--body);font-size:var(--fs-body);font-variant-numeric:tabular-nums;color:var(--paper)}
 
 .row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border-bottom:0}
-.row .k{font-size:var(--fs-body)}
-.row .k em{display:block;font-style:normal;font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.45}
+.row .k{font-size:var(--fs-row);font-weight:500}
+.row .k em{display:block;font-weight:400;font-style:normal;font-size:var(--fs-caption);color:var(--muted);margin-top:2px;line-height:1.45}
 
 /* UN2 (docs/36_UNIFORMITY.md): aliased onto .p-seg in 05-parts.css --
    delete this selector (and its button/aria-pressed rules) in UN18 once
@@ -111,7 +108,6 @@
    (4px)/--sp-2 (8px) -- see 05-parts.css's file-top note on this same
    "kept pixel-exact over bent onto the nearest token" pattern. */
 #editOverlay .slider-head{margin-bottom:6px}
-.slider-head span{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
 /* FS13 (docs/25_FROM_SCRATCH.md): "labels Archivo 14/500 above fields" --
    plain sentence case, not the shared caps kicker look above; scoped to
    the Edit track sheet and FS14's sign-in sheet (profile/settings.js's
@@ -125,16 +121,9 @@
 input[type=range]{width:100%;accent-color:var(--paper);height:22px}
 input[type=file]{display:none}
 
-/* UN2 (docs/36_UNIFORMITY.md): .cta/.cta.ghost/.cta.danger aliased onto
-   .p-btn/.p-btn--danger in 05-parts.css -- .cta.ghost's own old look is
-   now redundant with the new shared base (both are the 1.5px --ring
-   outline look), so it needs no rule of its own any more. Delete these
-   selectors in UN18 once every call site moves to <button class="p-btn">.
-   .cta.pill stays -- a legitimate modifier (border-radius) layered on
-   top of the new base, not a duplicate of it. */
-/* GS5 (docs/30_GROOVES_AND_SHELF.md): "Turn to side B" as an outlined
-   pill, same family as select-bar's own .cta.ghost.pill treatment above. */
-.cta.pill{border-radius:999px}
+/* UN2 (docs/36_UNIFORMITY.md): .cta/.cta.ghost/.cta.danger are .p-btn/
+   .p-btn--danger under an older name (05-parts.css). Delete the alias in
+   UN18 once every call site moves to <button class="p-btn">. */
 .stack{display:flex;gap:var(--sp-2);flex-wrap:wrap;margin-top:14px}
 
 /* UN5 point 1: the library empty state's own dashed box is gone -- #empty
@@ -192,15 +181,11 @@ input[type=file]{display:none}
 .edit-format-result .note{margin:2px 0 0}
 
 /* AU8 (docs/16_AUDIO.md §6): the queue sheet's own small additions. */
-.cta.small{padding:7px var(--sp-3);font-size:var(--fs-caption)}
 .queue-head-actions{display:flex;align-items:center;gap:var(--sp-2)}
-/* TY2: section kickers -- Archivo caps, --track-caps. */
-.queue-section-label{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted);
-  margin:var(--sp-4) 0 0}
+.queue-section-label{margin:var(--sp-4) 0 0}
 .queue-recent{opacity:.6}
 .queue-recent .t-name em{color:var(--muted)}
-.queue-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);
-  margin:var(--sp-4) 0 0;font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;color:var(--muted)}
+.queue-section-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin:var(--sp-4) 0 0}
 /* a pointer-driven grab handle, not the HTML5 DnD API (iOS Safari never
    fires dragstart from a touch gesture) -- touch-action:none keeps a
    vertical drag from also scrolling the sheet underneath it. Hidden from
@@ -209,14 +194,14 @@ input[type=file]{display:none}
 .drag-handle{width:44px;height:44px;margin:-7px -8px;flex:0 0 auto;color:var(--muted);font-size:var(--fs-row);
   cursor:grab;touch-action:none}
 .tracklist li.dragging{position:relative;z-index:5;background:var(--panel);box-shadow:var(--sh-2);
-  border-radius:var(--radius-control)}
+  border-radius:var(--radius-art)}
 .tracklist li.queue-drop-before{box-shadow:inset 0 2px 0 0 var(--cream)}
 .tracklist li.queue-drop-after{box-shadow:inset 0 -2px 0 0 var(--cream)}
 .queue-undo-toast{position:absolute;left:20px;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));
   z-index:5;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);
-  background:var(--cream);color:#1A1410;border-radius:var(--radius-control);padding:10px 14px;
-  font-size:var(--fs-caption)}
-.queue-undo-toast .cta{color:#1A1410;border-color:#1A1410}
+  --paper:#1A1410;--ring:rgba(26,20,16,.55);--pill-fill:transparent;   /* cream in both themes */
+  background:var(--cream);color:var(--paper);border-radius:var(--radius-panel);padding:6px 6px 6px 18px;
+  font-size:var(--fs-body)}
 #queueSheetBox{position:relative}
 
 /* CR7 (docs/13_CRATE.md point 6): the look picker reads like a pressing
@@ -229,11 +214,11 @@ input[type=file]{display:none}
    the left, the existing stacked text column on the right -- "choosing by
    name alone is blind; the swatch shows what you're picking." */
 .look-option{display:flex;align-items:flex-start;gap:var(--sp-3);
-  text-align:left;width:100%;white-space:normal;padding:10px var(--sp-4)}
+  text-align:left;width:100%;white-space:normal;padding:var(--sp-3) 18px;border-radius:var(--radius-panel)}
+/* the look the record is wearing (the others are .ghost) */
+.look-option:not(.ghost){background:var(--sel);border-color:var(--paper)}
 .look-option-text{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0;flex:1}
-.look-option-group{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
-  text-transform:uppercase;opacity:.75}
-.look-option-name{font-family:var(--display);font-size:var(--fs-row);letter-spacing:.02em;text-transform:none}
+.look-option-name{font-size:var(--fs-row);font-weight:600;line-height:var(--lh-row)}
 .look-option-sub{font-size:var(--fs-caption);opacity:.85;text-transform:none;letter-spacing:normal;font-family:inherit}
 .look-option-note{font-size:var(--fs-caption);color:var(--muted);line-height:1.45;
   text-transform:none;letter-spacing:normal;font-family:inherit}
@@ -263,19 +248,15 @@ input[type=file]{display:none}
    its own Cancel/title/Save header on the shared .edit-head shell, in
    place of a single ✕ close. */
 #linerEditOverlay .edit-head .liner-edit-cancel,
-#linerEditOverlay .edit-head .liner-edit-save{padding:7px var(--sp-3);font-size:var(--fs-body)}
+#linerEditOverlay .edit-head .liner-edit-save{padding-inline:var(--sp-4)}
 .liner-edit-byline{margin:0 0 var(--sp-3)}
-.liner-edit-byline .liner-edit-artist{margin:0;font-size:var(--fs-caption);letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted)}
-.liner-edit-byline .liner-edit-album{margin:2px 0 0;font-family:var(--display);font-size:var(--fs-title);letter-spacing:var(--track-display)}
+.liner-edit-byline .liner-edit-album{margin:2px 0 0;font-family:var(--display);font-weight:600;font-size:var(--fs-title)}
 .liner-edit-field{display:block}
-#linerEditText{box-sizing:border-box;width:100%;min-height:220px;resize:none;
-  background:rgba(239,233,223,.06);color:var(--paper);border:1px solid var(--line);border-radius:var(--radius-control);
-  padding:var(--sp-3) var(--sp-4);font-family:var(--body);font-size:var(--fs-row);line-height:1.5}
+#linerEditText{min-height:220px}
 .liner-edit-source{border-top:1px solid var(--line);margin-top:var(--sp-3);padding-top:var(--sp-2)}
 .liner-edit-source summary{min-height:44px;display:flex;align-items:center;font-size:var(--fs-body);font-weight:500;color:var(--paper);opacity:.85;cursor:pointer}
 .liner-edit-source p{margin:0 0 var(--sp-2);font-size:var(--fs-body);line-height:1.5;color:var(--muted)}
-.liner-edit-source-file{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted-2)}
+.liner-edit-source-file{font-family:var(--body);font-size:var(--fs-caption);color:var(--muted-2)}
 #linerEditRevert{width:100%;text-align:center;margin-top:var(--sp-3)}
 
 /* LB1 (docs/36A_LIBRARY_AND_LAUNCH.md): the end-of-import duplicates
@@ -303,8 +284,8 @@ input[type=file]{display:none}
 .dup-skip-toast{position:fixed;left:16px;right:16px;bottom:calc(var(--chrome-h) + var(--sp-3));
   max-width:488px;margin:0 auto;pointer-events:none;
   z-index:130;display:flex;align-items:center;justify-content:center;
-  background:var(--cream);color:#1A1410;border-radius:var(--radius-control);padding:10px 14px;
-  font-size:var(--fs-caption)}
+  background:var(--cream);color:#1A1410;border-radius:var(--radius-panel);padding:var(--sp-3) 18px;
+  font-size:var(--fs-body)}
 /* src/ui/path-note.js's messages. A long file name wraps rather than
    running off the side, and over the open player the message sits at the
    top, clear of its controls. */
@@ -316,9 +297,7 @@ body:has(#playerOverlay.open) .path-toast{top:calc(56px + env(safe-area-inset-to
    read-only preview of exactly what Copy will put on the clipboard --
    mono per the type-scale's one mono whitelist entry for a readout like
    this (CLAUDE.md's CSS token scale). */
-.debug-log-text{width:100%;height:40vh;box-sizing:border-box;resize:none;
-  font-family:var(--data);font-size:var(--fs-caption);line-height:1.5;color:var(--paper);
-  background:var(--panel);border:1px solid var(--line);border-radius:var(--radius-control);
-  padding:var(--sp-3);margin-bottom:var(--sp-3)}
+.debug-log-text{height:40vh;margin-bottom:var(--sp-3);
+  font-family:var(--data);font-size:var(--fs-caption)}
 .debug-log-status{min-height:1.2em}
 

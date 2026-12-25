@@ -49,27 +49,31 @@
   --panel:rgba(12,10,9,.55); --accent-text:#E9A24A;
   /* GS1 (docs/65_GATEFOLD_SELECT_LIST.md): the light theme's outline and
      red were made for a pale page and nearly vanished on this dark one
-     (1.07:1 and 2.70:1), so they're held to the dark set here too. */
+     (1.07:1 and 2.70:1), so they're held to the dark set here too. PL1:
+     and the pills' own fill, and the ink on a filled one. */
   --ring:rgba(239,233,223,.55); --danger:#E8A196; --danger-line:#D9877C;
+  --pill-fill:rgba(239,233,223,.08); --on-paper:#2A1B38;
 }
-/* TY3 (docs/22_TYPE.md): a button -- Archivo, sentence case. */
-/* GX2 (docs/47_GATEFOLD_EXITS.md decision 10): a 44px pill with the ⋯
-   button's own quiet fill, vertically centred on it (8px + 44/2 = 14px +
-   32/2). It names where the record came from, so a long artist name is
-   cut with an ellipsis rather than running under the title. */
+/* PL1 (docs/73_PILLS_AND_LETTERING.md): the top bar's Back, Tracks |
+   Inside and ⋯ sit over the sky, not on a dark panel, so in Light they
+   were ink on whatever was behind. Each is a solid piece of the record's
+   own tint with cream words, in both themes. */
+.gf-back, .gf-panel-toggle, .gf-more-btn{
+  --paper:#EFE9DF; --on-paper:#2A1B38; --ring:rgba(239,233,223,.4);
+  --pill-fill:color-mix(in srgb,var(--gf-tint-to,#1C1226) 84%,#EFE9DF);
+}
+/* GX2 (docs/47_GATEFOLD_EXITS.md decision 10): Back is the shared 44px pill
+   (05-parts.css). It names where the record came from, so a long artist
+   name is cut with an ellipsis rather than running under the title. */
 .gf-back{position:absolute;top:calc(8px + env(safe-area-inset-top));left:10px;z-index:6;
-  display:flex;align-items:center;min-height:44px;max-width:min(60vw,240px);padding:0 14px;
-  border-radius:999px;background:rgba(239,233,223,.12);
-  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
-  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper);opacity:0;
-  transition:opacity .15s}
+  max-width:min(60vw,240px);opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-back{opacity:1}
 /* GF14: #gfBack's mirror on the right -- same fixed top-corner spot, same
    fade-in, so "record options" opens from a predictable place regardless
    of panel/mode instead of off a button buried mid-screen in the info
    block (the old anchor; see the menu's own comment in miziki.html). */
-.gf-more-btn{position:absolute;top:calc(14px + env(safe-area-inset-top));right:16px;z-index:6;
-  width:32px;height:32px;border-radius:50%;background:rgba(239,233,223,.12);
+.gf-more-btn{position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;z-index:6;
+  width:44px;height:44px;border:1px solid var(--ring);border-radius:50%;background:var(--pill-fill);
   color:var(--paper);font-family:var(--body);font-size:var(--fs-row);line-height:1;opacity:0;
   transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-more-btn{opacity:1}
@@ -119,10 +123,7 @@
 @media (prefers-reduced-motion:reduce){ .gf-right{transition:none} }
 /* GS2: "All N tracks" / "Fold up" -- a small pill at the foot of the panel */
 .gf-unfold{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;
-  display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;border-radius:999px;
-  background:color-mix(in srgb,var(--gf-tint-to,#1C1226) 80%,#EFE9DF);border:1px solid rgba(239,233,223,.28);
-  color:var(--paper);white-space:nowrap;
-  font-family:var(--body);font-size:var(--fs-body);font-weight:500;
+  background:color-mix(in srgb,var(--gf-tint-to,#1C1226) 80%,#EFE9DF);white-space:nowrap;
   opacity:0;pointer-events:none;transition:opacity .15s}
 .gf-unfold[hidden]{display:none}
 .gatefold.gf-chrome-in .gf-unfold{opacity:1;pointer-events:auto}
@@ -155,10 +156,7 @@
     linear-gradient(var(--gf-tint-to,#1C1226),var(--gf-tint-to,#1C1226)) bottom local,
     linear-gradient(to bottom,transparent,var(--gf-tint-to,#1C1226)) bottom scroll;
   background-repeat:no-repeat;background-size:100% 56px,100% 56px}
-/* TY3: an eyebrow over the album title -- Archivo caps, --track-caps. */
-.gf-tl-head{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase;
-  color:var(--muted);margin-bottom:2px}
-.gf-tl-title{font-family:var(--display);font-size:var(--fs-hero);font-weight:700;margin:0 0 10px;letter-spacing:0}
+.gf-tl-title{font-family:var(--display);font-size:var(--fs-hero);font-weight:600;margin:0 0 10px}
 /* GS2 (docs/65_GATEFOLD_SELECT_LIST.md): the list's header is one line now
    -- album title in the body face, then the artist, smaller and muted --
    where it was an artist eyebrow over a 28px title. Saves about two rows. */
@@ -167,27 +165,21 @@
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gf-tl-by{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;
   font-size:var(--fs-caption);font-weight:500;color:var(--muted)}
-/* TY3: "side headings stay Antonio" -- the A/B letter moves off mono;
-   the track-count/duration span is plain Archivo body, tabular figures. */
-.gf-side-head{display:flex;align-items:baseline;justify-content:space-between;
-  font-family:var(--display);margin:10px 0 2px}
-.gf-side-head b{color:var(--on-dark);font-size:var(--fs-row);letter-spacing:var(--track-caps)}
+/* the side's name is the shared section label (PL3), its track count and
+   length beside it in tabular figures */
+.gf-side-head{display:flex;align-items:center;justify-content:space-between;margin:12px 0 6px}
+.gf-side-head b{color:var(--on-dark)}
 .gf-side-head>span{margin-left:auto;font-family:var(--body);color:var(--muted);font-size:var(--fs-caption);font-variant-numeric:tabular-nums}
 /* GX4 (docs/47_GATEFOLD_EXITS.md decision 17): a side's quiet "▶ Play"
-   pill after its count -- a 44px tap target drawn as a smaller cream
-   outline on the dark panel, no amber. The negative margins keep the
-   heading's own row height as it was. */
+   pill after its count -- the small pill (05-parts.css) inside a 44px tap
+   target, no amber. The negative margins keep the heading's row height. */
 .gf-side-play{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;
   margin:-12px -6px -12px 6px;padding:0 6px;border:0;background:transparent;color:var(--on-dark);
   font:inherit;cursor:pointer;align-self:center}
-.gf-side-play-pill{font-family:var(--body);font-size:var(--fs-caption);line-height:1;
-  padding:5px 10px;border:1px solid var(--on-dark);border-radius:999px;opacity:.85}
 .gf-side-play:focus-visible{outline:none}
 .gf-side-play:focus-visible .gf-side-play-pill{outline:2px solid var(--on-dark);outline-offset:2px}
-/* GF4 point 2: "DISC N" eyebrow, same caps/track-caps voice as .gf-tl-head
-   above it, repeated once per disc rather than once for the whole album. */
-.gf-disc-eyebrow{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted);margin:14px 0 2px}
+/* GF4 point 2: "DISC N", once per disc */
+.gf-disc-eyebrow{margin:14px 0 2px}
 .gf-disc-eyebrow:first-child{margin-top:0}
 .gf-track-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;
   min-height:44px;padding-block:9px;border-radius:4px}
@@ -220,9 +212,6 @@
 /* GS1: Select all / Select none, a plain text button on the bar's left */
 .gf-mode-lead{min-height:44px;padding:0 var(--sp-1);border:0;background:none;
   font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
-/* the panel stays dark in both themes, so Done is cream in both and its
-   word is dark theme's own --on-paper in both */
-.gf-mode-bar .p-btn--primary{color:#2A1B38}
 /* Select's own Select all/Edit/Remove -- sticky to the bottom of this
    panel's own scroll area (.gf-tracklist/.gf-flat-body are both already
    overflow-y:auto), not the library's inline .select-bar look, since it
@@ -237,7 +226,7 @@
 .gf-select-actions{position:sticky; bottom:0; display:flex; gap:var(--sp-2);
   margin-top:auto; padding:var(--sp-4) 0 var(--sp-1);
   background:linear-gradient(to top, var(--gf-select-fill,#1C1226) 65%, transparent)}
-.gf-select-actions .p-btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.gf-select-actions .p-btn{flex:1;padding-inline:var(--sp-2)}
 .gf-select-actions .p-btn:disabled{opacity:.4}
 .gf-now-glyph{display:inline-block;width:10px}
 .gf-now-glyph span{display:inline-block;width:2px;background:var(--cream);margin-right:1px;
@@ -303,11 +292,8 @@
    plain icon button (Ken, 2026-11-09: "the flip cover button should just
    be a flip icon," not a labeled pill), same reachable-by-Tab role as
    before, just drawn as a circle. */
-.gf-turn-over{position:absolute;left:50%;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 20px);
-  transform:translateX(-50%);width:34px;height:34px;border-radius:50%;
-  border:1px solid var(--ring);background:transparent;color:var(--muted);
-  display:flex;align-items:center;justify-content:center;padding:0;
-  opacity:0;transition:opacity .15s}
+.gf-turn-over{position:absolute;left:50%;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 15px);
+  transform:translateX(-50%);opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-turn-over{opacity:1}
 /* GF13 fix 3: flipping to the back cover means nothing while looking at
    the inside-left panel instead of the cover, so hide both there, same
@@ -416,7 +402,7 @@
 /* UN7 point 1: 30px, same gf-right-cue 24px-tab clearance as
    .gf-tracklist's left edge above (was 26px for the old 20px tab). */
 .gf-left{position:absolute;inset:0;overflow-y:auto;padding:18px 30px 18px 18px;outline:none}
-.gf-left h3, .picture-sleeve-body h3{font-family:var(--display);font-size:var(--fs-title);margin:0 0 var(--sp-2)}
+.gf-left h3, .picture-sleeve-body h3{font-family:var(--display);font-weight:600;font-size:var(--fs-title);margin:0 0 var(--sp-2)}
 /* GF1 point 5: liner-note prose and credit rows move off the 12px caption
    floor to --fs-body (14px). */
 .gf-left .gf-liner, .picture-sleeve-body .gf-liner{font-size:var(--fs-body);color:var(--paper);opacity:.9;line-height:1.5;margin:0 0 14px;white-space:pre-wrap}
@@ -424,17 +410,14 @@
    button every buildGatefoldLeftPanel() home (gatefold, short-mode flat
    body, picture sleeve) shows at the top of the panel. */
 .gf-liner-head{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);margin:0 0 6px}
-.gf-liner-label{margin:0;font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted)}
-.gf-liner-yours{font-family:var(--data);letter-spacing:0;text-transform:none}
+.gf-liner-yours{font-weight:500;letter-spacing:0;text-transform:none}
 .gf-liner-edit-btn{min-height:32px;min-width:32px;padding:0 6px;font-size:var(--fs-body);font-weight:500;color:var(--paper);opacity:.9}
 /* GC2 (docs/72_GATEFOLD_CREDITS.md): the credits page's own rows
-   (.credit-person, 37-threads.css) in every home of this panel; only the
-   group headings need saying again, over .gf-left's own h3. */
+   (.credit-person, 37-threads.css) in every home of this panel; the
+   group headings are the shared section label (05-parts.css). */
 .gf-left-panel .gf-credits{margin:0 0 14px}
 .gf-liner-head + .gf-credits{margin-top:var(--sp-3)}
-.gf-left-panel .gf-credits h3{font-family:var(--display);font-size:var(--fs-caption);letter-spacing:.08em;
-  text-transform:uppercase;color:var(--muted);margin:var(--sp-3) 0 2px}
+.gf-left-panel .gf-credits h3{margin:var(--sp-3) 0 2px}
 /* .picture-sleeve-body (src/gatefold/picture-sleeve.js, docs/17_SINGLES.md)
    reuses gatefoldSocialControlsHTML()/buildGatefoldLeftPanel() verbatim
    for its own rating/sleeve-note/pin controls and left-panel content —
@@ -443,7 +426,7 @@
 /* TY3: the format/sample-rate summary line -- stays mono (the whitelist's
    sample-rate item) but mixed case, not caps (see the matching JS change
    dropping .toUpperCase()). */
-.gf-left .gf-meta-line, .picture-sleeve-body .gf-meta-line{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);margin:10px 0}
+.gf-left .gf-meta-line, .picture-sleeve-body .gf-meta-line{color:var(--muted);margin:10px 0}
 /* MZF-1 (docs/70_MIZIKI_FORMAT.md): Inside's singles pocket and record line */
 .gf-left .gf-inside-head{margin-top:var(--sp-4)}
 .gf-left .gf-record-line{margin:4px 0}
@@ -451,44 +434,34 @@
 .gf-single{flex:0 0 76px;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:0;border:0;background:none;color:inherit;text-align:left;cursor:pointer}
 .gf-single-sleeve{width:76px;height:76px;border-radius:3px;overflow:hidden;background:var(--stock-manila);box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .gf-single-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
-.gf-single-order{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
 .gf-single-title{font-size:var(--fs-caption);color:var(--paper);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:76px}
 .gf-left .gf-minimal-note, .picture-sleeve-body .gf-minimal-note{font-size:var(--fs-caption);color:var(--muted);margin-top:6px}
 .gf-left .gf-social, .picture-sleeve-body .gf-social{margin-top:var(--sp-4);padding-top:14px;border-top:1px solid var(--line);
   display:flex;flex-direction:column;gap:10px}
-.gf-left .gf-social-caption, .picture-sleeve-body .gf-social-caption{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted);margin:0}
 .gf-left .gf-stars, .picture-sleeve-body .gf-stars{display:flex;gap:2px;margin-left:-5px}
 .gf-left .gf-star-btn, .picture-sleeve-body .gf-star-btn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;
   background:none;border:0;color:var(--muted);font-size:var(--fs-title);padding:0}
 .gf-left .gf-star-btn.on, .picture-sleeve-body .gf-star-btn.on{color:var(--on-dark)}
-.gf-left .gf-note-input, .picture-sleeve-body .gf-note-input{width:100%;box-sizing:border-box;background:var(--panel);
-  border:1px solid var(--line);border-radius:4px;padding:9px 11px;font-family:var(--body);
-  font-size:var(--fs-row);color:var(--paper);resize:none;min-height:44px}
+.gf-left .gf-note-input, .picture-sleeve-body .gf-note-input{min-height:44px}
 .gf-left .gf-note-input::placeholder, .picture-sleeve-body .gf-note-input::placeholder{color:var(--muted)}
 /* LR2 (docs/54_LIBRARY_ROOM.md): --muted is the same colour as typed text
    now, so a placeholder fades to read as a hint. */
 .gf-left .gf-note-input::placeholder, .picture-sleeve-body .gf-note-input::placeholder{opacity:.65}
 /* GS12 (docs/30_GROOVES_AND_SHELF.md): "optionally pin it to a side and
-   track" -- a plain select, same visual family as .gf-note-input. */
-.gf-left .gf-note-anchor-select, .picture-sleeve-body .gf-note-anchor-select{width:100%;box-sizing:border-box;
-  background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:9px 11px;
-  font-family:var(--body);font-size:var(--fs-body);color:var(--paper);min-height:44px}
+   track" -- a plain select, drawn as a field (05-parts.css). */
+.gf-left .gf-note-anchor-select, .picture-sleeve-body .gf-note-anchor-select{width:100%}
 /* TY6 (docs/22_TYPE.md): same hand-lettered paper-note treatment as
    .record-note/.store-pick-sleeve-note -- the one place in the
    tracklist a note like this shows up. */
 .gf-anchor-note{transform:rotate(-1deg);background:var(--stock-card);color:#1A1410;border-radius:6px;
-  padding:10px 14px;font-family:var(--hand);font-weight:500;font-size:16px;line-height:1.25;
+  padding:10px 14px;font-family:var(--hand);font-weight:700;font-size:var(--fs-row);line-height:1.25;
   margin:4px 0 8px 30px}
 /* .picture-sleeve-body (singles, docs/17_SINGLES.md) keeps Pin inline, as
    built -- only the main gatefold moved it into the "record options" menu
    (GF14, below). BD11 (docs/38_BEFORE_THE_DOMAIN.md) removed its old
    Share-record sibling button entirely, not just this inline showing of it. */
-.picture-sleeve-body .gf-pin-btn{align-self:flex-start;min-height:44px;box-sizing:border-box;border:1px solid var(--line);
-  color:var(--paper);border-radius:22px;padding:0 18px;font-family:var(--body);font-size:var(--fs-body);
-  font-weight:500;background:none}
-.picture-sleeve-body .gf-pin-btn[aria-pressed="true"]{border-color:var(--on-dark);color:var(--on-dark);
-  background:color-mix(in srgb,var(--cream) 12%,transparent)}
+.picture-sleeve-body .gf-pin-btn{align-self:flex-start}
+.picture-sleeve-body .gf-pin-btn[aria-pressed="true"]{background:var(--paper);border-color:var(--paper);color:var(--on-paper);font-weight:600}
 /* GF14 (docs/29_GATEFOLD.md): the main gatefold's own Pin stays a real
    element -- gatefoldSocialControlsHTML() still builds it, and the
    "record options" menu (#gfMoreBtn, below) still just forwards clicks to
@@ -528,7 +501,7 @@
 /* UN8 (docs/36_UNIFORMITY.md): two lines (record facts, then file facts)
    under the flip button, centred -- margin replaces the old single line's
    lack of one so the two sit with a hairline of their own breathing room. */
-.gf-info-meta{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);text-align:center;margin:2px 0}
+.gf-info-meta{color:var(--muted);text-align:center;margin:2px 0}
 /* GF11 point 1: "hides Share record, Pin ... and dims the sleeve paper
    and label slightly" -- GF14 moved Share/Pin into the always-present
    "record options" menu (so they're never shown inline any more, day or
@@ -584,8 +557,8 @@
    font, caps, muted ink) -- real ink on real paper, turned slightly like
    a note slipped in by hand. */
 .gf-disc-on-platter{position:absolute;inset:8% 4%;display:flex;align-items:center;justify-content:center;
-  text-align:center;font-family:var(--hand);font-weight:600;font-size:var(--fs-hero);line-height:var(--lh-hero);
-  color:#3B3229;transform:rotate(-2deg);opacity:0;transition:opacity .3s;pointer-events:none}
+  text-align:center;font-family:var(--hand);font-size:var(--fs-hero);line-height:var(--lh-hero);
+  color:#3B3229;transform:rotate(-2deg);opacity:0;transition:opacity .3s;pointer-events:none;font-weight:700}
 .gf-sleeve-disc-wrap.gf-disc-empty .gf-disc-on-platter{opacity:1}
 
 /* CG3 (docs/58_CRATE_GATEFOLD_POLISH.md, Ken Dec 19): a tap on a sleeve
@@ -601,7 +574,7 @@
    (empty, so hidden, else); it lifts away with the disc. */
 .gf-disc-pencil{position:absolute;left:0;right:0;top:33.3333%;height:33.3334%;
   display:flex;align-items:flex-end;padding:0 0 6% 8%;pointer-events:none;
-  font-family:var(--hand);font-weight:600;font-size:clamp(14px,calc(var(--gf-row-disc-size,156px) * .13),22px);line-height:1;
+  font-family:var(--hand);font-weight:700;font-size:clamp(16px,calc(var(--gf-row-disc-size,156px) * .13),20px);line-height:1;
   color:rgba(59,50,41,.78);transform:rotate(-2deg);transform-origin:left bottom;transition:opacity .3s}
 .gf-disc-pencil:empty{display:none}
 .gf-sleeve-disc-wrap.gf-disc-empty .gf-disc-pencil{opacity:0}
@@ -674,17 +647,13 @@
   color:rgba(239,233,223,.55);opacity:0;pointer-events:none;transition:opacity .2s}
 .gf-sleeve-disc-wrap.gf-disc-out .gf-disc-deadwax{opacity:1}
 /* GS3 (docs/65_GATEFOLD_SELECT_LIST.md): Tracks | Inside in the top bar,
-   centred between Back and ⋯, the same quiet fill the Back pill has; the
-   side that's showing is filled like a primary button. Phone layout only
+   centred between Back and ⋯, the shared switcher (05-parts.css). Phone layout only
    (wide shows both sides at once, short has #gfFlatSeg), and not while
    the cover is turned over, where neither side shows. */
 .gf-panel-toggle{position:absolute;top:calc(8px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:6;
-  display:none;gap:2px;padding:3px;border-radius:999px;background:rgba(239,233,223,.12);
-  opacity:0;transition:opacity .15s}
+  display:none;opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in:not(.gf-wide):not(.gf-short):not(.gf-turned-over) .gf-panel-toggle{display:flex;opacity:1}
-.gf-panel-toggle button{min-height:38px;min-width:64px;padding:0 12px;border:0;border-radius:999px;background:none;
-  font-family:var(--body);font-size:var(--fs-body);font-weight:500;color:var(--paper)}
-.gf-panel-toggle button[aria-pressed="true"]{background:var(--paper);color:var(--on-paper)}
+.gf-panel-toggle button{min-width:68px}
 /* GS3: Back gives the switch room -- a long artist name is cut sooner. */
 .gatefold:not(.gf-wide):not(.gf-short) .gf-back{max-width:calc(50% - 86px)}
 .gf-flat-tracks{position:absolute;inset:0;background:#1C1226;color:var(--paper);
@@ -697,10 +666,8 @@
 .gatefold.gf-short #gfBack,.gatefold.gf-short .gf-info{display:none}
 .gatefold.gf-short .gf-sleeve{visibility:hidden}
 .gf-flat-head{padding-right:60px}
-.gf-flat-head .gf-flat-seg{margin-left:auto;display:flex;gap:var(--sp-1)}
-.gf-flat-seg button{min-height:44px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;padding:var(--sp-1) 10px;
-  border-radius:10px;color:var(--muted)}
-.gf-flat-seg button[aria-pressed="true"]{color:#1C1226;background:var(--cream)}
+.gf-flat-head .gf-flat-seg{margin-left:auto}
+.gf-flat-seg button{padding:0 var(--sp-3)}
 /* Ken, 2026-12-17: the short layout's list covers the whole screen, but
    the mini-player and tab bar (z-index 40) sit over .gatefold (30), so the
    list stops at their top edge (--chrome-h) -- otherwise its last rows and
@@ -730,7 +697,7 @@
    detail panel's own Play affordance -- hidden entirely outside gf-wide,
    where a phone/short viewport's own track rows already cover playing. */
 .gatefold .gf-play-record-btn{display:none}
-.gatefold.gf-wide .gf-play-record-btn{display:block;position:absolute;left:calc(50% - 190px);top:560px;width:380px;
+.gatefold.gf-wide .gf-play-record-btn{display:flex;position:absolute;left:calc(50% - 190px);top:560px;width:380px;
   min-height:44px;text-align:center;z-index:3}
 /* UN17.4: the secondary "Turn it over" button, same posture as the primary
    Play button above -- hidden by default (phone/short viewports), shown

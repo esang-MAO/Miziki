@@ -102,7 +102,7 @@
      tokens of the same name. */
   --on-paper:#FFFDF8;
   --night-paper:#3D3542; --night-muted:#4A4250; --night-cream:#FFFDF8;
-  --pill-edge:rgba(38,32,44,.28); --pill-fill:rgba(38,32,44,.04);
+  --pill-fill:rgba(38,32,44,.04);
   --float-fill:rgba(255,252,246,.92);
   --phase-ink:color-mix(in srgb,var(--phase-color,var(--paper)) 30%,var(--paper));
   color-scheme:light;
@@ -134,7 +134,7 @@
     /* TX1 */
     --on-paper:#FFFDF8;
     --night-paper:#3D3542; --night-muted:#4A4250; --night-cream:#FFFDF8;
-    --pill-edge:rgba(38,32,44,.28); --pill-fill:rgba(38,32,44,.04);
+    --pill-fill:rgba(38,32,44,.04);
     --float-fill:rgba(255,252,246,.92);
     --phase-ink:color-mix(in srgb,var(--phase-color,var(--paper)) 30%,var(--paper));
     color-scheme:light;
@@ -179,7 +179,7 @@
   --switch-on-knob:#14110F;
   --on-paper:#2A1B38;
   --night-paper:#DCD6CC; --night-muted:#A39A90; --night-cream:#DCD6CC;
-  --pill-edge:rgba(239,233,223,.32); --pill-fill:rgba(239,233,223,.06);
+  --pill-fill:rgba(239,233,223,.06);
   --float-fill:rgba(16,26,32,.7);
   --phase-ink:var(--phase-color,var(--muted));
   color-scheme:dark;

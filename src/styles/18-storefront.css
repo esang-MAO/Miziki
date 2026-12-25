@@ -2,8 +2,8 @@
    Keeps the sticker/awning/record motifs from the design frames, restyled
    to Miziki's own tokens: cream sticker -> --paper, amber accents ->
    --accent, ground -> --sky2/--line. */
-.store-open-card{border:1px dashed var(--line);border-radius:8px;padding:20px;text-align:center;margin-bottom:var(--sp-5)}
-.store-open-card h3{font-family:var(--display);font-size:var(--fs-title);margin:0 0 var(--sp-2)}
+.store-open-card{border:1px dashed var(--line);border-radius:var(--radius-panel);padding:20px;text-align:center;margin-bottom:var(--sp-5)}
+.store-open-card h3{font-family:var(--display);font-weight:600;font-size:var(--fs-title);margin:0 0 var(--sp-2)}
 .store-open-card p{font-size:var(--fs-caption);color:var(--muted);line-height:1.5;margin:0 0 var(--sp-4)}
 .store-open-card .cta{width:100%}
 
@@ -39,10 +39,7 @@
 .store-sign-suffix{font-family:var(--hand);font-weight:500;font-size:30px;line-height:1;color:#4A4250;flex:none}
 
 .store-header{display:flex;align-items:center;gap:var(--sp-4);flex-wrap:wrap}
-/* FS7 (docs/25_FROM_SCRATCH.md point 3): "Edit as an outlined pill" --
-   a full 999px pill rather than the old 9px-radius rounded rect. */
-.store-edit-btn{min-height:40px;padding:0 var(--sp-4);border-radius:999px;border:1px solid var(--line);
-  background:none;color:var(--paper);font-size:var(--fs-caption);font-weight:500;flex:none;margin-left:auto}
+.store-edit-btn{flex:none;margin-left:auto}
 .store-avatar{width:80px;height:80px;border-radius:50%;flex:none;position:relative;
   background:repeating-radial-gradient(circle at 50% 50%,#0B0908 0px,#0B0908 2px,#17140F 2px,#17140F 3px);
   box-shadow:var(--sh-2)}
@@ -57,8 +54,8 @@
    for a FRIEND's own storefront (social/screens/friend-store.js, outside
    this PR's scope) -- FS7 only restyles this own crate's three states,
    which now use the classes below instead. */
-.store-kicker{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.16em;text-transform:uppercase;color:var(--paper)}
-.store-handle{font-family:var(--display);font-weight:700;font-size:var(--fs-giant);letter-spacing:var(--track-display);line-height:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.store-kicker{color:var(--paper)}
+.store-handle{font-family:var(--display);font-weight:600;font-size:var(--fs-giant);line-height:1;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .store-displayname{font-size:var(--fs-caption);color:var(--muted)}
 /* FS7 (docs/25_FROM_SCRATCH.md point 3): "display name Archivo 20/600" --
    this own crate's primary identity text now, in every one of its three
@@ -88,12 +85,10 @@
 .store-bio{font-size:var(--fs-body);line-height:1.4;color:var(--muted);margin:2px 0 0;white-space:pre-wrap}
 
 .store-vis-row{display:flex;align-items:center;gap:10px;margin:14px 0 0;flex-wrap:wrap}
-.store-vis-chip{min-height:44px;padding:0 var(--sp-4);border-radius:22px;border:1.5px solid var(--line);
-  background:none;color:var(--paper);font-size:var(--fs-caption);font-weight:600;display:inline-flex;align-items:center;gap:7px}
 
 .store-stats{display:flex;gap:26px;margin:18px 0 0}
 .store-stat{flex:none;display:flex;flex-direction:column;gap:2px;min-width:0}
-.store-stat b{font-family:var(--display);font-weight:700;font-size:var(--fs-hero);letter-spacing:var(--track-display);line-height:1}
+.store-stat b{font-family:var(--display);font-weight:600;font-size:var(--fs-hero);line-height:1}
 /* TY4 (docs/22_TYPE.md): off the mono whitelist, sentence case — 13px is a
    deliberate half-step between --fs-caption and --fs-body (the plan's own
    number), not a token. */
@@ -108,7 +103,7 @@
   border-bottom:1px solid var(--line);color:var(--paper);font-size:var(--fs-body);text-align:left;min-height:44px}
 .store-listening-row .g-chev{color:var(--muted)}
 
-.store-card{margin-top:14px;background:var(--panel);border-radius:16px;padding:13px 15px;display:flex;align-items:center;gap:var(--sp-3)}
+.store-card{margin-top:14px;background:var(--panel);padding:13px 15px;display:flex;align-items:center;gap:var(--sp-3);border-radius:var(--radius-panel)}
 .store-card-count{width:38px;height:38px;border-radius:50%;flex:none;background:var(--cream);color:#1A1410;
   display:flex;align-items:center;justify-content:center;font-size:var(--fs-row);font-weight:700}
 .store-card-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
@@ -122,8 +117,7 @@
    delete this selector in UN18 once the storefront adopts the shared
    section-label look directly. */
 .store-section-head h2{margin:0}
-.store-section-head button{background:none;border:0;font-family:var(--data);font-size:var(--fs-caption);color:var(--paper);
-  letter-spacing:.08em;text-transform:uppercase;padding:var(--sp-3) 0 var(--sp-3) var(--sp-3);min-height:44px}
+.store-section-head button{background:none;border:0;color:var(--paper);padding:var(--sp-3) 0 var(--sp-3) var(--sp-3);min-height:44px}
 
 /* RF20 point 4: one line under a rule-chosen list (Fresh for you, You both
    have) naming the rule itself, so it reads as "why this list" rather than
@@ -159,18 +153,18 @@
    sheet (20-friend-store.css's .record-note) -- the one Caveat element on
    this tile, clamped to 3 lines in case a long note outgrows the 132px
    card. */
-.store-pick-sleeve-note{font-family:var(--hand);font-weight:500;font-size:18px;line-height:1.1;
-  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.store-pick-sleeve-note{font-family:var(--hand);line-height:1.1;
+  display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:var(--fs-title);font-weight:700}
 
 .store-dig-row{display:flex;align-items:center;gap:var(--sp-3);padding:10px;margin-top:9px;
-  border:1px solid var(--line);border-radius:12px;background:var(--raised)}
+  border:1px solid var(--line);border-radius:var(--radius-panel);background:var(--raised)}
 .store-dig-row:first-child{margin-top:10px}
 .store-dig-cover{width:48px;height:48px;border-radius:5px;flex:none;background:var(--panel);overflow:hidden}
 .store-dig-cover img{width:100%;height:100%;object-fit:cover;display:block}
 .store-dig-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .store-dig-text b{font-size:var(--fs-body);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-dig-text em{font-style:normal;font-size:var(--fs-caption);color:var(--muted)}
-.store-dig-text small{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.10em;color:var(--paper)}
+.store-dig-text small{color:var(--paper)}
 .store-dig-remove{width:44px;height:44px;border-radius:22px;border:1.5px solid var(--cream);background:var(--cream);
   color:#1A120A;flex:none;display:flex;align-items:center;justify-content:center;padding:0}
 
@@ -178,9 +172,9 @@
 .store-crate-cover{width:100%;aspect-ratio:1;border-radius:5px;background:var(--panel);overflow:hidden}
 .store-crate-cover img{width:100%;height:100%;object-fit:cover}
 .store-crate-name{font-size:var(--fs-caption);font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.store-crate-artist{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.10em;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.store-crate-artist{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .store-requests-wrap{margin-top:14px}
-.store-requests-list{margin-top:2px;background:var(--panel);border-radius:0 0 14px 14px;padding:2px 15px var(--sp-1)}
+.store-requests-list{margin-top:2px;background:var(--panel);border-radius:0 0 var(--radius-panel) var(--radius-panel);padding:2px 15px var(--sp-1)}
 .store-requests-list .store-dig-row:last-child{border-bottom:0}
 
 /* CR11 point 3, QC1 (docs/24_QUIET_COUNTS.md): the pressing chart — "a
@@ -193,12 +187,12 @@
 .pressing-card-head-row{display:flex;align-items:baseline;justify-content:space-between;gap:var(--sp-2)}
 /* FS14 (docs/25_FROM_SCRATCH.md): "headings Antonio 20" -- was var(--fs-row)
    (16px), the shared "look" kept for the Pressings screen's own card. */
-.pressing-card-head{margin:0;font-family:var(--display);font-size:var(--fs-title);font-weight:600;letter-spacing:.02em}
-.pressing-card-found{font-family:var(--hand);font-weight:500;font-size:var(--fs-title);line-height:1;color:#5A4A3A}
+.pressing-card-head{margin:0;font-family:var(--display);font-size:var(--fs-title);font-weight:600}
+.pressing-card-found{font-family:var(--hand);font-weight:700;font-size:var(--fs-title);line-height:1;color:#5A4A3A}
 .pressing-family-row{display:flex;flex-direction:column;gap:6px;margin-top:var(--sp-3)}
-.pressing-family-label{font-family:var(--data);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);text-transform:uppercase}
+.pressing-family-label{color:inherit}
 .pressing-chip-strip{display:flex;flex-wrap:wrap;gap:5px}
-.pressing-chip{width:20px;height:20px;border-radius:var(--radius-control);border:0;padding:0;position:relative;flex:none}
+.pressing-chip{width:20px;height:20px;border-radius:var(--radius-art);border:0;padding:0;position:relative;flex:none}
 button.pressing-chip{cursor:pointer}
 .pressing-chip-dot{position:absolute;top:2px;right:2px;width:4px;height:4px;border-radius:50%;background:#1A1410}
 .pressing-metals{display:flex;flex-direction:column;gap:var(--sp-2);margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px dashed rgba(26,20,16,.2)}
@@ -209,7 +203,7 @@ button.pressing-chip{cursor:pointer}
 
 /* CR11 point 1-2: the in-common pressing line and the record sheet's own
    pressing name/note/diff. */
-.store-crate-pressing{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.06em;color:var(--paper);
+.store-crate-pressing{color:var(--paper);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
 .record-pressing-name{margin-top:var(--sp-2);font-weight:600;font-size:var(--fs-body)}
 .record-pressing-note{margin:2px 0 0;font-size:var(--fs-caption);color:var(--muted)}
@@ -222,7 +216,6 @@ button.pressing-chip{cursor:pointer}
    cell reserves the same headroom so sleeves line up whether or not a
    disc is showing; % padding is of the cell's width, and the disc's own
    negative % top is of the (square) art box, so the two match. */
-.store-records-count{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.10em;color:var(--muted);text-transform:uppercase}
 /* UN13 point 4: the "14 records" line stays only on "All records" now,
    off the mono whitelist -- same deliberate 13px half-step as
    .store-stat span just below (TY4) and .listening-played-caption
@@ -239,11 +232,11 @@ button.pressing-chip{cursor:pointer}
 .opens-crate:focus-visible{outline:2px solid var(--accent,#E9A24A);outline-offset:4px;border-radius:6px}
 @media (prefers-reduced-motion: reduce){.opens-crate{transition:none}}
 /* RL1: the day a pressing was found, under its record's name */
-.rec-found{font-family:var(--data);font-size:var(--fs-caption);color:var(--muted);opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rec-found{opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-art{position:relative}
 /* opaque on purpose (--panel is translucent): a sleeve with no art must
    still hide the disc behind it — the Miziki sleeve's own Jet */
-.rec-sleeve{position:relative;z-index:1;aspect-ratio:1;border-radius:var(--radius-control);overflow:hidden;
+.rec-sleeve{position:relative;z-index:1;aspect-ratio:1;border-radius:var(--radius-art);overflow:hidden;
   background:linear-gradient(165deg,#2B2622,#1A1716);box-shadow:var(--sh-2)}
 .rec-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
 .rec-sleeve::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
@@ -252,8 +245,7 @@ button.pressing-chip{cursor:pointer}
 .rec-cell.pulled .rec-disc{left:8%;top:-30%;width:84%}
 .rec-name{font-size:var(--fs-caption);font-weight:600;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-artist{font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rec-label{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.10em;text-transform:uppercase;color:var(--paper);
-  display:flex;align-items:center;gap:var(--sp-1);min-width:0}
+.rec-label{color:var(--paper);display:flex;align-items:center;gap:var(--sp-1);min-width:0}
 .rec-label > span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-cell.pulled .rec-label{margin-top:6px}
 .rec-dot{width:8px;height:8px;border-radius:50%;flex:none}
@@ -271,7 +263,7 @@ button.pressing-chip{cursor:pointer}
 /* FS14: matches the library's own alpha divider (.letter-head,
    27-library-sleeves.css) -- was a mono caps label, the one leftover
    divider on this screen that TY1's library pass never reached. */
-.records-letter{font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em;color:var(--muted);margin-top:var(--sp-5)}
+.records-letter{font-family:var(--display);font-weight:600;font-size:var(--fs-title);color:var(--muted);margin-top:var(--sp-5)}
 /* RL4 (docs/62_RECORDS_LISTENING.md): the letter strip down the right of
    All records. A letter jumps to its heading (scroll-margin keeps it clear
    of the back header); the big letter shows while a finger is on it. */
@@ -280,23 +272,20 @@ button.pressing-chip{cursor:pointer}
 .records-strip{position:fixed;right:2px;top:50%;transform:translateY(-50%);z-index:5;display:flex;flex-direction:column;
   align-items:center;padding:4px 0;touch-action:none;user-select:none;-webkit-user-select:none}
 .records-strip-letter{appearance:none;border:0;background:none;padding:0;width:18px;height:clamp(11px,2.2vh,17px);
-  font-family:var(--data);font-size:10px;line-height:1;color:var(--muted);cursor:pointer}
+  font-family:var(--body);font-size:10px;line-height:1;color:var(--muted);cursor:pointer}
 .records-strip-letter.empty{opacity:.35}
 .records-strip-letter:focus-visible{outline:2px solid var(--accent,#E9A24A);border-radius:4px}
 .records-strip-bubble{position:absolute;right:30px;top:50%;transform:translateY(-50%);width:64px;height:64px;border-radius:16px;
-  display:none;align-items:center;justify-content:center;font-family:var(--display);font-weight:700;font-size:34px;
+  display:none;align-items:center;justify-content:center;font-family:var(--display);font-weight:600;font-size:34px;
   background:var(--popover);color:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow);pointer-events:none}
 .records-strip.holding .records-strip-bubble{display:flex}
 /* PS1 (docs/62_RECORDS_LISTENING.md): the Pressings tab's sort, under the chart */
 .pressings-sort{display:flex;align-items:center;justify-content:flex-end;gap:var(--sp-2);margin-top:var(--sp-3)}
-.pressings-sort-label{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .pressings-sort-chips{display:flex;gap:var(--sp-1)}
-.pressings-sort-chip{appearance:none;border:1px solid var(--line);background:none;border-radius:999px;padding:4px 10px;
-  font-family:var(--body);font-size:var(--fs-caption);color:var(--muted);cursor:pointer}
-.pressings-sort-chip.on{background:var(--sel);color:var(--paper);border-color:var(--ring);font-weight:600;cursor:default}
-.pressings-sort-chip:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
+.pressings-sort-chip{cursor:pointer}
+.pressings-sort-chip.on{cursor:default}
 .records-group-head{display:flex;align-items:baseline;justify-content:space-between;margin-top:var(--sp-5)}
-.records-group-head h3{margin:0;font-family:var(--display);font-weight:700;font-size:var(--fs-title);letter-spacing:.02em}
+.records-group-head h3{margin:0;font-family:var(--display);font-weight:600;font-size:var(--fs-title)}
 
 /* WS1 (docs/33_WALL_AND_LABELS.md), superseding GS8's framed covers and
    loose discs (docs/30_GROOVES_AND_SHELF.md): "On the wall". Since PS2
@@ -388,7 +377,7 @@ button.pressing-chip{cursor:pointer}
 /* the mono readout line reuses the same style the old "recently found"
    row used (10-crate.css §peek-disc companion) -- off the mono
    whitelist's own uppercase-caps pattern. */
-.store-found-mono{font-family:var(--data) !important;font-size:var(--fs-caption) !important;letter-spacing:.08em;text-transform:uppercase;
+.store-found-mono{
   display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* PS3 (docs/50_PROFILE_SIDES.md): the profile's two sides in one holder
@@ -454,19 +443,19 @@ button.pressing-chip{cursor:pointer}
 .record-front-sleeve img{width:100%;height:100%;object-fit:cover;display:block}
 .record-front-band{position:absolute;left:0;right:0;bottom:0;z-index:1;display:flex;flex-direction:column;align-items:flex-start;
   gap:var(--sp-1);padding:var(--sp-6) var(--sp-4) var(--sp-3);background:linear-gradient(180deg,rgba(7,8,12,0),rgba(7,8,12,.85))}
-.record-front-name{max-width:100%;font-family:var(--display);font-weight:700;font-size:var(--fs-giant);line-height:1;
+.record-front-name{max-width:100%;font-family:var(--display);font-weight:600;font-size:var(--fs-giant);line-height:1;
   text-transform:uppercase;color:#EFE9DF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.record-front-counts{font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.14em;text-transform:uppercase;color:#D8D0C4}
+.record-front-counts{color:#D8D0C4}
 .record-front--plain{display:flex;align-items:center;justify-content:center}
 .record-front--plain .record-front-band{position:static;align-items:center;padding:var(--sp-4);background:none;max-width:100%}
 .record-tracks{list-style:none;margin:var(--sp-2) 0 0;padding:0}
 .record-track{display:flex;align-items:center;gap:var(--sp-3);padding:var(--sp-2) 0;border-bottom:1px solid var(--line)}
 .record-track:last-child{border-bottom:0}
-.record-track-pos{flex:none;width:24px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:.08em;color:var(--muted)}
+.record-track-pos{flex:none;width:24px}
 .record-track-name{flex:1;min-width:0;display:flex;flex-direction:column}
 .record-track-name b{font-size:var(--fs-row);font-weight:600;color:var(--paper);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .record-track-name em{font-style:normal;font-size:var(--fs-caption);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.record-track-count{flex:none;font-family:var(--data);font-size:var(--fs-caption);color:var(--muted)}
+.record-track-count{flex:none}
 /* PS4: a friend's liner notes -- each row one button that opens the
    record sheet, with their sleeve note and the track it's pinned to. */
 .record-track--tap{display:block;padding:0}
@@ -474,9 +463,7 @@ button.pressing-chip{cursor:pointer}
   background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
 .record-track-note{margin-top:2px;font-size:var(--fs-caption);line-height:1.45;color:var(--paper);
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-/* GS12: "SIDE B · 4", caps-tracked like every other mono kicker */
-.record-track-anchor{margin-top:2px;font-family:var(--data);font-size:var(--fs-caption);letter-spacing:var(--track-caps);
-  text-transform:uppercase;color:var(--muted)}
+.record-track-anchor{margin-top:2px}
 /* the inner sleeve (PS7, as the sketch draws it): each disc stands up
    out of a paper sleeve, the sleeve's front lip over its lower half;
    every other sleeve is a shade darker */
@@ -661,12 +648,10 @@ button.pressing-chip{cursor:pointer}
 .shelf-bays::-webkit-scrollbar{display:none}
 .shelf-bay{flex:0 0 100%;min-width:0;scroll-snap-align:start;scroll-snap-stop:always}
 .shelf-bay--waiting::before{content:'';display:block;width:100%;max-width:342px;margin:0 auto;aspect-ratio:var(--bay-aspect)}
-.shelf-jumps{position:relative;display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-3);padding:2px;
+.shelf-jumps{position:relative;display:flex;gap:var(--sp-2);overflow-x:auto;scrollbar-width:none;margin-top:var(--sp-3);padding:4px 2px;
   justify-content:safe center;scroll-padding-inline:4px}
 .shelf-jumps::-webkit-scrollbar{display:none}
-.shelf-jump{flex:none;min-width:58px;min-height:44px;font-family:var(--body);font-size:var(--fs-caption);font-weight:600;
-  color:var(--muted);background:var(--field);border:none;border-radius:999px;padding:0 var(--sp-3);cursor:pointer;white-space:nowrap}
-.shelf-jump.on{background:var(--paper);color:var(--sky1)}
+.shelf-jump{flex:none;min-width:58px;cursor:pointer}
 /* a later bay's name plate, where the first bay has its turntable: a flat
    paper plate since PS1, like the shelf's own note card */
 .shelf-unit-plaque{position:absolute;left:50%;transform:translateX(-50%);min-width:20.47%;white-space:nowrap;padding:0 8px;box-sizing:border-box;
@@ -1047,7 +1032,7 @@ button.pressing-chip{cursor:pointer}
    Selected = a cream ring, never amber (CLAUDE.md's "amber never signals
    state"). */
 .shelf-finish-preview{display:flex;justify-content:center;padding:var(--sp-3) 0;
-  border-radius:12px;background:var(--room-sky)}
+  border-radius:var(--radius-panel);background:var(--room-sky)}
 .shelf-finish-preview .shelf-unit{max-width:180px}
 .shelf-finish-swatches{display:grid;grid-template-columns:repeat(3,1fr);row-gap:var(--sp-3);margin-top:var(--sp-4)}
 /* PS10: six room colours sit in two rows of three; the shelf woods below
@@ -1089,9 +1074,9 @@ button.pressing-chip{cursor:pointer}
    point 6, left as-is) reads too faint against --field in light theme
    for a whole card, so the selected state is a real border instead. */
 .turntable-pick-tile{display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--field);
-  border:1px solid var(--line);padding:var(--sp-2);border-radius:var(--radius-card)}
+  border:1px solid var(--line);padding:var(--sp-3);border-radius:var(--radius-panel)}
 .turntable-pick-tile.selected{border:2px solid var(--paper)}
-.turntable-pick-swatch{display:block;width:100%;aspect-ratio:200/112;position:relative;border-radius:var(--radius-control);overflow:hidden;background:var(--stock-card)}
+.turntable-pick-swatch{display:block;width:100%;aspect-ratio:200/112;position:relative;border-radius:var(--radius-art);overflow:hidden;background:var(--stock-card)}
 .turntable-pick-swatch .tt{width:100%;height:100%}
 .turntable-pick-label{font-size:var(--fs-body);color:var(--muted)}
 .turntable-pick-tile.selected .turntable-pick-label{color:var(--paper)}

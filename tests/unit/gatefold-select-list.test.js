@@ -103,7 +103,8 @@ test('GS3: Tracks | Inside is shown in the phone top bar, and the sideways chips
   assert.doesNotMatch(html, /gf-cue-chip/);
   assert.doesNotMatch(css, /\.gf-cue-chip\{/);
   assert.match(css, /\.gatefold\.gf-chrome-in:not\(\.gf-wide\):not\(\.gf-short\):not\(\.gf-turned-over\) \.gf-panel-toggle\{display:flex/);
-  assert.match(css, /\.gf-panel-toggle button\[aria-pressed="true"\]\{background:var\(--paper\);color:var\(--on-paper\)\}/);
+  // PL1: drawn by the shared switcher
+  assert.match(read('src/styles/05-parts.css'), /\.gf-panel-toggle button\[aria-pressed="true"\],[^{}]*\{\s*background:var\(--paper\); color:var\(--on-paper\)/);
   // the strips still open and close the Inside side
   assert.match(html, /id="gfLeftCue" aria-label="Inside left panel"/);
   assert.match(html, /id="gfRightCue" aria-label="Back to tracklist"/);

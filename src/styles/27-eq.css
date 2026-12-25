@@ -26,30 +26,25 @@
 .eq-head-row{display:flex;align-items:center;gap:var(--sp-3);margin-bottom:var(--sp-3)}
 .eq-head-sub{font-size:var(--fs-caption);color:var(--muted);flex:1}
 /* TY2 (docs/22_TYPE.md): band labels and switches move to Archivo; the
-   Hz/dB readouts below (.eq-slider-value) stay mono -- the EQ whitelist
-   item. */
+   Hz/dB readouts below are the shared figures (05-parts.css). */
 .eq-state-chip{font-family:var(--body);font-size:var(--fs-caption);
   color:var(--muted)}
 
-.eq-curve-wrap{width:100%;height:110px;border-radius:var(--radius-card);
+.eq-curve-wrap{width:100%;height:110px;
   background:var(--panel);border:1px solid var(--line);margin-bottom:var(--sp-4);
-  overflow:hidden}
+  overflow:hidden;border-radius:var(--radius-panel)}
 .eq-curve-canvas{width:100%;height:100%;display:block;color:var(--paper)}
 
 .eq-mode-seg{margin-bottom:var(--sp-4)}
 
 .eq-preset-seg{margin-bottom:var(--sp-4)}
 .eq-preset-row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:var(--sp-5)}
-.eq-preset-chip{font-family:var(--body);font-size:var(--fs-body);font-weight:500;
-  padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:none;
-  color:var(--muted)}
-.eq-preset-chip.active{background:var(--paper);color:var(--on-paper);border-color:var(--paper)}
 .eq-preset-chip-saved{border-style:dashed}
 
 .eq-slider-row{margin-bottom:var(--sp-4)}
 .eq-slider-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
 .eq-slider-label{font-size:var(--fs-caption);color:var(--muted)}
-.eq-slider-value{font-family:var(--data);font-size:var(--fs-caption);color:var(--paper)}
+.eq-slider-value{color:var(--paper)}
 .eq-slider{width:100%;accent-color:var(--paper)}
 
 .eq-graphic-bands{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 var(--sp-4)}
@@ -58,19 +53,13 @@
 .eq-param-list{margin-bottom:var(--sp-3)}
 .eq-param-band{padding:var(--sp-3) 0;border-bottom:1px solid var(--line)}
 .eq-param-head{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-3)}
-.eq-param-type{flex:1;background:var(--panel);border:1px solid var(--line);
-  border-radius:var(--radius-control);color:var(--paper);font-size:var(--fs-body);
-  padding:8px 10px}
-.eq-param-remove{width:32px;height:32px;color:var(--muted);flex:none}
+.eq-param-type{flex:1;min-width:0}
+.eq-param-remove{margin-right:-4px}
 .eq-add-band{width:100%;margin-bottom:var(--sp-5)}
 .eq-add-band:disabled{opacity:.5}
 
 .eq-preamp-row{display:flex;align-items:center;justify-content:space-between;
   margin-bottom:var(--sp-3)}
-.eq-auto-btn{font-family:var(--body);font-size:var(--fs-body);font-weight:500;
-  padding:6px 12px;border-radius:var(--radius-control);border:1px solid var(--line);
-  background:none;color:var(--muted)}
-.eq-auto-btn.active{color:var(--paper);border-color:var(--paper)}
 
 /* FT5 (docs/41_FIT.md): Hold to hear flat and Save preset stay pinned to
    the bottom of the sheet while the bands above scroll, so neither needs a
@@ -78,7 +67,7 @@
    so bands scrolling under the row don't show through it. */
 .eq-bottom-row{display:flex;gap:var(--sp-3);margin-top:var(--sp-5);
   position:sticky;bottom:0;z-index:1;background:var(--sky2);padding:var(--sp-3) 0}
-.eq-bottom-row .cta{flex:1}
+.eq-bottom-row .cta{flex:1;padding-inline:var(--sp-3)}
 .eq-hold-flat[aria-pressed="true"]{background:var(--sel)}
 
 /* the controls keep their full strength while the EQ is off, since they
