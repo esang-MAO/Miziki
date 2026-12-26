@@ -260,31 +260,35 @@ test('accent/amber/miziki-orange text clears 4.5:1 against both sky stops, under
 // the function lives). The Day view's disc label never actually sits on
 // the moving ring itself, so there's no per-minute sweep to run for it --
 // but it's still a real, checkable invariant, verified here:
-//   - .day-dial-label (the disc's own time readout, #dayDialTime/
+//   - .day-dial-label while live (the disc's own time readout, #dayDialTime/
 //     #dayDialLive) sits on a solid var(--amber) fill with var(--on-accent)
 //     text -- a fixed pair that doesn't move with the sky in either theme
-//     (CLAUDE.md: "the disc... keep[s] [its] own colors in both themes").
+//     (CLAUDE.md: "the disc... keep[s] [its] own colors in both themes");
+//   - the same label while previewing (SD1, docs/74_SUNDOWN.md): cream,
+//     var(--on-dark), with the same ink on it.
 // FS12 (docs/25_FROM_SCRATCH.md) removed the fixed-position
 // .day-dial-hourlabel marks (12P/6P/12A/6A) outright -- replaced by four
 // unlabeled .day-dial-tick rim marks (sunrise/noon/sunset/midnight), which
 // carry no text and so need no contrast check of their own.
-test('dial labels: the disc readout (on-accent/amber) stays legible, both themes', () => {
+test('dial labels: the disc readout stays legible live (amber) and previewing (cream), both themes', () => {
   const dayArcCss = readFileSync(path.join(STYLES_DIR, '25-day-arc-v2.css'), 'utf8');
   const clean = stripComments(dayArcCss);
 
-  let labelDecls = null;
-  eachLeafRule(clean, (selector, body) => {
-    if (selector === '.day-dial-label') labelDecls = parseDeclarations(body);
-  });
+  for (const label of ['.day-dial-label', '.previewing .day-dial-label']) {
+    let labelDecls = null;
+    eachLeafRule(clean, (selector, body) => {
+      if (selector === label) labelDecls = { ...labelDecls, ...parseDeclarations(body) };
+    });
 
-  assert.ok(labelDecls, '.day-dial-label rule should exist in 25-day-arc-v2.css');
+    assert.ok(labelDecls, `${label} rule should exist in 25-day-arc-v2.css`);
 
-  for (const [themeName, tokens] of Object.entries(THEMES)) {
-    const fg = parseColor(resolveValue(labelDecls.color, tokens));
-    const bg = parseColor(resolveValue(labelDecls.background, tokens));
-    assert.ok(fg && bg, `${themeName}: .day-dial-label's color/background should resolve to real colors`);
-    const ratio = contrastRatio(fg, bg);
-    assert.ok(ratio >= 4.5, `${themeName}: .day-dial-label contrast ${ratio.toFixed(2)} below 4.5:1`);
+    for (const [themeName, tokens] of Object.entries(THEMES)) {
+      const fg = parseColor(resolveValue(labelDecls.color, tokens));
+      const bg = parseColor(resolveValue(labelDecls.background, tokens));
+      assert.ok(fg && bg, `${themeName}: ${label}'s color/background should resolve to real colors`);
+      const ratio = contrastRatio(fg, bg);
+      assert.ok(ratio >= 4.5, `${themeName}: ${label} contrast ${ratio.toFixed(2)} below 4.5:1`);
+    }
   }
 });
 

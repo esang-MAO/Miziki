@@ -38,6 +38,7 @@ import { openLayer, closeLayer } from './nav-stack.js';
 import { selectSundownView, lastSundownView } from './routes.js';
 import { eqStateLabel } from '../player/eq-label.js';
 import { wireSwipeToClose } from './swipe-close.js';
+import { S } from '../state.js';
 
 const DRAG_OPEN_THRESHOLD = 60;   // px dragged up past half-height to snap to full
 const DRAG_CLOSE_THRESHOLD = 120; // px dragged down past half-height to dismiss
@@ -83,6 +84,9 @@ export function openSundownSheet(view){
   const sheetBody = $('.sundown-sheet-body');
   if(sheetBody) sheetBody.scrollTop = 0;
   syncSundownSheetHeight(v);
+  // SD3: after a no, a later look offers the button again, since the answer
+  // may have changed in the phone's own settings
+  if(S.sun.ask === 'off') S.sun.ask = 'ask';
   // FS12 (docs/25_FROM_SCRATCH.md point 3): the EQ row's own value
   // (eqStateLabel(), src/player/eq-label.js) -- this markup is static,
   // never rebuilt like profile/screens.js's own copy of this row, so it
@@ -165,13 +169,36 @@ function wireSundownSheetSwipeClose(){
   wireSwipeToClose(sheet, {
     onClose: () => closeLayer('sundown-sheet'),
     isValidStart: ev => {
-      if(ev.target.closest('#dayDial')) return false;
+      if(ev.target.closest('#dayDialWrap')) return false;
       if(ev.target.closest('#sundownSheetGrabber')) return false;
       const body = $('.sundown-sheet-body');
       if(body && body.scrollTop > 0) return false;
       return true;
     }
   });
+}
+
+// SD2 (docs/74_SUNDOWN.md): the Day side's sky is the sheet's own backdrop,
+// from its top edge (behind the Day/Sound switcher) to just under the sunset
+// line, so it's measured rather than guessed: the row it ends at moves with
+// the dial, the screen and Larger text. It keeps still while the settings
+// scroll and its lower edge rises with them, never past the switcher, which
+// reads light on it in both themes (26-sundown-sheet.css).
+const SKY_FOOT = 12; // px of sky under the sunset line
+function wireSundownSky(){
+  const sheet = $('#sundownSheet'), body = $('.sundown-sheet-body'), view = $('#sundownDayView'), row = $('.sd-event-row');
+  if(!sheet || !body || !view || !row || typeof ResizeObserver !== 'function') return;
+  const measure = () => {
+    if(!row.offsetParent) return;   // the Sound side is showing
+    const top = sheet.getBoundingClientRect().top;
+    const head = body.getBoundingClientRect().top - top;
+    const foot = row.getBoundingClientRect().bottom - top + body.scrollTop + SKY_FOOT;
+    sheet.style.setProperty('--sky-h', Math.round(foot) + 'px');
+    sheet.style.setProperty('--sky-head', Math.round(head) + 'px');
+  };
+  const watch = new ResizeObserver(measure);
+  watch.observe(body); watch.observe(view);
+  body.addEventListener('scroll', () => sheet.style.setProperty('--sky-scroll', body.scrollTop + 'px'), { passive: true });
 }
 
 // Ways in — called once at boot (src/wiring/sundown.js), alongside that
@@ -190,6 +217,7 @@ export function wireSundownSheetEntryPoints(){
   // icon + phase word, one of the ways in described above.
   const phasePill = $('#nowPhasePill');
   if(phasePill) phasePill.addEventListener('click', () => openSundownSheet());
+  wireSundownSky();
   wireSundownSheetClose();
   wireSundownSheetDrag();
   wireSundownSheetSwipeClose();

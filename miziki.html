@@ -58,7 +58,6 @@
 <link rel="stylesheet" href="/src/styles/21-legal.css">
 <link rel="stylesheet" href="/src/styles/22-theme.css">
 <link rel="stylesheet" href="/src/styles/23-desktop.css">
-<link rel="stylesheet" href="/src/styles/24-sundown-arc.css">
 <link rel="stylesheet" href="/src/styles/25-day-arc-v2.css">
 <link rel="stylesheet" href="/src/styles/25-pull-refresh.css">
 <link rel="stylesheet" href="/src/styles/26-sundown-sheet.css">
@@ -583,6 +582,10 @@
      stack so Back/Escape/scrim close it like any other sheet -->
 <div class="sundown-sheet-scrim" id="sundownSheetScrim" aria-hidden="true"></div>
 <div class="sundown-sheet" id="sundownSheet" aria-hidden="true" role="dialog" aria-label="Sundown">
+  <!-- the Day side's sky, from the sheet's own top edge down to the sunset
+       line (SD2, docs/74_SUNDOWN.md); dial-view.js paints #sdSky, and
+       sundown-sheet.js sizes this box and moves its edge with the scroll -->
+  <div class="sd-sky-bg" id="sdSkyBox" aria-hidden="true"><div class="sd-sky-layer" id="sdSky"></div></div>
   <div class="sundown-sheet-grabber" id="sundownSheetGrabber" aria-hidden="true"></div>
   <div class="sundown-sheet-head">
       <div class="sd-tabs" role="tablist" aria-label="Sundown view">
@@ -594,20 +597,9 @@
   <div class="sundown-sheet-body">
     <!-- DAY -->
     <div id="sundownDayView">
-      <!-- clock.js's drawSun() (live) / dial-gesture.js's setPreviewMinutes()
-           (the instant the dial moves) own this text: "Now · 8:40 pm" or
-           "Previewing · 3:30 am". -->
-      <p class="sd-eyebrow" id="sundownEyebrow">Now</p>
-
-      <!-- the record-shaped dial, event row and reading cards; painted by
+      <!-- the record-shaped dial and the row under it; painted by
            sundown/dial-view.js's renderDialView(), driven by dial.js's
-           dialStateAt(). #sdSkyA/#sdSkyB crossfade whenever the sky phase
-           changes, never hard-cutting. -->
-      <div class="sd-sky-bg" aria-hidden="true">
-        <div class="sd-sky-layer" id="sdSkyA"></div>
-        <div class="sd-sky-layer" id="sdSkyB"></div>
-      </div>
-
+           dialStateAt(). -->
       <div class="sd-phase-row">
         <h2 class="sd-phase-word" id="sdPhaseWord">—</h2>
         <div class="sd-trend-rate">
@@ -616,7 +608,7 @@
         </div>
       </div>
 
-      <div class="day-dial-wrap">
+      <div class="day-dial-wrap" id="dayDialWrap">
         <!-- touch/drag + keyboard slider (dial-gesture.js); aria-valuemin/
              valuemax are one day's minutes (0..1439) -- the *displayed*
              value always wraps into that range even though the drag
@@ -635,49 +627,31 @@
           <div class="day-dial-tick" id="dayDialMidnightTick" aria-hidden="true"></div>
           <div class="day-dial-tick" id="dayDialSunsetTick" aria-hidden="true"></div>
           <div class="day-dial-marker" id="dayDialMarker" aria-hidden="true"></div>
-          <div class="day-dial-disc" aria-hidden="true">
-            <div class="day-dial-label">
-              <span class="day-dial-live" id="dayDialLive">LIVE</span>
-              <b id="dayDialTime">—</b>
-            </div>
-          </div>
+          <div class="day-dial-disc" aria-hidden="true"></div>
         </div>
+        <!-- SD1: the time, and the way back from a preview. Beside the dial
+             rather than in it, since a slider's own children aren't
+             reachable; a drag that starts here still turns the dial. -->
+        <button type="button" class="day-dial-label" id="dayDialNow" aria-hidden="true" tabindex="-1">
+          <span class="day-dial-live" id="dayDialLive">Now</span>
+          <span class="day-dial-time"><b id="dayDialTime">—</b> <small id="dayDialAmPm"></small></span>
+        </button>
       </div>
 
-      <div class="sd-event-row" aria-hidden="true">
+      <!-- SD3: without location the sunset is a guess, "about", and the
+           button that settles it takes sunrise's place -->
+      <div class="sd-event-row">
         <span id="sdSunset">Sunset —</span>
-        <em id="sdNextEvent">—</em>
         <span id="sdSunrise">Sunrise —</span>
+        <button type="button" class="cta small" id="useLocationBtn" hidden>Use my location</button>
       </div>
-
-      <!-- RW1 (docs/23_RHYTHM_AND_WEAR.md): the one reading card the Night
-           phase gets back — phase word and trend. Hidden outside 'night'
-           (dial-view.js toggles [hidden] from st.nightCard). -->
-      <div class="sd-night-card" id="sdNightCard" hidden>
-        <div class="sd-night-card-head">
-          <h3 id="sdNightCardTitle">Night</h3>
-          <span id="sdNightCardTrendRate">—</span>
-        </div>
-      </div>
-
-      <!-- hint row + Now pill; dial-gesture.js wires the button
-           (resetPreview()) and toggles the "previewing" class from
-           dial-view.js's renderDialView() -->
-      <div class="sd-hint-row">
-                <button type="button" class="sd-now-btn" id="sdNowBtn">Now</button>
-      </div>
-
 
       <!-- Off is S.auto=false (plays at whatever S.manualRate is saved,
-           1.0 for everyone new); Gentle/Medium/Deep set S.auto=true and
-           S.target to 0.85/0.80/0.75. Saved pacing (S.pace) other than
-           the default 'window' keeps applying with no visible control. -->
-      <h3 class="sd-night-heading">Through the night</h3>
-      <!-- UN11 (docs/36_UNIFORMITY.md point 6): the depth and night-pitch
-           segmented controls go full-width, stacked under their own
-           label+description, instead of squeezed beside them like every
-           other .row -- a 5-across (and 2-across) group needs its own
-           line. .sd-full-seg (25-day-arc-v2.css) just makes .row stack. -->
+           1.0 for everyone new); Gentle/Medium/Deep/Deepest set S.auto=true
+           and S.target. Saved pacing (S.pace) other than the default
+           'window' keeps applying with no visible control. Dimmed in Pure
+           (audio/mode.js), which never slows. -->
+      <div id="sdNightBody">
       <div class="row sd-full-seg">
         <div class="k">How deep the night goes</div>
         <div class="seg sd-depth-seg" role="group" aria-label="How deep the night goes">
@@ -689,32 +663,27 @@
         </div>
       </div>
 
-      <!-- GS6 (docs/30_GROOVES_AND_SHELF.md): Slowed is today's behavior
-           (the music itself slows and deepens); Keep pitch leaves the
-           audio at rate 1 while the platter still visually slows --
-           no time-stretching, since that would blur the sound. -->
-      <div class="row sd-full-seg" style="margin-top:12px">
-        <div class="k">At night, the music</div>
-        <div class="seg sd-night-pitch-seg" role="group" aria-label="At night, the music">
-          <button data-night-pitch="slowed" aria-pressed="true">Slowed</button>
-          <button data-night-pitch="true" aria-pressed="false">Keep pitch</button>
+      <!-- GS6 (docs/30_GROOVES_AND_SHELF.md): off, the music itself slows
+           and deepens; on, the audio stays at rate 1 while the platter
+           still visually slows. No time-stretching, since that would blur
+           the sound. -->
+      <div class="p-toggle-row">
+        <div class="p-toggle-top">
+          <span class="p-toggle-label">Keep the pitch at night</span>
+          <button id="nightPitchBtn" class="switch" role="switch" aria-checked="false" aria-label="Keep the pitch at night"><span class="switch-track"><i></i></span></button>
         </div>
+      </div>
       </div>
 
       <!-- RW3 (docs/23_RHYTHM_AND_WEAR.md): off by default; This record
            only (the player's own switch card, below) is the always-
-           available per-session equivalent. UN11 point 6: the same
-           toggleRow() shape (src/ui/parts.js/05-parts.css) UN4 already
-           gave the Sound view's own Vinyl row -- #stopAtTurnsBtn keeps
-           its id, src/wiring/sundown.js/src/storage/meta.js are unaffected. -->
-      <div class="p-toggle-row" style="margin-top:12px">
+           available per-session equivalent. -->
+      <div class="p-toggle-row">
         <div class="p-toggle-top">
           <span class="p-toggle-label">Stop between records at sunset and midnight</span>
           <button id="stopAtTurnsBtn" class="switch" role="switch" aria-checked="false" aria-label="Stop between records at sunset and midnight"><span class="switch-track"><i></i></span></button>
         </div>
       </div>
-
-      <p class="note" id="locNote"></p>
     </div>
 
     <!-- SOUND (was the Character route) -->
@@ -766,14 +735,14 @@
         <button data-surface-noise="well-loved" aria-pressed="false">Well-loved</button>
       </div>
 
-      <div class="row" style="margin-top:12px">
+      <div class="row">
         <div class="k">Under the music</div>
         <button id="surfaceNoiseUnderMusicBtn" class="switch" role="switch" aria-checked="false" aria-label="Under the music"><span class="switch-track"><i></i></span></button>
       </div>
 
       <!-- docs/15_SURFACE_NOISE.md §4: Off leaves it waiting in the
            run-out for the player's own flip gesture (shell/runout.js) -->
-      <div class="row" style="margin-top:12px">
+      <div class="row">
         <div class="k">Auto-flip sides</div>
         <button id="autoFlipToggle" class="switch" role="switch" aria-checked="true" aria-label="Auto-flip sides"><span class="switch-track"><i></i></span></button>
       </div>

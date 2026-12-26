@@ -6,9 +6,8 @@
    DOM-painting module (dial-view.js) only ever reads this object, it
    never recomputes any of the day-model math itself. */
 import { clamp } from '../util/math.js';
-import { phaseAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyPhaseAt, skyBackgroundStops, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
+import { phaseAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyStopsAt, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
 
-const MIN = 60000;
 const DAY_MIN = 1440;
 
 // §3.1's own formula: 0deg at 12:00 (top), 90deg at 18:00 (right), 180deg
@@ -59,51 +58,25 @@ const fmtClock = date => {
 const fmtShortClock = date => {
   const h24 = date.getHours(), m = date.getMinutes();
   const h12 = h24 % 12 || 12;
-  return h12 + ':' + String(m).padStart(2, '0') + (h24 < 12 ? 'A' : 'P');
+  return h12 + ':' + String(m).padStart(2, '0') + (h24 < 12 ? ' AM' : ' PM');
 };
 
-// nextEventText(now, sun) -> { label: 'SUNRISE'|'SUNSET', text: 'IN N MIN'
-// | 'IN NH NM' }. sun.rise/sun.set are each the *nearest calendar day's*
-// transit to `now` (day.js's own property) — which can already be in the
-// past relative to `now` (e.g. `now` well after today's sunset). Adding a
-// full day when a transit has already passed is what turns "the nearest
-// one" into "the next upcoming one," without ever needing tomorrow's
-// actual sun.rise/sun.set. A loop, not a single +24h add: "Preview the
-// day" can push `now` up to a full day ahead of real time (S.previewMin,
-// max 1440), which can leave a single +24h still behind `now` whenever
-// the previewed moment lands after the transit's own time of day *and*
-// more than 24h past the stored transit itself — one add isn't always
-// enough, and a result not strictly after `now` would otherwise go
-// negative and get silently clamped to 0 by nextEventText's own
-// Math.max(0, ...) below, reading as "IN 0 MIN" for an event that's
-// actually hours away.
+// The next time this transit comes round. sun.rise/sun.set are each the
+// *nearest calendar day's* transit to `now` (day.js's own property), which
+// can already be in the past -- by more than a day while a preview is
+// running -- so this adds days until it's ahead, not just one.
 function nextOccurrence(now, transit) {
   const t = now.getTime();
   let tr = transit.getTime();
   while (tr <= t) tr += 24 * 3600000;
   return tr;
 }
-export function nextEventText(now, sun) {
+// nextSunEvent(now, sun) -> 'sunrise' | 'sunset' | null: which of the two
+// times under the dial is the one coming up, so it can be the bold one.
+export function nextSunEvent(now, sun) {
   if (!sun || !sun.rise || !sun.set) return null;
-  const nextRise = nextOccurrence(now, sun.rise), nextSet = nextOccurrence(now, sun.set);
-  const toSunrise = nextRise < nextSet;
-  const target = toSunrise ? nextRise : nextSet;
-  const minsLeft = Math.max(0, Math.round((target - now.getTime()) / MIN));
-  const text = minsLeft < 60 ? minsLeft + ' MIN' : Math.floor(minsLeft / 60) + 'H ' + (minsLeft % 60) + 'M';
-  return { label: toSunrise ? 'SUNRISE' : 'SUNSET', text: 'IN ' + text };
+  return nextOccurrence(now, sun.rise) < nextOccurrence(now, sun.set) ? 'sunrise' : 'sunset';
 }
-
-// RW1's own night card (docs/23_RHYTHM_AND_WEAR.md): shown only in the
-// 'night' phase, title the phase word, beside it one word for the trend
-// ('floor' before solar midnight, 'rising' from then on). No sentence
-// under it; the dial already shows what the night is doing. Returns null
-// outside 'night'.
-function nightCardAt(phase, info) {
-  if (phase !== 'night') return null;
-  return { trendRate: TREND_RATE_LABEL[info.trend] };
-}
-
-const TREND_RATE_LABEL = { floor: 'Slowest', rising: 'Rising' };
 
 // dialStateAt(now, sun, settings) -> everything dial-view.js's
 // renderDialView() needs to paint, in one call. `settings` is the same
@@ -113,12 +86,12 @@ export function dialStateAt(now, sun, settings = {}) {
   const phase = phaseAt(now, sun);
   const info = rateInfoAt(now, sun, settings);
   const rate = info.rate;
-  const trend = trendAt(now, sun, settings);
+  // SD2 (docs/74_SUNDOWN.md): Pure never slows, so at night "Full speed"
+  // beside a chosen depth read as Sundown not working.
+  const trend = settings.mode === 'pure' ? 'Pure' : trendAt(now, sun, settings);
   const tone = toneWordAt(now, sun);
   const paletteName = skyPaletteNameAt(now, sun, settings);
-  const skyPhase = skyPhaseAt(now, sun, settings);
   const { big, ampm } = fmtClock(now);
-  const nextEvent = nextEventText(now, sun);
   // RW1: while rising, a thin amber arc on the ring from solar midnight
   // (info.recoveryStart) to the current marker angle — null the rest of
   // the time, same "nothing to paint" shape as sunriseAngleDeg/etc.
@@ -126,27 +99,24 @@ export function dialStateAt(now, sun, settings = {}) {
     ? { fromDeg: angleDegAt(new Date(info.recoveryStart)), toDeg: angleDegAt(now) }
     : null;
   return {
-    phase, phaseLabel: phase.toUpperCase(),
+    phase,
     // FS12: the Day view's big Antonio-44 phase word ("Dusk") is sentence
-    // case, unlike phaseLabel above (kept all-caps for the night card's
-    // own existing title/aria-valuetext use).
+    // case.
     phaseWord: phase.charAt(0).toUpperCase() + phase.slice(1),
     timeBig: big, timeAmPm: ampm,
     platterPct: clamp(Math.round(rate * 100), 0, 100),
     // FS12 (docs/25_FROM_SCRATCH.md point 2): the Day view's own kicker
     // row shows trend/rate at the right ("Slowing" over "0.93×") at every
-    // phase, not just Night's own nightCard below -- the same trend word
-    // and formatRate() this file already computes, just surfaced here too.
+    // phase.
     trend, rateText: formatRate(rate), tone, paletteName,
-    skyPhase, skyStops: skyBackgroundStops(skyPhase), ringStops: skyRingStops(sun),
+    skyStops: skyStopsAt(now, sun, settings), ringStops: skyRingStops(sun),
     sunriseLabel: sun && sun.rise ? fmtShortClock(sun.rise) : '—',
     sunsetLabel: sun && sun.set ? fmtShortClock(sun.set) : '—',
-    nextEvent,
+    nextEvent: nextSunEvent(now, sun),
     markerAngleDeg: angleDegAt(now),
     sunriseAngleDeg: sun && sun.rise ? angleDegAt(sun.rise) : null,
     sunsetAngleDeg: sun && sun.set ? angleDegAt(sun.set) : null,
     warmth: warmthAt(now, sun),
-    nightCard: nightCardAt(phase, info),
     risingArc,
     // §4.4's own accessibility example verbatim ("5:58 PM, dusk") — a
     // slider's aria-valuenow is conventionally a plain number, so this

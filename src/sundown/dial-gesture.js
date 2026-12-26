@@ -2,8 +2,8 @@
    DAY_ARC_BRIEF.md §4.4/§4.4a: dragging the dial changes the previewed
    time; the sun-record marker follows the finger; the 24h circle wraps
    continuously with no end stops, multiple turns are fine, 1-minute
-   resolution; a light haptic at sunrise/sunset; the NOW button returns to
-   live time. §4.4's own "leaving Sundown always resets to live" no longer
+   resolution; a light haptic at sunrise/sunset; a tap on the label returns
+   to live time (SD1, docs/74_SUNDOWN.md). §4.4's own "leaving Sundown always resets to live" no longer
    holds now that Sundown is a sheet rather than a tab — see this file's
    own 2026-10-21 note on setPreviewMinutes()'s entry below.
    Keyboard/VoiceOver: arrows +/-15 min, PageUp/PageDown +/-1h.
@@ -17,25 +17,27 @@
    no longer calls resetPreview() — a preview now survives the sheet being
    dismissed, by design, superseding the "leaving Sundown always resets
    to live" rule DAY_ARC_BRIEF.md §4.4 stated for the old tab-based
-   Sundown. resetPreview() itself is unchanged — the NOW button still
-   calls it directly, so that's still an explicit way back to live time.
+   Sundown. The dial's label is the explicit way back to live time.
 
    Mirrors player/scrub.js's own wireSpinToScrub() shape (pointerAngle +
    an angleDelta-style helper, pointerdown/pointermove/pointerup on
    window) — same gesture family, just degrees of rotation mapped to
    minutes-of-day instead of seconds of audio. prefers-reduced-motion is
    handled where each animation actually lives: the marker's own glow is
-   a plain CSS @media query (25-day-arc-v2.css, no JS needed), and the sky
-   crossfade checks REDUCED directly inside dial-view.js's
-   updateSkyBackground() — neither needs anything from this file. */
+   a plain CSS @media query (25-day-arc-v2.css, no JS needed), and
+   glidePreview() below jumps straight there. */
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { nowClock } from './solar.js';
 import { angleDeltaMinutes } from './dial.js';
 import { renderDialView } from './dial-view.js';
+import { REDUCED } from '../util/motion.js';
 
 const KEY_STEP_MIN = 15;
 const KEY_PAGE_MIN = 60;
+const DAY_MIN = 1440;
+const DRAG_START_PX = 6;
+const GLIDE_MS = 600;
 
 function pointerAngleDeg(clientX, clientY, rect) {
   const cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
@@ -69,54 +71,89 @@ function crossedSunEvent(fromMs, toMs, sun) {
 
 export function setPreviewMinutes(v) {
   S.previewMin = Math.round(v);
-  const eyebrow = $('#sundownEyebrow');
-  if (S.previewMin === 0) {
-    if (eyebrow) { eyebrow.textContent = 'Now'; eyebrow.classList.remove('sd-previewing'); }
-  } else {
-    const label = nowClock().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    if (eyebrow) { eyebrow.textContent = 'Previewing · ' + label; eyebrow.classList.add('sd-previewing'); }
-  }
   renderDialView();
 }
 
-export function resetPreview() {
-  if (S.previewMin !== 0) setPreviewMinutes(0);
+// SD1 (docs/74_SUNDOWN.md): turn the dial to a preview offset instead of
+// jumping there. Anything else that moves the preview stops it: a new
+// glide, a drag, a key. Whole days of turning are dropped first, so the way
+// back is never more than half a turn. The timer is only for a page hidden
+// mid-turn, where no frames come.
+let glide = null;
+export function stopGlide() {
+  if (!glide) return;
+  cancelAnimationFrame(glide.frame); clearTimeout(glide.timer);
+  glide = null;
+}
+export function glidePreview(to, ms = GLIDE_MS) {
+  stopGlide();
+  if (REDUCED) { setPreviewMinutes(to); return; }
+  const from = shortWay(S.previewMin), start = performance.now();
+  const g = glide = { frame: 0, timer: 0 };
+  const land = () => { stopGlide(); setPreviewMinutes(to); };
+  const step = t => {
+    if (glide !== g) return;
+    const p = Math.min(1, (t - start) / ms);
+    if (p >= 1) { land(); return; }
+    setPreviewMinutes(from + (to - from) * p * p * (3 - 2 * p));
+    g.frame = requestAnimationFrame(step);
+  };
+  g.frame = requestAnimationFrame(step);
+  g.timer = setTimeout(land, ms + 250);
 }
 
-// Day has the one dial now, but `.day-dial`'s own querySelectorAll stays
-// a selector rather than a fixed id — same reasoning `.sd-now-btn` just
-// below still has with one button left.
+// shortWay(min) -> the same time of day as an offset within half a day of now
+export function shortWay(min) {
+  const m = ((min % DAY_MIN) + DAY_MIN) % DAY_MIN;
+  return m > DAY_MIN / 2 ? m - DAY_MIN : m;
+}
+
+export function resetPreview() {
+  if (S.previewMin !== 0) glidePreview(0);
+}
+
 export function wireDialGesture() {
-  const dials = document.querySelectorAll('.day-dial');
-  if (!dials.length) return;
+  const dial = $('#dayDial'), wrap = $('#dayDialWrap'), label = $('#dayDialNow');
+  if (!dial || !wrap) return;
 
-  let gesture = null; // {dial, pointerId, lastAngle}
+  let gesture = null; // {pointerId, lastAngle, x, y, moved}
 
-  dials.forEach(dial => {
-    dial.addEventListener('pointerdown', e => {
-      const rect = dial.getBoundingClientRect();
-      gesture = { dial, pointerId: e.pointerId, lastAngle: pointerAngleDeg(e.clientX, e.clientY, rect) };
-      try { dial.setPointerCapture(e.pointerId); } catch (_err) { /* unsupported */ }
-      dial.classList.add('dragging');
-    });
+  // On the wrap, not the dial, so a drag that starts on the label turns the
+  // record too. The pointer is captured only once it has moved: until then
+  // it can still be a plain tap on the label.
+  wrap.addEventListener('pointerdown', e => {
+    if (!dial.contains(e.target) && !(label && label.contains(e.target))) return;
+    stopGlide();
+    gesture = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, moved: false,
+      lastAngle: pointerAngleDeg(e.clientX, e.clientY, dial.getBoundingClientRect()) };
+  });
 
-    dial.addEventListener('keydown', e => {
-      let delta = 0;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = KEY_STEP_MIN;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -KEY_STEP_MIN;
-      else if (e.key === 'PageUp') delta = KEY_PAGE_MIN;
-      else if (e.key === 'PageDown') delta = -KEY_PAGE_MIN;
-      else return;
-      e.preventDefault();
-      setPreviewMinutes(S.previewMin + delta);
-    });
+  dial.addEventListener('keydown', e => {
+    let delta = 0;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') delta = KEY_STEP_MIN;
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') delta = -KEY_STEP_MIN;
+    else if (e.key === 'PageUp') delta = KEY_PAGE_MIN;
+    else if (e.key === 'PageDown') delta = -KEY_PAGE_MIN;
+    else return;
+    e.preventDefault();
+    stopGlide();
+    setPreviewMinutes(S.previewMin + delta);
   });
 
   window.addEventListener('pointermove', e => {
     if (!gesture || e.pointerId !== gesture.pointerId) return;
     e.preventDefault();
-    const rect = gesture.dial.getBoundingClientRect();
-    const ang = pointerAngleDeg(e.clientX, e.clientY, rect);
+    const ang = pointerAngleDeg(e.clientX, e.clientY, dial.getBoundingClientRect());
+    if (!gesture.moved) {
+      if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) < DRAG_START_PX) return;
+      gesture.moved = true;
+      // from here, so the first few pixels off the label's middle, where the
+      // angle swings wildly, turn nothing
+      gesture.lastAngle = ang;
+      try { wrap.setPointerCapture(e.pointerId); } catch (_err) { /* unsupported */ }
+      dial.classList.add('dragging');
+      return;
+    }
     const deltaMin = angleDeltaMinutes(ang, gesture.lastAngle);
     gesture.lastAngle = ang;
     const fromMs = nowClock().getTime();
@@ -126,12 +163,11 @@ export function wireDialGesture() {
 
   const release = e => {
     if (!gesture || e.pointerId !== gesture.pointerId) return;
-    gesture.dial.classList.remove('dragging');
+    dial.classList.remove('dragging');
     gesture = null;
   };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
 
-  // Every `.sd-now-btn` shares the exact same reset behavior.
-  document.querySelectorAll('.sd-now-btn').forEach(btn => btn.addEventListener('click', resetPreview));
+  if (label) label.addEventListener('click', resetPreview);
 }

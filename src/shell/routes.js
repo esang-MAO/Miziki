@@ -57,6 +57,9 @@ export function selectSundownView(view){
   const dayEl = $('#sundownDayView'), soundEl = $('#sundownSoundView');
   if(dayEl) dayEl.style.display = view === 'day' ? '' : 'none';
   if(soundEl) soundEl.style.display = view === 'sound' ? '' : 'none';
+  // SD2 (docs/74_SUNDOWN.md): the sky and the switcher on it are Day's only
+  const sheet = $('#sundownSheet');
+  if(sheet) sheet.dataset.view = view;
   // device-only, same posture as S.theme's own localStorage mirror
   // (src/theme-boot.js) — never synced, never part of prefs/backup.
   try{ localStorage.setItem(SUNDOWN_VIEW_KEY, view); }catch(_e){} // private browsing/quota -- expected, not logged

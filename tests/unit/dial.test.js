@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dayEvents } from '../../src/sundown/day.js';
-import { angleDegAt, angleDeltaMinutes, nextEventText, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
+import { angleDegAt, angleDeltaMinutes, nextSunEvent, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
 
 // src/sundown/dial.js has no DOM/`S`-mutating top level — no mocking
 // needed, same precedent as arc.test.js/day.test.js/solar.test.js.
@@ -19,32 +19,23 @@ test('angleDegAt: 0 at noon (top), 90 at 18:00, 180 at midnight, wraps for the e
   assert.equal(angleDegAt(new Date('2025-01-01T06:00:00')), 270);
 });
 
-test('nextEventText: counts up to whichever of sunrise/sunset is next, wrapping past midnight when both have already happened today', () => {
-  const beforeRise = new Date(SUN.rise.getTime() - 30 * 60000);
-  const toRise = nextEventText(beforeRise, SUN);
-  assert.equal(toRise.label, 'SUNRISE');
-  assert.equal(toRise.text, 'IN 30 MIN');
-
-  const beforeSet = new Date(SUN.set.getTime() - 14 * 60000);
-  const toSet = nextEventText(beforeSet, SUN);
-  assert.equal(toSet.label, 'SUNSET');
-  assert.equal(toSet.text, 'IN 14 MIN');
-
-  // under an hour -> "N MIN"; an hour or more -> "NH NM"
-  const hoursBeforeSet = new Date(SUN.set.getTime() - (5 * 3600000 + 42 * 60000));
-  const far = nextEventText(hoursBeforeSet, SUN);
-  assert.equal(far.label, 'SUNSET');
-  assert.equal(far.text, 'IN 5H 42M');
-
-  // well after both today's sunrise and sunset -> wraps to tomorrow's sunrise
-  const lateNight = new Date(SUN.set.getTime() + 5 * 3600000);
-  const afterBoth = nextEventText(lateNight, SUN);
-  assert.equal(afterBoth.label, 'SUNRISE');
+test('nextSunEvent: whichever of sunrise and sunset comes next, wrapping past midnight when both have already happened today', () => {
+  const at = ms => nextSunEvent(new Date(ms), SUN);
+  assert.equal(at(SUN.rise.getTime() - 30 * 60000), 'sunrise');
+  assert.equal(at(SUN.rise.getTime() + 60000), 'sunset');
+  assert.equal(at(SUN.set.getTime() - 60000), 'sunset');
+  assert.equal(at(SUN.set.getTime() + 5 * 3600000), 'sunrise');
 });
 
-test('nextEventText: no usable sun returns null rather than a bogus countdown', () => {
-  assert.equal(nextEventText(new Date(), {}), null);
-  assert.equal(nextEventText(new Date(), null), null);
+test('nextSunEvent: turning the dial can push `now` days past both transits, which still count from there', () => {
+  const days = 3 * 24 * 3600000;
+  assert.equal(nextSunEvent(new Date(SUN.rise.getTime() + days + 60000), SUN), 'sunset');
+  assert.equal(nextSunEvent(new Date(SUN.set.getTime() + days + 60000), SUN), 'sunrise');
+});
+
+test('nextSunEvent: no usable sun returns null', () => {
+  assert.equal(nextSunEvent(new Date(), {}), null);
+  assert.equal(nextSunEvent(new Date(), null), null);
 });
 
 test('angleDeltaMinutes: converts a small clockwise angle change into forward minutes', () => {
@@ -65,24 +56,12 @@ test('angleDeltaMinutes: exactly half a turn (180deg) is never ambiguous either 
   assert.equal(Math.abs(angleDeltaMinutes(270, 90)), 720);
 });
 
-test('nextEventText: "Preview the day" can push `now` more than 24h past a transit (S.previewMin maxes at 1440) — must never read "IN 0 MIN" for an event that is actually hours away', () => {
-  // 23h50m past today's sunrise: a single +24h still lands 10 minutes
-  // *before* `now`, so nextOccurrence must keep adding a day, not stop
-  // after one — regression test for the bug this exact shape produced.
-  const farPastRise = new Date(SUN.rise.getTime() + 23 * 3600000 + 50 * 60000);
-  const toRise = nextEventText(farPastRise, SUN);
-  assert.equal(toRise.label, 'SUNRISE');
-  assert.equal(toRise.text, 'IN 10 MIN');
-});
-
 test('dialStateAt: assembles the Pre-dawn state from §5\'s own table (platter rising, tone warm, phase still night)', () => {
   const t = new Date(SUN.rise.getTime() - 56 * 60000); // well within the recovery leg (which, RW1, now starts at solar midnight)
   const st = dialStateAt(t, SUN, settings());
   assert.equal(st.phase, 'night');
-  assert.equal(st.phaseLabel, 'NIGHT');
   assert.equal(st.trend, 'Rising');
   assert.ok(st.platterPct > 85 && st.platterPct <= 100, `platter ${st.platterPct}% is rising, between floor and full`);
-  assert.deepEqual(st.nightCard, { trendRate: 'Rising' });
   assert.ok(st.risingArc && typeof st.risingArc.fromDeg === 'number' && typeof st.risingArc.toDeg === 'number');
 });
 
@@ -116,19 +95,17 @@ test('dialStateAt: night matches §5\'s own Night row (floor, Slowest, WARM, IND
   assert.equal(st.trend, 'Slowest');
   assert.equal(st.tone, 'WARM');
   assert.equal(st.paletteName, 'INDIGO');
-  assert.deepEqual(st.nightCard, { trendRate: 'Slowest' });
   assert.equal(st.risingArc, null, 'no ring arc while still at the floor');
 });
 
-test('dialStateAt: nightCard is null outside the night phase, and risingArc is null outside the rising trend', () => {
+test('dialStateAt: risingArc is null outside the rising trend', () => {
   const midday = dialStateAt(SUN.noon, SUN, settings());
-  assert.equal(midday.nightCard, null);
   assert.equal(midday.risingArc, null);
 });
 
 test('dialStateAt: carries sunrise/sunset labels and ring/sky stops straight from arc.js, with no usable sun falling back cleanly', () => {
   const st = dialStateAt(SUN.noon, SUN, settings());
-  assert.ok(/^\d{1,2}:\d{2}[AP]$/.test(st.sunriseLabel));
+  assert.ok(/^\d{1,2}:\d{2} [AP]M$/.test(st.sunriseLabel));
   assert.ok(Array.isArray(st.ringStops) && st.ringStops.length > 0);
   assert.ok(Array.isArray(st.skyStops) && st.skyStops.length > 0);
 
@@ -136,6 +113,15 @@ test('dialStateAt: carries sunrise/sunset labels and ring/sky stops straight fro
   assert.equal(noData.sunriseLabel, '—');
   assert.equal(noData.nextEvent, null);
   assert.deepEqual(noData.ringStops, []);
+});
+
+// SD2 (docs/74_SUNDOWN.md)
+test('dialStateAt: in Pure the word beside the rate is Pure, day and night, never a claim about slowing', () => {
+  for (const t of [SUN.noon, new Date(SUN.set.getTime() + 6 * 3600000)]) {
+    const st = dialStateAt(t, SUN, settings({ mode: 'pure' }));
+    assert.equal(st.trend, 'Pure');
+    assert.equal(st.platterPct, 100);
+  }
 });
 
 // --- §4.3 (PR 6): the Sound view's cards ------------

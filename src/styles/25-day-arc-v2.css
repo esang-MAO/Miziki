@@ -1,47 +1,36 @@
 /* Day Arc v2 (DAY_ARC_BRIEF.md), PR 4: the record-shaped dial, the event
-   row and the three reading cards on the Sundown tab's Day view. A new,
-   appended file, same reason as 24-sundown-arc.css's own header comment —
-   a new component file always appends at the end of the cascade here.
-   src/sundown/dial-view.js is the one place that paints any of this. */
+   row and the three reading cards on the Sundown tab's Day view. src/sundown/dial-view.js is the one place that paints any of this. */
 
-/* §3.5B's own screen-background gradient, scoped to the Day view only —
-   a plain two-layer crossfade (dial-view.js's updateSkyBackground())
-   sitting behind the dial/event-row/cards, not the app-wide .sky-bg
-   layer (00-base.css), which is untouched and still follows DA3's model. */
+/* SD2 (docs/74_SUNDOWN.md): the sky is the sheet's own backdrop, from its top
+   edge to just under the sunset line. shell/sundown-sheet.js measures --sky-h
+   and --sky-head and follows the scroll with --sky-scroll; the fallbacks are
+   only for the frame before it has. */
 .sd-sky-bg{
-  /* FT5 (docs/41_FIT.md): the sky ends just under the event row, which
-     sits the dial's own size plus ~117px (eyebrow, phase row, the dial's
-     margins, the event row) below the view's top -- so it follows
-     --dial-size instead of a fixed 420px drawn for a 300px dial. */
-  /* edge to edge: the sheet's own gutter keeps the words off its sides */
-  position:absolute; left:calc(-1 * var(--sp-4)); right:calc(-1 * var(--sp-4)); top:0; height:calc(var(--dial-size) + 136px);
-  border-radius:0 0 28px 28px; overflow:hidden; z-index:-1;
+  position:absolute; left:0; right:0; top:0; z-index:0; overflow:hidden; pointer-events:none;
+  height:max(var(--sky-head, 74px), calc(var(--sky-h, 420px) - var(--sky-scroll, 0px)));
+  border-radius:var(--radius-panel) var(--radius-panel) 28px 28px;
 }
-.sd-sky-layer{
-  position:absolute; inset:0; opacity:0;
-}
-/* FT5 (docs/41_FIT.md): one dial size for every screen -- about 60% of
-   the sheet's width on a phone, never past 280px, never under 200px
-   (still a comfortable spin target). A fixed 300px (340px on desktop,
-   wider than the 360px desktop panel's own 328px of content) made the
-   Day view scroll on every phone and cut the dial off on desktop. */
-#sundownDayView{ position:relative; padding-top:var(--sp-2); --dial-size:clamp(200px, 60vw, 280px); }
-@media (min-width:1024px){
-  #sundownDayView{ --dial-size:240px; }
+.sundown-sheet[data-view="sound"] .sd-sky-bg{ display:none }
+.sd-sky-layer{ position:absolute; left:0; right:0; top:0; height:var(--sky-h, 420px); }
+/* one dial size for every screen: as large as leaves the whole Day side in
+   view, never past 300px, never under 196px (still a comfortable spin
+   target). 50% of the height less 130px is what the rest of the sheet needs. */
+#sundownDayView{
+  position:relative; --dial-size:clamp(196px, min(76vw, calc(50vh - 130px)), 300px);
+  --label-size:max(calc(var(--dial-size) * .382), calc(var(--fs-caption) * 6.9));
+  --dial-size:clamp(196px, min(76vw, calc(50dvh - 130px)), 300px);
 }
 /* FT5: every sky phase (arc.js's SKY_STOPS) is dark, in light theme too,
    so the text drawn over it reads in --on-dark (light in both themes)
    rather than --paper/--muted, which turn to dark ink in light theme
    and disappeared into the dusk sky. */
-#sundownDayView .sd-eyebrow,
-#sundownDayView .sd-eyebrow.sd-previewing,
 #sundownDayView .sd-phase-word,
 #sundownDayView .sd-trend-rate b,
-#sundownDayView .sd-event-row em{ color:var(--on-dark); }
+#sundownDayView .sd-event-row .next{ color:var(--on-dark); }
 #sundownDayView .sd-trend-word,
-#sundownDayView .sd-event-row{ color:color-mix(in srgb, var(--on-dark) 72%, transparent); }
+#sundownDayView .sd-event-row{ color:color-mix(in srgb, var(--on-dark) 78%, transparent); }
 
-.day-dial-wrap{ display:flex; justify-content:center; margin:var(--sp-2) 0 14px; }
+.day-dial-wrap{ position:relative; display:flex; justify-content:center; margin:var(--sp-1) 0 var(--sp-3); }
 .day-dial{
   position:relative; width:var(--dial-size, 300px); height:var(--dial-size, 300px); border-radius:50%;
   flex:none;
@@ -87,15 +76,23 @@
   box-shadow:0 0 0 1px rgba(0,0,0,.4) inset, 0 10px 24px rgba(0,0,0,.45);
   display:flex; align-items:center; justify-content:center;
 }
+/* SD1 (docs/74_SUNDOWN.md): the paper label, 46% of the disc and never too
+   small for "Back to now", laid over the dial. Amber is now; cream is a preview, when a tap turns it back. */
 .day-dial-label{
-  width:46%; height:46%; border-radius:50%; background:var(--amber);
-  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:var(--label-size); height:var(--label-size); padding:0; border:0; border-radius:50%;
+  background:var(--amber); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px;
   color:var(--on-accent); box-shadow:0 0 18px color-mix(in srgb, var(--amber) 55%, transparent);
+  touch-action:none; cursor:grab; transition:background .25s ease;
 }
-/* FS12 point 2: "LIVE (mono 8) over the time (Antonio 15)" -- --fs-row
-   (16px) is the closest token to 15px on the scale (CLAUDE.md's no-
-   off-token-sizes rule), and .day-dial-live below carries the mono badge. */
-.day-dial-label b{ font-family:var(--display); font-size:var(--fs-row);letter-spacing:.02em; line-height:1; }
+.day-dial-live{ font-family:var(--body); font-size:var(--fs-caption); font-weight:500; line-height:1; white-space:nowrap; opacity:.85; }
+.day-dial-time{ display:block; line-height:1; white-space:nowrap; }
+.day-dial-time b{ font-family:var(--display); font-weight:600; font-size:var(--fs-title); }
+.day-dial-time small{ font-family:var(--body); font-weight:600; font-size:var(--fs-caption); }
+.previewing .day-dial-label{ background:var(--on-dark); color:var(--on-accent); box-shadow:0 0 18px color-mix(in srgb, var(--on-dark) 25%, transparent); cursor:pointer; }
+.previewing .day-dial-live{ font-weight:600; opacity:1; }
+.day-dial-label:focus-visible{ outline:2px solid var(--on-dark); outline-offset:3px; }
+@media (prefers-reduced-motion:reduce){ .day-dial-label{ transition:none } }
 
 /* RF12 (docs/12_REFINE.md, point 3): these used to sit 2% in from the
    dial's own edge -- squarely on the ring's conic-gradient band, which
@@ -135,22 +132,22 @@
   background:var(--cream); border-radius:1px; opacity:.85;
 }
 
-/* FS12: sentence case, Archivo 13 muted (the caps/mono look this row used
-   is gone -- #sdSunrise/#sdSunset's own "SUNRISE "/"SUNSET " prefixes are
-   now "Sunrise "/"Sunset ", dial-view.js's paintDayView()). */
+/* the two sun times, the next one bold. As tall as the location button that
+   takes one's place (SD3), so nothing moves when it goes. */
 .sd-event-row{
-  display:flex; align-items:center; justify-content:space-between;
-  font-family:var(--body); font-size:var(--fs-caption); letter-spacing:0;
-  color:var(--muted); margin-bottom:14px;
+  display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); min-height:36px;
+  font-family:var(--body); font-size:var(--fs-body); margin-bottom:26px;
 }
-.sd-event-row em{ color:var(--paper); font-style:normal; font-weight:600; }
+.sd-event-row span{ white-space:nowrap; }
+.sd-event-row .next{ font-weight:600; }
+.sd-event-row [hidden]{ display:none; }
+/* on the sky, so light in both themes, like the switcher (26-sundown-sheet.css) */
+.sd-event-row .cta.small{ --paper:var(--on-dark); --ring:color-mix(in srgb, var(--on-dark) 50%, transparent); --pill-fill:rgba(8,8,16,.34); }
+.sd-event-row .cta.small:disabled{ opacity:.55; }
 
-/* FS12 point 2: the kicker row -- #sundownEyebrow (restyled above) on its
-   own line, then the big Antonio phase word with the trend/rate readout
-   at the right, at the same height. */
+/* the big phase word, with the trend and rate at the right at its height */
 .sd-phase-row{
   display:flex; align-items:baseline; justify-content:space-between; gap:var(--sp-3);
-  margin-bottom:var(--sp-3);
 }
 .sd-phase-word{
   margin:0; font-family:var(--display); font-weight:600; font-size:var(--fs-hero); line-height:var(--lh-hero);
@@ -162,53 +159,22 @@
 }
 .sd-trend-rate b{ display:block; font-weight:600; color:var(--paper); }
 
-/* FS12 point 2: the disc's own "LIVE" mono badge over the time -- hidden
-   while previewing (dial-view.js's paintDayView(), S.previewMin !== 0). */
-.day-dial-live{ display:block; color:var(--on-accent); opacity:.8; margin-bottom:1px; }
-
-/* FS12 point 2: "Through the night" -- a real heading, not a label, so
-   Antonio 20. */
-.sd-night-heading{
-  margin:22px 0 var(--sp-2); font-family:var(--display); font-weight:600; font-size:var(--fs-title);
-  line-height:var(--lh-title); color:var(--paper);
-}
-
-/* UN11 (docs/36_UNIFORMITY.md point 6): the depth and night-pitch rows'
-   own .row stacks instead of the shared .row's side-by-side layout --
-   align-items:stretch makes .k and the segmented group both full-width
-   without touching .row itself, which every other sheet/edit row still
-   uses unchanged. */
+/* UN11 (docs/36_UNIFORMITY.md point 6): the depth row's own .row stacks
+   instead of the shared .row's side-by-side layout; .row itself, which every
+   other sheet/edit row uses, is unchanged. */
 .row.sd-full-seg{
   flex-direction:column; align-items:stretch; gap:10px;
 }
 
-/* RF9 (docs/12_REFINE.md) removed the three reading cards (Platter/Sound/
-   Sky, PR 4) that used to sit here outright -- the dial above is already
-   the one preview. RW1 (docs/23_RHYTHM_AND_WEAR.md) brings back exactly
-   one, scoped to the Night phase's own rising story -- not a revival of
-   the other two, which stay cut. */
-.sd-night-card{
-  display:flex; flex-direction:column; gap:6px;
-  padding:var(--sp-3) var(--sp-4); border-radius:var(--radius-panel);
-  background:var(--panel); margin-bottom:var(--sp-3);
+/* SD2: the settings sit close enough to fit under the dial. A switch is
+   44px to tap by itself, so its row needs little of its own. */
+#sundownDayView .row{ padding-top:0; }
+#sundownDayView .p-toggle-row, #sundownSoundView .row{ padding:var(--sp-1) 0; min-height:52px; box-sizing:border-box; }
+#sdNightBody .p-toggle-row{ border-bottom:1px solid var(--line); }
+@media (max-height:680px){
+  .sd-event-row{ margin-bottom:18px; }
+  .day-dial-wrap{ margin:0 0 6px; }
 }
-.sd-night-card[hidden]{ display:none; }
-.sd-night-card-head{ display:flex; align-items:baseline; justify-content:space-between; }
-.sd-night-card-head h3{
-  margin:0; font-family:var(--display); font-weight:600; font-size:var(--fs-hero); line-height:var(--lh-hero);
-  text-transform:uppercase; color:var(--paper);
-}
-.sd-night-card-head span{ color:var(--paper); }
-
-/* §4.2 item 4 (PR 5) / FS12 point 2: the hint row + the Now pill
-   (sentence case, Archivo -- replaces the caps "NOW" button and the
-   ↻ hint icon, which is gone outright). */
-.sd-hint-row{
-  display:flex; align-items:center; justify-content:flex-end; gap:var(--sp-2); margin-bottom:var(--sp-4);
-  font-family:var(--body); font-size:var(--fs-caption); color:var(--muted);
-}
-.sd-now-btn{ flex:none; }
-
 
 /* ============== §4.3 (PR 6): the Sound view ============== */
 
@@ -219,11 +185,15 @@
    .sound-dial-label/.sound-dial-tone-caption, #sdSkySoundA/B's own
    .sd-sky-bg-sound height) went with it. */
 
-.sd-section-label{ margin:var(--sp-1) 0 6px; }
+/* SD2: more room above a label than under it, so it reads with its own
+   control and not the one before */
+.sd-section-label{ margin:18px 0 var(--sp-2); }
+.sd-surface-noise-seg{ margin-bottom:var(--sp-2); }
 
-/* FS12 point 3: everything below the Vinyl row only applies to Vinyl --
-   dimmed and inert (audio/mode.js's setMode()) while it's off. */
-.sd-sound-dim{ opacity:.4; }
+/* FS12 point 3, SD2: what only applies to Vinyl is dimmed and inert
+   (audio/mode.js's setMode()) while it's off -- most of Sound, and Day's depth
+   and pitch. */
+.sd-dim{ opacity:.4; }
 
 
 /* FS12 point 3: the Fine-tune/EQ rows reuse .settings-link-row/

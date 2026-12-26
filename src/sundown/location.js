@@ -1,5 +1,5 @@
 import { S } from '../state.js';
-import { $, el } from '../util/dom.js';
+import { $ } from '../util/dom.js';
 import { computeSun, persistSunTimesCache, SUN_TIMES_STORAGE_KEY } from './solar.js';
 import { standInEvents } from './day.js';
 import { drawSun } from '../player/clock.js';
@@ -14,46 +14,26 @@ import { queueSave } from '../storage/meta.js';
 // cache) — never part of prefs/backup, purely a per-device nicety.
 const LOCATION_GRANTED_KEY = 'miziki-location-granted';
 
-// UN11 (docs/36_UNIFORMITY.md point 7): "sunset about {time}" -- the same
-// lowercase 12-hour shape clock.js's own fmtEndsAround() uses for a
-// readout this small.
-function fmtClock(d){
-  return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+// SD3 (docs/74_SUNDOWN.md): S.sun.ask is what the row under the dial shows
+// while there's no real location (dial-view.js's paintSunTimes()): 'ask' the
+// button, 'asking' the same button waiting, 'off' "Location is off" after a
+// no, 'quiet' neither (this device said yes before, so boot is asking again
+// by itself; or the browser has no location at all).
+function setAsk(state){
+  S.sun.ask = state;
+  drawSun();
 }
 
-// Builds "Location is off, so tonight is a stand-in: sunset about {time}."
-// plus the "Use my location" retry button, as real DOM nodes rather than
-// innerHTML -- S.sun.set is always an internal Date, never untrusted file
-// text, but CLAUDE.md's own innerHTML rule only exempts a plain string
-// literal, so this stays off that path regardless.
-function paintStandInNote(note){
-  note.textContent = '';
-  note.appendChild(document.createTextNode('Location is off, so tonight is a stand-in: sunset about ' + fmtClock(S.sun.set) + '. '));
-  const retry = el('button', 'cta ghost', 'Use my location');
-  retry.type = 'button'; retry.id = 'retryLoc';
-  // UN11 (docs/36_UNIFORMITY.md point 6): .cta/.p-btn is inline-flex, so a
-  // margin-top alone left this floating beside the sentence instead of on
-  // its own line below it -- display:block actually forces the break.
-  retry.style.display = 'block'; retry.style.marginTop = '10px';
-  retry.addEventListener('click', askLocation);
-  note.appendChild(retry);
-}
-
-export function askLocation(){
-  if(!navigator.geolocation){
-    fallbackSun();
-    $('#locNote').textContent = 'This browser has no location access, so Miziki is using a stand-in: sunset about ' + fmtClock(S.sun.set) + '.';
-    return;
-  }
+export function askLocation({quiet = false} = {}){
+  if(!navigator.geolocation){ fallbackSun(); S.sun.ask = 'quiet'; return; }
+  if(quiet) S.sun.ask = 'quiet'; else setAsk('asking');
   navigator.geolocation.getCurrentPosition(
     pos => {
       try{ localStorage.setItem(LOCATION_GRANTED_KEY, '1'); }catch(_e){} // private browsing/quota -- expected, not logged
       S.sun.lat = pos.coords.latitude; S.sun.lon = pos.coords.longitude;
-      computeSun(); drawSun();
-      $('#locNote').textContent = 'Sunset times come from your location and today\'s date, worked out on the device.';
+      computeSun(); setAsk('quiet');
     },
-    () => { fallbackSun(); drawSun();
-            const note = $('#locNote'); if(note) paintStandInNote(note); },
+    err => { fallbackSun(); setAsk(err && err.code === 1 && !quiet ? 'off' : 'ask'); },
     {timeout:8000, maximumAge:600000}
   );
 }
@@ -62,18 +42,13 @@ export function askLocation(){
 // for location itself (that's the OS permission dialog fighting a brand-
 // new user before they've even seen the library). A device that granted
 // location before re-asks silently via the real askLocation() (no dialog,
-// since the browser already decided); everyone else just sees the same
-// "Use my location" prompt the denied path already showed, with its
-// button wired to askLocation() — the only place that actually asks.
+// since the browser already decided); everyone else sees "Use my location"
+// beside the sunset time, the only thing that actually asks.
 export function initLocationPrompt(){
   let granted = false;
   try{ granted = localStorage.getItem(LOCATION_GRANTED_KEY) === '1'; }catch(_e){} // private browsing -- expected, not logged
-  if(granted){ askLocation(); return; }
-  const note = $('#locNote');
-  // main.js calls fallbackSun() just before this, so S.sun.set is already
-  // this stand-in day's own sunset (real cached time when one exists, the
-  // rough season-aware model otherwise -- day.js's standInEvents()).
-  if(note) paintStandInNote(note);
+  if(granted) askLocation({quiet: true});
+  else S.sun.ask = navigator.geolocation ? 'ask' : 'quiet';
 }
 
 // Fills all five day-model events, not just tonight's sunset/dusk — the

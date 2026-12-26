@@ -17,6 +17,7 @@ import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { queueSave } from '../storage/meta.js';
 import { selectSundownView, lastSundownView } from '../shell/routes.js';
+import { askLocation } from '../sundown/location.js';
 import { wireDialGesture } from '../sundown/dial-gesture.js';
 import { DEPTH_TARGETS, depthKeyFor } from '../sundown/solar.js';
 import { syncSundownSheetHeight, wireSundownSheetEntryPoints } from '../shell/sundown-sheet.js';
@@ -26,12 +27,6 @@ function paintDepth(){
   const key = depthKeyFor(S.auto, S.target);
   document.querySelectorAll('[data-depth]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.depth === key)));
-}
-
-// GS6 (docs/30_GROOVES_AND_SHELF.md): the Slowed/Keep pitch row.
-function paintNightPitch(){
-  document.querySelectorAll('[data-night-pitch]').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.nightPitch === S.nightPitch)));
 }
 
 export function wireSundown(){
@@ -51,16 +46,16 @@ export function wireSundown(){
     else { S.auto = true; S.target = DEPTH_TARGETS[key]; }
     queueSave();
     paintDepth();
-    paintNightPitch();   // GS6: its mono line names this same target
   }));
   paintDepth();
 
-  document.querySelectorAll('[data-night-pitch]').forEach(b => b.addEventListener('click', ()=>{
-    S.nightPitch = b.dataset.nightPitch;
+  // GS6 (docs/30_GROOVES_AND_SHELF.md): on keeps the audio at full speed
+  // while the platter still slows. Saved as it always was, 'true'/'slowed'.
+  $('#nightPitchBtn').addEventListener('click', () => {
+    S.nightPitch = S.nightPitch === 'true' ? 'slowed' : 'true';
+    $('#nightPitchBtn').setAttribute('aria-checked', String(S.nightPitch === 'true'));
     queueSave();
-    paintNightPitch();
-  }));
-  paintNightPitch();
+  });
 
   // RW3 (docs/23_RHYTHM_AND_WEAR.md): same inline aria-checked toggle
   // shape as character.js's surfaceNoiseUnderMusicBtn -- read fresh by
@@ -72,12 +67,11 @@ export function wireSundown(){
     queueSave();
   });
 
-  // "Preview the day" lives only on the dial now (dial-gesture.js): drag
-  // or arrow-key it to write S.previewMin through the one shared
-  // setPreviewMinutes(), and the NOW button (also wired there) is the one
-  // way back to live. The old 0..1440 range slider and its "Back to live"
-  // button were a second copy of both and are gone.
+  // "Preview the day" lives only on the dial (dial-gesture.js): drag or
+  // arrow-key it to write S.previewMin through the one shared
+  // setPreviewMinutes(), and a tap on its label is the way back to live.
   wireDialGesture();
+  $('#useLocationBtn').addEventListener('click', () => askLocation());
 
   // FS5 (docs/25_FROM_SCRATCH.md point 7): Pure/Vinyl's own switch,
   // moved here from the player -- same setMode() the player's old
