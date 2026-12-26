@@ -4,7 +4,8 @@ import { needleRadiusPct } from '../record-art/grooves.js';
 import { clamp } from '../util/math.js';
 import { fmt, scrubValueText } from '../util/text.js';
 import { sleepCheckDeadline } from './sleep-timer.js';
-import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock } from '../sundown/solar.js';
+import { PHASE_NAME } from '../sundown/spin-wording.js';
+import { computeRate, computePlatterRate, currentDayPosition, nowClock } from '../sundown/solar.js';
 import { discLook, discPressingName } from '../record-art/looks.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
@@ -72,7 +73,7 @@ let lastSky1 = null, lastSky2 = null;
 // RF14: the same "only write when changed" guard, for --muted/--muted-2.
 let lastMuted = null, lastMuted2 = null;
 // CR1/CR6: the same guard, for --phase-color/--crate-light.
-let lastPhaseColor = null, lastCrateLight = null, lastDayPhase = null;
+let lastPhaseColor = null, lastCrateLight = null, lastDayPhase = null, lastGlyph = null;
 // The playback clock: position, played-range tracking (which feeds the 95% rule,
 // sessions and metals) and Sundown's rate. Split out of frame() so it can also run
 // while the page is hidden — the browser stops calling frame() then, but audio can
@@ -371,8 +372,6 @@ export function updateFocusStatusLine(){
 }
 
 export function drawSun(){
-  const p = sunProgress(), e = easedProgress();
-
   // RF15 (docs/12_REFINE.md): the platter label's own mono arc — real RPM
   // (tracks Sundown's drift, same number the plain readout this replaced
   // always showed) plus the side/format half transport.js's load() cached
@@ -480,10 +479,7 @@ export function drawSun(){
     document.documentElement.style.setProperty('--crate-light', crateLight);
   }
 
-  // DA3's own phase name ("Twilight"). phaseText() is a small, pure
-  // DOM-free helper so the phase-name string is directly unit-testable
-  // without a document.
-  const { name } = phaseText(dayPos, p, e);
+  const name = PHASE_NAME[dayPos.phase];
   const sidePhaseName = $('#sidePhaseName');
   if(sidePhaseName) sidePhaseName.textContent = S.previewMin ? 'Preview ' + previewHour() : name;
 
@@ -506,7 +502,7 @@ export function drawSun(){
   if(overlay) overlay.dataset.phase = dayPos.phase;
   // FS5 (docs/25_FROM_SCRATCH.md point 6): the bottom row's own phase
   // pill -- the same already-computed phase name/colour every other
-  // mirror above reads, plus a swap to the moon at night.
+  // mirror above reads, and the icon to match.
   const phasePill = $('#nowPhasePill');
   if(phasePill){
     phasePill.dataset.phase = dayPos.phase;
@@ -517,10 +513,8 @@ export function drawSun(){
     phasePill.setAttribute('aria-label', previewing ? 'Sundown, previewing ' + hour : 'Sundown, ' + name);
     const word = $('#nowPhaseWord'); if(word) word.textContent = previewing ? 'Preview' : name;
     const time = $('#nowPhaseTime'); if(time) time.textContent = hour;
-    const sunGlyph = $('#nowPhaseSunGlyph'), nightGlyph = $('#nowPhaseNightGlyph');
-    const isNight = dayPos.phase === 'night';
-    if(sunGlyph) sunGlyph.style.display = isNight ? 'none' : '';
-    if(nightGlyph) nightGlyph.style.display = isNight ? '' : 'none';
+    const glyph = $('#nowPhaseGlyph');
+    if(glyph && dayPos.phase !== lastGlyph) glyph.setAttribute('d', PHASE_GLYPH[lastGlyph = dayPos.phase]);
   }
   const specPhase = $('#trackSpecPhase');
   if(specPhase){
@@ -549,24 +543,17 @@ export function previewHour(){
   return new Date(nowClock().getTime() + 30*60000).toLocaleTimeString([], { hour: 'numeric' });
 }
 
-// DA3's phase-name/phase-sub text, pulled out of drawSun() as a small pure
-// function (same precedent as skyGradientStops/angleDelta) so its wording
-// is testable directly. dayPos is dayPosition()'s own shape; p/e are
-// sunProgress()/easedProgress()'s pre-existing 0=day/1=night values, reused
-// rather than recomputed a second time (drawSun()'s existing #rateWhy
-// cascade already has them in scope).
-export function phaseText(dayPos, p, e){
-  switch(dayPos.phase){
-    case 'dawn': return { name: 'Dawn', sub: Math.round(dayPos.phaseProgress*100) + '% of the way up' };
-    case 'morning': return { name: 'Morning', sub: 'Bright, full speed' };
-    case 'midday': return { name: 'Midday', sub: 'Full speed' };
-    case 'afternoon': return { name: 'Afternoon', sub: 'Full speed' };
-    case 'golden': return { name: 'Golden hour', sub: 'Full speed' };
-    case 'twilight': return { name: 'Twilight', sub: Math.round(e*100) + '% of the way down' };
-    case 'night': return { name: 'Night', sub: 'Settled in for the night' };
-    default: return { name: 'Midday', sub: 'Full speed' };
-  }
-}
+// SD6 (docs/74_SUNDOWN.md): the pill's icon is where the sun is: high all day,
+// on the line at golden hour, half under it at dusk, a moon at night, and
+// coming up with its rays at dawn.
+const SUN_HIGH = 'M8.4 9a3.6 3.6 0 1 0 7.2 0a3.6 3.6 0 1 0-7.2 0M12 2.6V1.8M5.6 9h-.8M19.2 9h-.8M7.5 4.5l-.6-.6M16.5 4.5l.6-.6M3 19h18';
+export const PHASE_GLYPH = {
+  morning: SUN_HIGH, midday: SUN_HIGH, afternoon: SUN_HIGH,
+  golden: 'M8.1 14.2a3.9 3.9 0 1 0 7.8 0a3.9 3.9 0 1 0-7.8 0M3 19h18',
+  twilight: 'M7.6 19a4.4 4.4 0 0 1 8.8 0M3 19h18',
+  night: 'M18.6 14.6A7.4 7.4 0 0 1 9.4 5.4a7.4 7.4 0 1 0 9.2 9.2z',
+  dawn: 'M7.6 19a4.4 4.4 0 0 1 8.8 0M3 19h18M12 11.4V9.8M6.3 13.6l-1-1M17.7 13.6l1-1',
+};
 
 // The sky's own color math — 8 named anchors (docs/design/day-arc/
 // README.md's own sky-token table), smoothstep-blended between

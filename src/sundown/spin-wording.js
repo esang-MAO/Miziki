@@ -17,15 +17,15 @@ export const SPIN_PHASE_WORDING = {
   twilight: 'at dusk',
 };
 
-// GS8/GS9 (docs/30_GROOVES_AND_SHELF.md): a short, all-caps single word
-// for a mono readout (the profile wall's "recently found" line, the
-// Listening screen's played-through log's own mono line) -- the same
-// seven phases as SPIN_PHASE_WORDING above, just the bare noun rather
-// than its "at dusk"/"this morning" sentence form.
-export const PHASE_CAPS = {
-  night: 'NIGHT', dawn: 'DAWN', morning: 'MORNING', midday: 'MIDDAY',
-  afternoon: 'AFTERNOON', golden: 'GOLDEN HOUR', twilight: 'DUSK',
+// SD6 (docs/74_SUNDOWN.md): the seven phases' names, the one set the player,
+// the Sundown sheet, the sidebar and the profile all use.
+export const PHASE_NAME = {
+  night: 'Night', dawn: 'Dawn', morning: 'Morning', midday: 'Midday',
+  afternoon: 'Afternoon', golden: 'Golden hour', twilight: 'Dusk',
 };
+// GS8/GS9 (docs/30_GROOVES_AND_SHELF.md): the same names in capitals, for the
+// profile wall's "recently found" line and the played-through log.
+export const PHASE_CAPS = Object.fromEntries(Object.entries(PHASE_NAME).map(([k, v]) => [k, v.toUpperCase()]));
 
 // GS10 (docs/30_GROOVES_AND_SHELF.md): "Keep for…" is a manual tag the
 // person picks for a record ("I want this one for sundown listening"),

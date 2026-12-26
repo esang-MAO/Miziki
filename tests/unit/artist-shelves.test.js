@@ -7,7 +7,6 @@ import assert from 'node:assert/strict';
 mock.module(new URL('../../src/player/queue.js', import.meta.url).href, { namedExports: { setQueue(){} } });
 mock.module(new URL('../../src/record-art/looks.js', import.meta.url).href, { namedExports: { discLook(){ return null; } } });
 mock.module(new URL('../../src/crate/model.js', import.meta.url).href, { namedExports: { lastSpunLabel(){ return ''; } } });
-mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, { namedExports: { PHASE_LABEL: {} } });
 
 const { topPhase, historyFor, pressingLabel, PHASE_MIN_PLAYS, topRecordsFor } =
   await import('../../src/library/artist-shelves.js');

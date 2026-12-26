@@ -63,9 +63,21 @@ From the mockup he approved:
 
 **Not in this step:** SD6 and SD7.
 
-## Next, one PR
+## SD6: one set of names, and an icon that follows the sun
 
-- **SD6, one set of names and icons,** and **SD7, the player's bottom row rests after dark.**
+**Changes:** the seven phases' names live in one place, `PHASE_NAME` (`src/sundown/spin-wording.js`): Dawn, Morning, Midday, Afternoon, Golden hour, Dusk, Night. The sheet takes them, so it says "Golden hour" when the player that opened it does; it had a four-word set of its own. "Dusk" is in place of "Twilight" everywhere, the listening rhythm and a person's page included. The pill's icon is where the sun is: high by day, on the line at golden hour, half under it at dusk, a moon at night, rays coming up at dawn.
+
+**Fixed on the way:** turning the dial forward past midnight read as Night at the slowest speed for the whole of the next day. `nowClock()` now keeps a preview within the day the sun's times are for.
+
+## SD7: the bottom row rests after dark
+
+**Changes:** when a record is left playing in the evening, Lyrics, Focus and Queue fade with the other controls after ten seconds, and the Sundown pill dims to its word. At night the word goes too, after twenty-five. A touch brings it all back, as before.
+
+**Tests (Claude runs):** `dial` (the sheet's name is the player's at every ten minutes of a day), `clock` (a name and an icon for every phase), `solar` (previews past midnight both ways, and by whole days), `evening-glance` (what fades in which layer). In a browser: the player left alone at 10:30 PM, at dusk in Light, and while previewing, then touched; the dial turned from 10:30 PM through the whole next day.
+
+**Preview focus (Ken runs):** after sunset, leave a record playing for half a minute and watch the bottom row go; touch it. Open Sundown from the pill and compare the two names. At night, turn the dial forward to the morning.
+
+**Removes:** the sheet's own four phase names, `phaseText()` and its unused second lines, the rhythm card's copy of the names, one of the pill's two icons.
 
 ## After
 

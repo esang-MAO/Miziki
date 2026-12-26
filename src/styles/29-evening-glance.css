@@ -22,13 +22,15 @@
   .player-overlay .times,
   .player-overlay .transport,
   .player-overlay .speed-toggle,
+  .player-overlay .now-bottom-right,
+  .player-overlay .now-phase-pill,
   .player-overlay #trackBy,
   .player-overlay #trackName{
     transition:opacity .25s ease-out;
   }
 
-  /* layer 1: controls drift away; title, artist, platter and a dim
-     progress line stay */
+  /* layer 1: controls drift away; title, artist, platter, a dim
+     progress line and the time of day stay */
   .player-overlay.eve-glance #playerDismiss,
   .player-overlay.eve-glance .now-top-row .icon-btn,
   .player-overlay.eve-glance #trackSpec,
@@ -39,11 +41,18 @@
   .player-overlay.eve-glance #markFlags,
   .player-overlay.eve-glance .times,
   .player-overlay.eve-glance .transport,
-  .player-overlay.eve-glance .speed-toggle{
+  .player-overlay.eve-glance .speed-toggle,
+  .player-overlay.eve-glance .now-bottom-right{
     opacity:0; pointer-events:none; transition:opacity 1.6s ease-in-out;
   }
   .player-overlay.eve-glance #scrub{
     opacity:.35; pointer-events:none; transition:opacity 1.6s ease-in-out;
+  }
+  /* SD7 (docs/74_SUNDOWN.md): Lyrics, Focus and Queue go with the controls
+     above; the Sundown pill stays as its word alone until the second layer. */
+  .player-overlay.eve-glance .now-phase-pill{
+    border-color:transparent; background:none; color:var(--accent-text); opacity:.55; pointer-events:none;
+    transition:opacity 1.6s ease-in-out,border-color 1.6s,background-color 1.6s,color 1.6s;
   }
   /* FS10 point 2: "the progress line at 40%" -- Focus's own layer-1
      value, overriding the plain RW5 .35 above (one more class, so this
@@ -54,7 +63,8 @@
 
   /* layer 2 (night only): just the platter and a dimmed title */
   .player-overlay.eve-glance-deep #scrub,
-  .player-overlay.eve-glance-deep #trackBy{
+  .player-overlay.eve-glance-deep #trackBy,
+  .player-overlay.eve-glance-deep .now-phase-pill{
     opacity:0; pointer-events:none; transition:opacity 2.4s ease-in-out;
   }
   .player-overlay.eve-glance-deep #trackName{
@@ -75,8 +85,11 @@
   .player-overlay .times,
   .player-overlay .transport,
   .player-overlay .speed-toggle,
+  .player-overlay .now-bottom-right,
+  .player-overlay .now-phase-pill,
   .player-overlay #trackBy,
-  .player-overlay #trackName{
+  .player-overlay #trackName,
+  .player-overlay.eve-glance .now-phase-pill{
     transition:none;
   }
 }

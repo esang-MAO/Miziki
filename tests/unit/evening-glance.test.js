@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { eveningGlanceLevel, EVENING_GLANCE_FIRST_MS, EVENING_GLANCE_DEEP_MS, FOCUS_GLANCE_FIRST_MS } from '../../src/player/evening-glance.js';
 
 test('never applies in daytime phases or at dawn', () => {
@@ -54,4 +55,16 @@ test('Focus does not shortcut the deep layer -- that still needs night', () => {
 test('Focus off keeps RW5\'s own phase gating for the first layer', () => {
   assert.equal(eveningGlanceLevel(FOCUS_GLANCE_FIRST_MS, 'midday', true, false), 0);
   assert.equal(eveningGlanceLevel(EVENING_GLANCE_FIRST_MS, 'twilight', true, false), 1);
+});
+
+// SD7 (docs/74_SUNDOWN.md): the bottom row used to stay lit when everything
+// else had gone. Read from the stylesheet, since a fade needs a browser.
+test('the bottom row fades with the rest: its right side first, the Sundown pill dimmed, then gone', () => {
+  const css = readFileSync(new URL('../../src/styles/29-evening-glance.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+  const body = sel => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(m => m[1].split(',').some(s => s.trim() === sel)).map(m => m[2]).join(';');
+  assert.match(body('.player-overlay.eve-glance .now-bottom-right'), /opacity:0; pointer-events:none/);
+  const pill = body('.player-overlay.eve-glance .now-phase-pill');
+  assert.match(pill, /opacity:\.55; pointer-events:none/);
+  assert.match(pill, /background:none; color:var\(--accent-text\)/, 'words that read without the fill, a preview\'s included');
+  assert.match(body('.player-overlay.eve-glance-deep .now-phase-pill'), /opacity:0/);
 });

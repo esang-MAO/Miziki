@@ -182,7 +182,7 @@ globalThis.document = {
   },
 };
 
-const { drawTime, tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, phaseText, previewHour, crateLightColor, focusEndsAtMs } = await import('../../src/player/clock.js');
+const { drawTime, tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, PHASE_GLYPH, previewHour, crateLightColor, focusEndsAtMs } = await import('../../src/player/clock.js');
 const { S } = await import('../../src/state.js');
 
 function drawSunAt(theme, sunOk){
@@ -602,16 +602,17 @@ test('mutedGradientStops: blended values stay >=4.5:1 (muted) / >=3:1 (muted-2) 
   );
 });
 
-// phaseText: the new phase line's own wording — separate from #rateWhy's
-// existing, shorter copy (untouched by DA3, still tested via drawSunAt
-// below).
-test('phaseText: dawn reads "percent risen", twilight reads "percent down", others are flat copy', () => {
-  assert.deepEqual(phaseText(pos('dawn', 0.5), 0, 0), { name: 'Dawn', sub: '50% of the way up' });
-  assert.deepEqual(phaseText(pos('twilight', 0.6), 0, 0.6), { name: 'Twilight', sub: '60% of the way down' });
-  assert.deepEqual(phaseText(pos('morning'), 0, 0), { name: 'Morning', sub: 'Bright, full speed' });
-  assert.deepEqual(phaseText(pos('night'), 0, 0), { name: 'Night', sub: 'Settled in for the night' });
+// SD6 (docs/74_SUNDOWN.md): every phase has its name and its icon, and the
+// icon is one path a browser can draw.
+test('PHASE_GLYPH: one icon for each named phase, the sun lower as the day goes', async () => {
+  const { PHASE_NAME } = await import('../../src/sundown/spin-wording.js');
+  const { PHASES } = await import('../../src/sundown/rhythm.js');
+  assert.deepEqual(Object.keys(PHASE_GLYPH).sort(), [...PHASES].sort());
+  assert.deepEqual(Object.keys(PHASE_NAME).sort(), [...PHASES].sort());
+  for (const d of Object.values(PHASE_GLYPH)) assert.match(d, /^M[\d.\s\-,MmAaHhVvLlZz]+$/);
+  assert.equal(PHASE_GLYPH.morning, PHASE_GLYPH.afternoon);
+  assert.equal(new Set(Object.values(PHASE_GLYPH)).size, 5);
 });
-
 // The fix under test since the sky-fix changelog entry, now extended by
 // DA3: drawSun() always sets --sky1/--sky2 inline, in both themes (the
 // D2-era "light clears instead of setting" behavior is gone — see

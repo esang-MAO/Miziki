@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { computeRate, computePlatterRate, depthKeyFor, DEPTH_TARGETS } from '../../src/sundown/solar.js';
+import { nowClock, currentDayPosition, computeRate, computePlatterRate, depthKeyFor, DEPTH_TARGETS } from '../../src/sundown/solar.js';
 import { solarEvent } from '../../src/sundown/sun-math.js';
 import { S } from '../../src/state.js';
 
@@ -122,3 +122,20 @@ test('depthKeyFor: every key in DEPTH_TARGETS round-trips through its own target
 // #rateOut and #trackSpecPhase) shows a rate change through.
 // UN11 (docs/36_UNIFORMITY.md point 2): the player's own line-two wording
 // -- "0.80× · about 3¾ semitones lower" -- the plan's own example.
+// SD6 (docs/74_SUNDOWN.md): turning the dial past midnight stays in the
+// day the sun's events are for. Going on a day later than all of them read as
+// night at any hour.
+test('nowClock: a preview past midnight, either way, is still a time of day', t => {
+  const at = (h, m = 0) => new Date(2026, 11, 26, h, m);
+  const keep = S.sun;
+  S.sun = { lat: 40.71, lon: -74, dawn: at(6, 48), rise: at(7, 19), noon: at(11, 57), set: at(16, 35), dusk: at(17, 5), ok: true };
+  Object.assign(S, { mode: 'vinyl', auto: true, target: 0.80, pace: 'window', nightPitch: 'slowed' });
+  const show = (from, min) => { t.mock.timers.setTime(from.getTime()); S.previewMin = min; return [nowClock().getHours(), currentDayPosition().phase, computeRate()]; };
+  t.mock.timers.enable({ apis: ['Date'], now: at(22, 30).getTime() });
+  assert.deepEqual(show(at(22, 30), 0), [22, 'night', 0.80]);
+  assert.deepEqual(show(at(22, 30), 600), [8, 'morning', 1]);
+  assert.deepEqual(show(at(22, 30), 1440 * 2 + 15 * 60), [13, 'afternoon', 1]);
+  assert.deepEqual(show(at(13), 24 * 60), [13, 'afternoon', 1]);
+  assert.deepEqual(show(at(9), -12 * 60), [21, 'night', 0.80]);
+  S.previewMin = 0; S.sun = keep;
+});

@@ -27,7 +27,7 @@ import {
   RHYTHM_WINDOW_DAYS, windowedCounts,
   seasonLabelFor, seasonAtOffset, sumBucketsInRange, mergeCounts,
 } from '../sundown/rhythm.js';
-import { PHASE_CAPS, KEPT_FOR_PHASES, KEPT_FOR_LABEL } from '../sundown/spin-wording.js';
+import { PHASE_NAME, KEPT_FOR_PHASES, KEPT_FOR_LABEL } from '../sundown/spin-wording.js';
 import { albumKey, getVariantDef, trackIdentityKey } from '../record-art/tiers.js';
 import { albumTracks } from '../library/model.js';
 import { albumFormatFor } from '../shell/ceremony-timing.js';
@@ -523,11 +523,9 @@ function playedThroughLabel(entry){
 // The played-through log's own one-line caption -- "Whole record ·
 // afternoon · Mon 9 Nov" / "Side B · night · …" / "7″ · both sides · …"
 // (GS9 point 2; UN13 point 2 moved it off the mono whitelist to sentence
-// case). The phase word reuses PHASE_CAPS' own wording (not rhythm-
-// card.js's PHASE_LABEL, which says "Twilight" rather than "Dusk") just
-// lower-cased, so the actual word shown doesn't change, only its case.
+// case). The phase word is PHASE_NAME's, lower-cased.
 export function playedThroughLine(entry){
-  const line = [playedThroughLabel(entry), (PHASE_CAPS[entry.phase] || '').toLowerCase(), playedThroughDate(entry.at)]
+  const line = [playedThroughLabel(entry), (PHASE_NAME[entry.phase] || '').toLowerCase(), playedThroughDate(entry.at)]
     .filter(Boolean).join(' · ');
   return line.charAt(0).toUpperCase() + line.slice(1);
 }

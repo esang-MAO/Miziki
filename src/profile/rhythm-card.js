@@ -44,11 +44,8 @@ import {
   PHASES, RHYTHM_MIN_PLAYS, RHYTHM_WINDOW_DAYS, computeRhythmShares, rhythmVerdictLabel,
   bestAlbumPerPhase, windowedPhaseCounts, seasonAtOffset, sumBucketsInRange, mergeCounts,
 } from '../sundown/rhythm.js';
+import { PHASE_NAME } from '../sundown/spin-wording.js';
 
-export const PHASE_LABEL = {
-  night: 'Night', dawn: 'Dawn', morning: 'Morning', midday: 'Midday',
-  afternoon: 'Afternoon', golden: 'Golden hour', twilight: 'Twilight',
-};
 // docs/design/day-arc/README.md's own "Phase colours (DA5 ring, legend
 // and phase accents)" table, dark theme only — every other phase-colored
 // surface this engagement has shipped (the day arc itself, DA3) already
@@ -128,7 +125,7 @@ function legendRow(phase, share){
   const dot = el('span', 'rhythm-dot');
   dot.style.background = phaseColors()[phase];
   row.appendChild(dot);
-  row.appendChild(el('span', 'rhythm-legend-label', PHASE_LABEL[phase]));
+  row.appendChild(el('span', 'rhythm-legend-label', PHASE_NAME[phase]));
   row.appendChild(el('span', 'rhythm-legend-pct', Math.round(share * 100) + '%'));
   return row;
 }
@@ -144,7 +141,7 @@ function recordRow(phase, albumId){
   if(disp.art){ const im = document.createElement('img'); im.src = disp.art; im.alt = ''; art.appendChild(im); }
   row.appendChild(art);
   const text = el('div', 'rhythm-record-text');
-  text.appendChild(el('b', null, PHASE_LABEL[phase]));
+  text.appendChild(el('b', null, PHASE_NAME[phase]));
   text.appendChild(el('span', null, disp.name + (disp.artist ? ' — ' + disp.artist : '')));
   row.appendChild(text);
   return row;

@@ -123,7 +123,7 @@ mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, {
   namedExports: { renderSharedRhythmCard(){} },
 });
 mock.module(new URL('../../src/sundown/spin-wording.js', import.meta.url).href, {
-  namedExports: { spinPhaseWording(){ return null; } },
+  namedExports: { PHASE_NAME: {}, spinPhaseWording(){ return null; } },
 });
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
   namedExports: { openLayer(){}, closeLayer(){} },

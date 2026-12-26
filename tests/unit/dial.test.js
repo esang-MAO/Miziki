@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { dayEvents } from '../../src/sundown/day.js';
+import { dayEvents, dayPosition } from '../../src/sundown/day.js';
 import { angleDegAt, angleDeltaMinutes, nextSunEvent, hearOffset, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
+import { PHASE_NAME } from '../../src/sundown/spin-wording.js';
 
 // src/sundown/dial.js has no DOM/`S`-mutating top level — no mocking
 // needed, same precedent as arc.test.js/day.test.js/solar.test.js.
@@ -9,6 +10,7 @@ import { angleDegAt, angleDeltaMinutes, nextSunEvent, hearOffset, dialStateAt, s
 const COLUMBIA = { lat: 39.20, lon: -76.86 };
 const DATE = new Date('2025-03-20T12:00:00Z');
 const SUN = dayEvents(DATE, COLUMBIA.lat, COLUMBIA.lon);
+const plus = (t, min) => new Date(t.getTime() + min * 60000);
 const settings = (over = {}) => ({ mode: 'vinyl', auto: true, target: 0.85, paceMode: 'window', ...over });
 
 test('angleDegAt: 0 at noon (top), 90 at 18:00, 180 at midnight, wraps for the early morning', () => {
@@ -67,7 +69,7 @@ test('dialStateAt: assembles the Pre-dawn state from §5\'s own table (platter r
 
 test('dialStateAt: midday matches §5\'s own Midday row (100%, Full speed, BRIGHT, AZURE)', () => {
   const st = dialStateAt(SUN.noon, SUN, settings());
-  assert.equal(st.phase, 'day');
+  assert.equal(st.phase, dayPosition(SUN.noon, SUN).phase);
   assert.equal(st.platterPct, 100);
   assert.equal(st.trend, 'Full speed');
   assert.equal(st.tone, 'BRIGHT');
@@ -78,7 +80,7 @@ test('dialStateAt: ariaValueNow/ariaValueText (§4.4a\'s own "5:58 PM, dusk" sha
   const st = dialStateAt(SUN.noon, SUN, settings());
   const expectedMinutes = Math.round(SUN.noon.getHours() * 60 + SUN.noon.getMinutes() + SUN.noon.getSeconds() / 60);
   assert.equal(st.ariaValueNow, expectedMinutes);
-  assert.equal(st.ariaValueText, st.timeBig + ' ' + st.timeAmPm + ', ' + st.phase);
+  assert.equal(st.ariaValueText, st.timeBig + ' ' + st.timeAmPm + ', ' + st.phaseWord.toLowerCase());
   // a multi-day-forward preview (the drag gesture's own unbounded
   // S.previewMin) must still read as a plain today's-clock value, not
   // something like "1,845 PM" — same wrap this field exists for.
@@ -115,6 +117,18 @@ test('dialStateAt: carries sunrise/sunset labels and ring/sky stops straight fro
   assert.deepEqual(noData.ringStops, []);
 });
 
+// SD6 (docs/74_SUNDOWN.md): the sheet says what the player's pill says
+test('dialStateAt: names the same phase the player does, all day long', () => {
+  const words = new Set();
+  for (let m = 0; m < 1440; m += 10) {
+    const t = plus(SUN.noon, m - 719);
+    const st = dialStateAt(t, SUN, settings());
+    assert.equal(st.phaseWord, PHASE_NAME[dayPosition(t, SUN).phase]);
+    words.add(st.phaseWord);
+  }
+  assert.deepEqual([...words].sort(), Object.values(PHASE_NAME).sort());
+});
+
 // SD2 (docs/74_SUNDOWN.md)
 test('dialStateAt: in Pure the word beside the rate is Pure, day and night, never a claim about slowing', () => {
   for (const t of [SUN.noon, new Date(SUN.set.getTime() + 6 * 3600000)]) {
@@ -125,7 +139,6 @@ test('dialStateAt: in Pure the word beside the rate is Pure, day and night, neve
 });
 
 // SD4 (docs/74_SUNDOWN.md): where tonight's depth is heard
-const plus = (t, min) => new Date(t.getTime() + min * 60000);
 test('hearOffset: by day it is 9:30 tonight, where the record is as slow as it goes', () => {
   for (const hour of [8, 13, 17]) {
     const now = new Date(SUN.noon); now.setHours(hour, 7, 0, 0);
