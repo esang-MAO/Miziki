@@ -294,8 +294,7 @@ function applyPrefs(p){
   // GS6 (docs/30_GROOVES_AND_SHELF.md): the night-pitch row's own
   // restore-time sync, same shape as the depth block just above.
   if(p.nightPitch === 'slowed' || p.nightPitch === 'true') S.nightPitch = p.nightPitch;
-  document.querySelectorAll('[data-night-pitch]').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.nightPitch === S.nightPitch)));
+  { const b = $('#nightPitchBtn'); if(b) b.setAttribute('aria-checked', String(S.nightPitch === 'true')); }
   if(p.mode) setMode(p.mode);
   applyCharacter();
   applyVolume();

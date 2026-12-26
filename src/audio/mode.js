@@ -37,10 +37,13 @@ export function setMode(m){
   // below the Vinyl row is shown at 40% and inert, since it only applies
   // to Vinyl" -- a plain UI mirror, the same shape as the aria-checked
   // writes just above.
-  const soundBody = $('#sdSoundBody');
-  if(soundBody){
-    soundBody.classList.toggle('sd-sound-dim', !vinyl);
-    if(vinyl) soundBody.removeAttribute('inert'); else soundBody.setAttribute('inert', '');
+  // SD2 (docs/74_SUNDOWN.md): the Day side's depth and pitch too, since
+  // Pure never slows.
+  for(const id of ['#sdSoundBody', '#sdNightBody']){
+    const body = $(id);
+    if(!body) continue;
+    body.classList.toggle('sd-dim', !vinyl);
+    if(vinyl) body.removeAttribute('inert'); else body.setAttribute('inert', '');
   }
   // AU2 (docs/16_AUDIO.md §2.2): the Pure/Vinyl toggle is a dip, never a
   // crossfade -- fade out, reroute, fade in -- rather than an instant

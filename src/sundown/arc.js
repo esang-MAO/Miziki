@@ -297,6 +297,30 @@ export function skyBackgroundStops(skyPhase) {
   return SKY_STOPS[skyPhase] || SKY_STOPS.day;
 }
 
+// SD2 (docs/74_SUNDOWN.md): skyStopsAt(now, sun, settings) -> the sky's six
+// colours at this minute, each phase easing into the next over the twenty
+// minutes around their boundary. A plain function of the time, so the sky
+// follows a finger on the dial as closely as it follows the clock. Twenty
+// minutes is less than the shortest phase (dawn, 31), so there is never
+// more than one boundary to blend across.
+const SKY_BLEND_MS = 10 * MIN;
+export function skyStopsAt(now, sun, settings = {}) {
+  const t = now.getTime();
+  const phase = ms => skyPhaseAt(new Date(ms), sun, settings);
+  let lo = t - SKY_BLEND_MS, hi = t + SKY_BLEND_MS;
+  const from = phase(lo), to = phase(hi);
+  if (from === to) return skyBackgroundStops(from);
+  while (hi - lo > 1000) { const mid = (lo + hi) / 2; if (phase(mid) === from) lo = mid; else hi = mid; }
+  const k = smooth(clamp((t + SKY_BLEND_MS - hi) / (2 * SKY_BLEND_MS), 0, 1));
+  const a = skyBackgroundStops(from), b = skyBackgroundStops(to);
+  return a.map((c, i) => mixHex(c, b[i], k));
+}
+
+function mixHex(a, b, k) {
+  const ch = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16);
+  return '#' + [0, 1, 2].map(i => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * k).toString(16).padStart(2, '0')).join('');
+}
+
 // §4.2's own SKY reading-card palette names, one per skyPhaseAt() row —
 // 'night' and 'pre-dawn' deliberately share one name (INDIGO): the brief
 // names only four palette words for five background rows.

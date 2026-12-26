@@ -22,7 +22,6 @@
    (#sidePhaseName etc.) directly instead. */
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
-import { REDUCED } from '../util/motion.js';
 import { nowClock } from './solar.js';
 import { dialStateAt, soundCardsAt } from './dial.js';
 
@@ -44,74 +43,24 @@ function paintMarker(el, dial, angleDeg) {
   el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
 }
 
-// §3.5B: "cross-fade between phases over a few minutes; never hard-cut."
-// Two stacked layers (#sdSkyA/#sdSkyB, miziki.html), each a plain static
-// vertical gradient — whichever one currently holds the *new* phase's
-// gradient fades in over SKY_CROSSFADE_MS while the other fades out, via
-// a plain CSS opacity transition (interpolating two static gradients
-// this way, rather than animating the gradient itself, works identically
-// in every browser this app supports, unlike animating gradient stops
-// directly). Recomputed only when the sky phase actually changes — the
-// same "don't touch the DOM for a no-op" guard drawSun()'s own
-// --sky1/--sky2 write already uses.
-const SKY_CROSSFADE_MS = 180000;
+// SD2 (docs/74_SUNDOWN.md): one layer, its colours worked out from the time
+// on every paint (arc.js's skyStopsAt()), so the sky is never behind the
+// dial. Written only when it changes, since a new gradient is a full
+// repaint of the layer.
+let lastSky = null;
+function paintSky(stops) {
+  const layer = $('#sdSky');
+  const next = verticalGradient(stops);
+  if (!layer || next === lastSky) return;
+  lastSky = next;
+  layer.style.background = next;
+}
 
 function verticalGradient(stops) {
   // §3.5B's own stop positions: 0, 28, 50, 66, 82, 100%.
   const pct = [0, 28, 50, 66, 82, 100];
   return 'linear-gradient(180deg, ' + stops.map((c, i) => c + ' ' + pct[i] + '%').join(', ') + ')';
 }
-
-// Dragging "Preview the day" can walk S.previewMin through every phase of
-// a 24h day in a couple of real seconds (setPreviewMinutes() calls this
-// via renderDialView() on every pointermove) — far faster than the real
-// clock ever changes phase. A phase change arriving less than this long
-// after the previous one almost certainly came from the drag, not from
-// real time passing, so it swaps instantly instead of starting another
-// 3-minute crossfade: without this, a fast drag kept retriggering a new
-// SKY_CROSSFADE_MS transition on top of one still mid-flight, each new
-// call finding the "front" layer already near full opacity and writing
-// its background straight onto it with no animation left to mask the
-// change — a rapid series of hard cuts that reads as the sky flickering
-// rather than crossfading.
-const RAPID_PHASE_CHANGE_MS = 1500;
-
-// Parameterized by layer-id prefix, with its own module-private
-// front/lastPhase pair (via `state`, below) even though there's one
-// caller — costs nothing and keeps the door open for another caller.
-function makeSkyUpdater(idPrefix) {
-  const state = { front: 'A', lastPhase: null, lastChangeAt: 0 };
-  return function updateSkyBackground(skyPhase, stops) {
-    if (skyPhase === state.lastPhase) return;
-    const isFirstPaint = state.lastPhase === null;
-    const now = Date.now();
-    const rapid = !isFirstPaint && (now - state.lastChangeAt) < RAPID_PHASE_CHANGE_MS;
-    state.lastPhase = skyPhase;
-    state.lastChangeAt = now;
-    const frontLayer = $('#' + idPrefix + state.front);
-    if (isFirstPaint) {
-      // The very first paint shows the real sky immediately, with no
-      // transition and no 3-minute fade-in from blank — only a phase
-      // *change* after that crossfades.
-      if (frontLayer) { frontLayer.style.transition = 'none'; frontLayer.style.background = verticalGradient(stops); frontLayer.style.opacity = '1'; }
-      return;
-    }
-    const backLayer = state.front === 'A' ? $('#' + idPrefix + 'B') : $('#' + idPrefix + 'A');
-    if (!frontLayer || !backLayer) return;
-    backLayer.style.background = verticalGradient(stops);
-    // §4.4: "Respect prefers-reduced-motion (no... sky cross-fade
-    // animation; values still update)" — the new gradient still lands on
-    // the back layer so a render mid-crossfade is never wrong, but with
-    // REDUCED, or a rapid preview-driven change (see RAPID_PHASE_CHANGE_MS
-    // above), it swaps instantly instead of fading over SKY_CROSSFADE_MS.
-    const duration = (REDUCED || rapid) ? 0 : SKY_CROSSFADE_MS;
-    backLayer.style.transition = frontLayer.style.transition = duration ? 'opacity ' + duration + 'ms linear' : 'none';
-    backLayer.style.opacity = '1';
-    frontLayer.style.opacity = '0';
-    state.front = state.front === 'A' ? 'B' : 'A';
-  };
-}
-const updateSkyBackground = makeSkyUpdater('sdSky');
 
 function conicGradientFromRingStops(stops) {
   if (!stops || !stops.length) return null;
@@ -128,10 +77,12 @@ function conicGradientFromRingStops(stops) {
 // ring from solar midnight to now while the platter is rising —
 // st.risingArc is null the rest of the time (dial.js), which just clears
 // this layer back to transparent.
-function risingArcGradient(arc) {
+export function risingArcGradient(arc) {
   if (!arc) return 'none';
-  // `from 180deg` matches conicGradientFromRingStops()'s own rotation, so
-  // the arc lines up with the ring beneath it at the same angle.
+  // No `from`: these angles are angleDegAt()'s own, already 0 at noon, the
+  // top, like CSS's. (The ring below counts minutes from midnight instead,
+  // which is what its `from 180deg` is for. Sharing it drew this arc over
+  // the afternoon.)
   const from = ((arc.fromDeg % 360) + 360) % 360, to = ((arc.toDeg % 360) + 360) % 360;
   // angleDegAt() only ever moves forward through the night (it never
   // wraps backward across this short a span), but a wrapped pair
@@ -139,7 +90,7 @@ function risingArcGradient(arc) {
   // pushed a full turn ahead so the gradient sweeps the short, correct
   // way instead of the long way around.
   const toAdj = to < from ? to + 360 : to;
-  return 'conic-gradient(from 180deg at 50% 50%, transparent ' + from.toFixed(2) + 'deg, var(--amber) ' + from.toFixed(2) + 'deg, var(--amber) ' + toAdj.toFixed(2) + 'deg, transparent ' + toAdj.toFixed(2) + 'deg)';
+  return 'conic-gradient(at 50% 50%, transparent ' + from.toFixed(2) + 'deg, var(--amber) ' + from.toFixed(2) + 'deg, var(--amber) ' + toAdj.toFixed(2) + 'deg, transparent ' + toAdj.toFixed(2) + 'deg)';
 }
 
 function paintDayView(dial, st) {
@@ -149,25 +100,23 @@ function paintDayView(dial, st) {
   const risingArc = $('#dayDialRisingArc');
   if (risingArc) risingArc.style.background = risingArcGradient(st.risingArc);
 
-  const nightCard = $('#sdNightCard');
-  if (nightCard) {
-    nightCard.hidden = !st.nightCard;
-    if (st.nightCard) {
-      const title = $('#sdNightCardTitle'), trendRate = $('#sdNightCardTrendRate');
-      if (title) title.textContent = st.phaseLabel;
-      if (trendRate) trendRate.textContent = st.nightCard.trendRate;
-    }
-  }
+  paintSky(st.skyStops);
 
-  updateSkyBackground(st.skyPhase, st.skyStops);
-
-  // FS12 (docs/25_FROM_SCRATCH.md point 2): the center disc reads "LIVE"
-  // (mono) over the time while live, or just the previewed time while the
-  // dial is turned -- S.previewMin is the one existing flag every other
-  // Sundown readout (the eyebrow, the NOW button) already keys off.
-  const time = $('#dayDialTime'), live = $('#dayDialLive');
+  // SD1 (docs/74_SUNDOWN.md): the label is the time and the way back to it:
+  // amber "Now" while live, cream "Back to now" while previewing, when it's
+  // the button dial-gesture.js wires. Live, it has nothing to do, so it's
+  // left out of the tab order and VoiceOver.
+  const previewing = S.previewMin !== 0;
+  const wrap = $('#dayDialWrap'), label = $('#dayDialNow');
+  const time = $('#dayDialTime'), ampm = $('#dayDialAmPm'), live = $('#dayDialLive');
   if (time) time.textContent = st.timeBig;
-  if (live) live.style.display = S.previewMin === 0 ? '' : 'none';
+  if (ampm) ampm.textContent = st.timeAmPm;
+  if (live) live.textContent = previewing ? 'Back to now' : 'Now';
+  if (wrap) wrap.classList.toggle('previewing', previewing);
+  if (label) {
+    label.setAttribute('aria-hidden', String(!previewing));
+    label.setAttribute('tabindex', previewing ? '0' : '-1');
+  }
 
   const phaseWordEl = $('#sdPhaseWord');
   if (phaseWordEl) phaseWordEl.textContent = st.phaseWord;
@@ -191,15 +140,30 @@ function paintDayView(dial, st) {
   paintMarker($('#dayDialNoonTick'), dial, 0);
   paintMarker($('#dayDialMidnightTick'), dial, 180);
 
-  const sunriseEl = $('#sdSunrise'), sunsetEl = $('#sdSunset'), nextEl = $('#sdNextEvent');
-  if (sunriseEl) sunriseEl.textContent = 'Sunrise ' + st.sunriseLabel;
-  if (sunsetEl) sunsetEl.textContent = 'Sunset ' + st.sunsetLabel;
-  if (nextEl) nextEl.textContent = st.nextEvent ? st.nextEvent.label + ' ' + st.nextEvent.text : '—';
-  // RF9 (docs/12_REFINE.md): the three reading cards (Platter/Sound/Sky)
-  // this function used to paint here are gone -- the dial above is
-  // already the one preview. st.platterPct/trend/paletteName stay on
-  // dialStateAt()'s own return (dial.js, still covered by dial.test.js)
-  // even though nothing paints them any more -- "cut is UI only."
+  paintSunTimes(st);
+}
+
+// SD3 (docs/74_SUNDOWN.md): the row under the dial. With a real location,
+// both times, the next one bold. Without one the sunset is worked out from
+// the clock's time zone, so it reads "about", and the button takes
+// sunrise's place. S.sun.ask is location.js's own state.
+function paintSunTimes(st) {
+  const sunset = $('#sdSunset'), sunrise = $('#sdSunrise'), ask = $('#useLocationBtn');
+  const known = S.sun.lat !== null;
+  const askable = !known && (S.sun.ask === 'ask' || S.sun.ask === 'asking');
+  if (sunset) {
+    sunset.textContent = 'Sunset ' + (known ? '' : 'about ') + st.sunsetLabel;
+    sunset.classList.toggle('next', !known || st.nextEvent === 'sunset');
+  }
+  if (sunrise) {
+    sunrise.hidden = askable;
+    sunrise.textContent = S.sun.ask === 'off' && !known ? 'Location is off' : 'Sunrise ' + (known ? '' : 'about ') + st.sunriseLabel;
+    sunrise.classList.toggle('next', known && st.nextEvent === 'sunrise');
+  }
+  if (ask) {
+    ask.hidden = !askable;
+    ask.disabled = S.sun.ask === 'asking';
+  }
 }
 
 const CARD_ID = { wow: 'sdCharWow', sat: 'sdCharSat', soft: 'sdCharSoft', comp: 'sdCharComp' };
@@ -237,10 +201,4 @@ export function renderDialView() {
 
   paintDayView(dayDial, st);
   paintCharCards(now);
-
-  // §4.3/§4.4's own amber-when-previewing rule for the NOW button — by id
-  // rather than `.sd-now-btn` querySelectorAll, since $() (util/dom.js) is
-  // the one DOM entry point every test harness in this suite already stubs.
-  const dayNowBtn = $('#sdNowBtn');
-  if (dayNowBtn) dayNowBtn.classList.toggle('previewing', S.previewMin !== 0);
 }

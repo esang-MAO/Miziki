@@ -49,11 +49,11 @@
 .profile-section-head, .share-section-label, .slider-head span, .slipmat-zoom-label, .now-kicker,
 .credit-section h3, .gf-left-panel .gf-credits h3, .dynamics-label, .thread-head, .gf-side-head b,
 .gf-disc-eyebrow, .gf-liner-label, .gf-social-caption, .picture-sleeve-artist, .queue-section-label,
-.queue-section-head, .look-option-group, .liner-edit-artist, .sd-eyebrow, .sd-section-label, .sd-charcard-label,
+.queue-section-head, .look-option-group, .liner-edit-artist, .sd-section-label, .sd-charcard-label,
 .connected-role, .follow-head, .bins-caption, .social-nav-title, .store-kicker, .store-section-head button,
 .store-records-count, .store-found-mono, .pressing-family-label, .pressings-sort-label, .rec-label,
 .record-front-counts, .record-rating-label, .record-track-anchor, .artist-eyebrow, .artist-history-title,
-.artist-history-stat span, .connected-eyebrow, .rest-eyebrow, .day-dial-live{
+.artist-history-stat span, .connected-eyebrow, .rest-eyebrow{
   font-family:var(--body); font-weight:600; font-size:var(--fs-caption); line-height:var(--lh-caption);
   letter-spacing:var(--track-caps); text-transform:uppercase; color:var(--muted); margin:0;
 }
@@ -62,7 +62,7 @@
    PL3: times, counts, positions and readings in a running screen. Archivo
    with even-width numbers, so a changing figure doesn't jitter. */
 .dynamics-gain, .t-dur, .st-time, .st-idx, .eq-slider-value, .resting-meta, .sd-charcard-fine-row span,
-.sd-trend-rate b, .sd-night-card-head span, .thread-sleeve-year, .crate-rail-item, .letter-rail-item,
+.sd-trend-rate b, .thread-sleeve-year, .crate-rail-item, .letter-rail-item,
 .record-track-pos, .record-track-count, .lyrics-aim-time, .lyrics-meta, .crate-hold-title,
 .crate-hold-preview-label, .crate-info-played, .gf-single-order, .rec-found, .store-dig-text small,
 .store-crate-artist, .store-crate-pressing{
@@ -133,13 +133,13 @@
    PL1: a pill inside a pill, 44 tall. Each choice is as wide as its word
    plus an equal share of what's left, so "Deepest" and "Sun" both fit on
    one line (docs/73_PILLS_AND_LETTERING.md has the widths). */
-.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg, .sd-night-pitch-seg,
+.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg,
 .gf-panel-toggle, .gf-flat-seg{
   display:flex; gap:0; box-sizing:border-box; min-height:44px; padding:3px;
   border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill);
 }
 .p-seg button, .seg button, .sd-tabs button, .sd-drift-seg button, .sd-preset-seg button, .sd-depth-seg button,
-.sd-surface-noise-seg button, .sd-night-pitch-seg button, .gf-panel-toggle button, .gf-flat-seg button{
+.sd-surface-noise-seg button, .gf-panel-toggle button, .gf-flat-seg button{
   position:relative; flex:1 1 auto; min-width:0; min-height:36px; padding:0 6px; border:0; border-radius:var(--radius-pill);
   background:none; color:var(--paper); cursor:pointer; white-space:nowrap; text-align:center;
   font-family:var(--body); font-size:var(--fs-body); font-weight:500; line-height:1.25;
@@ -147,13 +147,13 @@
 .p-seg button[aria-pressed="true"], .seg button[aria-pressed="true"], .sd-tabs button[aria-selected="true"],
 .sd-drift-seg button[aria-pressed="true"], .sd-preset-seg button[aria-pressed="true"],
 .sd-depth-seg button[aria-pressed="true"], .sd-surface-noise-seg button[aria-pressed="true"],
-.sd-night-pitch-seg button[aria-pressed="true"], .gf-panel-toggle button[aria-pressed="true"],
+.gf-panel-toggle button[aria-pressed="true"],
 .gf-flat-seg button[aria-pressed="true"]{
   background:var(--paper); color:var(--on-paper); font-weight:600;
 }
 /* the smallest phones with Larger text on: five words don't fit at 16px */
 @media (max-width:350px){
-  :root.larger-text :is(.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg, .sd-night-pitch-seg) button{ font-size:14px; }
+  :root.larger-text :is(.p-seg, .seg, .sd-tabs, .sd-drift-seg, .sd-preset-seg, .sd-depth-seg, .sd-surface-noise-seg) button{ font-size:14px; }
 }
 
 /* ---- toggle row ----
@@ -213,7 +213,7 @@
    a button in a row of other things. Filled when it's the one in use. */
 .cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate-section-chip, .crate-now-chip, .crate-divider-playall,
 .now-focus-pill, .now-phase-pill, .gf-side-play-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip,
-.eq-auto-btn, .sd-audition-btn:not(.sd-audition-pure), .sd-now-btn, .pressings-sort-chip, .profile-jump-chip,
+.eq-auto-btn, .sd-audition-btn:not(.sd-audition-pure), .pressings-sort-chip, .profile-jump-chip,
 .search-chip, .shelf-jump, .route-refresh-btn{
   position:relative; display:inline-flex; align-items:center; justify-content:center; gap:6px; box-sizing:border-box;
   min-height:36px; padding:0 14px; border:1px solid var(--ring); border-radius:var(--radius-pill); background:var(--pill-fill);
@@ -222,12 +222,12 @@
 }
 button:is(.cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate-section-chip, .crate-divider-playall,
 .now-focus-pill, .now-phase-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip, .eq-auto-btn, .sd-audition-btn,
-.sd-now-btn, .pressings-sort-chip, .profile-jump-chip, .search-chip, .shelf-jump, .route-refresh-btn)::after{
+.pressings-sort-chip, .profile-jump-chip, .search-chip, .shelf-jump, .route-refresh-btn)::after{
   content:''; position:absolute; inset:-5px 0;
 }
 .crate-section-chip.current, .crate-divider-playall:not(.crate-divider-shuffle), .thread-chip.is-on, .family-act.family-own,
 .eq-preset-chip.active, .eq-auto-btn.active, .now-focus-pill[aria-pressed="true"], .sd-audition-btn[aria-pressed="true"],
-.sd-now-btn.previewing, .pressings-sort-chip.on, .profile-jump-chip.on, .search-chip.is-active, .shelf-jump.on{
+.pressings-sort-chip.on, .profile-jump-chip.on, .search-chip.is-active, .shelf-jump.on{
   background:var(--paper); border-color:var(--paper); color:var(--on-paper); font-weight:600;
 }
 

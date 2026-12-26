@@ -93,7 +93,7 @@ export const S = {
   // altitudeAtNoon (used only for the polar-day/polar-night fallback when
   // the other four come back null). computeSun()/fallbackSun() fill all
   // six whenever ok is set true.
-  sun:{lat:null,lon:null,dawn:null,rise:null,noon:null,set:null,dusk:null,altitudeAtNoon:null,ok:false},
+  sun:{lat:null,lon:null,dawn:null,rise:null,noon:null,set:null,dusk:null,altitudeAtNoon:null,ok:false,ask:'quiet'},
   // DA2 (docs/DAY_ARC.md): 'off'/'subtle'/'full' — how much Vinyl's own
   // character drifts off the user's own midday-baseline sliders across the
   // day (src/sundown/drift.js's driftOffsets()/effectiveChar(), applied in

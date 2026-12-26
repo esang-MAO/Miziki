@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dayEvents } from '../../src/sundown/day.js';
-import { phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, driftOffsetsAt, effectiveCharAt, toneWordAt, skyPaletteNameAt, skyRingStops } from '../../src/sundown/arc.js';
+import { phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, driftOffsetsAt, effectiveCharAt, toneWordAt, skyPaletteNameAt, skyRingStops, skyPhaseAt, skyBackgroundStops, skyStopsAt } from '../../src/sundown/arc.js';
 
 // src/sundown/arc.js has no DOM/`S`-mutating top level (same precedent as
 // day.test.js/solar.test.js) — no mocking needed.
@@ -350,4 +350,25 @@ test('effectiveCharAt: never mutates the userChar object passed in', () => {
   const snapshot = { ...userChar };
   effectiveCharAt(userChar, new Date(SUN.noon.getTime() + 12 * 3600000), SUN, 'full');
   assert.deepEqual(userChar, snapshot);
+});
+
+// SD2 (docs/74_SUNDOWN.md): the Day side's sky
+test('skyStopsAt: well inside a phase it is that phase\'s own six colours', () => {
+  for (const t of [SUN.noon, new Date(SUN.set.getTime() + 6 * 3600000)]) {
+    assert.deepEqual(skyStopsAt(t, SUN, settings()), skyBackgroundStops(skyPhaseAt(t, SUN, settings())));
+  }
+});
+
+test('skyStopsAt: never jumps, minute to minute, through a whole day', () => {
+  const ch = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+  const step = 60000, from = SUN.noon.getTime() - 12 * 3600000;
+  let prev = skyStopsAt(new Date(from), SUN, settings()), worst = 0;
+  for (let i = 1; i <= 1440; i++) {
+    const next = skyStopsAt(new Date(from + i * step), SUN, settings());
+    assert.equal(next.length, 6);
+    next.forEach((c, k) => { assert.match(c, /^#[0-9a-f]{6}$/i); ch(c).forEach((v, n) => { worst = Math.max(worst, Math.abs(v - ch(prev[k])[n])); }); });
+    prev = next;
+  }
+  // 255 would be a full jump; twenty minutes of easing keeps a minute small
+  assert.ok(worst <= 24, `largest one-minute step was ${worst}`);
 });

@@ -4,7 +4,7 @@ import { needleRadiusPct } from '../record-art/grooves.js';
 import { clamp } from '../util/math.js';
 import { fmt, scrubValueText } from '../util/text.js';
 import { sleepCheckDeadline } from './sleep-timer.js';
-import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock } from '../sundown/solar.js';
+import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition } from '../sundown/solar.js';
 import { discLook, discPressingName } from '../record-art/looks.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
@@ -373,17 +373,6 @@ export function updateFocusStatusLine(){
 export function drawSun(){
   const p = sunProgress(), e = easedProgress();
 
-  // DA3's own header eyebrow ("Now · 6:49 PM") — only while live;
-  // src/sundown/dial-gesture.js's setPreviewMinutes() owns the
-  // "Previewing · <time>" text the instant the dial moves, since that
-  // has to feel immediate, not wait for this ~220ms-throttled tick.
-  if(S.previewMin === 0){
-    const eyebrow = $('#sundownEyebrow');
-    if(eyebrow){
-      eyebrow.textContent = 'Now · ' + nowClock().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'});
-      eyebrow.classList.remove('sd-previewing');
-    }
-  }
   // RF15 (docs/12_REFINE.md): the platter label's own mono arc — real RPM
   // (tracks Sundown's drift, same number the plain readout this replaced
   // always showed) plus the side/format half transport.js's load() cached

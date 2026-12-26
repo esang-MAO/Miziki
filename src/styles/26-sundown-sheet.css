@@ -91,6 +91,14 @@
   width:36px; height:4px; border-radius:2px; background:var(--muted);
   opacity:.5; margin:10px auto var(--sp-1); flex:0 0 auto; touch-action:none; cursor:grab;
 }
+/* SD2 (docs/74_SUNDOWN.md): everything sits over the Day side's sky, whose
+   colours are dark in both themes, so the switcher and Close take the light
+   set there and the sheet's own on the Sound side. */
+.sundown-sheet > :not(.sd-sky-bg){ position:relative; z-index:1; }
+.sundown-sheet[data-view="day"] .sundown-sheet-grabber{ background:var(--on-dark); }
+.sundown-sheet[data-view="day"] .sundown-sheet-head{
+  --paper:var(--on-dark); --on-paper:#2A1B38; --ring:color-mix(in srgb, var(--on-dark) 40%, transparent); --pill-fill:rgba(8,8,16,.34);
+}
 /* FS12 point 1: no title any more -- the tabs and the close button are
    the whole row, so this is a plain space-between instead of a title
    taking flex:1 with the tabs/close pinned after it. */
