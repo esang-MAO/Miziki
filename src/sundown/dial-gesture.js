@@ -29,7 +29,7 @@
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { nowClock } from './solar.js';
-import { angleDeltaMinutes } from './dial.js';
+import { angleDeltaMinutes, hearOffset } from './dial.js';
 import { renderDialView } from './dial-view.js';
 import { REDUCED } from '../util/motion.js';
 
@@ -78,19 +78,22 @@ export function setPreviewMinutes(v) {
 // jumping there. Anything else that moves the preview stops it: a new
 // glide, a drag, a key. Whole days of turning are dropped first, so the way
 // back is never more than half a turn. The timer is only for a page hidden
-// mid-turn, where no frames come.
-let glide = null;
+// mid-turn, where no frames come. `then` runs once it lands, never if it
+// was stopped.
+let glide = null, hearing = false, holdTimer = 0;
 export function stopGlide() {
+  hearing = false;
+  clearTimeout(holdTimer);
   if (!glide) return;
   cancelAnimationFrame(glide.frame); clearTimeout(glide.timer);
   glide = null;
 }
-export function glidePreview(to, ms = GLIDE_MS) {
+export function glidePreview(to, ms = GLIDE_MS, then = null) {
   stopGlide();
-  if (REDUCED) { setPreviewMinutes(to); return; }
-  const from = shortWay(S.previewMin), start = performance.now();
+  const land = () => { stopGlide(); setPreviewMinutes(to); if (then) then(); };
+  if (REDUCED) { land(); return; }
+  const from = to === 0 ? shortWay(S.previewMin) : S.previewMin, start = performance.now();
   const g = glide = { frame: 0, timer: 0 };
-  const land = () => { stopGlide(); setPreviewMinutes(to); };
   const step = t => {
     if (glide !== g) return;
     const p = Math.min(1, (t - start) / ms);
@@ -110,6 +113,27 @@ export function shortWay(min) {
 
 export function resetPreview() {
   if (S.previewMin !== 0) glidePreview(0);
+}
+
+// SD4 (docs/74_SUNDOWN.md): a depth picked by day passes the evening by, so
+// it can be heard: on to tonight, a few seconds there, and back. It never
+// moves a preview someone set themselves, and a touch on the dial or a key
+// takes over from it wherever it is (stopGlide()). Another depth picked
+// meanwhile is heard in the same evening; Off goes straight back.
+const HEAR_THERE_MS = 1500, HEAR_HOLD_MS = 3000, HEAR_BACK_MS = 1300;
+function glideHearing(to, ms, then) {
+  glidePreview(to, ms, then);
+  if (glide) hearing = true;
+}
+export function hearDepth() {
+  if (S.previewMin !== 0 && !hearing) return;
+  const settings = { mode: S.mode, auto: S.auto, target: S.target, paceMode: S.pace };
+  const to = hearOffset(new Date(), S.sun, settings);
+  if (to === null) { if (hearing) glidePreview(0, HEAR_BACK_MS); return; }
+  glideHearing(to, hearing ? GLIDE_MS : HEAR_THERE_MS, () => {
+    hearing = true;
+    holdTimer = setTimeout(() => glideHearing(0, HEAR_BACK_MS), HEAR_HOLD_MS);
+  });
 }
 
 export function wireDialGesture() {

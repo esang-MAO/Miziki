@@ -6,8 +6,9 @@
    DOM-painting module (dial-view.js) only ever reads this object, it
    never recomputes any of the day-model math itself. */
 import { clamp } from '../util/math.js';
-import { phaseAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyStopsAt, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
+import { phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyStopsAt, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
 
+const MIN = 60000;
 const DAY_MIN = 1440;
 
 // §3.1's own formula: 0deg at 12:00 (top), 90deg at 18:00 (right), 180deg
@@ -126,6 +127,22 @@ export function dialStateAt(now, sun, settings = {}) {
     ariaValueNow: Math.round(minutesOfDay(now)) % DAY_MIN,
     ariaValueText: big + ' ' + ampm + ', ' + phase,
   };
+}
+
+// SD4 (docs/74_SUNDOWN.md): hearOffset(now, sun, settings) -> how many
+// minutes ahead tonight's chosen depth can be heard: 9:30 PM, or later where
+// dusk is later still. Null when there is nothing to hear: Off, Pure, no
+// sunset, or a record that is slowed already, when the change is simply live.
+const HEAR_FROM_MIN = 21.5 * 60, HEAR_STEP_MIN = 10;
+export function hearOffset(now, sun, settings = {}) {
+  if (rateAt(now, sun, settings) < 0.995) return null;
+  const first = new Date(now);
+  first.setHours(0, HEAR_FROM_MIN, 0, 0);
+  while (first <= now) first.setDate(first.getDate() + 1);
+  for (let t = first.getTime(), end = t + 6 * 3600000; t < end; t += HEAR_STEP_MIN * MIN) {
+    if (rateInfoAt(new Date(t), sun, settings).trend === 'floor') return Math.round((t - now.getTime()) / MIN);
+  }
+  return null;
 }
 
 /* ================= §4.3 Sound view: character cards + tone curve ================= */

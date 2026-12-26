@@ -47,9 +47,24 @@ From the mockup he approved:
 
 **Not in this step:** SD4 to SD7.
 
-## Next, one PR each
+## SD4: hear a depth when you pick it
 
-- **SD4, hear a depth when you pick it,** and **SD5, the player's Sundown button says when a preview is on.**
+**Changes:** picking Gentle to Deepest by day passes the evening by: the record turns on to 9:30 tonight, or to dusk where that is later (`hearOffset()`), in 1.5s, stays three seconds, and turns back (`hearDepth()`). The song slows with it, since it is the same preview the dial has always made. Another depth picked meanwhile is heard in the same evening, and Off goes straight back. A touch on the dial takes over. Nothing passes in Pure, at night, when the change is live already, or over a preview of the listener's own.
+
+## SD5: the player says when it's a preview
+
+**Changes:** while a preview is on, the pill under the player is filled and reads "Preview 11 PM", the nearest hour, being all that row has room for; under 350px, and with Larger text under 430px, it is "Preview". A tap opens the dial. The desktop sidebar's Sundown line says the same. Night's icon is a moon, in place of a clock face.
+
+**Tests (Claude runs):** `dial` (`hearOffset()`: 9:30, a later dusk, nothing in Off, Pure, at night or with no sunset), `sundown-day-side` (there, held, another depth, back, Off, taken over, left alone; the pill filled), `clock` (the nearest hour). In a browser with a song playing at 1 PM: the rate reaches each depth and comes back to 1; the bottom row fits at 320, 360, 390 and 430, with and without Larger text.
+
+**Preview focus (Ken runs):** by day with a song on, pick Deep, then Deepest while it's there, and listen to it come back. Leave a preview on, close the sheet, look at the pill and tap it.
+
+**Removes:** the clock-face night icon. SD4 adds no control: it plays through the depth buttons that were there.
+
+**Not in this step:** SD6 and SD7.
+
+## Next, one PR
+
 - **SD6, one set of names and icons,** and **SD7, the player's bottom row rests after dark.**
 
 ## After
