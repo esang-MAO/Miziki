@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dayEvents } from '../../src/sundown/day.js';
-import { angleDegAt, angleDeltaMinutes, nextSunEvent, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
+import { angleDegAt, angleDeltaMinutes, nextSunEvent, hearOffset, dialStateAt, soundCardsAt } from '../../src/sundown/dial.js';
 
 // src/sundown/dial.js has no DOM/`S`-mutating top level — no mocking
 // needed, same precedent as arc.test.js/day.test.js/solar.test.js.
@@ -122,6 +122,34 @@ test('dialStateAt: in Pure the word beside the rate is Pure, day and night, neve
     assert.equal(st.trend, 'Pure');
     assert.equal(st.platterPct, 100);
   }
+});
+
+// SD4 (docs/74_SUNDOWN.md): where tonight's depth is heard
+const plus = (t, min) => new Date(t.getTime() + min * 60000);
+test('hearOffset: by day it is 9:30 tonight, where the record is as slow as it goes', () => {
+  for (const hour of [8, 13, 17]) {
+    const now = new Date(SUN.noon); now.setHours(hour, 7, 0, 0);
+    if (now < SUN.rise || now > SUN.set) continue; // the runner's own time zone may put this at night
+    const there = plus(now, hearOffset(now, SUN, settings()));
+    assert.equal(dialStateAt(there, SUN, settings()).trend, 'Slowest');
+    assert.ok(there > now && there - now < 24 * 3600000);
+  }
+});
+
+test('hearOffset: later than 9:30 where dusk is', () => {
+  const late = new Date(2025, 5, 21, 12), at = (h, m) => new Date(2025, 5, 21, h, m);
+  const sun = { rise: at(4, 43), noon: at(13, 2), set: at(21, 21), dusk: at(22, 9) };
+  const there = plus(late, hearOffset(late, sun, settings()));
+  assert.ok(there >= sun.dusk && there - sun.dusk <= 10 * 60000, String(there));
+  const early = { rise: at(7, 0), noon: at(12, 0), set: at(17, 0), dusk: at(17, 30) };
+  assert.equal(hearOffset(late, early, settings()), 9.5 * 60);
+});
+
+test('hearOffset: nothing to hear in Off, in Pure, at night, or with no sunset', () => {
+  assert.equal(hearOffset(SUN.noon, SUN, settings({ auto: false })), null);
+  assert.equal(hearOffset(SUN.noon, SUN, settings({ mode: 'pure' })), null);
+  assert.equal(hearOffset(plus(SUN.set, 6 * 60), SUN, settings()), null);
+  assert.equal(hearOffset(SUN.noon, {}, settings()), null);
 });
 
 // --- §4.3 (PR 6): the Sound view's cards ------------

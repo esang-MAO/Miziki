@@ -1,5 +1,5 @@
-// SD1-SD3 (docs/74_SUNDOWN.md): the way back to now, the amber arc's place on
-// the ring, and what the row under the dial says about location. Mocked at
+// SD1-SD4 (docs/74_SUNDOWN.md): the way back to now, hearing a depth by day,
+// the amber arc's place on the ring, and what the row under the dial says about location. Mocked at
 // the edges only; the dial, its gesture and location.js are the real ones.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -15,7 +15,7 @@ mock.module(src('storage/meta.js'), { namedExports: { queueSave: () => {} } });
 
 const { S } = await import('../../src/state.js');
 const { risingArcGradient } = await import('../../src/sundown/dial-view.js');
-const { shortWay, glidePreview, stopGlide, setPreviewMinutes } = await import('../../src/sundown/dial-gesture.js');
+const { shortWay, glidePreview, stopGlide, setPreviewMinutes, hearDepth } = await import('../../src/sundown/dial-gesture.js');
 const { askLocation, initLocationPrompt } = await import('../../src/sundown/location.js');
 
 test('risingArcGradient: drawn at the marker\'s own angles, with no turn of its own', () => {
@@ -58,6 +58,43 @@ test('glidePreview: ends exactly where it was sent, and stops when something els
   [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = keep;
 });
 
+test('hearDepth: on to tonight, back to now, and never over a preview of your own', t => {
+  const keep = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  globalThis.requestAnimationFrame = () => 1;   // no frames, as with the page hidden: each turn lands on its timer
+  globalThis.cancelAnimationFrame = () => {};
+  const noon = new Date(2025, 2, 20, 13, 0).getTime();
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: noon });
+  const at = (h, m) => new Date(2025, 2, 20, h, m);
+  const sun = { ...S.sun };
+  Object.assign(S.sun, { rise: at(7, 0), noon: at(13, 0), set: at(19, 0), dusk: at(19, 30) });
+  Object.assign(S, { mode: 'vinyl', auto: true, target: 0.75, pace: 'window', previewMin: 0 });
+  const wait = ms => t.mock.timers.tick(ms);
+
+  hearDepth(); wait(1800);
+  assert.equal(S.previewMin, 510, '9:30 PM');
+  wait(2500);
+  assert.equal(S.previewMin, 510, 'held there');
+  hearDepth(); wait(900); wait(2900);
+  assert.equal(S.previewMin, 510, 'another depth gets its own few seconds');
+  wait(200); wait(1600);
+  assert.equal(S.previewMin, 0, 'and back');
+
+  hearDepth(); wait(1800);
+  S.auto = false; hearDepth(); wait(1600);
+  assert.equal(S.previewMin, 0, 'Off goes straight back');
+  hearDepth(); wait(1800);
+  assert.equal(S.previewMin, 0, 'and has nothing to play');
+  S.auto = true;
+
+  hearDepth(); wait(1800); stopGlide(); wait(9000);
+  assert.equal(S.previewMin, 510, 'a touch takes over and it stays');
+  hearDepth(); wait(9000);
+  assert.equal(S.previewMin, 510, 'a preview of your own is left alone');
+
+  S.previewMin = 0; Object.assign(S.sun, sun);
+  [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = keep;
+});
+
 test('location: the button until there is an answer, "Location is off" only after a no', () => {
   const store = {};
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } });
@@ -93,6 +130,12 @@ test('location: the button until there is an answer, "Location is off" only afte
   withGeo(false);
   initLocationPrompt();
   assert.equal(S.sun.ask, 'quiet', 'nothing to ask');
+});
+
+test('the player\'s pill: a preview is filled like anything else that is on', () => {
+  const css = p => readFileSync(new URL('../../src/styles/' + p, import.meta.url), 'utf8');
+  assert.match(css('05-parts.css'), /\.now-phase-pill\.is-preview[^{]*\{\s*background:var\(--paper\); border-color:var\(--paper\); color:var\(--on-paper\)/);
+  assert.match(css('03-sleeve-pull.css'), /\.now-phase-pill:not\(\.is-preview\)\{color:var\(--accent-text\)\}/, 'amber words only while it is empty');
 });
 
 test('the player\'s Queue icon has a size, so its round button is never empty', () => {

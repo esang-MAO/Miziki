@@ -226,7 +226,7 @@ button:is(.cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate
   content:''; position:absolute; inset:-5px 0;
 }
 .crate-section-chip.current, .crate-divider-playall:not(.crate-divider-shuffle), .thread-chip.is-on, .family-act.family-own,
-.eq-preset-chip.active, .eq-auto-btn.active, .now-focus-pill[aria-pressed="true"], .sd-audition-btn[aria-pressed="true"],
+.eq-preset-chip.active, .eq-auto-btn.active, .now-focus-pill[aria-pressed="true"], .sd-audition-btn[aria-pressed="true"], .now-phase-pill.is-preview,
 .pressings-sort-chip.on, .profile-jump-chip.on, .search-chip.is-active, .shelf-jump.on{
   background:var(--paper); border-color:var(--paper); color:var(--on-paper); font-weight:600;
 }

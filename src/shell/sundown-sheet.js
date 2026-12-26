@@ -216,7 +216,8 @@ export function wireSundownSheetEntryPoints(){
   // FS5 (docs/25_FROM_SCRATCH.md point 6): the bottom row's own sun
   // icon + phase word, one of the ways in described above.
   const phasePill = $('#nowPhasePill');
-  if(phasePill) phasePill.addEventListener('click', () => openSundownSheet());
+  // SD5: while it says "Preview", it goes to the dial, which is the way back
+  if(phasePill) phasePill.addEventListener('click', () => openSundownSheet(S.previewMin ? 'day' : undefined));
   wireSundownSky();
   wireSundownSheetClose();
   wireSundownSheetDrag();

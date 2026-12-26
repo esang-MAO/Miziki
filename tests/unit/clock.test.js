@@ -182,7 +182,7 @@ globalThis.document = {
   },
 };
 
-const { drawTime, tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, phaseText, crateLightColor, focusEndsAtMs } = await import('../../src/player/clock.js');
+const { drawTime, tick, currentPos, drawSun, skyGradientStops, mutedGradientStops, phaseText, previewHour, crateLightColor, focusEndsAtMs } = await import('../../src/player/clock.js');
 const { S } = await import('../../src/state.js');
 
 function drawSunAt(theme, sunOk){
@@ -750,4 +750,16 @@ test('drawSun(): leaves data-day-phase alone while the phase stays the same', ()
   fakeRootDataset.dayPhase = 'set elsewhere';
   drawSunAt('dark', false);
   assert.equal(fakeRootDataset.dayPhase, 'set elsewhere');
+});
+
+// SD5 (docs/74_SUNDOWN.md): the pill's hour is the nearest one to the preview
+test('previewHour: the nearest whole hour, over midnight too', () => {
+  const was = S.previewMin, now = new Date();
+  const to = (h, m) => { S.previewMin = (h - now.getHours()) * 60 + m - now.getMinutes(); return previewHour(); };
+  const hour = h => new Date(2025, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' });
+  assert.equal(to(23, 0), hour(23));
+  assert.equal(to(22, 48), hour(23));
+  assert.equal(to(16, 12), hour(16));
+  assert.equal(to(23, 45), hour(0));
+  S.previewMin = was;
 });

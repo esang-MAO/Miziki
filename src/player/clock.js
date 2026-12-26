@@ -4,7 +4,7 @@ import { needleRadiusPct } from '../record-art/grooves.js';
 import { clamp } from '../util/math.js';
 import { fmt, scrubValueText } from '../util/text.js';
 import { sleepCheckDeadline } from './sleep-timer.js';
-import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition } from '../sundown/solar.js';
+import { computeRate, computePlatterRate, sunProgress, easedProgress, currentDayPosition, nowClock } from '../sundown/solar.js';
 import { discLook, discPressingName } from '../record-art/looks.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
@@ -485,7 +485,7 @@ export function drawSun(){
   // without a document.
   const { name } = phaseText(dayPos, p, e);
   const sidePhaseName = $('#sidePhaseName');
-  if(sidePhaseName) sidePhaseName.textContent = name;
+  if(sidePhaseName) sidePhaseName.textContent = S.previewMin ? 'Preview ' + previewHour() : name;
 
   // RF26 (docs/12_REFINE.md): the mini-player's sun button, one of the
   // sheet's ways-in, is tinted by the current phase via a plain data
@@ -506,11 +506,17 @@ export function drawSun(){
   if(overlay) overlay.dataset.phase = dayPos.phase;
   // FS5 (docs/25_FROM_SCRATCH.md point 6): the bottom row's own phase
   // pill -- the same already-computed phase name/colour every other
-  // mirror above reads, plus a swap to the 24-hour ring glyph at night.
+  // mirror above reads, plus a swap to the moon at night.
   const phasePill = $('#nowPhasePill');
   if(phasePill){
     phasePill.dataset.phase = dayPos.phase;
-    const word = $('#nowPhaseWord'); if(word) word.textContent = name;
+    // SD5 (docs/74_SUNDOWN.md): a preview keeps playing with the sheet closed,
+    // so the pill says so, filled, instead of naming an hour it isn't.
+    const previewing = S.previewMin !== 0, hour = previewing ? previewHour() : '';
+    phasePill.classList.toggle('is-preview', previewing);
+    phasePill.setAttribute('aria-label', previewing ? 'Sundown, previewing ' + hour : 'Sundown, ' + name);
+    const word = $('#nowPhaseWord'); if(word) word.textContent = previewing ? 'Preview' : name;
+    const time = $('#nowPhaseTime'); if(time) time.textContent = hour;
     const sunGlyph = $('#nowPhaseSunGlyph'), nightGlyph = $('#nowPhaseNightGlyph');
     const isNight = dayPos.phase === 'night';
     if(sunGlyph) sunGlyph.style.display = isNight ? 'none' : '';
@@ -535,6 +541,12 @@ export function drawSun(){
   // sundown/dial-view.js's own header comment for why this rides along
   // here rather than a second timer.
   renderDialView();
+}
+
+// The hour a preview is nearest, "11 PM": all the player's bottom row has room
+// for. The dial has the minute.
+export function previewHour(){
+  return new Date(nowClock().getTime() + 30*60000).toLocaleTimeString([], { hour: 'numeric' });
 }
 
 // DA3's phase-name/phase-sub text, pulled out of drawSun() as a small pure
