@@ -292,7 +292,7 @@ const VERDICT_LABEL = {
   midday: 'Lately, mostly midday',
   afternoon: 'Lately, mostly afternoon',
   golden: 'Lately, leaning golden hour',
-  twilight: 'Lately, mostly at twilight',
+  twilight: 'Lately, mostly at dusk',
 };
 export const RHYTHM_AROUND_LABEL = 'Lately, around the clock';
 

@@ -28,7 +28,6 @@
    glidePreview() below jumps straight there. */
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
-import { nowClock } from './solar.js';
 import { angleDeltaMinutes, hearOffset } from './dial.js';
 import { renderDialView } from './dial-view.js';
 import { REDUCED } from '../util/motion.js';
@@ -180,9 +179,9 @@ export function wireDialGesture() {
     }
     const deltaMin = angleDeltaMinutes(ang, gesture.lastAngle);
     gesture.lastAngle = ang;
-    const fromMs = nowClock().getTime();
+    const from = S.previewMin, at = min => Date.now() + min * 60000;
     setPreviewMinutes(S.previewMin + deltaMin);
-    if (navigator.vibrate && crossedSunEvent(fromMs, nowClock().getTime(), S.sun)) navigator.vibrate(10);
+    if (navigator.vibrate && crossedSunEvent(at(from), at(S.previewMin), S.sun)) navigator.vibrate(10);
   }, { passive: false });
 
   const release = e => {

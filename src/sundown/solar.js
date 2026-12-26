@@ -61,8 +61,14 @@ export function computeSun(){
   persistSunTimesCache(ev.rise, ev.set);
 }
 
+// The time everything in Sundown is showing: now, or the time of day the dial
+// has been turned to. A turn is kept within the day S.sun's events are for,
+// solar midnight to solar midnight: one that went on past them all read as
+// night at any hour (SD6, docs/74_SUNDOWN.md).
+const DAY_MS = 86400000;
 export function nowClock(){
-  const t = Date.now() + S.previewMin*60000;
+  let t = Date.now() + S.previewMin*60000;
+  if(S.previewMin && S.sun.noon) t -= Math.round((t - S.sun.noon.getTime()) / DAY_MS) * DAY_MS;
   return new Date(t);
 }
 

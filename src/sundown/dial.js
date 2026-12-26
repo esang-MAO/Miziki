@@ -2,11 +2,13 @@
    Pure functions, no DOM, no S import — same "testable without a browser"
    shape as arc.js/solar.js/day.js themselves. dialStateAt(now, sun,
    settings) gathers everything the Day view's dial + reading cards +
-   event row need into one plain object, from arc.js's own exports — the
+   event row need into one plain object, from arc.js's and day.js's exports — the
    DOM-painting module (dial-view.js) only ever reads this object, it
    never recomputes any of the day-model math itself. */
 import { clamp } from '../util/math.js';
-import { phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyStopsAt, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
+import { dayPosition } from './day.js';
+import { PHASE_NAME } from './spin-wording.js';
+import { rateAt, rateInfoAt, trendAt, warmthAt, toneWordAt, skyPaletteNameAt, skyStopsAt, skyRingStops, driftOffsetsAt, DRIFT_SCALE } from './arc.js';
 
 const MIN = 60000;
 const DAY_MIN = 1440;
@@ -84,7 +86,9 @@ export function nextSunEvent(now, sun) {
 // {mode, auto, target, paceMode} shape rateInfoAt/driftOffsetsAt already
 // take.
 export function dialStateAt(now, sun, settings = {}) {
-  const phase = phaseAt(now, sun);
+  // SD6 (docs/74_SUNDOWN.md): day.js's seven phases, so the sheet and the
+  // player that opens it always name the same one.
+  const phase = dayPosition(now, sun).phase, phaseWord = PHASE_NAME[phase];
   const info = rateInfoAt(now, sun, settings);
   const rate = info.rate;
   // SD2 (docs/74_SUNDOWN.md): Pure never slows, so at night "Full speed"
@@ -101,9 +105,7 @@ export function dialStateAt(now, sun, settings = {}) {
     : null;
   return {
     phase,
-    // FS12: the Day view's big Antonio-44 phase word ("Dusk") is sentence
-    // case.
-    phaseWord: phase.charAt(0).toUpperCase() + phase.slice(1),
+    phaseWord,
     timeBig: big, timeAmPm: ampm,
     platterPct: clamp(Math.round(rate * 100), 0, 100),
     // FS12 (docs/25_FROM_SCRATCH.md point 2): the Day view's own kicker
@@ -125,7 +127,7 @@ export function dialStateAt(now, sun, settings = {}) {
     // the dial-gesture's own unbounded S.previewMin, which can run
     // negative or past 1440 across multiple drag turns.
     ariaValueNow: Math.round(minutesOfDay(now)) % DAY_MIN,
-    ariaValueText: big + ' ' + ampm + ', ' + phase,
+    ariaValueText: big + ' ' + ampm + ', ' + phaseWord.toLowerCase(),
   };
 }
 

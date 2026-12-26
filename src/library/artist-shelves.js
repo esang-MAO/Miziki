@@ -20,7 +20,7 @@ import { el } from '../util/dom.js';
 import { albumKey, trackIdentityKey, getVariantDef } from '../record-art/tiers.js';
 import { discLook } from '../record-art/looks.js';
 import { PHASES } from '../sundown/rhythm.js';
-import { PHASE_LABEL } from '../profile/rhythm-card.js';
+import { PHASE_NAME } from '../sundown/spin-wording.js';
 import { lastSpunLabel } from '../crate/model.js';
 
 export const TOP_RECORDS = 5;
@@ -151,7 +151,7 @@ export function appendArtistHistory(host, artist, idx){
   };
   stat(String(h.spins), h.spins === 1 ? 'Spin' : 'Spins');
   if(h.last) stat(lastSpunLabel(h.last), 'Last spun');
-  if(h.phase) stat(PHASE_LABEL[h.phase], 'Mostly spun');
+  if(h.phase) stat(PHASE_NAME[h.phase], 'Mostly spun');
   card.appendChild(stats);
   host.appendChild(card);
 }

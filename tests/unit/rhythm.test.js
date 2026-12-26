@@ -52,7 +52,7 @@ test('rhythmVerdictLabel: every other phase gets its own consistent "Lately, mos
   assert.equal(rhythmVerdictLabel(computeRhythmShares({ dawn: 10 }).shares), 'Lately, often up with first light');
   assert.equal(rhythmVerdictLabel(computeRhythmShares({ midday: 10 }).shares), 'Lately, mostly midday');
   assert.equal(rhythmVerdictLabel(computeRhythmShares({ afternoon: 10 }).shares), 'Lately, mostly afternoon');
-  assert.equal(rhythmVerdictLabel(computeRhythmShares({ twilight: 10 }).shares), 'Lately, mostly at twilight');
+  assert.equal(rhythmVerdictLabel(computeRhythmShares({ twilight: 10 }).shares), 'Lately, mostly at dusk');
 });
 
 test('rhythmVerdictLabel: no phase above the threshold falls through to "Around the clock"', () => {
