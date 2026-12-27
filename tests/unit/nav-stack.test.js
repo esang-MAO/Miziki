@@ -465,3 +465,20 @@ test('PN1: Profile steps: each push is an entry; a popstate onto an earlier one 
   assert.equal(profileDepth(), 0);
   assert.deepEqual(undone, ['topAlbums'], 'clearing runs no backs');
 });
+
+// docs/75_ZIP_IMPORT.md: the message a zip leaves can arrive with the player
+// or a gatefold open, and its Show button has to answer there.
+test('applyInert: the message above the mini-player stays reachable over an open layer', () => {
+  const pathToast = makeTreeEl('pathToast');
+  const playerOverlay = makeTreeEl('playerOverlay');
+  const wrap = makeTreeEl('wrap');
+  const body = makeTreeEl('body', [wrap, playerOverlay, pathToast]);
+  body.querySelector = sel => (sel === '#pathToast' ? pathToast : null);
+
+  initNavStack(body);
+  openLayer('player', () => {}, { container: playerOverlay });
+  assert.equal(isInert(pathToast), false);
+  assert.equal(isInert(playerOverlay), false);
+  assert.equal(isInert(wrap), true);
+  closeLayer('player');
+});

@@ -153,7 +153,7 @@
       <div class="empty p-empty-note" id="empty">
         <div class="p-empty-note-tape"></div>
         <p class="p-empty-note-head">The crate is empty.</p>
-        <p class="p-empty-note-sub">Choose songs or a folder on this device. Miziki keeps its own copy here, and nothing is uploaded.</p>
+        <p class="p-empty-note-sub">Choose songs, a zip or a folder on this device. Miziki keeps its own copy here, and nothing is uploaded.</p>
         <div class="p-empty-note-actions">
           <button class="p-btn p-btn--primary" id="pick">Choose files</button>
           <button class="p-btn" id="pickFolder">Choose folder</button>
@@ -161,7 +161,7 @@
         <button class="p-empty-note-link" id="tone" type="button">Play a test tone</button>
       </div>
     </div>
-    <input id="file" type="file" accept="audio/*,.flac,.wav,.aiff,.aif,.m4a,.alac,.mp3,.lrc" multiple>
+    <input id="file" type="file" accept="audio/*,.zip,application/zip,.flac,.wav,.aiff,.aif,.m4a,.alac,.mp3,.lrc" multiple>
     <input id="folderFile" type="file" webkitdirectory multiple>
 
     <!-- one header row: tabs on the left, search and ⋯ on the right -->
@@ -201,7 +201,7 @@
       <div class="edit-sheet" id="libToolsSheetBox">
         <div id="libToolsSheetHead"></div>
         <button class="p-nav-row" id="addSongsRow">
-          <span class="p-nav-label">Add songs</span>
+          <span class="p-nav-label">Add songs or a zip</span>
           <span class="p-nav-right"><span class="p-nav-chevron">›</span></span>
         </button>
         <button class="p-nav-row" id="addFolderRow">

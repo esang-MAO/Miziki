@@ -3,19 +3,22 @@
 // import progress, a file that couldn't be read, or the sleep timer.
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
+import { fakePage, fakeEl } from './fake-dom.js';
+
+fakePage();
 
 const els = {};
 function reset(){
   for(const id of ['#pathNote', '#pathToast', '#pathToastText']){
-    els[id] = { textContent: '', className: '', style: { display: 'none' }, attrs: {},
-      setAttribute(k, v){ this.attrs[k] = v; } };
+    els[id] = Object.assign(fakeEl('div'), { style: { display: 'none' }, attrs: {},
+      setAttribute(k, v){ this.attrs[k] = v; } });
   }
 }
 reset();
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
-  namedExports: { $: sel => els[sel] || null },
+  namedExports: { $: sel => els[sel] || null, el: fakeEl },
 });
-const { setPathNote, noticeMs } = await import('../../src/ui/path-note.js');
+const { setPathNote, setRecordNote, noticeMs } = await import('../../src/ui/path-note.js');
 
 beforeEach(t => { reset(); mock.timers.reset(); mock.timers.enable({ apis: ['setTimeout'] }); void t; });
 const shown = () => els['#pathToast'].style.display !== 'none';
@@ -61,4 +64,34 @@ test('a routine step stays in the note only', () => {
 test('a problem stays up longer than a notice, and never past 20 seconds', () => {
   assert.ok(noticeMs('Could not decode x.', true) > noticeMs('Could not decode x.'));
   assert.equal(noticeMs('x'.repeat(5000), true), 20000);
+});
+
+// docs/75_ZIP_IMPORT.md: a record coming in from a zip.
+test('a record on its way in shows its sleeve, name and bar, and stays until it lands', () => {
+  setRecordNote({ art: 'blob:a', title: 'Tide', sub: 'Adding 1 of 4', part: 0.25 });
+  const text = els['#pathToastText'];
+  assert.ok(els['#pathToast'].classList.contains('is-record'));
+  assert.deepEqual([text.querySelector('b').textContent, text.querySelector('img').src], ['Tide', 'blob:a']);
+  assert.equal(text.querySelector('.rn-bar').style.transform, 'scaleX(0.25)');
+  assert.equal(els['#pathToast'].attrs['aria-live'], 'off');
+  assert.equal(els['#pathNote'].textContent, 'Tide. Adding 1 of 4');
+  mock.timers.tick(60000);
+  assert.ok(shown());
+  setRecordNote({ art: null, title: 'Tide', sub: 'Added.' });
+  assert.equal(text.querySelector('.rn-bar'), null);
+  assert.equal(text.querySelector('.rn-show'), null);
+  mock.timers.tick(5000);
+  assert.equal(shown(), false);
+});
+
+test('Show runs once and takes the message away; a plain message drops the sleeve', () => {
+  let runs = 0;
+  setRecordNote({ art: null, title: 'Tide', sub: 'Added to your crate', show: () => { runs++; } });
+  mock.timers.tick(6000);
+  assert.ok(shown(), 'a message with a button stays longer');
+  els['#pathToastText'].querySelector('.rn-show').click();
+  assert.equal(runs, 1);
+  assert.equal(shown(), false);
+  setPathNote('Sleeping in 30 min');
+  assert.equal(els['#pathToast'].classList.contains('is-record'), false);
 });

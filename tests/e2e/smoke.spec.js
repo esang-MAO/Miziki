@@ -21,6 +21,7 @@ import { existsSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serveDist } from '../perf/lib/static-server.js';
+import { buildZip } from '../unit/zip-fixture.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '../..');
@@ -232,6 +233,25 @@ async function main(){
     assert.equal(rows, 2, 'expected the library to load from the service worker cache while offline');
     await page.context().setOffline(false);
     console.log('ok   offline reload: service worker serves the app shell and the library still shows');
+
+    // docs/75_ZIP_IMPORT.md: a record picked as one zip, read by the
+    // browser's own unzipping. These songs carry no tags, so their names
+    // come from the files and the zip.
+    const inZip = ['01 Zip One', '02 Zip Two'].map((title, i) => {
+      const wav = buildWavFile('Smoke Artist - Smoke Record - ' + title + '.wav', 440 + i * 110);
+      return [wav.name, wav.buffer];
+    });
+    await page.setInputFiles('#file', { name: 'Smoke Artist - Smoke Record.zip', mimeType: 'application/zip',
+      buffer: buildZip(inZip, { squash: true }) }, { timeout: 30000 });
+    await waitForSongRows(page, 4);
+    await page.waitForFunction(
+      () => /^Smoke Record\s*Added/.test(document.getElementById('pathToastText')?.textContent || ''),
+      null,
+      { timeout: 20000 },
+    );
+    assert.equal(await page.locator('li[data-id]').count(), 4, 'expected both songs in the zip to be added');
+    assert.ok((await page.textContent('body')).includes('Zip Two'), 'expected a song name taken from its file name');
+    console.log('ok   zip: both songs of a record are added from one zip');
   } finally {
     await browser.close();
     server.close();

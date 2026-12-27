@@ -3,11 +3,13 @@
    library route, the single-file duplicate prompt, and the library-wide
    duplicate scan. */
 import { $ } from '../util/dom.js';
-import { addFiles, filesFromDataTransferItems, addTestTone } from '../library/import.js';
+import { addFiles, onZipLanded, filesFromDataTransferItems, addTestTone } from '../library/import.js';
 import { openDuplicateScan } from '../library/duplicate-scan.js';
+import { landZip } from '../library/zip-land.js';
 import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
 
 export function wireImport(){
+  onZipLanded(landZip);
   // Add songs / Add folder, at the top of the ⋯ sheet. The file picker's
   // .click() must fire synchronously inside this tap (iOS Safari);
   // forceCloseLayer has no animation, so it does.

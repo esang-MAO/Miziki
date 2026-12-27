@@ -111,7 +111,7 @@ mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
   namedExports: { ensureContext: async () => {}, applyCharacter(){}, applyWobbleRate(){}, applyLoudnessNorm(){}, routeSource(){}, decodeAudioFile: async () => {} },
 });
 mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
-  namedExports: { setPathNote(){} },
+  namedExports: { setPathNote(){}, setRecordNote(){} },
 });
 // BD10 (docs/38_BEFORE_THE_DOMAIN.md): import.js's own new
 // setAlbumBackCoverImage/albumBackCoverIsUnset import, mocked directly on

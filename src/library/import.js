@@ -16,7 +16,9 @@
 import { S } from '../state.js';
 import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
 import { isSplitKey } from './album-key.js';
-import { setPathNote } from '../ui/path-note.js';
+import { setPathNote, setRecordNote } from '../ui/path-note.js';
+import { isZipName, ZipError } from './zip.js';
+import { unpackZip, songsYouHave, askBetterCopy, zipSummary, specOf } from './zip-import.js';
 import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
 import { setQueue } from '../player/queue.js';
@@ -32,6 +34,7 @@ import { loadOverlayFor } from './edit.js';
 import { deleteTracks, formatBytes } from './delete.js';
 import { readUsage } from '../storage/usage.js';
 import { rebuildPeopleIndex } from './credits.js';
+import { logError } from '../util/debug-log.js';
 import { persistSealedAlbums } from './sealed.js';
 import { queueSave } from '../storage/meta.js';
 import { invalidateCrateModel } from '../crate/model.js';
@@ -101,7 +104,89 @@ function nameList(names, max = 5){
   return names.slice(0, max).join(', ') + ' and ' + (names.length - max) + ' more';
 }
 
+// Zips first, one record at a time (docs/75_ZIP_IMPORT.md), then any loose
+// files as before.
 export async function addFiles(list){
+  const picked = Array.from(list).filter(f => f.size > 0);
+  const first = S.tracks.length === 0;
+  const zips = picked.filter(f => isZipName(f.name));
+  if(zips.length) await addZips(zips, first);
+  const loose = picked.filter(f => !isZipName(f.name));
+  if(loose.length) await addBatch(loose, { first });
+}
+
+let landed = null;
+// wiring/import.js: what the crate does once a zip's record is in.
+export function onZipLanded(fn){ landed = fn; }
+
+let zipArt = [];   // the last zips' cover URLs, let go when the next ones start
+async function addZips(zips, first){
+  zipArt.forEach(url => URL.revokeObjectURL(url));
+  zipArt = [];
+  const before = new Set(S.tracks.map(albumKey)), done = [], batch = [];
+  for(let n = 0; n < zips.length; n++){
+    try{ done.push(await addZip(zips[n], { n: n + 1, of: zips.length, first, batch })); }
+    catch(e){ logError('zip import', e); done.push({ code: 'failed', file: zips[n].name }); }   // the next zip still opens
+  }
+  // MZF-1 rule 7, as for any other import: a new edition is asked about once
+  await loadDiscographies(batch, before);
+  const editions = findNewEditions(S.tracks, batch, before);
+  if(editions.length){
+    setPathNote('', false, 'done');   // the question takes the message's place
+    await new Promise(resolve => askNewEditions(editions, answerNewEdition, resolve));
+  }
+  done.forEach(z => { if(z.tags) z.albumId = albumKey({ tags: z.tags }); });
+  if(landed) landed(zipSummary(done));
+}
+
+async function addZip(file, { n, of, first, batch }){
+  const z = await unpackZip(file);
+  if(z.art) zipArt.push(z.art);
+  if(z.code) return z;
+  const lead = of > 1 ? 'Record ' + n + ' of ' + of : '';
+  const step = (i, total) => setRecordNote({ art: z.art, title: z.album, part: i / Math.max(1, total),
+    sub: (lead ? lead + ' · ' : '') + 'Adding ' + i + ' of ' + total });
+  setRecordNote({ art: z.art, title: z.album, part: 0, sub: lead || 'Opening the zip' });
+  // Songs you already have as good or better stay in the zip, unasked;
+  // better ones are asked about once, for the whole record.
+  const { fresh, better, mine } = await songsYouHave(z);
+  const bytes = fresh.concat(better.map(b => b.file)).reduce((sum, f) => sum + f.size, 0);
+  const usage = await readUsage(), free = usage ? Math.max(0, usage.quota - usage.usage) : Infinity;
+  if(bytes > free) return Object.assign(z, { code: 'space', bytes, free });
+  if(better.length){
+    z.spec = specOf(better[0].meta);
+    if(await askBetterCopy({ art: z.art, title: z.album, mine, theirs: z.spec }) === 'use') await useBetterCopies(z, better, step);
+    else if(!fresh.length) return Object.assign(z, { code: 'kept' });
+  }
+  if(fresh.length){
+    const r = await addBatch(fresh.concat(z.beside), { first, step });
+    batch.push(...r.batch);
+    z.added = r.batch.length;
+    z.broken.push(...r.broken);
+    z.unplayable = r.failed.filter(name => !r.broken.includes(name));
+    z.tooLong = r.tooLong; z.notSaved = r.notSaved;
+    if(r.batch.length){ z.tags = r.batch[0].tags; z.album = z.tags.album; }
+    else if(!z.replaced && z.unplayable.length === fresh.length) z.code = 'format';
+  }
+  if(!fresh.length && !better.length) z.code = 'have';
+  return z;
+}
+
+async function useBetterCopies(z, better, step){
+  for(let i = 0; i < better.length; i++){
+    step(i + 1, better.length);
+    try{
+      if(await replaceAudio(better[i].mine, await better[i].load())) z.replaced++;
+      else z.notSaved.push(better[i].file.name);
+    }catch(_e){ z.broken.push(better[i].file.name); }   // yours stays
+  }
+  syncAfterImportChange();
+}
+
+// `opts.step`: set for a zip's own songs. Their progress shows as one
+// record, and what went wrong is returned for addZips() to say once.
+// `opts.first`: the library was empty when this pick began (RF7, below).
+async function addBatch(list, { first, step }){
   const allFiles = Array.from(list).filter(f => f.size > 0);
   if(!allFiles.length) return;
   // BD10 (docs/38_BEFORE_THE_DOMAIN.md): a sidecar back-cover image (named
@@ -139,7 +224,7 @@ export async function addFiles(list){
   // storage actually runs out. readUsage() returning null (unsupported)
   // means there's nothing to check against, so the import proceeds exactly
   // as it always has.
-  const usage = await readUsage();
+  const usage = step ? null : await readUsage();   // addZip() has checked its own
   if(usage){
     const pickedBytes = allFiles.reduce((sum, f) => sum + (f.size || 0), 0);
     const freeBytes = Math.max(0, usage.quota - usage.usage);
@@ -154,6 +239,7 @@ export async function addFiles(list){
   // Tags, not ids: an id is only final once the batch is in (settleAlbums()).
   const folderTags = new Map();
   const failed = [];
+  const broken = [];   // of those, the ones damaged inside a zip
   // BD3: stored with tags but never decoded -- too long to safely decode
   // in the web build. Named separately from `failed` since nothing about
   // these actually failed; they're just waiting for the native build.
@@ -175,7 +261,7 @@ export async function addFiles(list){
   // nothing. Any later batch (the library has at least one track before
   // it starts, even if that track came from this same first batch's
   // earlier files) seals exactly as before.
-  const isFirstImport = S.tracks.length === 0;
+  const isFirstImport = first;
   // LB1 (docs/36A_LIBRARY_AND_LAUNCH.md, decision 1): a possible duplicate
   // no longer pauses the loop to ask -- it's collected here with everything
   // finishDuplicateTrack() (below) needs to finish building it, and the
@@ -188,7 +274,8 @@ export async function addFiles(list){
   let i = 0;
   for(const f of files){
     i++;
-    setPathNote('Importing ' + i + ' of ' + files.length + ' — ' + f.name, false, 'progress');
+    if(step) step(i, files.length);
+    else setPathNote('Importing ' + i + ' of ' + files.length + ' — ' + f.name, false, 'progress');
     const id = f.name + '|' + f.size + '|' + (f.lastModified || 0);
     if(S.tracks.some(t => t.id === id)) continue;              // already in the library
     const lrcFile = lrcByKey.get(lrcPairKey(f.webkitRelativePath, f.name)) || null;
@@ -197,7 +284,7 @@ export async function addFiles(list){
       const meta = readHeader(raw);
       // tags, artwork and a keepable copy of the file, all before
       // decodeAudioData detaches the buffer out from under us
-      const tags = readTags(raw, f.name);
+      const tags = f.fixTags ? f.fixTags(readTags(raw, f.name)) : readTags(raw, f.name);
       const details = readDetails(raw);
       // BD10/HD3: this file's own folder (dirname of its webkitRelativePath,
       // '' for a flat pick) -- where a sidecar cover would sit
@@ -245,7 +332,7 @@ export async function addFiles(list){
       // syncAfterImportChange() below starts the existing healAnalysis()
       // idle pass once the batch ends to fill them in.
       if(!buffer) tooLong.push(f.name);
-      const dup = findDuplicateTrack(tags, trimmedDuration || (buffer && buffer.duration) || 0);
+      const dup = !step && findDuplicateTrack(tags, trimmedDuration || (buffer && buffer.duration) || 0);
       if(dup){
         // The matched existing track is already in the library, so the
         // album it belongs to is never "new" -- BD10's folder->album
@@ -306,7 +393,8 @@ export async function addFiles(list){
       } else {
         notSaved.push(f.name);
       }
-    }catch(_err){
+    }catch(err){
+      if(err instanceof ZipError) broken.push(f.name);
       // one bad file should never stop the rest of the batch — note it and
       // move on, then summarize every failure once the batch is done
       failed.push(f.name);
@@ -316,6 +404,7 @@ export async function addFiles(list){
   const folderAlbumIds = new Map([...folderTags].map(([dir, tags]) => [dir, albumKey({tags})]));
   await storeBackCoverCandidates(backCoverCandidates, folderAlbumIds);
   syncAfterImportChange();
+  if(step) return { batch, failed, broken, tooLong, notSaved };
   if(failed.length || tooLong.length || notSaved.length){
     let note = 'Imported ' + (files.length - failed.length - tooLong.length) + ' of ' + files.length + '.';
     if(failed.length) note += ' Could not decode: ' + nameList(failed)
@@ -384,7 +473,8 @@ async function replaceAudio(mine, fresh){
   const details = Object.assign({}, mine.details || {});
   ['loudness', 'hookStart', 'hookEnd', 'headSilenceSec', 'tailSilenceSec'].forEach(k => { delete details[k]; });
   Object.assign(mine, { duration: fresh.duration, meta: fresh.meta, gaplessDelaySec: fresh.gaplessDelaySec || 0,
-    gaplessPaddingSec: fresh.gaplessPaddingSec || 0, sizeBytes: fresh.sizeBytes || 0, details, buffer: null });
+    gaplessPaddingSec: fresh.gaplessPaddingSec || 0, sizeBytes: fresh.sizeBytes || 0, details,
+    buffer: S.tracks.indexOf(mine) === S.index ? mine.buffer : null });   // the song that's on plays out as it is
   Object.assign(rec, { blob, duration: mine.duration, meta: mine.meta, gaplessDelaySec: mine.gaplessDelaySec,
     gaplessPaddingSec: mine.gaplessPaddingSec, sizeBytes: mine.sizeBytes, details });
   return !!(await tracks.put(rec));
