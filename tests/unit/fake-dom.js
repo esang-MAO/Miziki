@@ -17,6 +17,7 @@ export function fakeEl(tag = 'div', cls = '', text){
     set textContent(v){ own = String(v); node.children = []; },
     set innerHTML(_v){ own = ''; node.children = []; },
     appendChild(c){ c.parent = node; node.children.push(c); return c; },
+    replaceChildren(...kids){ own = ''; node.children = []; kids.forEach(node.appendChild); },
     insertBefore(c, ref){
       c.parent = node;
       const i = ref ? node.children.indexOf(ref) : -1;

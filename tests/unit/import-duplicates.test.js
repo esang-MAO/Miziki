@@ -150,7 +150,7 @@ mock.module(new URL('../../src/player/queue.js', import.meta.url).href, {
 });
 const pathNoteCalls = [];
 mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
-  namedExports: { setPathNote: (msg, warn) => { pathNoteCalls.push({ msg, warn }); } },
+  namedExports: { setPathNote: (msg, warn) => { pathNoteCalls.push({ msg, warn }); }, setRecordNote: () => {} },
 });
 
 const { addFiles, answerNewEdition } = await import('../../src/library/import.js');

@@ -132,7 +132,10 @@ function applyInert(){
   // inert, since they're the thing that should be reachable.
   if(layers.length === 0) return;
   const top = layers[layers.length - 1];
-  inertSiblingsOnPathTo(appRoot, top.containers);
+  // ui/path-note.js's message sits over whatever layer is open, and its
+  // Show button (docs/75_ZIP_IMPORT.md) has to work there.
+  const notice = appRoot.querySelector ? appRoot.querySelector('#pathToast') : null;
+  inertSiblingsOnPathTo(appRoot, notice ? [...(top.containers || []), notice] : top.containers);
 }
 
 // Registers a newly-opened overlay as the topmost layer: pushes one history
