@@ -694,3 +694,126 @@ test('LI7: an MP4 ilst item declaring a data-box size larger than the file never
   const buf = concatBytes([ftyp, asciiBytes('mp4a'), ilst]).buffer;
   for(const fn of [readHeader, (b)=>readTags(b,'x'), readDetails, findArtworkBlob]) assert.doesNotThrow(() => fn(buf));
 });
+
+// -- tests: the rest of the formats ------------------------------------------
+// Each file here is laid out the way real encoders write it, sound included,
+// since every one of these faults came from where a part of the file sits.
+const u16be = n => new Uint8Array([(n>>>8)&0xFF, n&0xFF]);
+const u16le = n => new Uint8Array([n&0xFF, (n>>>8)&0xFF]);
+const NAMES = [['TIT2','Salt'],['TPE1','Nala'],['TALB','Tide'],['TRCK','3']];
+const COVER = new Uint8Array(400).fill(7);
+const id3Tag = (cover = true) => new Uint8Array(buildID3File([...NAMES.map(([k, v]) => id3Frame(k, 0, v)), ...(cover ? [apicFrame('image/png', COVER)] : [])]));
+const assertNamed = buf => {
+  const { title, artist, album, track } = readTags(buf, '03 file.xyz');
+  assert.deepEqual({ title, artist, album, track }, { title: 'Salt', artist: 'Nala', album: 'Tide', track: 3 });
+};
+const chunk = (id, size, data) => concatBytes([asciiBytes(id), size(data.length), data, new Uint8Array(data.length & 1)]);
+// The FORM/RIFF size is left at zero: the readers go by the file's own length.
+function aiffFile({ rate, bits = 16, before = 0 }){
+  // the rate is an 80-bit float: 15 bits of exponent, then the number itself, top bit first
+  const exp = Math.floor(Math.log2(rate)), top = rate * 2 ** (31 - exp);
+  const comm = concatBytes([u16be(2), u32beBytes(rate * 10), u16be(bits), u16be(16383 + exp), u32beBytes(top >>> 0), u32beBytes(0)]);
+  const parts = [chunk('COMM', u32beBytes, comm), chunk('SSND', u32beBytes, new Uint8Array(before))];
+  return concatBytes([asciiBytes('FORM'), u32beBytes(0), asciiBytes('AIFF'), ...parts.reverse(), chunk('ID3 ', u32beBytes, id3Tag())]).buffer;
+}
+function wavFile(...after){
+  const fmt = concatBytes([u16le(1), u16le(2), u32leBytes(44100), u32leBytes(176400), u16le(4), u16le(16)]);
+  return concatBytes([asciiBytes('RIFF'), u32leBytes(0), asciiBytes('WAVE'), chunk('fmt ', u32leBytes, fmt), chunk('data', u32leBytes, new Uint8Array(200000)), ...after]).buffer;
+}
+const infoList = pairs => chunk('LIST', u32leBytes, concatBytes([asciiBytes('INFO'), ...pairs.map(([k, v]) => chunk(k, u32leBytes, asciiBytes(v)))]));
+const box = (type, ...kids) => { const body = concatBytes(kids); return concatBytes([u32beBytes(body.length + 8), typeof type === 'string' ? asciiBytes(type) : type, body]); };
+function mp4File({ codec = 'alac', rate = 96000, bits = 24, sound = 9e6, indexLast = true }){
+  const cookie = concatBytes([new Uint8Array(4), u32beBytes(4096), new Uint8Array([0, bits, 40, 10, 14, 2]), u16be(255), u32beBytes(0), u32beBytes(0), u32beBytes(rate)]);
+  // the sound entry's own rate and size fields can't hold hi-res, so they say CD
+  const entry = box(codec, new Uint8Array(16), u16be(2), u16be(16), new Uint8Array(4), u32beBytes(44100 * 65536 >>> 0), ...(codec === 'alac' ? [box('alac', cookie)] : [box('esds', new Uint8Array(30))]));
+  const stsd = box('stsd', new Uint8Array(4), u32beBytes(1), entry);
+  const data = (kind, bytes) => box('data', u32beBytes(kind), u32beBytes(0), bytes);
+  const c = s => new Uint8Array([0xA9, ...asciiBytes(s)]);
+  const ilst = box('ilst', box(c('nam'), data(1, asciiBytes('Salt'))), box(c('ART'), data(1, asciiBytes('Nala'))), box(c('alb'), data(1, asciiBytes('Tide'))),
+    box('trkn', data(0, new Uint8Array([0,0,0,3,0,9,0,0]))), box('covr', data(14, COVER)));
+  const moov = box('moov', box('trak', box('mdia', box('minf', box('stbl', stsd)))), box('udta', box('meta', new Uint8Array(4), ilst)));
+  const mdat = box('mdat', new Uint8Array(sound));
+  return concatBytes([box('ftyp', asciiBytes('M4A '), new Uint8Array(4)), ...(indexLast ? [mdat, moov] : [moov, mdat])]).buffer;
+}
+// Ogg: packets cut into 255-byte pieces, a page at a time
+function oggFile(...packets){
+  const pages = []; let seq = 0;
+  packets.forEach((p, n) => {
+    const lens = []; let left = p.length;
+    while(left >= 255){ lens.push(255); left -= 255; }
+    lens.push(left);
+    for(let i = 0, at = 0; i < lens.length; i += 200){
+      const some = lens.slice(i, i + 200), size = some.reduce((a, b) => a + b, 0);
+      pages.push(asciiBytes('OggS'), new Uint8Array([0, i ? 1 : n ? 0 : 2]), new Uint8Array(8), u32leBytes(1), u32leBytes(seq++), u32leBytes(0), new Uint8Array([some.length, ...some]), p.subarray(at, at + size));
+      at += size;
+    }
+  });
+  return concatBytes([...pages, asciiBytes('OggS'), new Uint8Array(200)]).buffer;
+}
+const COMMENTS = ['TITLE=Salt', 'ARTIST=Nala', 'ALBUM=Tide', 'TRACKNUMBER=3'];
+const longPicture = 'METADATA_BLOCK_PICTURE=' + Buffer.from(flacPicturePayload('image/png', new Uint8Array(70000).fill(9))).toString('base64');
+const vorbisFile = () => oggFile(concatBytes([new Uint8Array([1]), asciiBytes('vorbis'), u32leBytes(0), new Uint8Array([2]), u32leBytes(48000), new Uint8Array(14)]),
+  concatBytes([new Uint8Array([3]), asciiBytes('vorbis'), vorbisCommentPayload([...COMMENTS, longPicture])]));
+const opusFile = () => oggFile(concatBytes([asciiBytes('OpusHead'), new Uint8Array([1, 2]), u16le(312), u32leBytes(44100), new Uint8Array(3)]),
+  concatBytes([asciiBytes('OpusTags'), vorbisCommentPayload(COMMENTS)]));
+
+test('AIFF: the sample rate and length are read, from CD to 192 kHz, wherever the parts sit', () => {
+  for(const [rate, bits] of [[44100, 16], [48000, 24], [96000, 24], [192000, 24], [8000, 8]]){
+    const buf = aiffFile({ rate, bits, before: 300000 }), h = readHeader(buf);
+    assert.deepEqual([h.codec, h.rate, h.bits, h.ch, h.lossless, h.durationSec], ['AIFF', rate, bits, 2, true, 10]);
+    assertNamed(buf);
+    assert.equal(findArtworkBlob(buf).size, 400);
+  }
+});
+
+test('WAV: names and cover after the sound are found, as an INFO list or an ID3 chunk', () => {
+  const info = [['INAM', 'Salt'], ['IART', 'Nala'], ['IPRD', 'Tide'], ['ITRK', '3']];
+  assertNamed(wavFile(infoList(info)));
+  const id3 = wavFile(chunk('id3 ', u32leBytes, id3Tag()));
+  assertNamed(id3);
+  assert.equal(findArtworkBlob(id3).size, 400);
+  assertNamed(wavFile(infoList([['INAM', 'Cut short']]), chunk('ID3 ', u32leBytes, id3Tag())));
+  assert.deepEqual([readHeader(id3).codec, readHeader(id3).rate, readHeader(id3).bits], ['WAV', 44100, 16]);
+  assert.equal(findArtworkBlob(wavFile()), null);
+});
+
+test('M4A: ALAC and AAC read the same with the index before the sound or after 9 MB of it', () => {
+  for(const indexLast of [true, false]){
+    const alac = mp4File({ indexLast }), h = readHeader(alac);
+    assert.deepEqual([h.codec, h.rate, h.bits, h.ch, h.lossless], ['ALAC', 96000, 24, 2, true]);
+    assertNamed(alac);
+    assert.equal(findArtworkBlob(alac).size, 400);
+    const aac = mp4File({ codec: 'mp4a', indexLast });
+    assert.deepEqual([readHeader(aac).codec, readHeader(aac).lossless], ['AAC', false]);
+    assertNamed(aac);
+  }
+});
+
+test('Ogg: Vorbis and Opus names, and a cover that runs over many pages', () => {
+  assert.deepEqual([readHeader(vorbisFile()).codec, readHeader(vorbisFile()).rate, readHeader(vorbisFile()).ch], ['Vorbis', 48000, 2]);
+  assert.equal(readHeader(opusFile()).codec, 'Opus');
+  assertNamed(vorbisFile());
+  assertNamed(opusFile());
+  assert.equal(findArtworkBlob(vorbisFile()).size, 70000);
+  assert.equal(findArtworkBlob(opusFile()), null);
+});
+
+test('FLAC behind an ID3 tag is still a FLAC', () => {
+  const buf = concatBytes([id3Tag(false), new Uint8Array(buildFlacFile({ rate: 96000, bits: 24, comments: COMMENTS, picture: { mime: 'image/png', data: COVER } }))]).buffer;
+  assert.deepEqual([readHeader(buf).codec, readHeader(buf).rate, readHeader(buf).bits], ['FLAC', 96000, 24]);
+  assertNamed(buf);
+  assert.equal(findArtworkBlob(buf).size, 400);
+});
+
+test('a file cut off anywhere never throws, whatever the format', () => {
+  const files = [aiffFile({ rate: 44100 }), mp4File({ sound: 100 }), vorbisFile(), opusFile(),
+    concatBytes([id3Tag(), new Uint8Array(buildFlacFile({ comments: COMMENTS }))]).buffer,
+    concatBytes([new Uint8Array(wavFile()).subarray(0, 60), chunk('id3 ', u32leBytes, id3Tag())]).buffer];
+  files.forEach(f => {
+    const step = Math.max(1, Math.floor(f.byteLength / 400));
+    for(let n = 0; n < f.byteLength; n += step){
+      const cut = f.slice(0, n);
+      assert.doesNotThrow(() => { readHeader(cut); readTags(cut, 'a.b'); readDetails(cut); findArtworkBlob(cut); }, n + ' of ' + f.byteLength);
+    }
+  });
+});

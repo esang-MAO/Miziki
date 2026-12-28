@@ -28,10 +28,13 @@ const sb = {
     try{ const out=psql(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); ${SETS.has(name)?`select coalesce(jsonb_agg(to_jsonb(q)),'[]'::jsonb)::text from ${name}(${p}) q;`:`select coalesce(to_jsonb(x),'null'::jsonb)::text from (select ${name}(${p}) as x) q;`}`);
       const lines=out.split('\n'); const last=lines[lines.length-1]; let d; try{d=JSON.parse(last)}catch(e){console.log('PARSE',name,JSON.stringify(out.slice(-200)));throw e} if(d&&typeof d==='object'&&'x' in d) d=d.x; return {data:d,error:null}; }
     catch(e){ return {data:null,error:e}; } },
-  from(t){ const f={}; let patch=null; const b={select(){return b},eq(c,v){f[c]={op:'=',v};return b},gt(c,v){f[c]={op:'>',v};return b},
+  from(t){ const f={}; let patch=null; let cols='*'; const b={select(c){cols=c&&!c.includes('(')?c:'*';return b},eq(c,v){f[c]={op:'=',v};return b},gt(c,v){f[c]={op:'>',v};return b},
       update(p){ patch=p; return b; },
       async maybeSingle(){ const w=Object.entries(f).map(([c,{op,v}])=>`${c}${op}'${v}'`).join(' and ');
-        const o=psql(`select coalesce(to_jsonb(p),'null') from ${t} p ${w?'where '+w:''} limit 1`); const d=JSON.parse(o||'null'); return {data:d,error:null}; },
+        // as the signed-in user and by the columns asked for, so a column the table won't give out is refused here too
+        try{ const o=psql(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); select to_jsonb(p) from (select ${cols} from ${t} ${w?'where '+w:''} limit 1) p`);
+          const row=o.split('\n').find(l=>l.startsWith('{')); return {data:row?JSON.parse(row):null,error:null}; }
+        catch(e){ return {data:null,error:e}; } },
       // minimal real-Postgres UPDATE, for updateProfile()'s own write path
       // (setListeningRhythm among them) -- same "real Postgres, not a
       // second fake of it" posture maybeSingle() already has above.
@@ -39,7 +42,7 @@ const sb = {
         const w=Object.entries(f).map(([c,{op,v}])=>`${c}${op}'${v}'`).join(' and ');
         const sets=Object.entries(patch||{}).map(([c,v])=>
           v===null ? `${c}=null` : typeof v==='object' ? `${c}=${lit(v)}::jsonb` : typeof v==='boolean' ? `${c}=${v}` : `${c}='${String(v).replace(/'/g,"''")}'`).join(', ');
-        try{ const o=psql(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); update ${t} set ${sets} where ${w} returning to_jsonb(${t}.*)`);
+        try{ const o=psql(`set role authenticated; select set_config('request.jwt.claim.sub','${uid}',false); update ${t} set ${sets} where ${w} returning ${cols==='*'?`to_jsonb(${t}.*)`:`jsonb_build_object(${cols.split(',').map(c=>`'${c.trim()}',${c.trim()}`).join(',')})`}`);
           // -At still prints the UPDATE/INSERT/DELETE command tag as its own
           // trailing line after the returned row's own JSON -- unlike every
           // other call site here, which only ever runs a bare SELECT (no
@@ -236,6 +239,10 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    const g=await M.getListeningRhythm(UID);
    assert.equal(g.ok,true,JSON.stringify(g));
    assert.equal(g.rhythm.verdict,'Mostly a night listener'); });
+ await t('getMyProfile and a friend profile still load with the column closed',async()=>{
+   const r=await M.getMyProfile(); assert.equal(r.ok,true,JSON.stringify(r)); assert.equal(r.profile.handle,'ken');
+   assert.equal('listening_rhythm' in r.profile,false);
+   const p=await M.loadProfile('ken'); assert.equal(p.ok,true,JSON.stringify(p)); assert.equal(p.profile.handle,'ken'); });
  await t('setListeningRhythm(null) clears it -- getListeningRhythm then reads null, not an error',async()=>{
    const r=await M.setListeningRhythm(null); assert.equal(r.ok,true,JSON.stringify(r));
    const g=await M.getListeningRhythm(UID); assert.equal(g.ok,true,JSON.stringify(g)); assert.equal(g.rhythm,null); });
@@ -686,6 +693,18 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    asUser(RUID_OWNER, `update profiles set listening_rhythm=null where id='${RUID_OWNER}'`);
    assert.equal(asUser(RUID_OWNER, `select coalesce(get_listening_rhythm('${RUID_OWNER}')::text,'null')`), 'null');
    assert.equal(asUser(RUID_FRIEND, `select coalesce(get_listening_rhythm('${RUID_OWNER}')::text,'null')`), 'null'); });
+
+ // 038_listening_rhythm_private.sql: the check above is only worth having if
+ // the table can't be asked directly instead.
+ await t('listening_rhythm: nobody signed in reads it from the profiles table, and the rest of a profile still reads',()=>{
+   for(const who of [RUID_STRANGER, RUID_FRIEND, RUID_OWNER]) for(const cols of ['listening_rhythm', '*']){
+     let refused=false;
+     try{ asUser(who, `select ${cols} from profiles where id='${RUID_OWNER}'`); }catch(e){ refused=/permission denied/.test(e.message); }
+     assert.ok(refused, `${who} read ${cols}`); }
+   assert.equal(asUser(RUID_STRANGER, `select handle||'|'||visibility from profiles where id='${RUID_OWNER}'`), 'rhyown|friends'); });
+ await t('profiles: every column but listening_rhythm can be read, so a new one is never forgotten',()=>{
+   assert.equal(q1(`select string_agg(column_name, ',') from information_schema.columns c where table_schema='public' and table_name='profiles'
+     and not has_column_privilege('authenticated', 'public.profiles', column_name, 'select')`), 'listening_rhythm'); });
 
  await t('listening_rhythm: the size check rejects an oversized payload',()=>{
    let threw=false;

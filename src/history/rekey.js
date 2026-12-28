@@ -29,12 +29,19 @@ async function rekeySongs(){
     if(!owners.has(old)) owners.set(old, new Set());
     owners.get(old).add(key);
   });
+  const pairs = [];
+  owners.forEach((keys, old) => { if(keys.size === 1) pairs.push([old, [...keys][0]]); });
+  return moveSongHistory(pairs);
+}
+
+// Moves everything saved under a song's old key to its new one, for each
+// [old, new] pair. Also how a song whose names were read again keeps its
+// plays (library/reread.js). True when anything moved.
+export async function moveSongHistory(pairs){
   const merged = S.mergedStats || {};
   const counts = [S.trackPlayCounts, S.trackMetalEligiblePlays, merged.trackPlayCounts, merged.trackMetalEligiblePlays];
   const moved = [];
-  owners.forEach((keys, old) => {
-    if(keys.size !== 1) return;
-    const [key] = keys;
+  pairs.forEach(([old, key]) => {
     if(![...counts, S.trackLastPlayed, S.trackDisplay, S.trackMarks].some(map => has(map, old))) return;
     counts.forEach(map => {
       if(!has(map, old)) return;

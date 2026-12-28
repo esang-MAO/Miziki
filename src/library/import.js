@@ -18,13 +18,14 @@ import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
 import { isSplitKey } from './album-key.js';
 import { setPathNote, setRecordNote } from '../ui/path-note.js';
 import { isZipName, ZipError } from './zip.js';
-import { unpackZip, songsYouHave, askBetterCopy, zipSummary, specOf } from './zip-import.js';
+import { unpackZip, songsYouHave, askBetterCopy, zipSummary, specOf, NOT_SAVED_WHY } from './zip-import.js';
 import { ensureContext, decodeAudioFile } from '../audio/engine.js';
 import { touchLRU, decodedBytesFor, DECODE_MAX_BYTES } from '../player/buffers.js';
 import { setQueue } from '../player/queue.js';
 import { allIdx } from './model.js';
 import { storage, tracks, lyrics, meta as metaStore } from '../storage/repo.js';
 import { readHeader, readTags, readDetails, findArtworkBlob, emptyDetails } from './tags/index.js';
+import { READ_VERSION } from './tags/version.js';
 import { openDuplicatesSheet } from './duplicates-ui.js';
 import { findNewEditions, saveEditionAnswer } from './editions.js';
 import { isSingleCopyOf } from './singles.js';
@@ -103,6 +104,9 @@ function nameList(names, max = 5){
   if(names.length <= max) return names.join(', ');
   return names.slice(0, max).join(', ') + ' and ' + (names.length - max) + ' more';
 }
+
+// Songs that play now but aren't stored.
+const notSavedNote = names => 'Not saved: ' + nameList(names) + '. ' + NOT_SAVED_WHY;
 
 // Zips first, one record at a time (docs/75_ZIP_IMPORT.md), then any loose
 // files as before.
@@ -410,7 +414,7 @@ async function addBatch(list, { first, step }){
     if(failed.length) note += ' Could not decode: ' + nameList(failed)
       + '. This browser may not support that format — WAV works everywhere, and FLAC works in Safari and Chrome.';
     if(tooLong.length) note += ' Too long to play in the web version of Miziki: ' + nameList(tooLong) + '.';
-    if(notSaved.length) note += ' Not saved: ' + nameList(notSaved) + '.';
+    if(notSaved.length) note += ' ' + notSavedNote(notSaved);
     setPathNote(note, true);
   } else {
     setPathNote('', false, 'done');
@@ -419,9 +423,17 @@ async function addBatch(list, { first, step }){
     if(!pendingDupes.length) return;
     const imported = files.length - failed.length - pendingDupes.length;
     openDuplicatesSheet(pendingDupes, imported, async (resolved) => {
-      for(const { item, choice } of resolved) await finishDuplicateTrack(item, choice, isFirstImport, existingAlbumIds);
+      const left = { unsaved: [], kept: [] };
+      for(const { item, choice } of resolved){
+        const how = await finishDuplicateTrack(item, choice, isFirstImport, existingAlbumIds);
+        if(how) left[how].push(item.fileName);
+      }
       await updateAlbumSplits();
       syncAfterImportChange();
+      const notes = [];
+      if(left.kept.length) notes.push('No room for the new copy of ' + nameList(left.kept) + ', so yours stays.');
+      if(left.unsaved.length) notes.push(notSavedNote(left.unsaved));
+      if(notes.length) setPathNote(notes.join(' '), true);
     });
   };
   // MZF-1 rule 7 (library/editions.js): a new edition of a record you have
@@ -467,17 +479,16 @@ export async function answerNewEdition(plan, choice){
 // and history; the heal pass measures the new audio again.
 async function replaceAudio(mine, fresh){
   if(!storage.available()) return false;
-  const rec = await tracks.get(mine.id);
   const blob = fresh.blob || await tracks.audio(fresh.id);
-  if(!rec || !blob) return false;
+  if(!blob) return false;
   const details = Object.assign({}, mine.details || {});
   ['loudness', 'hookStart', 'hookEnd', 'headSilenceSec', 'tailSilenceSec'].forEach(k => { delete details[k]; });
-  Object.assign(mine, { duration: fresh.duration, meta: fresh.meta, gaplessDelaySec: fresh.gaplessDelaySec || 0,
-    gaplessPaddingSec: fresh.gaplessPaddingSec || 0, sizeBytes: fresh.sizeBytes || 0, details,
-    buffer: S.tracks.indexOf(mine) === S.index ? mine.buffer : null });   // the song that's on plays out as it is
-  Object.assign(rec, { blob, duration: mine.duration, meta: mine.meta, gaplessDelaySec: mine.gaplessDelaySec,
-    gaplessPaddingSec: mine.gaplessPaddingSec, sizeBytes: mine.sizeBytes, details });
-  return !!(await tracks.put(rec));
+  const now = { duration: fresh.duration, meta: fresh.meta, gaplessDelaySec: fresh.gaplessDelaySec || 0,
+    gaplessPaddingSec: fresh.gaplessPaddingSec || 0, sizeBytes: fresh.sizeBytes || 0, details };
+  // Stored first: a copy that didn't fit leaves yours as it was.
+  if(!await tracks.update(mine.id, rec => { Object.assign(rec, now, { blob }); })) return false;
+  Object.assign(mine, now, { buffer: S.tracks.indexOf(mine) === S.index ? mine.buffer : null });   // the song that's on plays out as it is
+  return true;
 }
 
 // Two artists' records on one title can only be told apart once their songs
@@ -536,13 +547,15 @@ async function storeBackCoverCandidates(candidates, folderAlbumIds){
 
 // Finishes exactly what addFiles()'s own loop would have done for a
 // duplicate file, now that its choice is known -- 'skip' leaves it out
-// entirely, 'replace' removes the matched existing track first, and both 'replace'/'keep' then build and add the
-// track exactly as a non-duplicate file would have. `isFirstImport`/
+// entirely, and 'replace'/'keep' build and add the track exactly as a
+// non-duplicate file would have. 'replace' then removes the matched existing
+// track, only once the new one is safely stored: with no room for it, yours
+// stays. Resolves 'unsaved' when it plays now but isn't stored, 'kept' when
+// yours stayed instead, else null. `isFirstImport`/
 // `existingAlbumIds` are addFiles()'s own per-batch state, passed through
 // rather than closed over, so this stays a plain top-level function.
 async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumIds){
-  if(choice === 'skip') return;
-  if(choice === 'replace') await deleteTracks([item.existingTrack.id]);
+  if(choice === 'skip') return null;
   const t = {
     id: item.id, addedAt: Date.now(),
     name: item.tags.title, tags: item.tags, details: item.details,
@@ -554,6 +567,11 @@ async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumId
     meta: item.meta,
   };
   await loadOverlayFor(t);
+  const saved = await storeTrack(t, item.fileBlob);
+  if(!saved && storage.available() && choice === 'replace'){
+    if(t.art) URL.revokeObjectURL(t.art);
+    return 'kept';
+  }
   S.tracks.push(t);
   reconcileImportedTrack(t);
   const aid = albumKey(t);
@@ -563,12 +581,14 @@ async function finishDuplicateTrack(item, choice, isFirstImport, existingAlbumId
   // stays exactly the same decision shouldSealOnImport makes for every
   // other track, rather than a special case for this path.
   if(shouldSealOnImport(t.tags.album, aid, isFirstImport, existingAlbumIds)){ S.sealed.add(aid); existingAlbumIds.add(aid); }
-  if(await storeTrack(t, item.fileBlob)){
+  if(saved){
     t.stored = true;
     t.blob = null;
     t.artBlob = null;
     await storeLrc(t.id, item.lrcFile);
   }
+  if(choice === 'replace') await deleteTracks([item.existingTrack.id]);
+  return saved || !storage.available() ? null : 'unsaved';
 }
 
 // LY3 (docs/43_LYRICS.md): saves a paired .lrc file's own text to the
@@ -629,6 +649,6 @@ export async function storeTrack(t, blob){
   // already lives in its own store and is re-applied on every load
   const ok = await tracks.put({id:t.id, blob, art:artBlob, tags:(t.embeddedTags || t.tags), details:t.details || null, meta:t.meta,
     duration:t.duration, gaplessDelaySec:t.gaplessDelaySec || 0, gaplessPaddingSec:t.gaplessPaddingSec || 0,
-    addedAt:t.addedAt, sizeBytes:t.sizeBytes || 0});
+    addedAt:t.addedAt, sizeBytes:t.sizeBytes || 0, read:READ_VERSION});
   return ok;
 }

@@ -235,6 +235,22 @@ test('put/get/all/del/clear round-trip, including storing and reading back a Blo
 // eachCursor() instead of all()/getAll(), so a large library's blobs are
 // never all resident in memory at once. This proves the cursor walk visits
 // every row exactly once, through mapFn, same as all() would show.
+test('update changes a stored row in place, and never brings back one that is gone', async () => {
+  freshIndexedDB();
+  resetDB();
+  await DB.open();
+  await DB.put('tracks', { id: 'a', n: 1, kept: true });
+  assert.equal(await DB.update('tracks', 'a', rec => { rec.n = 2; }), true);
+  assert.deepEqual(await DB.get('tracks', 'a'), { id: 'a', n: 2, kept: true });
+  const late = DB.update('tracks', 'a', rec => { rec.n = 3; });   // asked for first, so the delete wins
+  await DB.del('tracks', 'a');
+  await late;
+  assert.equal(await DB.update('tracks', 'a', () => assert.fail('nothing to change')), false);
+  assert.deepEqual(await DB.all('tracks'), []);
+  DB.db.close(); DB.ok = false;
+  assert.equal(await DB.update('tracks', 'a', () => {}), false);
+});
+
 test('eachCursor visits every row exactly once through mapFn, same data as all()', async () => {
   freshIndexedDB();
   resetDB();

@@ -32,6 +32,7 @@
 import { S, touchBackupField, touchBackupKey } from '../state.js';
 import { meta, overlays as overlaysRepo, artwork as artworkRepo, profile as profileRepo, achievements as achievementsRepo, collection as collectionRepo } from '../storage/repo.js';
 import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys, shareStyleFrom } from '../storage/prefs.js';
+import { DEFAULT_PREFS } from '../storage/default-prefs.js';
 import { trackIdentityKey, albumKey } from '../record-art/tiers.js';
 import { cleanAlbumSplits } from '../library/album-splits.js';
 import { cleanAlbumEditions } from '../library/editions.js';
@@ -775,7 +776,7 @@ async function persistAdopted(before){
 // numbers forever (see backup-doc.js's own header comment: writing a
 // cross-device total back into a per-device counter would double-count
 // on the very next upload).
-async function applyMerged(merged, ownLocal, client, uid){
+async function applyMerged(merged, ownLocal, client, uid, firstTime){
   if(merged.ownReset){
     // RF1 (docs/12_REFINE.md): history/clear.js's resetLocalHistory() is
     // the one place that zeroes *and persists* every field a full clear
@@ -905,6 +906,10 @@ async function applyMerged(merged, ownLocal, client, uid){
     });
   }
   applyPrefsPatch(merged.itemWrites.prefs);
+  // The first time this device signs in to the account, every setting comes
+  // along (main.js hands them to storage/meta.js's adoptPrefs()). After that
+  // applyPrefsPatch()'s own comment holds: they stay this device's own.
+  if(firstTime && merged.otherDevices) await emitAwait('settings', merged.itemWrites.prefs);
   const name = merged.lastWrite.profileName;
   if(typeof name === 'string' && name !== S.profile.name){
     S.profile.name = name;
@@ -1212,6 +1217,15 @@ async function pullAndMergeBackup(){
   await restorePending();
   B.overlaysRawCache = await overlaysRepo.all();
   const ownLocal = buildLocalState();
+  const firstTime = S.backupRestoredFor !== uid;
+  // A setting nobody has touched on a new device is only its default, so it
+  // stays out of the first merge rather than tie with one that was chosen.
+  if(firstTime){
+    const stamps = S.backupUpdatedAt.prefs || {};
+    Object.keys(ownLocal.prefs).forEach(k => {
+      if(!stamps[k] && JSON.stringify(ownLocal.prefs[k]) === JSON.stringify(DEFAULT_PREFS[k])) delete ownLocal.prefs[k];
+    });
+  }
   const remoteRows = await fetchRemoteRows(client);
   // RF16 (docs/12_REFINE.md): bump this device's own Lamport counter to at
   // least as high as any seq it's just seen, *before* merging — so any edit
@@ -1233,8 +1247,7 @@ async function pullAndMergeBackup(){
   // out of the merge (fromDocs' own comment) rather than guessing at a
   // shape it doesn't understand yet.
   setStatus({ newerVersionSeen: !!merged.newerVersionSeen });
-  const firstTime = S.backupRestoredFor !== uid;
-  await applyMerged(merged, ownLocal, client, uid);
+  await applyMerged(merged, ownLocal, client, uid, firstTime);
   if(firstTime){
     S.backupRestoredFor = uid;
     await meta.put('backupRestoredFor', uid);
@@ -1468,25 +1481,26 @@ export async function collectDownloadData(){
   const uid = userData && userData.user && userData.user.id;
   if(!uid) return out;
   const soc = getSocial();
-  const [profileRes, cratePage, followingRes, diggingRes, backupRows, spinningRows, creditRows] = await Promise.all([
+  const [profileRes, cratePage, followingRes, diggingRes, backupRows, spinningRows, creditRows, rhythmRes] = await Promise.all([
     soc.getMyProfile(),
     soc.crate(uid, { limit: 500 }),
     soc.listFollowing(),
     soc.listDigging(),
     client.from(SCHEMA_TABLE).select('device_id, device_label, schema_version, updated_at'),
     // RF25 point 4 (docs/12_REFINE.md): every server column added since
-    // step 08 -- profileRes.profile already carries listening_rhythm
-    // (getMyProfile() is a plain select('*') on this account's own row),
-    // so these two are the only columns Download my data was missing.
+    // step 08.
     // RLS (spinning_select) only ever returns a non-expired row, same as
     // any other reader -- usually nothing, which is the honest answer
     // for "what's in now_spinning right now."
     client.from('now_spinning').select('track_title, phase, started_at, expires_at').eq('user_id', uid),
     client.from('release_credits').select('release_id, person_name_norm, role').eq('user_id', uid),
+    // The profiles table doesn't give this column out, not even your own.
+    soc.getListeningRhythm(uid),
   ]);
   out.account = {
     email: userData.user.email || null,
-    profile: profileRes.ok ? profileRes.profile : null,
+    profile: profileRes.ok && profileRes.profile
+      ? { ...profileRes.profile, listening_rhythm: (rhythmRes.ok && rhythmRes.rhythm) || null } : null,
     crate: cratePage.ok ? cratePage.items : [],
     following: followingRes.ok ? followingRes.following : [],
     diggingList: diggingRes.ok ? diggingRes.items : [],

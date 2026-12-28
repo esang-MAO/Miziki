@@ -37,9 +37,10 @@ mock.module(new URL('../../src/crate/model.js', import.meta.url).href, {
 });
 
 const decodeCalls = [];
+let onDecode = null;   // something that happens while a song is being measured
 mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
   namedExports: {
-    decodeAudioFile: async (raw) => { decodeCalls.push(raw); return { numberOfChannels: 1, sampleRate: 44100, getChannelData(){ return new Float32Array(4); } }; },
+    decodeAudioFile: async (raw) => { decodeCalls.push(raw); if(onDecode) await onDecode(); return { numberOfChannels: 1, sampleRate: 44100, getChannelData(){ return new Float32Array(4); } }; },
     ensureContext: async () => {},
   },
 });
@@ -89,7 +90,7 @@ async function openFresh(){
 
 function resetState(overrides){
   Object.assign(S, { tracks: [] }, overrides);
-  decodeCalls.length = 0;
+  decodeCalls.length = 0; onDecode = null;
   analyzeCalls.length = 0;
   analyzeResult = { loudness: { measured: true, truePeakVersion: 2 }, hook: { hookStart: 10, hookEnd: 20 } };
 }
@@ -149,6 +150,46 @@ test('MZF-1 rule 5: a track measured before edge silence existed is decoded once
   assert.equal(t.details.headSilenceSec, 0);
   assert.equal(t.details.tailSilenceSec, 0);
   assert.equal(t.details.hookStart, 5, 'the hook already found stays');
+  DB.db.close();
+});
+
+test('healAnalysis: a song with no hook to find is measured once, not at every launch', async () => {
+  await openFresh();
+  const t = fakeTrack({ id: 't1' });
+  resetState({ tracks: [t] });
+  analyzeResult = { loudness: { measured: true, truePeakVersion: 2 }, hook: null };
+  await tracks.put({ id: 't1', blob: new Blob(['x']) });
+  await healAnalysis();
+  const saved = (await tracks.get('t1')).details;
+  assert.equal(saved.hookStart, null);
+  t.details = JSON.parse(JSON.stringify(saved));   // the next launch
+  await healAnalysis();
+  assert.equal(decodeCalls.length, 1);
+  DB.db.close();
+});
+
+test('healAnalysis: a song deleted while it was being measured stays deleted', async () => {
+  await openFresh();
+  resetState({ tracks: [fakeTrack({ id: 't1' })] });
+  await tracks.put({ id: 't1', blob: new Blob(['x']) });
+  onDecode = () => tracks.del('t1');
+  await healAnalysis();
+  assert.equal(decodeCalls.length, 1);
+  assert.deepEqual(await tracks.all(), []);
+  DB.db.close();
+});
+
+test('healAnalysis: a better copy put in meanwhile is not given the old one\'s measurements', async () => {
+  await openFresh();
+  const t = fakeTrack({ id: 't1' }), fresh = { year: 1977 };
+  resetState({ tracks: [t] });
+  await tracks.put({ id: 't1', blob: new Blob(['old']) });
+  onDecode = async () => { await tracks.update('t1', rec => { rec.blob = new Blob(['new copy']); rec.details = fresh; }); t.details = fresh; };
+  await healAnalysis();
+  assert.deepEqual(t.details, { year: 1977 });
+  const rec = await tracks.get('t1');
+  assert.deepEqual(rec.details, { year: 1977 });
+  assert.equal(rec.blob.size, 8);
   DB.db.close();
 });
 

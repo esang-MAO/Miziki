@@ -110,13 +110,13 @@ mock.module(new URL('../../src/sync/backup.js', import.meta.url).href, {
     clearBackCoverClaim: () => {},
   },
 });
-const storageState = { available: false, putOk: true };
+const storageState = { available: false, putOk: true, puts: [] };
 const lyricsStore = new Map();
 const backCoverArtworkStore = new Map();
 mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   namedExports: {
     storage: { available: () => storageState.available },
-    tracks: { put: async () => storageState.putOk },
+    tracks: { put: async rec => { storageState.puts.push(rec.id); return storageState.putOk; }, update: async () => storageState.putOk },
     // MZF-1 rule 7: the new-edition answer is saved with meta.put
     meta: { put: async () => {}, get: async () => null },
     // LY3 (docs/43_LYRICS.md): a paired .lrc file's own row
@@ -591,4 +591,36 @@ test('MZF-1 rule 7: keeping a new edition separate changes nothing but the saved
   assert.deepEqual(S.albumEditions['golden hour (deluxe)'].base, '');
   assert.deepEqual(deletedIds, []);
   S.albumEditions = {};
+});
+
+// The new copy is stored before the old one goes, so running out of room
+// can't cost anyone the song they had.
+async function answerDuplicate(choice, putOk){
+  resetAll();
+  storageState.available = true;
+  storageState.putOk = putOk;
+  S.tracks = [existingTrack({ id: 'existing-1', title: 'Song A' })];
+  await addFiles([fakeFile({ name: 'a.flac', title: 'Song A' })]);
+  const { pending, onResolved } = openDuplicatesSheetCalls[0];
+  pathNoteCalls.length = 0;
+  await onResolved([{ item: pending[0], choice }]);
+  return pathNoteCalls.map(c => c.msg).join(' ');
+}
+
+test('Replace: with room the new copy takes over, and nothing is said', async () => {
+  assert.equal(await answerDuplicate('replace', true), '');
+  assert.deepEqual(deletedIds, ['existing-1']);
+  assert.equal(S.tracks.length, 1);
+  assert.equal(S.tracks[0].stored, true);
+});
+
+test('Replace: with no room yours stays, and it says so', async () => {
+  assert.match(await answerDuplicate('replace', false), /^No room for the new copy of a\.flac, so yours stays\.$/);
+  assert.deepEqual(deletedIds, []);
+  assert.deepEqual(S.tracks.map(t => t.id), ['existing-1']);
+});
+
+test('Keep both: one that could not be saved plays now and is named', async () => {
+  assert.match(await answerDuplicate('keep', false), /^Not saved: a\.flac\. There may be no room left on this device/);
+  assert.equal(S.tracks.length, 2);
 });

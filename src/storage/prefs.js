@@ -16,6 +16,7 @@ import {
   GRAPHIC_BANDS_HZ, MAX_PARAMETRIC_BANDS, sanitizeParametricBands,
   clampTiltDb, clampGraphicBandDb, clampPreampDb,
 } from '../audio/eq.js';
+import { SHELF_FINISHES } from '../profile/shelf-finish.js';
 
 // TH5 (docs/71_THREADS.md): what the Bins sheet can switch off -- the A–Z
 // bins (crate/model.js's buildVirtualBins keys) and the Sort orders other
@@ -290,8 +291,8 @@ export function parsePrefs(raw){
   // as 'walnut', the stated default. Found gating (whether a saved Ember/
   // Sea glass/Ink/Night sky actually displays) is applied at display time, not
   // here -- the raw saved value round-trips either way.
-  if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
-    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky' || p.shelfFinish === 'weather') out.shelfFinish = p.shelfFinish;
+  // Checked against the list itself, so a new room colour is never left out.
+  if(SHELF_FINISHES.some(f => f.id === p.shelfFinish)) out.shelfFinish = p.shelfFinish;
   // PS10 (docs/50_PROFILE_SIDES.md): the shelf wood, the same check.
   if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') out.shelfWood = p.shelfWood;
   // WX2 (docs/53_WEATHER.md): a saved object without this loads as off.

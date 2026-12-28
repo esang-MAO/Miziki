@@ -32,7 +32,7 @@ import { dayKeyFor, pruneRecordsByAge, RHYTHM_PRUNE_KEEP_DAYS, seasonKeyFor } fr
 // reimplemented, so the played-through log's own side letters always
 // agree with whatever the gatefold actually shows. sideBoundaryAt() is
 // its thin sibling, added alongside it for this same use.
-import { splitSides, sideBoundaryAt } from '../shell/ceremony-timing.js';
+import { splitSides, sideBoundaryAt, albumRecordParts } from '../shell/ceremony-timing.js';
 // DA5 (docs/DAY_ARC.md): the real clock, never S.previewMin -- see
 // history/played.js's own incrementTrackPlay() for why realDayPosition(),
 // not currentDayPosition(), is the one this file uses too.
@@ -66,8 +66,11 @@ export const ZOETROPE_DAYS_TO_EARN = 7;
 // ladder.
 export const RARE_SESSIONS_TO_EARN = 35;
 
+// The songs that make a play of the album: its main record's, in order. Its
+// extras and versions are records of their own (MZF-1 rules 1 and 2), which
+// Play never queues, so the count can't wait for them.
 export function albumExpectedOrder(albumId){
-  return albumTracks(albumId).map(i => S.tracks[i].id);
+  return albumRecordParts(albumTracks(albumId), S.tracks).main.map(i => S.tracks[i].id);
 }
 
 async function persistSession(rec){ S.sessions[rec.albumId] = rec; await sessions.put(rec); }
@@ -296,8 +299,8 @@ export function sessionTrackComplete(t){
     // zero progress lost. rareUnlock above is unaffected either way.
     if(S.zoetropesEnabled) checkZoetropeUnlock(albumId);
     checkTurntableWholeRecordUnlocks(t, albumId, realDayPosition().phase);
-    checkRoomFinds(rec, Date.now(), t && t.album);
-    checkWeatherFind(Date.now(), t && t.album);
+    checkRoomFinds(rec, Date.now(), t.tags && t.tags.album);
+    checkWeatherFind(Date.now(), t.tags && t.tags.album);
     checkRoomDays(Date.now());
     MizikiSocial.listeningChanged();
     // the album metal (if any) is a pure function of the count that just

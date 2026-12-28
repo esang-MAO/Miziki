@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { SHELF_FINISHES } from '../../src/profile/shelf-finish.js';
 import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys } from '../../src/storage/prefs.js';
 
 function fakeS(overrides = {}){
@@ -646,8 +647,9 @@ test('old saved data: a deluxe field from before is ignored', () => {
 
 // ST3 (docs/32_SHELF_AND_TURNTABLES.md): the shelf finish -- same
 // three-test shape as every other saved enum in this file (theme, pace).
-test('round trip: shelfFinish survives each of its seven valid values (WX1 added weather)', () => {
-  for(const v of ['walnut', 'oak', 'teak', 'ash', 'black', 'sky', 'weather']){
+test('round trip: shelfFinish survives every room there is, the city rooms included', () => {
+  assert.ok(SHELF_FINISHES.length > 7);
+  for(const { id: v } of SHELF_FINISHES){
     const parsed = parsePrefs(serializePrefs(fakeS({ shelfFinish: v })));
     assert.equal(parsed.shelfFinish, v);
   }

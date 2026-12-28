@@ -637,6 +637,28 @@ async function pull(doc){
   await flushMicrotasks();
 }
 
+test('settings come along the first time a device signs in, and never again', async () => {
+  freshState();
+  const { onBackup } = await import('../../src/sync/backup.js');
+  const { DEFAULT_PREFS } = await import('../../src/storage/default-prefs.js');
+  const heard = [];
+  onBackup('settings', async prefs => { heard.push(prefs); });
+  // chosen long ago on the other device; the same setting here is only its default
+  const theirs = v => remoteBackup({ prefs: { ...DEFAULT_PREFS, albumSides: v }, updatedAt: { prefs: { albumSides: { seq: 1, at: 1 } } } });
+  await pull(theirs(!DEFAULT_PREFS.albumSides));
+  assert.equal(heard.length, 1);
+  assert.equal(heard[0].albumSides, !DEFAULT_PREFS.albumSides);
+  await pull(theirs(DEFAULT_PREFS.albumSides));
+  assert.equal(heard.length, 1, 'after that they stay this device\'s own');
+
+  // an account with nothing in it yet has no settings to bring
+  freshState();
+  stubSocial(makePullClient());
+  pullBackupOnForeground();
+  await flushMicrotasks();
+  assert.equal(heard.length, 1);
+});
+
 test('a pull saves the metals, finds, seals, playlists and name it brought back, not only shows them', async () => {
   freshState();
   metalStore.clear(); findStore.clear();
@@ -845,7 +867,8 @@ function makeAccountClient({ nowSpinningRows = [], releaseCreditRows = [] } = {}
 function stubFullSocial(client, overrides = {}){
   globalThis.MizikiSocial = Object.assign({
     getClient(){ return client; }, on(){}, status(){ return { auth: 'ready' }; },
-    async getMyProfile(){ return { ok: true, profile: { handle: 'ken', listening_rhythm: { verdict: 'night', shares: { night: 1 } } } }; },
+    async getMyProfile(){ return { ok: true, profile: { handle: 'ken' } }; },
+    async getListeningRhythm(){ return { ok: true, rhythm: { verdict: 'night', shares: { night: 1 } } }; },
     async crate(){ return { ok: true, items: [] }; },
     async listFollowing(){ return { ok: true, following: [] }; },
     async listDigging(){ return { ok: true, items: [] }; },
@@ -863,7 +886,7 @@ test('collectDownloadData: signed in, account section carries now_spinning.phase
   assert.ok(out.account);
   assert.equal(out.account.nowSpinning.phase, 'goldenHour');
   assert.deepEqual(out.account.releaseCredits, [{ release_id: 'r1', person_name_norm: 'jane doe', role: 'producer' }]);
-  // listening_rhythm already rides along inside the profile object (getMyProfile() is select('*'))
+  // your own shared rhythm is read by its own function, then put with the profile
   assert.deepEqual(out.account.profile.listening_rhythm, { verdict: 'night', shares: { night: 1 } });
   // round-trips cleanly through JSON like the rest of this export
   const parsed = JSON.parse(JSON.stringify(out));

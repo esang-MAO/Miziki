@@ -6,6 +6,13 @@ export const txt = (b,p,n) => { let s=''; for(let i=0;i<n;i++) s += String.fromC
 export const u32be = (b,p) => (b[p]<<24 | b[p+1]<<16 | b[p+2]<<8 | b[p+3]) >>> 0;
 export const synch = (b,p) => (b[p]<<21) | (b[p+1]<<14) | (b[p+2]<<7) | b[p+3];
 
+// Where whatever follows a file's leading ID3 tag starts: sound in an MP3,
+// but some taggers put one in front of a FLAC too. 0 without a tag.
+export function afterId3(b){
+  if(txt(b, 0, 3) !== 'ID3') return 0;
+  return 10 + synch(b, 6) + (b[5] & 0x10 ? 10 : 0);   // a footer is ten bytes more
+}
+
 export function artURL(bytes, start, len, mime){
   if(len <= 0 || start + len > bytes.length) return null;
   return new Blob([bytes.slice(start, start+len)], {type: mime || 'image/jpeg'});
