@@ -569,22 +569,22 @@ export function fromDocs(ownLocal, remoteRows){
   (remoteRows || []).forEach(r => { if(r && r.deviceId && r.deviceId !== ownDoc.deviceId) byDevice.set(r.deviceId, r); });
 
   let newerVersionSeen = false;
+  let unreadableRows = 0;
   const usable = [];
   byDevice.forEach(row => {
     if((row.schemaVersion || 0) > SCHEMA_VERSION){ newerVersionSeen = true; return; }
     const upconverted = upconvertToV3(row);
     // RF19, point 2: a structurally invalid row (corrupted, truncated, or
-    // hand-edited) never gets a vote in the merge — skipped silently, the
-    // same way a too-new schemaVersion already is above, rather than
+    // hand-edited) never gets a vote in the merge — skipped, rather than
     // letting a bad shape throw deep inside mergeRows() or poison another
-    // device's own merged totals.
-    if(!validateDoc(upconverted)) return;
+    // device's own merged totals. Counted, so the pull can report it.
+    if(!validateDoc(upconverted)){ unreadableRows++; return; }
     usable.push(upconverted);
   });
 
   const merged = fromWire(mergeRows([ownDoc, ...usable]));
   return Object.assign(
-    { schemaVersion: SCHEMA_VERSION, newerVersionSeen, ownReset: (ownDoc.historyClearedAt || 0) < merged.historyClearedAt },
+    { schemaVersion: SCHEMA_VERSION, newerVersionSeen, unreadableRows, ownReset: (ownDoc.historyClearedAt || 0) < merged.historyClearedAt },
     merged,
   );
 }
@@ -664,6 +664,14 @@ function isAlbumDaySetMap(v){
   if(!v || typeof v !== 'object' || Array.isArray(v)) return false;
   return Object.keys(v).every(k => isStringArray(v[k] || []));
 }
+// ST4: turntableProgress is the same shape, but its 'console:<season>' sets
+// hold month numbers (history/sessions.js's checkTurntableSeasonProgress),
+// so an item is a string or a whole number. Checking it as strings turned
+// away every backup made after one play.
+function isTurntableProgressMap(v){
+  if(!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  return Object.keys(v).every(k => Array.isArray(v[k]) && v[k].every(i => isStr(i) || isNonNegInt(i)));
+}
 // GS1 (docs/30_GROOVES_AND_SHELF.md): the generic one-level-deeper shape
 // phasePlayCountsByDay/albumPlayCountsByDay/albumPhaseCounts all share —
 // {outerKey: {innerKey: nonNegInt}} — factored out of albumPhaseCounts'
@@ -735,11 +743,11 @@ export function validateDoc(doc){
   if(doc.zoetropeDayProgress !== undefined && !isAlbumDaySetMap(doc.zoetropeDayProgress)) return false;
   // GS2 (docs/30_GROOVES_AND_SHELF.md)
   if(doc.playedThrough !== undefined && !isPlayedThroughMap(doc.playedThrough)) return false;
-  // ST4 (docs/32_SHELF_AND_TURNTABLES.md): turntableProgress is the same
-  // {key: [dayKey,...]} shape as zoetropeDayProgress above; turntablesFound
+  // ST4 (docs/32_SHELF_AND_TURNTABLES.md): turntableProgress is {key:
+  // [item,...]}, see isTurntableProgressMap() above; turntablesFound
   // (like achievements/collection) gets no shape check, same precedent;
   // firstEverPlayedAt is a bare nullable timestamp.
-  if(doc.turntableProgress !== undefined && !isAlbumDaySetMap(doc.turntableProgress)) return false;
+  if(doc.turntableProgress !== undefined && !isTurntableProgressMap(doc.turntableProgress)) return false;
   // WX2 (docs/53_WEATHER.md): roomDays is the same shape again.
   if(doc.roomDays !== undefined && !isAlbumDaySetMap(doc.roomDays)) return false;
   if(doc.firstEverPlayedAt != null && !isNonNegInt(doc.firstEverPlayedAt)) return false;

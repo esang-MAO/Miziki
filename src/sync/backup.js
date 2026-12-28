@@ -30,7 +30,7 @@
    it is reachable from play()/pause()/seek(), and nothing here is ever
    awaited by playback code. */
 import { S, touchBackupField, touchBackupKey } from '../state.js';
-import { meta, overlays as overlaysRepo, artwork as artworkRepo, profile as profileRepo } from '../storage/repo.js';
+import { meta, overlays as overlaysRepo, artwork as artworkRepo, profile as profileRepo, achievements as achievementsRepo, collection as collectionRepo } from '../storage/repo.js';
 import { serializePrefs, parsePrefs, rememberUnknownPrefsKeys, shareStyleFrom } from '../storage/prefs.js';
 import { trackIdentityKey, albumKey } from '../record-art/tiers.js';
 import { cleanAlbumSplits } from '../library/album-splits.js';
@@ -715,6 +715,61 @@ async function fetchRemoteRows(client){
   return [...seenIds].map(id => B.rowCache[id] ? Object.assign({}, B.rowCache[id].row, { deviceId: id }) : null).filter(Boolean);
 }
 
+// Everything a pull adopts into S, as it is stored: {meta key: value} and
+// {albumId: record} for the two stores of their own. Saved here because
+// nothing else saves them unless this device happens to change them itself:
+// restored metals, finds and names were gone after closing the app.
+// (mergedStats, roomsFound, roomDays and the per-album claims save
+// themselves in applyMerged().)
+const withoutArt = map => {
+  const out = {};
+  Object.keys(map).forEach(k => { out[k] = Object.assign({}, map[k]); delete out[k].art; });   // a runtime-only object URL
+  return out;
+};
+function adoptedMeta(){
+  return {
+    playlists: S.playlists.map(p => ({name: p.name, items: p.items.slice(), system: p.system})),
+    albumOrder: S.albumOrder,
+    albumSort: S.albumSort,
+    albumDisplay: withoutArt(S.albumDisplay),
+    trackDisplay: withoutArt(S.trackDisplay),
+    albumEdge: S.albumEdge,
+    albumLookPref: S.albumLookPref,
+    albumFormat: S.albumFormat,
+    rareUnlocked: S.rareUnlocked,
+    zoetropeUnlocked: S.zoetropeUnlocked,
+    zoetropeDayProgress: S.zoetropeDayProgress,
+    playedThrough: S.playedThrough,
+    turntablesFound: S.turntablesFound,
+    turntableProgress: S.turntableProgress,
+    trackLastPlayed: S.trackLastPlayed,
+    albumLastPlayed: S.albumLastPlayed,
+    albumFirstPlayed: S.albumFirstPlayed,
+    firstEverPlayedAt: S.firstEverPlayedAt,
+    sealedAlbums: {init: true, ids: [...S.sealed]},
+    sealedBrokenAlbums: {ids: [...S.sealedBroken]},
+  };
+}
+function adoptedState(){
+  const text = map => {
+    const out = {};
+    Object.keys(map).forEach(k => { out[k] = JSON.stringify(map[k]); });
+    return out;
+  };
+  return { meta: text(adoptedMeta()), achievements: text(withoutArt(S.achievements)), collection: text(withoutArt(S.collection)) };
+}
+// Writes only what the merge changed: most pulls change nothing.
+async function persistAdopted(before){
+  const after = adoptedState();
+  const values = adoptedMeta(), metals = withoutArt(S.achievements), finds = withoutArt(S.collection);
+  const changed = part => Object.keys(after[part]).filter(k => after[part][k] !== before[part][k]);
+  await Promise.all([
+    ...changed('meta').map(k => meta.put(k, values[k])),
+    ...changed('achievements').map(id => achievementsRepo.put(metals[id])),
+    ...changed('collection').map(id => collectionRepo.put(finds[id])),
+  ]);
+}
+
 // Apply only the fields the B2 design says are safe to adopt directly —
 // never the four per-device counters, which stay this device's own
 // numbers forever (see backup-doc.js's own header comment: writing a
@@ -736,6 +791,8 @@ async function applyMerged(merged, ownLocal, client, uid){
     S.historyClearedAt = merged.historyClearedAt;
     await meta.put('historyClearedAt', S.historyClearedAt);
   }
+  // after a reset, so what the reset just emptied counts as changed
+  const before = adoptedState();
   Object.assign(S.rareUnlocked, merged.totals.rareUnlocked);
   // PRESSINGS_110 PR7: merged.totals.zoetropeUnlocked/zoetropeDayProgress
   // adopt the same way rareUnlocked does right above — a plain Object.assign
@@ -848,7 +905,14 @@ async function applyMerged(merged, ownLocal, client, uid){
     });
   }
   applyPrefsPatch(merged.itemWrites.prefs);
-  applyLastWriteField('profileName', merged.lastWrite.profileName, v => { if(typeof v === 'string') S.profile.name = v; });
+  const name = merged.lastWrite.profileName;
+  if(typeof name === 'string' && name !== S.profile.name){
+    S.profile.name = name;
+    // Before the picture below, which reads this same row and writes it
+    // back. A blank is never saved over a name: a device that never set one
+    // sends a blank too.
+    if(name) await profileRepo.put(Object.assign({}, await profileRepo.get('me'), { k:'me', name }));
+  }
   // step 07, B4 — the picture itself is fetched lazily by
   // queueAvatarDownload, not applied as a plain value like the fields
   // above (there's nothing to assign synchronously but the hash/at pair,
@@ -861,6 +925,7 @@ async function applyMerged(merged, ownLocal, client, uid){
   applyCovers(merged.covers, byIdentity, client, uid);
 
   persistPending();
+  await persistAdopted(before);
   // no direct renderTracks()/applyDiscVariant() import here on purpose:
   // library/view.js is the single most circularly-connected module in the
   // app (six sibling modules plus crate/view.js), and record-art/looks.js
@@ -891,11 +956,6 @@ function cleanTrackMarks(map){
     out[k] = { at: at && at.length ? at : null, updatedAt: Number.isFinite(v.updatedAt) ? v.updatedAt : 0 };
   });
   return out;
-}
-
-function applyLastWriteField(name, value, setter){
-  if(value === undefined) return;
-  setter(value);
 }
 
 // RF17: recombines the three merged playlist pieces (itemWrites.
@@ -957,8 +1017,22 @@ function applyPrefsPatch(rawPrefs){
   if(parsed.crateAnchor) S.crateAnchor = parsed.crateAnchor;
 }
 
+// Songs forgotten on this device keep their place in a list until the same
+// file comes back (F3), but a backup can't carry them: it names a song by its
+// tags, which left with the song. So their ids are put back after a merge,
+// each after the item it followed.
+function keepForgotten(oldItems, newItems){
+  const out = newItems.slice();
+  (oldItems || []).forEach((id, i) => {
+    if(idxOf(id) >= 0 || out.includes(id) || looksLikeIdentityKey(id)) return;
+    const at = i ? out.indexOf(oldItems[i - 1]) : -1;
+    out.splice(i && at < 0 ? out.length : at + 1, 0, id);
+  });
+  return out;
+}
 function applyPlaylists(value, byIdentity){
   if(value === undefined) return;
+  const old = new Map(S.playlists.map(p => [p.name, p.items]));
   const resolved = value.map(p => ({
     name: p.name, system: p.system,
     items: (p.items || []).map(key => {
@@ -980,6 +1054,7 @@ function applyPlaylists(value, byIdentity){
       B.pending.playlistItems.push({ playlistName: p.name, identityKey: idOrKey });
       return false;
     });
+    p.items = keepForgotten(old.get(p.name), p.items);
   });
   S.playlists = resolved;
 }
@@ -996,20 +1071,18 @@ function applyAlbumOrder(value, byIdentity){
       B.pending.albumOrderItems.push({ album, identityKey: idOrKey });
       return false;
     });
+    out[album] = keepForgotten(S.albumOrder[album], out[album]);
   });
   S.albumOrder = out;
 }
-// a real local id is "name|size|lastModified"; a trackIdentityKey (from
-// util/text.js's normKey) never contains a pipe followed by a number the
-// way a lastModified timestamp would, but the cheap, reliable tell is
-// simpler: an id always has exactly two '|' separators with a numeric
-// tail, an identity key's last segment is a normalized title, never pure
-// digits. Checking idxOf() first (above) already resolves the common
-// case; this is only the fallback for an id that isn't present *and*
-// doesn't look like a file id either.
+// a real local id is "name|size|lastModified", so its last two parts are
+// both digits. An identity key's last part is the title, which can be only
+// digits too ("1999"), but then its album, the part before, almost never is.
+// Checking idxOf() first (above) already resolves the common case; this is
+// only for an id that isn't present.
 function looksLikeIdentityKey(s){
   const parts = String(s).split('|');
-  return !(parts.length === 3 && /^\d+$/.test(parts[2]));
+  return !(parts.length === 3 && /^\d+$/.test(parts[1]) && /^\d+$/.test(parts[2]));
 }
 
 function applyOverlays(mergedOverlays, byIdentity){
@@ -1152,6 +1225,9 @@ async function pullAndMergeBackup(){
     await meta.put('backupSeq', S.backupSeq);
   }
   const merged = fromDocs(ownLocal, remoteRows);
+  // reported the same way as a row that failed its checksum, so the Account
+  // screen never says all is well about a backup this device left out
+  if(merged.unreadableRows && !lastChecksumFailure) lastChecksumFailure = { message: 'A backup from another device couldn\u2019t be read and was skipped.' };
   // RF17: surfaced on the Account screen ("Another device has a newer
   // Miziki.") rather than acted on — this build simply leaves that row
   // out of the merge (fromDocs' own comment) rather than guessing at a

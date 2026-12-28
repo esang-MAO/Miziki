@@ -19,6 +19,8 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
     overlays: { async all(){ return []; }, async get(){ return null; }, async put(){}, async del(){} },
     artwork: { async get(){ return null; }, async put(){}, async del(){} },
     profile: { async get(){ return null; }, async put(){} },
+    achievements: { async put(){} },
+    collection: { async put(){} },
   },
 });
 async function fakeSha256Hex(bytes){

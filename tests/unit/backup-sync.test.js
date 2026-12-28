@@ -31,7 +31,7 @@ import assert from 'node:assert/strict';
    overlays/profile mocks above always resolve empty/null, so
    flushPendingImages() always short-circuits before either is called) —
    stubbed only so backup.js's own import of them resolves. */
-const metaStore = new Map(), artworkStore = new Map();
+const metaStore = new Map(), artworkStore = new Map(), metalStore = new Map(), findStore = new Map();
 let profileRecord = null;
 mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   namedExports: {
@@ -49,6 +49,8 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
       async get(){ return profileRecord; },
       async put(rec){ profileRecord = rec; },
     },
+    achievements: { async put(rec){ metalStore.set(rec.albumId, rec); } },
+    collection: { async put(rec){ findStore.set(rec.albumId, rec); } },
   },
 });
 // A fast, deterministic stand-in for sha256Hex — same input always
@@ -610,6 +612,96 @@ test('RF19: a pull accepts a pre-RF19 remote row with no checksum at all (backwa
   await flushMicrotasks();
   assert.equal(S.mergedStats.trackPlayCounts.k1, 7);
   assert.equal(getBackupStatus().lastError, null);
+});
+
+// ---- a pull has to outlive the app being closed ----------------------------
+function remoteBackup(overrides){
+  return toDoc(Object.assign({
+    deviceId: 'device-b', historyClearedAt: 0, tracks: [],
+    playlists: [], albumOrder: {}, albumSort: {},
+    albumDisplay: {}, trackDisplay: {}, albumEdge: {}, albumLookPref: {},
+    prefs: {}, profileName: '', picture: null,
+    trackPlayCounts: {}, sessionCounts: {}, metalEligibleSessions: {}, trackMetalEligiblePlays: {},
+    trackLastPlayed: {}, albumLastPlayed: {}, rareUnlocked: {}, achievements: {}, collection: {},
+    sealedIds: [], brokenSealIds: [], overlaysRaw: [], updatedAt: {}, playlistMembershipAt: {},
+  }, overrides));
+}
+let pullCount = 0;
+async function pull(doc){
+  const updated_at = 'pull-' + (++pullCount);   // never answered from the row cache
+  stubSocial(makePullClient({
+    cursorRows: [{ device_id: 'device-b', updated_at }],
+    fullRows: [{ device_id: 'device-b', doc, updated_at, checksum: null }],
+  }));
+  pullBackupOnForeground();
+  await flushMicrotasks();
+}
+
+test('a pull saves the metals, finds, seals, playlists and name it brought back, not only shows them', async () => {
+  freshState();
+  metalStore.clear(); findStore.clear();
+  await pull(remoteBackup({
+    achievements: { al1: { albumId: 'al1', tier: 'gold', updatedAt: 1 } },
+    collection: { al1: { albumId: 'al1', variant: 'jet', discoveredAt: 1 } },
+    rareUnlocked: { al1: true }, zoetropeUnlocked: { al1: true },
+    turntablesFound: { linear: { foundAt: 5, phase: 'night' } },
+    turntableProgress: { 'console:2026-winter': [11] },
+    playedThrough: { p1: { id: 'p1', albumId: 'al1', side: 'A', whole: true, phase: 'night', at: 1 } },
+    albumLastPlayed: { al1: 9 }, sealedIds: ['al2'], brokenSealIds: ['al1'],
+    playlists: [{ name: 'Late', system: null, items: [] }],
+    profileName: 'Name', updatedAt: { profileName: { seq: 4, at: 4 }, playlistDefs: { Late: { seq: 3, at: 3 } } },
+  }));
+  assert.equal(getBackupStatus().lastError, null);
+  assert.equal(metalStore.get('al1').tier, 'gold');
+  assert.equal(findStore.get('al1').variant, 'jet');
+  assert.deepEqual(metaStore.get('rareUnlocked'), { al1: true });
+  assert.deepEqual(metaStore.get('zoetropeUnlocked'), { al1: true });
+  assert.equal(metaStore.get('turntablesFound').linear.foundAt, 5);
+  assert.deepEqual(metaStore.get('turntableProgress')['console:2026-winter'], [11]);
+  assert.ok(metaStore.get('playedThrough').p1);
+  assert.equal(metaStore.get('albumLastPlayed').al1, 9);
+  assert.deepEqual(metaStore.get('sealedAlbums'), { init: true, ids: ['al2'] });
+  assert.deepEqual(metaStore.get('sealedBrokenAlbums'), { ids: ['al1'] });
+  assert.deepEqual(metaStore.get('playlists').map(p => p.name), ['Late']);
+  assert.equal(profileRecord.name, 'Name');
+});
+
+test('a pull that changes nothing writes none of it again', async () => {
+  freshState();
+  metalStore.clear(); findStore.clear();
+  await pull(remoteBackup({}));
+  assert.equal(metalStore.size, 0);
+  assert.equal(findStore.size, 0);
+  ['playlists', 'rareUnlocked', 'playedThrough', 'sealedAlbums'].forEach(k => assert.equal(metaStore.has(k), false, k));
+});
+
+test('a pull keeps songs forgotten on this device in their playlist and album order, in place', async () => {
+  freshState();
+  const tags = n => ({ title: 'Song ' + n, artist: 'A', album: 'Al', albumArtist: 'A' });
+  S.tracks = [{ id: 'b.flac|2|2', tags: tags('b') }];   // a and c are forgotten, b is here
+  S.playlists = [{ name: 'Late', system: null, items: ['a.flac|1|1', 'b.flac|2|2', 'c.flac|3|3'] }];
+  S.albumOrder = { al: ['a.flac|1|1', 'b.flac|2|2', 'c.flac|3|3'] };
+  await pull(remoteBackup({}));
+  assert.deepEqual(S.playlists[0].items, ['a.flac|1|1', 'b.flac|2|2', 'c.flac|3|3']);
+  assert.deepEqual(S.albumOrder.al, ['a.flac|1|1', 'b.flac|2|2', 'c.flac|3|3']);
+});
+
+test('a song titled only with digits waits for its file like any other, never as a bare key in the playlist', async () => {
+  freshState();
+  const tags = { title: '1999', artist: 'A', album: 'Al', albumArtist: 'A' };
+  await pull(remoteBackup({
+    tracks: [{ id: 'x.flac|1|1', tags }],
+    playlists: [{ name: 'Late', system: null, items: ['x.flac|1|1'] }],
+  }));
+  assert.deepEqual(S.playlists.map(p => [p.name, p.items]), [['Late', []]]);
+});
+
+test('a backup from another device that can\'t be read is reported, never passed over in silence', async () => {
+  freshState();
+  const doc = remoteBackup({});
+  doc.turntableProgress = { linear: [{ not: 'an item' }] };
+  await pull(doc);
+  assert.match(getBackupStatus().lastError.message, /skipped/);
 });
 
 /* ================= RF25 (docs/12_REFINE.md): stale backup devices ================= */

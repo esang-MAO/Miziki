@@ -220,6 +220,26 @@ test('validateDoc: a missing phasePlayCountsByDay/albumPlayCountsByDay/seasonSum
   assert.equal(validateDoc(bad), true);
 });
 
+// One play puts a month number in the Console turntable's progress. A check
+// that took only strings turned that whole backup away on every other device.
+test('a backup holding the Console turntable\'s month numbers is read, and the months union', () => {
+  const months = list => ({ turntableProgress: { 'console:2026-winter': list, slate: ['winter'] } });
+  const b = toDoc(baseLocal('b', Object.assign({ trackPlayCounts: { k1: 3 } }, months([11, 0]))));
+  assert.equal(validateDoc(b), true);
+  const merged = fromDocs(baseLocal('a', months([11])), [b]);
+  assert.equal(merged.unreadableRows, 0);
+  assert.equal(merged.totals.counters.trackPlayCounts.k1, 3);
+  assert.deepEqual(merged.totals.turntableProgress['console:2026-winter'], [0, 11]);
+});
+
+test('a progress set holding anything but strings and whole numbers is still refused, and counted', () => {
+  [[{}], [null], [1.5], [-1], 'nope'].forEach(bad => {
+    const b = toDoc(baseLocal('b', { turntableProgress: { linear: bad } }));
+    assert.equal(validateDoc(b), false, JSON.stringify(bad));
+    assert.equal(fromDocs(baseLocal('a'), [b]).unreadableRows, 1);
+  });
+});
+
 // ---- GS2 (docs/30_GROOVES_AND_SHELF.md): the played-through log --------
 // unionById by the entry's own id, the same shape rareUnlocked/achievements/
 // collection above already get, just one level deeper (a flat id-keyed map
