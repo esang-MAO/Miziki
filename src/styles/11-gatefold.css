@@ -28,6 +28,10 @@
    needed there at all. */
 .gatefold{position:fixed;inset:0;z-index:30;display:none;overflow:hidden;
   --gf-cover-top:58px;
+  /* The cover's bottom edge on the screen. The cover grows with the phone
+     (--gf-page-scale) and what sits under it doesn't, so it's all placed
+     from here. */
+  --gf-cover-foot:calc((var(--gf-cover-top) + var(--gf-panel-size,350px)) * var(--gf-page-scale,1));
   background:linear-gradient(170deg,var(--sky1) 0%,var(--sky2) 62%,var(--sky3) 100%)}
 .gatefold.open{display:block}
 /* Ken, 2026-10-23 (follow-up): the sleeve-interior panels' fixed dark
@@ -282,7 +286,7 @@
 @media (prefers-reduced-motion:reduce){ .gf-back-cover-stage{transition:opacity .15s linear} }
 /* "Two dots under the sleeve show Front/Back" -- sits just past the
    cover's own bottom edge. */
-.gf-flip-dots{position:absolute;left:50%;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 14px);
+.gf-flip-dots{position:absolute;left:50%;top:calc(var(--gf-cover-foot) + 5px);
   transform:translateX(-50%);display:flex;justify-content:center;gap:6px;
   opacity:0;transition:opacity .15s;pointer-events:none}
 .gatefold.gf-chrome-in .gf-flip-dots{opacity:1}
@@ -292,7 +296,7 @@
    plain icon button (Ken, 2026-11-09: "the flip cover button should just
    be a flip icon," not a labeled pill), same reachable-by-Tab role as
    before, just drawn as a circle. */
-.gf-turn-over{position:absolute;left:50%;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 15px);
+.gf-turn-over{position:absolute;left:50%;top:calc(var(--gf-cover-foot) + 15px);
   transform:translateX(-50%);opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-turn-over{opacity:1}
 /* GF13 fix 3: flipping to the back cover means nothing while looking at
@@ -307,7 +311,7 @@
    it, each a chevron and the neighbour's title cut with an ellipsis. At an
    end the button keeps its space (visibility) so the flip button never
    moves; on the inside-left panel they hide with the flip button. */
-.gf-step{position:absolute;top:calc(var(--gf-cover-top,58px) + var(--gf-panel-size,350px) + 15px);
+.gf-step{position:absolute;top:calc(var(--gf-cover-foot) + 15px);
   display:flex;align-items:center;gap:6px;min-height:44px;max-width:min(calc(50% - 44px), 220px);
   padding:0 8px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:var(--fs-caption);
   opacity:0;pointer-events:none;transition:opacity .15s}
@@ -496,7 +500,7 @@
 /* GS3: the paper chip that rode on these strips ("‹ Inside" /
    "Tracks ›", sideways) is gone -- the top bar's Tracks | Inside switch
    names both sides now. The strips stay as tap and swipe edges. */
-.gf-info{position:absolute;left:20px;right:20px;top:472px;opacity:0;transition:opacity .15s}
+.gf-info{position:absolute;left:20px;right:20px;top:calc(var(--gf-cover-foot) + 64px);opacity:0;transition:opacity .15s}
 .gatefold.gf-chrome-in .gf-info{opacity:1}
 /* UN8 (docs/36_UNIFORMITY.md): two lines (record facts, then file facts)
    under the flip button, centred -- margin replaces the old single line's

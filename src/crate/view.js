@@ -11,7 +11,7 @@ import { clamp } from '../util/math.js';
 import { REDUCED } from '../util/motion.js';
 import { isDesktopShell } from '../util/viewport.js';
 import { CRATE_ORIGIN_Y, CRATE_PALETTE, CRATE_VISIBLE_A, CRATE_DPR, CRATE_DEPTH_SPREAD } from './constants.js';
-import { flowPose, flowZIndex } from './geometry.js';
+import { cardSizeForStage, flowPose, flowZIndex } from './geometry.js';
 import { isAlbumSealed, buildSealOverlay, sealedQuietPlay } from '../library/sealed.js';
 import { thumbURL } from '../library/thumbs.js';
 import { setQueue } from '../player/queue.js';
@@ -542,6 +542,17 @@ function renderFlatList(host, model, section){
   host.appendChild(list);
 }
 
+// On a short phone the stage is shorter than a full-size record, so the
+// record gets smaller instead of losing its bottom half.
+let onCardSize = null;   // the drawn crate's own redraw, set by renderCrate()
+function fitCrateCard(stageH){
+  const root = document.documentElement.style, was = currentCardSize();
+  root.removeProperty('--crate-card-size');
+  const full = currentCardSize(), size = isDesktopShell() ? full : cardSizeForStage(stageH, full, CRATE_ORIGIN_Y);
+  if(size < full) root.setProperty('--crate-card-size', size + 'px');
+  if(size !== was && onCardSize) onCardSize();
+}
+
 // the stage is a fixed height regardless of viewport, so on a short screen
 // it (plus the info panel below it) can run into the (fixed-position) mini
 // player — shrink the stage by however much the mini player + tabbar
@@ -620,6 +631,7 @@ export function applyCrateMiniInset(){
   // on a truly cramped screen the card clips a little more instead.
   const stageHeight = Math.max(0, available);
   stage.style.height = stageHeight + 'px';
+  fitCrateCard(stageHeight);
   // the rail is a sibling of the stage, absolutely positioned against
   // .crate-wrap rather than sized to the stage, so it has to be sized and
   // positioned here explicitly to track a dynamic stage height — otherwise
@@ -644,7 +656,7 @@ export function renderCrate(host){
   // CL3: a record finished (or aged out) since the model was built
   if(crateLatelyStale(S.crate.model)) invalidateCrateModel();
   const model = ensureCrateModel();
-  crateHandle = null; onPlatterChange = null;
+  crateHandle = null; onPlatterChange = null; onCardSize = null;
   // CL6: sample any cover the colour crate hasn't seen yet, in the background
   if(model.group === 'colour') runCrateColourPass([...model.byAlbumId.keys()]);
   onPulledChange(null);
@@ -722,12 +734,8 @@ export function renderCrate(host){
   // recomputed every frame (CRATE spec §4, "Now playing")
   const nowPlayingIdx = model.items.findIndex(isNowPlayingAlbum);
 
-  // D5 (docs/DESKTOP_LAYOUT.md): read once per render, not per frame — the
-  // card's own CSS size only ever changes on a breakpoint crossing (see
-  // currentCardSize()'s own comment for why a bare resize isn't separately
-  // re-synced), the same assumption applyCrateMiniInset()'s own measurements
-  // already make about .crate-stage's rendered width/height.
-  const cardSize = currentCardSize();
+  // D5 (docs/DESKTOP_LAYOUT.md): read once here and again when fitCrateCard()
+  // changes it, not per frame.
   // CR1 (docs/13_CRATE.md): CRATE_DEPTH_SPREAD is crate-only — folded in
   // here, after the D5 desktop-card-size ratio, rather than into
   // flowPose() itself, so the launch intro's own call (which never reads
@@ -735,7 +743,8 @@ export function renderCrate(host){
   // this value, combined with CRATE_ORIGIN_Y and the taller --crate-stage-h,
   // is what keeps six receding record tops inside the stage instead of
   // clipped by its overflow:hidden.
-  const cardSpread = (cardSize / BASE_CRATE_CARD_SIZE) * CRATE_DEPTH_SPREAD;
+  const readSpread = () => (currentCardSize() / BASE_CRATE_CARD_SIZE) * CRATE_DEPTH_SPREAD;
+  let cardSpread = readSpread();
 
   const wrap = el('div','crate-wrap');
   // LB5 (docs/36A_LIBRARY_AND_LAUNCH.md decision 12): this header row no
@@ -979,7 +988,7 @@ export function renderCrate(host){
         const dot = document.createElement('div'); dot.className = 'crate-now-dot'; card.appendChild(dot);
       }
       const sealed = isAlbumSealed(item.albumId);
-      if(sealed) card.appendChild(buildSealOverlay(cardSize, item.albumId, item.addedAt));
+      if(sealed) card.appendChild(buildSealOverlay(currentCardSize(), item.albumId, item.addedAt));
       else {
         // RW7 (docs/23_RHYTHM_AND_WEAR.md): wear sits alongside metals (it
         // doesn't replace them), is never shown on a sealed record (the
@@ -1932,7 +1941,9 @@ export function renderCrate(host){
   updateHeaderLeft();
   refreshSectionHeaderUI();
   rebuildPeeks();
+  cardSpread = readSpread();
   draw(0);
+  onCardSize = () => { cardSpread = readSpread(); draw(0); };
   // info started out empty when applyCrateMiniInset() first ran above, so
   // its height was measured at the CSS min-height floor rather than its
   // real content height (title + artist + meta, sometimes a wrapped "Now

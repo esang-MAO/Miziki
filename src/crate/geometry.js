@@ -7,6 +7,15 @@
    so it passes 0 here; crate: CRATE_ORIGIN_Y, passed explicitly since the
    crate card sits at `top:0` and reads its vertical position from
    `pose.y`). */
+// The front record's bottom edge sits `originY` plus this much of its size
+// down the stage: drawn at 0.86 scale from its middle.
+const FRONT_FOOT = 0.5 + 0.86 / 2;
+// The largest card, up to `full`, whose front record shows whole in a stage
+// this tall, with a little air under it for its shadow.
+export function cardSizeForStage(stageH, full, originY){
+  return Math.max(60, Math.min(full, Math.floor((stageH - originY - 8) / FRONT_FOOT)));
+}
+
 export function flowPose(a, d, speed, opts){
   opts = opts || {};
   const originY = opts.originY || 0, spread = opts.spread == null ? 1 : opts.spread;

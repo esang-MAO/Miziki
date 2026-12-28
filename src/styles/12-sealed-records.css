@@ -69,8 +69,10 @@
 .seal-wrap.seal-lifting{transition:transform .42s ease-in,opacity .42s ease-in;
   transform:translateY(-100%);opacity:0}
 .seal-wrap.seal-fading{transition:opacity .15s;opacity:0}
-.new-tag{display:inline-block;color:var(--on-dark);font-family:var(--data);font-size:var(--fs-caption);
-  letter-spacing:.1em;border:1px solid var(--cream);border-radius:3px;padding:1px var(--sp-1);margin-left:6px;vertical-align:1px}
+.new-tag{display:inline-block;color:var(--paper);font-family:var(--data);font-size:var(--fs-caption);
+  letter-spacing:.1em;border:1px solid currentColor;border-radius:3px;padding:1px var(--sp-1);margin-left:6px;vertical-align:1px}
+/* a song's row: before the artist, where a long name can't push it out */
+.t-name .new-tag{margin:0 6px 0 0}
 
 /* GF8 (docs/29_GATEFOLD.md): the sealed front -- a sealed album's own
    cover, under shrink wrap, peeled from the top-right corner instead of

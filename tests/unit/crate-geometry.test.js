@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { flowPose, flowZIndex } from '../../src/crate/geometry.js';
+import { cardSizeForStage, flowPose, flowZIndex } from '../../src/crate/geometry.js';
 
 // crate/geometry.js has no imports of its own and no DOM-dependent top
 // level -- shared, pure 3D-pose math used by both src/launch/intro.js and
@@ -51,4 +51,18 @@ test('flowZIndex: closest card (a=0) stacks highest, farther cards stack lower, 
   assert.ok(flowZIndex(0) > flowZIndex(1));
   assert.ok(flowZIndex(1) > flowZIndex(5));
   assert.equal(flowZIndex(9), flowZIndex(20), 'z-index floors out past |a|=9');
+});
+
+test('cardSizeForStage: the front record always ends inside the stage, and never grows past full size', () => {
+  const originY = 15, foot = (stage, size) => {
+    const pose = flowPose(0, 0, 0, {originY});
+    return pose.y + size / 2 + size * pose.scale / 2;   // drawn from its middle
+  };
+  for(let stage = 100; stage < 600; stage += 7){
+    const size = cardSizeForStage(stage, 278, originY);
+    assert.ok(size <= 278);
+    assert.ok(foot(stage, size) <= stage - 7, `cut off at ${stage}`);
+  }
+  assert.equal(cardSizeForStage(436, 278, originY), 278, 'a normal phone keeps the full size');
+  assert.equal(cardSizeForStage(0, 278, originY), 60, 'never nothing');
 });
