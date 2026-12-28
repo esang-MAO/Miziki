@@ -42,7 +42,7 @@ mock.module(new URL('../../src/sync/images.js', import.meta.url).href, {
 });
 
 const { S } = await import('../../src/state.js');
-const { storage, meta, overlays: overlaysRepo } = await import('../../src/storage/repo.js');
+const { storage, meta, overlays: overlaysRepo, achievements, collection } = await import('../../src/storage/repo.js');
 const { toDoc, SCHEMA_VERSION } = await import('../../src/sync/backup-doc.js');
 const { pullBackupOnForeground, getBackupStatus } = await import('../../src/sync/backup.js');
 const { trackIdentityKey, albumKey } = await import('../../src/record-art/tiers.js');
@@ -171,13 +171,15 @@ test('RF19 pt4: a fresh fake-indexeddb device reconstructs playlists, stats, ach
     albumOrder: { [albKey]: [remoteLocalId] },
     trackPlayCounts: { [trackKey]: 11 },
     sessionCounts: { [albKey]: 4 },
-    achievements: { [albKey]: { tier: 'gold' } },
-    collection: { [albKey]: { variant: 'rare' } },
+    achievements: { [albKey]: { albumId: albKey, tier: 'gold' } },
+    collection: { [albKey]: { albumId: albKey, variant: 'rare' } },
     // PRESSINGS_110 PR7 (docs/PRESSINGS_110.md §8): zoetropeUnlocked is the
     // same union-of-flags shape as rareUnlocked right above it -- confirm
     // it round-trips through the real pull/apply/persist path the same way.
     zoetropeUnlocked: { [albKey]: true },
     zoetropeDayProgress: { [albKey]: ['2020-01-01', '2020-01-02', '2020-01-03'] },
+    // what any real listening leaves behind: a month number
+    turntableProgress: { 'console:2020-winter': [0], slate: ['winter'] },
     sealedIds: [albKey],
     overlaysRaw: [{ id: remoteLocalId, fields: { title: 'Nightdrive (Remaster)' }, editedAt: 500 }],
   });
@@ -196,8 +198,8 @@ test('RF19 pt4: a fresh fake-indexeddb device reconstructs playlists, stats, ach
   assert.deepEqual(S.albumOrder[albKey], [track.id]);
   assert.equal(S.mergedStats.trackPlayCounts[trackKey], 11);
   assert.equal(S.mergedStats.sessionCounts[albKey], 4);
-  assert.deepEqual(S.achievements[albKey], { tier: 'gold' });
-  assert.deepEqual(S.collection[albKey], { variant: 'rare' });
+  assert.equal(S.achievements[albKey].tier, 'gold');
+  assert.equal(S.collection[albKey].variant, 'rare');
   assert.equal(S.zoetropeUnlocked[albKey], true);
   assert.deepEqual(S.zoetropeDayProgress[albKey], ['2020-01-01', '2020-01-02', '2020-01-03']);
   assert.ok(S.sealed.has(albKey), 'the remote seal was adopted');
@@ -235,6 +237,10 @@ test('RF19 pt4: a fresh fake-indexeddb device reconstructs playlists, stats, ach
   assert.equal(typeof await meta.get('deviceId'), 'string');
   const overlayAfterReopen = await overlaysRepo.get(track.id);
   assert.equal(overlayAfterReopen.fields.title, 'Nightdrive (Remaster)');
+  assert.deepEqual((await achievements.all()).map(r => [r.albumId, r.tier]), [[albKey, 'gold']], 'restored metals survive closing the app');
+  assert.deepEqual((await collection.all()).map(r => [r.albumId, r.variant]), [[albKey, 'rare']]);
+  assert.deepEqual((await meta.get('playlists')).map(p => [p.name, p.items]), [['Night Shift', [track.id]]]);
+  assert.deepEqual(await meta.get('turntableProgress'), { 'console:2020-winter': [0], slate: ['winter'] });
 
   DB.db.close();
 });

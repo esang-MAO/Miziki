@@ -79,7 +79,7 @@ Long-term plan: finish modularizing the codebase, build out the Supabase social 
   | `rareUnlocked`, `achievements`, `collection` | backed up | union; earliest earned date wins on overlap |
   | `S.playedThrough` (GS2, docs/30_GROOVES_AND_SHELF.md) — one entry per completed side | backed up | union by the entry's own id; collisions are effectively impossible, so there's no tiebreak to make |
   | `S.turntablesFound` (ST4, docs/32_SHELF_AND_TURNTABLES.md) — `{id: {foundAt, phase}}` | backed up | union; earliest `foundAt` wins on overlap, same rule as `rareUnlocked`/`achievements` |
-  | `S.turntableProgress` (ST4) — each earning rule's own `{key: [item,...]}` progress set | backed up | union of sets per key, same rule as `zoetropeDayProgress` |
+  | `S.turntableProgress` (ST4) — each earning rule's own `{key: [item,...]}` progress set (strings, except the Console's month numbers) | backed up | union of sets per key, same rule as `zoetropeDayProgress` |
   | `S.firstEverPlayedAt` (ST4) — a single account-wide timestamp, the Slate turntable's own milestone | backed up | min, the scalar twin of `albumFirstPlayed`'s per-album min |
   | `S.sealed` | backed up | broken anywhere stays broken everywhere |
   | `sessions` store (in-progress play-through) | device-only, excluded | merging two devices' in-progress sessions could corrupt the completion rule; nothing durable is lost since a session only affects anything persistent once it completes |
