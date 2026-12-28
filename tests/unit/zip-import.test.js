@@ -175,6 +175,27 @@ test('songs with no names inside them take the zip\'s', async () => {
   assert.deepEqual(S.tracks[0].tags, { title: 'Salt Hour', artist: 'Nala Sorel', album: 'Low Tide', albumArtist: 'Nala Sorel', track: 2, disc: 0 });
 });
 
+// An AIFF keeps its tags after the sound (library/tags/aiff.js).
+function aiff(tags){
+  const be = n => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+  const chunk = (id, data) => Buffer.concat([Buffer.from(id), be(data.length), data, Buffer.alloc(data.length % 2)]);
+  const frames = Buffer.concat(Object.entries(tags).map(([id, v]) => Buffer.concat([Buffer.from(id), be(v.length + 1), Buffer.alloc(3), Buffer.from(v)])));
+  const id3 = Buffer.concat([Buffer.from('ID3\x03\0\0'), Buffer.from([0, 0, frames.length >> 7, frames.length & 127]), frames]);
+  const body = Buffer.concat([Buffer.from('AIFF'), chunk('COMM', Buffer.alloc(18)), chunk('SSND', Buffer.alloc(3000)), chunk('ID3 ', id3)]);
+  return Buffer.concat([Buffer.from('FORM'), be(body.length), body]);
+}
+test('AIFF songs keep their own names, added loose or in a zip; a file already here is passed over', async () => {
+  const songs = ['aif', 'aiff'].map((ext, i) => new File([aiff({ TIT2: TITLES[i], TPE1: 'Nala', TALB: 'Tide', TRCK: String(i + 1) })], (i + 1) + '.' + ext));
+  await addFiles(songs);
+  assert.deepEqual(S.tracks.map(t => [t.tags.title, t.tags.artist, t.tags.album, t.tags.track]), [['Salt', 'Nala', 'Tide', 1], ['Lamp', 'Nala', 'Tide', 2]]);
+  S.tracks[0].tags = { title: '1', artist: 'Unknown Artist', album: 'Unknown Album', albumArtist: 'Unknown Artist', track: 0, disc: 0 };
+  await addFiles(songs);
+  assert.deepEqual([S.tracks.length, S.tracks[0].tags.album], [2, 'Unknown Album']);
+  S.tracks = [];
+  await addFiles([zipFile('Someone - Else.zip', [['Someone - Else - 01 Wrong.aiff', aiff({ TIT2: 'Salt', TPE1: 'Nala', TALB: 'Tide', TRCK: '1' })]])]);
+  assert.deepEqual([S.tracks[0].tags.title, S.tracks[0].tags.album], ['Salt', 'Tide']);
+});
+
 test('a new edition from a zip is asked about once, like any other import', async () => {
   S.tracks = TITLES.map((t, i) => have(t, i + 1));
   await addFiles([zipFile('Nala - Tide (Deluxe).zip', songs({ album: 'Tide (Deluxe)' }, [...TITLES, 'Bell']))]);

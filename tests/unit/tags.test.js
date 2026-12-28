@@ -599,6 +599,55 @@ test('LI7: every byte-offset truncation of a WAV fixture (with LIST/INFO) never 
   sweepTruncations(buf, 'WAV');
 });
 
+// -- AIFF: chunks, with the ID3 one at the end, after the sound --
+const aiffChunk = (id, payload, pad = true) => concatBytes([asciiBytes(id), u32beBytes(payload.length), payload,
+  new Uint8Array(pad && payload.length % 2 ? 1 : 0)]);
+function buildAiffFile({ frames = [], sound = new Uint8Array(4000), id = 'ID3 ', pad = true, type = 'AIFF' } = {}){
+  const comm = new Uint8Array(18);
+  comm[1] = 2; comm[7] = 16;   // 2 channels, 16 bits
+  const chunks = [aiffChunk('COMM', comm), aiffChunk('SSND', sound, pad)];
+  if(frames.length) chunks.push(aiffChunk(id, new Uint8Array(buildID3File(frames))));
+  const body = concatBytes([asciiBytes(type), ...chunks]);
+  return concatBytes([asciiBytes('FORM'), u32beBytes(body.length), body]).buffer;
+}
+const AIFF_FRAMES = [id3Frame('TIT2', 0, 'Salt'), id3Frame('TPE1', 0, 'Nala'), id3Frame('TALB', 0, 'Tide'), id3Frame('TRCK', 0, '3/9'),
+  id3Frame('TYER', 0, '2024'), id3Frame('TCON', 0, 'Ambient'), apicFrame('image/jpeg', new Uint8Array([9,8,7,6]))];
+const AIFF_TAGS = { title: 'Salt', artist: 'Nala', album: 'Tide', albumArtist: 'Nala', track: 3, disc: 0 };
+
+test('AIFF: names, details and cover are read from the end of the file, however long the sound is', async () => {
+  for(const [name, sound] of [['short', 4000], ['past the first 4 MB', 5000000]]){
+    const buf = buildAiffFile({ frames: AIFF_FRAMES, sound: new Uint8Array(sound) });
+    assert.deepEqual(readTags(buf, 'x.aiff'), AIFF_TAGS, name);
+    const d = readDetails(buf);
+    assert.deepEqual([d.year, d.genre], [2024, 'Ambient'], name);
+    assert.deepEqual([...new Uint8Array(await findArtworkBlob(buf).arrayBuffer())], [9,8,7,6], name);
+  }
+});
+
+test('AIFF: the letters "ID3" inside the sound are not the tags', () => {
+  const sound = new Uint8Array(4000);
+  sound.set(new Uint8Array(buildID3File([id3Frame('TIT2', 0, 'Noise')])), 100);
+  assert.deepEqual(readTags(buildAiffFile({ frames: AIFF_FRAMES, sound }), 'x.aiff'), AIFF_TAGS);
+  assert.equal(readTags(buildAiffFile({ sound }), 'x.aiff').title, 'x');
+});
+
+test('AIFF: a lower-case chunk name, AIFC, and an odd length with or without its spare byte', () => {
+  const odd = new Uint8Array(4001);
+  for(const o of [{ id: 'id3 ' }, { type: 'AIFC' }, { sound: odd }, { sound: odd, pad: false }]){
+    assert.deepEqual(readTags(buildAiffFile({ frames: AIFF_FRAMES, ...o }), 'x.aif'), AIFF_TAGS, Object.keys(o).join());
+  }
+});
+
+test('AIFF: with no tags it is named by its file, as before', () => {
+  for(const name of ['Salt.aif', 'Salt.aiff']) assert.deepEqual(readTags(buildAiffFile(), name),
+    { title: 'Salt', artist: 'Unknown Artist', album: 'Unknown Album', albumArtist: 'Unknown Artist', track: 0, disc: 0 });
+  assert.equal(findArtworkBlob(buildAiffFile()), null);
+});
+
+test('every byte-offset truncation of an AIFF fixture never throws or hangs', () => {
+  sweepTruncations(buildAiffFile({ frames: AIFF_FRAMES, sound: new Uint8Array(60) }), 'AIFF');
+});
+
 test('LI7: every byte-offset truncation of an MP4 fixture (with covr) never throws or hangs', () => {
   const buf = buildMp4File({title: 'MP4 Title', cover: {kind: 'jpeg', data: new Uint8Array([1,2,3,4,5,6,7,8])}});
   sweepTruncations(buf, 'MP4');

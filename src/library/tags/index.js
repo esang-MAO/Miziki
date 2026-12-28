@@ -11,6 +11,7 @@ import { mp4Info, mp4Tags, mp4Details, mp4Cover } from './mp4.js';
 import { mp3Info } from './mp3.js';
 import { id3Tags, id3Details, id3Apic } from './id3.js';
 import { wavTags, wavDetails } from './wav.js';
+import { aiffId3At } from './aiff.js';
 
 export { emptyDetails };
 
@@ -82,11 +83,7 @@ function readTags(buf, filename){
     else if(txt(b,4,4) === 'ftyp') t = mp4Tags(b);
     else if(txt(b,0,3) === 'ID3') t = id3Tags(b, 0);
     else if(tag === 'RIFF') t = wavTags(b);
-    else if(tag === 'FORM'){
-      for(let i = 12; i < Math.min(b.length - 10, 2000000); i++){
-        if(b[i]===0x49 && b[i+1]===0x44 && b[i+2]===0x33){ t = id3Tags(b, i); break; }
-      }
-    }
+    else if(tag === 'FORM'){ const at = aiffId3At(b); if(at > 0) t = id3Tags(b, at); }
   }catch(_e){}  // malformed/truncated tag bytes -- expected (LI7 covers hardening this further), not logged
   return {
     title: clean(t.title) || filename.replace(/\.[^.]+$/,''),
@@ -105,11 +102,7 @@ function readDetails(buf){
     if(txt(b,4,4) === 'ftyp') return mp4Details(b);
     if(txt(b,0,3) === 'ID3') return id3Details(b, 0);
     if(tag === 'RIFF') return wavDetails(b);
-    if(tag === 'FORM'){
-      for(let i = 12; i < Math.min(b.length - 10, 2000000); i++){
-        if(b[i]===0x49 && b[i+1]===0x44 && b[i+2]===0x33) return id3Details(b, i);
-      }
-    }
+    if(tag === 'FORM'){ const at = aiffId3At(b); if(at > 0) return id3Details(b, at); }
   }catch(_e){}  // malformed/truncated tag bytes -- expected (LI7 covers hardening this further), not logged
   return emptyDetails();
 }
@@ -120,8 +113,9 @@ function findArtworkBlob(buf){
     if(txt(b,0,4) === 'fLaC') return flacPicture(b);
     if(txt(b,4,4) === 'ftyp') return mp4Cover(b);
     if(txt(b,0,3) === 'ID3')  return id3Apic(b, 0);
-    if(txt(b,0,4) === 'RIFF' || txt(b,0,4) === 'FORM'){
-      // some encoders bolt an ID3 chunk onto WAV/AIFF; most do not
+    if(txt(b,0,4) === 'FORM'){ const at = aiffId3At(b); return at > 0 ? id3Apic(b, at) : null; }
+    if(txt(b,0,4) === 'RIFF'){
+      // some encoders bolt an ID3 chunk onto WAV; most do not
       for(let i = 12; i < Math.min(b.length - 10, 4000000); i++){
         if(b[i]===0x49 && b[i+1]===0x44 && b[i+2]===0x33){
           const url = id3Apic(b, i); if(url) return url;
