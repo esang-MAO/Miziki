@@ -16,6 +16,9 @@ import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { sheetHeader } from '../ui/parts.js';
 import { setPathNote } from '../ui/path-note.js';
 
+// What "Not saved" means, for a zip's songs and loose files alike.
+export const NOT_SAVED_WHY = 'There may be no room left on this device, and they\u2019ll be gone once you close Miziki.';
+
 export const specOf = compactFormatLabel;   // "FLAC 24/96", "MP3"
 const baseName = path => path.split('/').pop();
 
@@ -191,7 +194,7 @@ export function zipSentence(z){
     + (z.added + z.replaced ? 'it' : album) + ' again to get ' + (them ? 'them.' : 'it.'));
   if(z.unplayable.length) out.push('This device can’t play ' + list(titles(z.unplayable)) + '.');
   if(z.tooLong.length) out.push('Too long to play in the web version of Miziki: ' + list(titles(z.tooLong)) + '.');
-  if(z.notSaved.length) out.push('Not saved on this device: ' + list(titles(z.notSaved)) + '.');
+  if(z.notSaved.length) out.push('Not saved on this device: ' + list(titles(z.notSaved)) + '. ' + NOT_SAVED_WHY);
   return out.join(' ');
 }
 

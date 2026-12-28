@@ -431,10 +431,15 @@ const deleteAccount = () => guarded(async () => {
   return { ok: true };
 });
 
+// Every profile column but listening_rhythm, which the table no longer gives
+// out (038_listening_rhythm_private.sql): select('*') would be refused. The
+// rhythm is read through getListeningRhythm(), which checks who's asking.
+const PROFILE_COLUMNS = 'id, handle, display_name, bio, avatar_url, visibility, created_at, '
+  + 'show_digging_list, shelf_finish, turntable, shelf_wood';
 // Asked on every Profile visit, so signed out it answers without a client.
 const getMyProfile = async () => (X.enabled && !X.userId ? { ok: true, profile: null } : readMyProfile());
 const readMyProfile = () => guarded(async () => {
-  const row = await q(X.sb.from('profiles').select('*').eq('id', X.userId).maybeSingle());
+  const row = await q(X.sb.from('profiles').select(PROFILE_COLUMNS).eq('id', X.userId).maybeSingle());
   X.profile = row || null;
   return { ok: true, profile: X.profile };
 });
@@ -452,7 +457,7 @@ const createProfile = ({ handle, displayName }) => guarded(async () => {
   if (RESERVED_HANDLES.has(h)) return fail('handle_reserved', 'That handle is reserved.');
   const dn = displayName ? cps(String(displayName).trim()).slice(0, 50).join('') : null;
   const { data, error } = await X.sb.from('profiles')
-    .insert({ id: X.userId, handle: h, display_name: dn || null }).select().single();
+    .insert({ id: X.userId, handle: h, display_name: dn || null }).select(PROFILE_COLUMNS).single();
   if (error) {
     if (error.code === '23505') return fail('handle_taken', 'That handle is taken.');
     if (error.code === 'P0001') return fail('handle_reserved', 'That handle is reserved.');
@@ -503,7 +508,7 @@ const updateProfile = patch => guarded(async () => {
     if (RESERVED_HANDLES.has(h)) return fail('handle_reserved', 'That handle is reserved.');
     allowed.handle = h;
   }
-  const { data, error } = await X.sb.from('profiles').update(allowed).eq('id', X.userId).select().single();
+  const { data, error } = await X.sb.from('profiles').update(allowed).eq('id', X.userId).select(PROFILE_COLUMNS).single();
   if (error) {
     if (error.code === '23505') return fail('handle_taken', 'That handle is taken.');
     if (error.code === 'P0001') return fail('handle_reserved', 'That handle is reserved.');
@@ -521,11 +526,9 @@ const updateProfile = patch => guarded(async () => {
 // field already does, not a second write path of its own.
 const setListeningRhythm = payload => (X.socialOn ? updateProfile({ listeningRhythm: payload }) : Promise.resolve(socialOff()));
 // Reads someone else's (or, trivially, your own) shared value through
-// the new get_listening_rhythm() RPC (007_rhythm.sql) -- never a direct
-// `.from('profiles').select('listening_rhythm')`, since profiles_select
-// is deliberately blanket and the RPC is where the crate's own
-// visibility check actually lives for this one column; see that
-// migration's own comment for why. Returns `rhythm: null` for an owner
+// the get_listening_rhythm() RPC (007_rhythm.sql), where the crate's own
+// visibility check lives for this one column. The table itself refuses it
+// (038_listening_rhythm_private.sql), the owner included. Returns `rhythm: null` for an owner
 // who hasn't shared one, isn't visible to this viewer, or isn't signed
 // in at all -- the same "absent, not denied" shape can_view()'s own
 // callers already use, never an error for the ordinary "nothing to
@@ -1151,7 +1154,7 @@ async function relationship(otherId) {
 /** Everything the friend-profile screen needs, in one round trip fan-out. */
 const loadProfile = handle => guarded(async () => {
   const h = String(handle || '').trim().toLowerCase().replace(/^@/, '');
-  const profile = await q(X.sb.from('profiles').select('*').eq('handle', h).maybeSingle());
+  const profile = await q(X.sb.from('profiles').select(PROFILE_COLUMNS).eq('handle', h).maybeSingle());
   if (!profile) return fail('not_found', 'No such crate.');
   const isMe = profile.id === X.userId;
   const rel = isMe ? { following: 'self', followsYou: false } : await relationship(profile.id);

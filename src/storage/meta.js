@@ -2,6 +2,7 @@ import { S, touchBackupKey } from '../state.js';
 import { $ } from '../util/dom.js';
 import { storage, meta } from './repo.js';
 import { serializePrefs, parsePrefs, shareStyleFrom } from './prefs.js';
+import { DEFAULT_PREFS } from './default-prefs.js';
 import { setMode } from '../audio/mode.js';
 import { applyCharacter, applyLoudnessNorm, applyEQ, applyMonoBalance, applyDeviceVolume, balanceCaptionFor } from '../audio/engine.js';
 import { applyVolume } from '../sundown/location.js';
@@ -36,14 +37,16 @@ export function queueSave(){
 // blob against the last one it actually saved and stamps only the keys
 // that changed — still real per-key granularity, just computed here rather
 // than at each setting's own UI.
-let lastSavedPrefs = null;
+// Before the first save it is the defaults: a setting nobody touched is not
+// a choice, and a stamp on it would beat the real one in a backup.
+let lastSavedPrefs = DEFAULT_PREFS;
 function touchChangedPrefKeys(nextPrefs){
-  const prev = lastSavedPrefs || {};
+  const prev = lastSavedPrefs;
   const keys = new Set([...Object.keys(prev), ...Object.keys(nextPrefs)]);
   keys.forEach(k => {
     if(JSON.stringify(prev[k]) !== JSON.stringify(nextPrefs[k])) touchBackupKey('prefs', k);
   });
-  lastSavedPrefs = nextPrefs;
+  lastSavedPrefs = JSON.parse(JSON.stringify(nextPrefs));   // a copy: eq and char are S's own live objects
 }
 
 async function saveMeta(){
@@ -112,6 +115,16 @@ export async function restoreMeta(){
     lastSavedPrefs = pr;
     applyPrefs(parsePrefs(pr));
   }
+}
+
+// The settings a backup brought, the first time this device signs in to the
+// account (main.js, on sync/backup.js's 'settings'). Saved, but not as
+// changes made here: they keep the stamps of the device that made them.
+export async function adoptPrefs(raw){
+  applyPrefs(parsePrefs(raw));
+  const next = serializePrefs(S);
+  lastSavedPrefs = JSON.parse(JSON.stringify(next));
+  await meta.put('prefs', next);
 }
 
 function applyPrefs(p){
@@ -197,8 +210,7 @@ function applyPrefs(p){
   applyLargerText();
   // ST3: no UI side effect here either -- the profile screen/shelf unit
   // read S.shelfFinish fresh every time they render.
-  if(p.shelfFinish === 'walnut' || p.shelfFinish === 'oak' || p.shelfFinish === 'teak'
-    || p.shelfFinish === 'ash' || p.shelfFinish === 'black' || p.shelfFinish === 'sky' || p.shelfFinish === 'weather') S.shelfFinish = p.shelfFinish;
+  if(p.shelfFinish) S.shelfFinish = p.shelfFinish;   // parsePrefs() let only a real one through
   // PS10: the shelf wood, same posture.
   if(p.shelfWood === 'maple' || p.shelfWood === 'oak' || p.shelfWood === 'walnut') S.shelfWood = p.shelfWood;
   // WX2 (docs/53_WEATHER.md): Live sky, same posture.

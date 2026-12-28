@@ -163,6 +163,9 @@ const {
   CONSOLE_MONTHS_TO_EARN, RADIOGRAM_PHASES_TO_EARN, DECK_SCRATCH_DAYS_TO_EARN,
 } = await import('../../src/history/sessions.js');
 
+const { albumExpectedOrder } = await import('../../src/history/sessions.js');
+const { albumKey } = await import('../../src/library/album-key.js');
+
 function resetState(overrides){
   Object.assign(S, {
     tracks: [], index: -1, curPlayed: [], curTrackDone: false, sessionActive: null,
@@ -631,6 +634,16 @@ test('sessionTrackComplete: one playedThrough entry per completed side, whole on
   const secondId = ids.find(id => S.playedThrough[id].side === 'B');
   assert.ok(secondId);
   assert.equal(S.playedThrough[secondId].whole, true);
+});
+
+test('a deluxe album counts once its own songs are played: the extras are another record', () => {
+  resetState();
+  const song = (n, title, album) => fakeTrack({ id: 'd' + n, duration: 100, tags: { title, artist: 'A', album, albumArtist: 'A', track: n, disc: 0 } });
+  const album = 'Al (Deluxe Edition)';
+  S.tracks = [song(1, 'One', album), song(2, 'Two', album), song(3, 'Three', album), song(4, 'Four', album),
+    song(5, 'One (Live)', album), song(6, 'Two (Demo)', album)];
+  const albumId = albumKey(S.tracks[0]);
+  assert.deepEqual(albumExpectedOrder(albumId), ['d1', 'd2', 'd3', 'd4']);
 });
 
 test('sessionTrackComplete: a one-sided release (splitSides null) logs only once, at whole completion', () => {

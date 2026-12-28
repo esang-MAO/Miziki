@@ -27,15 +27,21 @@ export function mp4BoxChildren(b, start, end, skipHeader){
   }
   return out;
 }
+// The index box, wherever it sits: files made in one pass (ffmpeg's own
+// default) keep it after the sound, so its place depends on the song's size.
+const mp4Moov = b => mp4BoxChildren(b, 0, b.length, 0).find(x => x.type === 'moov');
+// The box holding the names, cover and credits: moov > udta > meta > ilst.
+function mp4Ilst(b){
+  const moov = mp4Moov(b); if(!moov) return null;
+  const udta = mp4BoxChildren(b, moov.start, moov.end).find(x => x.type === 'udta'); if(!udta) return null;
+  const meta = mp4BoxChildren(b, udta.start, udta.end).find(x => x.type === 'meta'); if(!meta) return null;
+  // 'meta' carries a 4-byte version/flags field before its own children,
+  // unlike most container boxes
+  return mp4BoxChildren(b, meta.start, meta.end, 4).find(x => x.type === 'ilst') || null;
+}
 export function mp4GaplessInfo(b){
   try{
-    const top = mp4BoxChildren(b, 0, b.length, 0);
-    const moov = top.find(x => x.type === 'moov'); if(!moov) return null;
-    const udta = mp4BoxChildren(b, moov.start, moov.end).find(x => x.type === 'udta'); if(!udta) return null;
-    const meta = mp4BoxChildren(b, udta.start, udta.end).find(x => x.type === 'meta'); if(!meta) return null;
-    // 'meta' carries a 4-byte version/flags field before its own children,
-    // unlike most container boxes
-    const ilst = mp4BoxChildren(b, meta.start, meta.end, 4).find(x => x.type === 'ilst'); if(!ilst) return null;
+    const ilst = mp4Ilst(b); if(!ilst) return null;
     for(const item of mp4BoxChildren(b, ilst.start, ilst.end)){
       if(item.type !== '----') continue;
       const kids = mp4BoxChildren(b, item.start, item.end);
@@ -64,11 +70,7 @@ export function mp4GaplessInfo(b){
 export function mp4FreeformAtoms(b){
   const out = {};
   try{
-    const top = mp4BoxChildren(b, 0, b.length, 0);
-    const moov = top.find(x => x.type === 'moov'); if(!moov) return out;
-    const udta = mp4BoxChildren(b, moov.start, moov.end).find(x => x.type === 'udta'); if(!udta) return out;
-    const meta = mp4BoxChildren(b, udta.start, udta.end).find(x => x.type === 'meta'); if(!meta) return out;
-    const ilst = mp4BoxChildren(b, meta.start, meta.end, 4).find(x => x.type === 'ilst'); if(!ilst) return out;
+    const ilst = mp4Ilst(b); if(!ilst) return out;
     for(const item of mp4BoxChildren(b, ilst.start, ilst.end)){
       if(item.type !== '----') continue;
       const kids = mp4BoxChildren(b, item.start, item.end);
@@ -85,8 +87,11 @@ export function mp4FreeformAtoms(b){
 }
 
 export function mp4Info(b){
-  const lim = Math.min(b.length - 40, 4000000);
-  for(let i = 8; i < lim; i++){
+  // Only the index is searched: the same letters turn up in sound by chance.
+  // A damaged file with no index to find is searched from the start.
+  const moov = mp4Moov(b);
+  const lim = moov ? moov.end - 4 : Math.min(b.length - 40, 4000000);
+  for(let i = moov ? moov.start : 8; i < lim; i++){
     if(b[i]===0x61 && b[i+1]===0x6C && b[i+2]===0x61 && b[i+3]===0x63){        // 'alac'
       if(u32be(b, i-4) === 36){                                                 // the magic cookie
         const cs = i + 4;
@@ -101,8 +106,9 @@ export function mp4Info(b){
 }
 
 export function mp4RawAtoms(b){
-  const out = {}, lim = Math.min(b.length - 8, 8000000);
-  let ilst = -1;
+  const out = {}, box = mp4Ilst(b);
+  let ilst = box ? box.start - 4 : -1;
+  const lim = box ? 0 : Math.min(b.length - 8, 8000000);   // a damaged file is searched instead
   for(let i = 8; i < lim; i++){
     if(b[i]===0x69 && b[i+1]===0x6C && b[i+2]===0x73 && b[i+3]===0x74){ ilst = i; break; }
   }
@@ -161,7 +167,8 @@ export function mp4Details(b){
 /* ---- embedded artwork ----
    MP4/ALAC keeps it in a 'covr' atom. */
 export function mp4Cover(b){
-  for(let i = 0; i < b.length - 24; i++){
+  const ilst = mp4Ilst(b);
+  for(let i = ilst ? ilst.start : 0; i < (ilst ? ilst.end : b.length) - 24; i++){
     if(b[i]===0x63 && b[i+1]===0x6F && b[i+2]===0x76 && b[i+3]===0x72){   // 'covr'
       let p = i + 4;
       const dataSize = u32be(b,p);

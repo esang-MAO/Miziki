@@ -22,7 +22,7 @@
    readLyrics(trackId) (LY3) is what the Lyrics screen calls: it weighs
    these against a .lrc file saved in the `lyrics` store. */
 import { tracks, lyrics } from '../storage/repo.js';
-import { txt, u32be, synch, decodeText } from '../library/tags/bytes.js';
+import { txt, u32be, synch, decodeText, afterId3 } from '../library/tags/bytes.js';
 import { flacVorbisMap } from '../library/tags/flac.js';
 import { mp4BoxChildren } from '../library/tags/mp4.js';
 import { id3FindNull, id3NullWidth } from '../library/tags/id3.js';
@@ -153,7 +153,11 @@ export async function readLyricsFromBlob(blob){
     const head = await bytesAt(blob, 0, 12);
     if(txt(head, 0, 4) === 'fLaC') return await readFlac(blob);
     if(txt(head, 4, 4) === 'ftyp') return await readMp4(blob);
-    if(txt(head, 0, 3) === 'ID3') return await readId3At(blob, 0);
+    if(txt(head, 0, 3) === 'ID3'){
+      const at = afterId3(head);
+      if(txt(await bytesAt(blob, at, 4), 0, 4) === 'fLaC') return await readFlac(blob.slice(at));
+      return await readId3At(blob, 0);
+    }
     if(txt(head, 0, 4) === 'RIFF') return await readChunked(blob, true);
     if(txt(head, 0, 4) === 'FORM') return await readChunked(blob, false);
   }catch(_e){}  // a damaged file reads as having no lyrics, the same as the tag readers

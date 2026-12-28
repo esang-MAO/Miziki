@@ -4,19 +4,27 @@
    bytes (today, just src/library/import.js) goes through these four,
    plus emptyDetails (re-exported here for convenience — the same default
    details object a caller falls back to when a file has none). */
-import { txt, clean } from './bytes.js';
+import { txt, clean, afterId3 } from './bytes.js';
 import { emptyDetails } from './details.js';
 import { flacTags, flacDetails, flacPicture } from './flac.js';
 import { mp4Info, mp4Tags, mp4Details, mp4Cover } from './mp4.js';
 import { mp3Info } from './mp3.js';
 import { id3Tags, id3Details, id3Apic } from './id3.js';
-import { wavTags, wavDetails } from './wav.js';
-import { aiffId3At } from './aiff.js';
+import { wavTags, wavDetails, wavId3At } from './wav.js';
+import { aiffId3At, aiffInfo } from './aiff.js';
+import { oggInfo, oggTags, oggDetails, oggPicture } from './ogg.js';
 
 export { emptyDetails };
 
+// The file's bytes, past the ID3 tag some taggers put in front of a FLAC,
+// which would otherwise be read as an MP3.
+function bytesOf(buf){
+  const b = new Uint8Array(buf), at = afterId3(b);
+  return at && txt(b, at, 4) === 'fLaC' ? b.subarray(at) : b;
+}
+
 function readHeader(buf){
-  const b = new Uint8Array(buf), dv = new DataView(buf);
+  const b = bytesOf(buf), dv = new DataView(b.buffer, b.byteOffset, b.byteLength);
   const tag = txt(b,0,4);
   if(tag === 'fLaC'){
     const p = 18;                       // 4 magic + 4 block header + 10 into STREAMINFO
@@ -35,7 +43,7 @@ function readHeader(buf){
   }
   if(tag === 'RIFF'){
     let i = 12, fmt = null, dataSize = null;
-    while(i < Math.min(b.length - 8, 100000)){
+    while(i + 8 <= b.length){
       const id = txt(b,i,4), size = dv.getUint32(i+4, true);
       // LI7 (docs/35_LEAD_IN.md): a file truncated partway through the
       // 'fmt ' chunk's own body declares a chunk id/size that read fine,
@@ -62,13 +70,8 @@ function readHeader(buf){
       ? dataSize / bytesPerFrame / fmt.rate : null;
     return {codec:'WAV', lossless:true, ...fmt, durationSec};
   }
-  if(tag === 'FORM'){
-    for(let i = 12; i < Math.min(b.length - 8, 100000); i++){
-      if(txt(b,i,4) === 'COMM') return {codec:'AIFF', lossless:true,
-        ch:(b[i+8]<<8)|b[i+9], bits:(b[i+14]<<8)|b[i+15]};
-    }
-    return {codec:'AIFF', lossless:true};
-  }
+  if(tag === 'FORM') return aiffInfo(b);
+  if(tag === 'OggS') return oggInfo(b);
   if(txt(b,4,4) === 'ftyp') return mp4Info(b);
   const mp3 = mp3Info(b);
   if(mp3) return mp3;
@@ -78,8 +81,9 @@ function readHeader(buf){
 function readTags(buf, filename){
   let t = {};
   try{
-    const b = new Uint8Array(buf), tag = txt(b,0,4);
+    const b = bytesOf(buf), tag = txt(b,0,4);
     if(tag === 'fLaC') t = flacTags(b);
+    else if(tag === 'OggS') t = oggTags(b);
     else if(txt(b,4,4) === 'ftyp') t = mp4Tags(b);
     else if(txt(b,0,3) === 'ID3') t = id3Tags(b, 0);
     else if(tag === 'RIFF') t = wavTags(b);
@@ -97,8 +101,9 @@ function readTags(buf, filename){
 
 function readDetails(buf){
   try{
-    const b = new Uint8Array(buf), tag = txt(b,0,4);
+    const b = bytesOf(buf), tag = txt(b,0,4);
     if(tag === 'fLaC') return flacDetails(b);
+    if(tag === 'OggS') return oggDetails(b);
     if(txt(b,4,4) === 'ftyp') return mp4Details(b);
     if(txt(b,0,3) === 'ID3') return id3Details(b, 0);
     if(tag === 'RIFF') return wavDetails(b);
@@ -109,19 +114,13 @@ function readDetails(buf){
 
 function findArtworkBlob(buf){
   try{
-    const b = new Uint8Array(buf);
+    const b = bytesOf(buf);
     if(txt(b,0,4) === 'fLaC') return flacPicture(b);
+    if(txt(b,0,4) === 'OggS') return oggPicture(b);
     if(txt(b,4,4) === 'ftyp') return mp4Cover(b);
     if(txt(b,0,3) === 'ID3')  return id3Apic(b, 0);
     if(txt(b,0,4) === 'FORM'){ const at = aiffId3At(b); return at > 0 ? id3Apic(b, at) : null; }
-    if(txt(b,0,4) === 'RIFF'){
-      // some encoders bolt an ID3 chunk onto WAV; most do not
-      for(let i = 12; i < Math.min(b.length - 10, 4000000); i++){
-        if(b[i]===0x49 && b[i+1]===0x44 && b[i+2]===0x33){
-          const url = id3Apic(b, i); if(url) return url;
-        }
-      }
-    }
+    if(txt(b,0,4) === 'RIFF'){ const at = wavId3At(b); return at > 0 ? id3Apic(b, at) : null; }
   }catch(_e){}  // malformed/truncated tag bytes -- expected (LI7 covers hardening this further), not logged
   return null;
 }

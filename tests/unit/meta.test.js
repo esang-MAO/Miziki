@@ -196,6 +196,26 @@ test('restoreMeta: a saved theme of "nychthemeron" actually lands in S.theme on 
 // on the real event loop regardless of whether setTimeout is faked, so
 // ticking a fake clock here would still need a real await afterward to let
 // those settle — a plain real wait is simpler and no less deterministic.
+test('a first save stamps only the settings that were changed, and settings a backup brought are not changes made here', async () => {
+  await openFresh();
+  const { DEFAULT_PREFS } = await import('../../src/storage/default-prefs.js');
+  const { adoptPrefs } = await import('../../src/storage/meta.js');
+  const { meta } = await import('../../src/storage/repo.js');
+  await adoptPrefs(DEFAULT_PREFS);   // back to a new device, whatever the tests above saved
+  S.backupUpdatedAt.prefs = {};
+  await adoptPrefs({ ...DEFAULT_PREFS, mode: 'cassette', albumSides: true, shelfFinish: 'sky' });
+  assert.deepEqual([S.albumSides, S.shelfFinish], [true, 'sky']);
+  assert.equal((await meta.get('prefs')).albumSides, true, 'saved, for the next launch');
+  queueSave();
+  await new Promise(r => setTimeout(r, 650));
+  assert.deepEqual(Object.keys(S.backupUpdatedAt.prefs), []);
+  S.sleevePullEnabled = !S.sleevePullEnabled;
+  queueSave();
+  await new Promise(r => setTimeout(r, 650));
+  assert.deepEqual(Object.keys(S.backupUpdatedAt.prefs), ['sleevePullEnabled']);
+  DB.db.close();
+});
+
 test('queueSave debounces: several calls within 600ms produce exactly one save', async (t) => {
   await openFresh();
   resetState({ tracks: [fakeTrack('t1')], playlists: [{ name: 'X', items: ['t1'], system: undefined }] });

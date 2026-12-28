@@ -101,6 +101,26 @@ export const DB = {
     try{ await this.req(this.store(name,'readwrite').put(val)); return true; }catch(_e){ return false; } },
   async get(name, k){ if(!this.ok) return null;
     try{ return await this.req(this.store(name,'readonly').get(k)); }catch(_e){ return null; } },
+  // Reads one row, changes it and writes it back in a single transaction, so
+  // nothing can delete or replace the row in between. `change(row)` must
+  // stay synchronous. A row that isn't there is never made.
+  async update(name, k, change){ if(!this.ok) return false;
+    try{
+      return await new Promise((resolve, reject) => {
+        const store = this.store(name,'readwrite');
+        const got = store.get(k);
+        got.onerror = () => reject(got.error);
+        got.onsuccess = () => {
+          if(!got.result){ resolve(false); return; }
+          try{
+            change(got.result);
+            const put = store.put(got.result);
+            put.onsuccess = () => resolve(true);
+            put.onerror = () => reject(put.error);
+          }catch(err){ reject(err); }
+        };
+      });
+    }catch(_e){ return false; } },
   async all(name){ if(!this.ok) return [];
     try{ return await this.req(this.store(name,'readonly').getAll()) || []; }catch(_e){ return []; } },
   // A cursor walk, mapping each row through `mapFn` as it's read rather

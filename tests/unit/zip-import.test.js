@@ -34,7 +34,8 @@ stub('library/folder-cover.js', { folderCoverPicker: () => async (_dir, art) => 
 stub('gatefold/back-cover.js', { albumBackCoverIsUnset: async () => false, setAlbumBackCoverImage: async () => {} });
 stub('sync/backup.js', { reconcileImportedTrack: nothing });
 stub('storage/repo.js', { storage: { available: () => true }, meta: { put: async () => {} }, lyrics: { put: async () => {} },
-  tracks: { put: async rec => { st.put.set(rec.id, rec); return true; }, get: async id => st.put.get(id) || null } });
+  tracks: { put: async rec => { st.put.set(rec.id, rec); return true; }, get: async id => st.put.get(id) || null,
+    update: async (id, change) => { const rec = st.put.get(id); if(!rec || st.full) return false; change(rec); return true; } } });
 stub('player/buffers.js', { touchLRU: nothing, decodedBytesFor: () => 0, DECODE_MAX_BYTES: 1e9 });
 stub('player/queue.js', { setQueue: nothing });
 let sheet = null;   // the better-copy sheet's close, as the nav stack holds it
@@ -118,6 +119,19 @@ test('a better copy is one question: using it keeps your song and its history', 
   assert.equal(S.tracks[0].buffer, playing, 'the song that is on keeps the sound it is playing');
   assert.equal(S.tracks[1].buffer, null);
   assert.deepEqual([landed.good[0].replaced, landed.good[0].spec], [3, 'FLAC 24/96']);
+});
+
+test('a better copy with no room for it leaves your song as it was', async () => {
+  S.tracks = TITLES.map((t, i) => have(t, i + 1, MP3));
+  S.tracks.forEach(t => st.put.set(t.id, { id: t.id, tags: t.tags }));
+  st.full = true;
+  try{
+    const done = addFiles([zipFile('Nala - Tide.zip', songs({ bits: 24, rate: 96000 }))]);
+    await answer('Use the FLAC copy');
+    await done;
+  }finally{ st.full = false; }
+  assert.ok(S.tracks.every(t => t.meta.codec === 'MP3'));
+  assert.equal(st.put.get('mine-Rope').blob, undefined);
 });
 
 test('keeping yours changes nothing and says nothing', async () => {

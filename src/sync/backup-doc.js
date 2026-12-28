@@ -584,7 +584,7 @@ export function fromDocs(ownLocal, remoteRows){
 
   const merged = fromWire(mergeRows([ownDoc, ...usable]));
   return Object.assign(
-    { schemaVersion: SCHEMA_VERSION, newerVersionSeen, unreadableRows, ownReset: (ownDoc.historyClearedAt || 0) < merged.historyClearedAt },
+    { schemaVersion: SCHEMA_VERSION, newerVersionSeen, unreadableRows, otherDevices: usable.length, ownReset: (ownDoc.historyClearedAt || 0) < merged.historyClearedAt },
     merged,
   );
 }

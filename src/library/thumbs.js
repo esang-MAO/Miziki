@@ -237,7 +237,7 @@ function scheduleIdle(fn){
 // + a worker round trip) never piles idle callbacks on top of each other.
 // Every boot repair pass below (healDetails/healAnalysis) uses
 // this same scheduling, not just the ones AU5/AU12 originally yielded for.
-function runIdlePass(items, processOne){
+export function runIdlePass(items, processOne){
   return new Promise(resolve => {
     function step(i){
       if(i >= items.length){ resolve(); return; }
@@ -260,13 +260,11 @@ export async function healDetails(){
   const targets = S.tracks.filter(t => t.stored && !t.details);
   await runIdlePass(targets, async t => {
     try{
-      const rec = await tracks.get(t.id);
       const blob = await tracks.audio(t.id);
-      if(rec && blob){
+      if(blob){
         const raw = await blob.arrayBuffer();
         t.details = readDetails(raw);
-        rec.details = t.details;
-        await tracks.put(rec);
+        await tracks.update(t.id, rec => { rec.details = t.details; });
       } else {
         t.details = emptyDetails();
       }
@@ -293,13 +291,11 @@ export async function healReleaseDates(){
   await runIdlePass(targets, async t => {
     let date = '';
     try{
-      const rec = await tracks.get(t.id);
       const blob = await tracks.audio(t.id);
-      if(rec && blob){
+      if(blob){
         date = releaseDateForYear(readDetails(await blob.arrayBuffer()).releaseDate, t.details.year);
         t.details.releaseDate = date;
-        rec.details = Object.assign({}, rec.details || {}, { releaseDate: date });
-        await tracks.put(rec);
+        await tracks.update(t.id, rec => { rec.details = Object.assign({}, rec.details || {}, { releaseDate: date }); });
         return;
       }
     }catch(_e){}  // an unreadable file just gets no date, like a new import with no date tag
@@ -328,13 +324,8 @@ export async function healAnalysis(){
     // estimate on the next boot repair pass, same mechanism, no separate
     // migration.
     !(t.details.loudness && t.details.loudness.measured && t.details.loudness.truePeakVersion === TRUE_PEAK_VERSION)
-    // hookStart is simply absent on anything detectHook() couldn't find a
-    // repeat in, so there's nothing to distinguish "measured, no clear
-    // hook" from "not measured yet" here; a track with details but no
-    // hookStart gets re-checked every heal pass until the library is
-    // reloaded with it set, the same harmless re-check loudness's own
-    // check above accepts for a track whose measurement keeps failing.
-    || typeof t.details.hookStart !== 'number'
+    // absent is "not looked for yet"; null is "looked for, none found"
+    || t.details.hookStart === undefined
     // MZF-1 rule 5 (docs/70_MIZIKI_FORMAT.md): the silence at each end,
     // which tells songs that run into each other. A library measured
     // before this existed gets one more decode per track, and no second
@@ -343,9 +334,9 @@ export async function healAnalysis(){
   ));
   await runIdlePass(targets, async t => {
     try{
-      const rec = await tracks.get(t.id);
+      const details = t.details;
       const blob = await tracks.audio(t.id);
-      if(rec && blob){
+      if(blob){
         const raw = await blob.arrayBuffer();
         // Found 2026-10-26: decoded off the live S.ctx — see
         // decodeAudioFile()'s own comment — so this idle heal pass can't
@@ -353,19 +344,23 @@ export async function healAnalysis(){
         const buffer = await decodeAudioFile(raw);
         const channels = [];
         for(let ch = 0; ch < buffer.numberOfChannels; ch++) channels.push(buffer.getChannelData(ch));
-        Object.assign(t.details, trackEdgeSilence(channels, buffer.sampleRate, t.gaplessDelaySec, t.duration));
-        const measured = t.details.loudness && t.details.loudness.measured && t.details.loudness.truePeakVersion === TRUE_PEAK_VERSION;
-        if(!measured || typeof t.details.hookStart !== 'number'){
+        const found = trackEdgeSilence(channels, buffer.sampleRate, t.gaplessDelaySec, t.duration);
+        const measured = details.loudness && details.loudness.measured && details.loudness.truePeakVersion === TRUE_PEAK_VERSION;
+        if(!measured || details.hookStart === undefined){
           // PL6 item 1: off the main thread, via the analysis worker.
           const analysis = await analyzeTrack(channels, buffer.sampleRate);
-          t.details.loudness = analysis.loudness;
-          if(analysis.hook){
-            t.details.hookStart = analysis.hook.hookStart;
-            t.details.hookEnd = analysis.hook.hookEnd;
-          }
+          found.loudness = analysis.loudness;
+          // null: looked for, and there isn't one (a skit, a song with no
+          // repeat), so it isn't decoded again at every launch
+          found.hookStart = analysis.hook ? analysis.hook.hookStart : null;
+          if(analysis.hook) found.hookEnd = analysis.hook.hookEnd;
         }
-        rec.details = t.details;
-        await tracks.put(rec);
+        // A better copy put in its place meanwhile (import.js's
+        // replaceAudio()) has details of its own, and these measurements
+        // belong to the old one. The next pass measures the new one.
+        if(t.details !== details) return;
+        Object.assign(details, found);
+        await tracks.update(t.id, rec => { rec.details = details; });
       }
     }catch(_e){ /* leave this one unmeasured — a later heal pass retries it */ }
   });

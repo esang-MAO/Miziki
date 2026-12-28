@@ -30,6 +30,9 @@ export const tracks = {
     return (rec && rec.blob) || null;
   },
   put(rec){ return DB.put('tracks', rec); },
+  // Changes a stored song in place. Resolves false, writing nothing, when it
+  // was deleted meanwhile: get() then put() would bring it back.
+  update(id, change){ return DB.update('tracks', id, change); },
   all(){ return DB.all('tracks'); },
   // main.js's restoreLibrary() own boot read -- a cursor walk (DB.eachCursor())
   // rather than all(), so a large library's audio/art blobs are never all

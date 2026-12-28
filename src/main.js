@@ -23,6 +23,7 @@ import { renderSearchFilters } from './library/search.js';
 import { restoreSealedAlbums } from './library/sealed.js';
 import { sweepOrphanedAlbumOverrides } from './library/delete.js';
 import { healThumbs, healDetails, healAnalysis, updateAlbumSplits } from './library/thumbs.js';
+import { rereadFiles } from './library/reread.js';
 import { healCrateArt } from './crate/tiers.js';
 import { invalidateCrateModel } from './crate/model.js';
 import { renderTracks } from './library/view.js';
@@ -36,7 +37,7 @@ import { drawSun, frame } from './player/clock.js';
 import { wireFrameWake } from './player/frame-wake.js';
 import { DB } from './storage/idb.js';
 import { storage, tracks } from './storage/repo.js';
-import { restoreMeta, queueSave } from './storage/meta.js';
+import { restoreMeta, adoptPrefs, queueSave } from './storage/meta.js';
 import { applyLibraryRoom } from './library/room-colour.js';
 import { restoreResume } from './player/resume.js';
 import { renderMarks } from './player/marks-ui.js';
@@ -206,7 +207,7 @@ async function restoreLibrary(){
     id:r.id, addedAt:r.addedAt, name:r.tags.title, tags:Object.assign({}, r.tags), details: r.details || null, meta:r.meta,
     duration:r.duration, buffer:null, blob:null, stored:true, artBlob:null,
     gaplessDelaySec:r.gaplessDelaySec || 0, gaplessPaddingSec:r.gaplessPaddingSec || 0,
-    sizeBytes:r.sizeBytes || 0,
+    sizeBytes:r.sizeBytes || 0, read:r.read,
     art: r.art ? URL.createObjectURL(r.art) : null
   }));
   newTracks.sort((a,b) => (a.addedAt||0) - (b.addedAt||0));
@@ -229,9 +230,22 @@ async function restoreLibrary(){
   renderTracks();
   sweepOrphanedAlbumOverrides().catch(() => {});
   healThumbs().catch(() => {});
-  healDetails().catch(() => {});
   healCrateArt().catch(() => {});
-  healAnalysis().catch(() => {});
+  // Names and formats an older reader got wrong first, since the other two
+  // passes save what they measure on the same songs.
+  rereadFiles().then(async changed => {
+    if(!changed) return;
+    await updateAlbumSplits();
+    rebuildPeopleIndex();
+    invalidateCrateModel();
+    renderTracks();
+    queueSave();
+    MizikiSocial.libraryChanged();
+    await healCrateArt();
+  }).catch(() => {}).then(() => {
+    healDetails().catch(() => {});
+    healAnalysis().catch(() => {});
+  });
   markLibraryReady();   // from here on the launch intro knows S.launchIntro
   if(S.tracks.length){
     // AU1 (docs/16_AUDIO.md §2.1): try the saved queue/position first — it
@@ -311,6 +325,7 @@ async function restoreLibrary(){
   // header comment) — clear.js reaches that same hub. applyMerged()'s
   // 'ownReset' branch awaits this listener's own return value (emitAwait,
   // not plain emit()) before adopting the remote historyClearedAt stamp.
+  onBackup('settings', raw => adoptPrefs(raw));
   onBackup('reset', () => resetLocalHistory());
   initBackupSync();
   MizikiSocial.libraryLoaded();
