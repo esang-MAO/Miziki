@@ -129,8 +129,8 @@ export function zipTitle(name){
   return cut > 0 ? { artist: stem.slice(0, cut).trim(), album: stem.slice(cut + 3).trim() } : { artist: '', album: stem };
 }
 
-// AIFF and WAV files often have no names inside them that Miziki can read.
-// Bandcamp's own file name says the rest: "Artist - Album - 01 Title.aiff".
+// WAV files often have no names inside them.
+// Bandcamp's own file name says the rest: "Artist - Album - 01 Title.wav".
 export function tagsFromNames(fileName, zip){
   const stem = fileName.replace(/\.[^.]+$/, '');
   const m = /^(?:(.+?) - )?(?:(.+) - )?(\d{1,3})[ .-]+(.+)$/.exec(stem);

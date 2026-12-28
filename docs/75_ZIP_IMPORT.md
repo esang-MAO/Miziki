@@ -44,6 +44,20 @@ From the mockup he approved:
 
 **Not in this step:** AIFF added loose or in a folder still lands as Unknown Album; that's its own fix. Signing in to Bandcamp. Opening a zip from another app's share sheet.
 
+## ZI2: AIFF files keep their own names
+
+From Ken (Dec 28), on the AIFF line above: "Fix loose AIFF names".
+
+**Changes:** `aiffId3At()` (`src/library/tags/aiff.js`) walks an AIFF's chunks to the one holding its tags, which sits after the sound. The readers used to look for the letters "ID3" in the first 2 MB, so a long song never got there, and a short one stopped on the chunk's own name. Names, credits and cover all come from it, for `.aif` and `.aiff`, loose, in a folder or in a zip. A zip's AIFF now takes its names from the file first, and from the file and zip names only where it has none.
+
+**Songs already in the library** keep the names they were saved with. Adding the same file again passes it over, so they have to be removed first and then added.
+
+**Tests (Claude runs):** `tags.test.js` (short and long files, "ID3" inside the sound, AIFC, both spellings of the chunk, an odd length, no tags, every truncation) and `zip-import.test.js` (loose and in a zip, through `addFiles()`).
+
+**Preview focus (Ken runs):** on the iPhone, add an AIFF album loose or as a folder: it lands as its own record, with its cover.
+
+**Removes:** two byte-by-byte searches in `src/library/tags/index.js`.
+
 ## After
 
 (Filled in once the plan is done.)
