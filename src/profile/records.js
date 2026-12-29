@@ -122,11 +122,14 @@ export function recordLetter(name){
 // TR2 (docs/19_PLAYER.md): async since this is only ever called from the
 // Share button below, which already dynamically imports share/sheet.js --
 // sortPressingsNewestFirst (share/pressings-card.js) rides along with it
-// instead of pulling that file into a static import here.
+// instead of pulling that file into a static import here. Each record's
+// cover is looked up the way the list's is (albumArt()): its own `art` is
+// a runtime-only URL, missing on a find that came from the account backup.
 async function pressingsShareData(owned){
   const { sortPressingsNewestFirst } = await import('../share/pressings-card.js');
   return {
-    records: sortPressingsNewestFirst(Object.values(S.collection)),
+    records: sortPressingsNewestFirst(Object.values(S.collection))
+      .map(rec => Object.assign({}, rec, {art: albumArt(rec.albumId, rec.art)})),
     ownedIds: owned,
     ownerName: S.profile && S.profile.name,
   };

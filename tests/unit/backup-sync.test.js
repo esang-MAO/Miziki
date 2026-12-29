@@ -688,6 +688,26 @@ test('a pull saves the metals, finds, seals, playlists and name it brought back,
   assert.equal(profileRecord.name, 'Name');
 });
 
+// Ken, 2026-12-29: covers missing from the Pressings share card. A cover is
+// a runtime-only URL that never goes in a backup, so what comes back has none.
+test('a pull keeps the covers this device already has on its finds and metals, and saves none of them', async () => {
+  freshState();
+  metalStore.clear(); findStore.clear();
+  S.collection = { al1: { albumId: 'al1', variant: 'jet', discoveredAt: 5, art: 'blob:cover' } };
+  S.achievements = { al1: { albumId: 'al1', tier: 'silver', updatedAt: 5, art: 'blob:cover' } };
+  await pull(remoteBackup({
+    achievements: { al1: { albumId: 'al1', tier: 'gold', updatedAt: 1 }, al2: { albumId: 'al2', tier: 'gold', updatedAt: 1 } },
+    collection: { al1: { albumId: 'al1', variant: 'oxblood', discoveredAt: 1 }, al2: { albumId: 'al2', variant: 'jet', discoveredAt: 1 } },
+  }));
+  assert.equal(getBackupStatus().lastError, null);
+  assert.equal(S.collection.al1.variant, 'oxblood', 'the earlier find still wins');
+  assert.equal(S.collection.al1.art, 'blob:cover');
+  assert.equal(S.achievements.al1.art, 'blob:cover');
+  assert.equal(S.collection.al2.art, undefined);
+  assert.equal('art' in findStore.get('al1'), false);
+  assert.equal('art' in metalStore.get('al1'), false);
+});
+
 test('a pull that changes nothing writes none of it again', async () => {
   freshState();
   metalStore.clear(); findStore.clear();

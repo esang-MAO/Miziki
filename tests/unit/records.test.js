@@ -51,11 +51,11 @@ mock.module(new URL('../../src/ui/house-sleeve.js', import.meta.url).href, {
     plainSleeveKind(){ return 'wordmark'; },
   },
 });
-let mockAchievements = [];
+let mockAchievements = [], mockOwned = [];
 mock.module(new URL('../../src/history/achievements.js', import.meta.url).href, {
   namedExports: {
     achievementsList(){ return mockAchievements; },
-    ownedPressingIds(){ return new Set(); },
+    ownedPressingIds(){ return new Set(mockOwned); },
     ownedRarePressingIds(){ return new Set(); },
     ownedZoetropePressingIds(){ return new Set(); },
     ownedSignPressingIds(){ return new Set(); },
@@ -84,6 +84,11 @@ const openShareSheetCalls = [];
 mock.module(new URL('../../src/share/sheet.js', import.meta.url).href, {
   namedExports: { openShareSheet(opts){ openShareSheetCalls.push(opts); } },
 });
+// the card's own drawing needs a canvas; the Share button only borrows its
+// sort (tests/unit/share.test.js covers that)
+mock.module(new URL('../../src/share/pressings-card.js', import.meta.url).href, {
+  namedExports: { sortPressingsNewestFirst(records){ return [...records]; } },
+});
 
 // RL2 (docs/62_RECORDS_LISTENING.md): which records have earned a sign or
 // a Kongo pressing, set per test.
@@ -103,7 +108,7 @@ function track(album, artist, extra = {}){
   return {id: album + '|' + artist, art: null, tags: {title: 't', artist, album, albumArtist: artist, track: 1, disc: 1}, ...extra};
 }
 function reset(){
-  S.tracks = []; S.achievements = {}; S.collection = {}; mockAchievements = [];
+  S.tracks = []; S.achievements = {}; S.collection = {}; mockAchievements = []; mockOwned = [];
   Object.keys(thumbURL).forEach(k => delete thumbURL[k]);
   S.profileView = {screen: 'home', recordsFilter: 'all'};
 }
@@ -437,4 +442,31 @@ test('pressingDisc: painted at the small size, since every disc it draws is a li
   try{ R.pressingDisc({variant: 'soot'}); }
   finally{ paint.setCanvasMaker(() => null); }
   assert.deepEqual(widths, [paint.PRESSING_SIZES.small]);
+});
+
+// Ken, 2026-12-29: "The cover art doesn't show on the pressing share cards."
+// A record that came through an account backup has no art of its own (it's
+// a runtime-only URL). The list found the cover anyway and the card didn't.
+test('Share on Pressings hands the card the same covers the list shows', async () => {
+  reset();
+  S.profileView.recordsFilter = 'pressings';
+  openShareSheetCalls.length = 0;
+  mockOwned = ['oxblood'];
+  const t = track('Kind of Blue', 'Miles Davis', {art: 'blob:song-art'});
+  S.tracks = [t];
+  const inLibrary = albumKey(t);
+  const add = (id, extra) => { S.collection[id] = {albumId: id, variant: 'oxblood', pattern: 'solid', name: id, artist: '', ...extra}; };
+  add('thumb'); thumbURL['album:thumb'] = 'blob:thumb-art';
+  add(inLibrary);
+  add('own', {art: 'blob:own-art'});
+  add('none');
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  byClass(body, 'store-records-share')[0].click();
+  for(let i = 0; i < 200 && !openShareSheetCalls.length; i++) await new Promise(r => setTimeout(r, 5));
+  const {card, data} = openShareSheetCalls[0];
+  assert.equal(card, 'pressings');
+  assert.deepEqual(Object.fromEntries(data.records.map(r => [r.albumId, r.art])),
+    {thumb: 'blob:thumb-art', [inLibrary]: 'blob:song-art', own: 'blob:own-art', none: null});
+  assert.equal('art' in S.collection.thumb, false, 'the saved record itself is left alone');
 });
