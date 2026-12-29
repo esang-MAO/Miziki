@@ -221,7 +221,7 @@
   white-space:nowrap; touch-action:manipulation;
 }
 button:is(.cta.small, .focus-done-btn, .crate-group-cycle, .crate-topbar, .crate-section-chip, .crate-divider-playall,
-.now-focus-pill, .now-phase-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip, .eq-auto-btn, .sd-audition-btn,
+.now-focus-pill, .now-phase-pill, .credit-chip, .thread-chip, .family-act, .eq-preset-chip, .eq-auto-btn, .sd-audition-btn:not(.sd-audition-pure),
 .pressings-sort-chip, .profile-jump-chip, .search-chip, .shelf-jump, .route-refresh-btn)::after{
   content:''; position:absolute; inset:-5px 0;
 }

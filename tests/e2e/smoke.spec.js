@@ -84,6 +84,31 @@ async function waitForSongRows(page, count){
   );
 }
 
+// Every control on Sundown's Sound side, clicked where a finger would land:
+// page.click() refuses when something else is on top, which is what no unit
+// test saw when one button's tap area covered all the others
+// (docs/74_SUNDOWN.md, After).
+async function checkSoundSide(page){
+  const state = sel => page.locator(sel).evaluate(b => b.getAttribute('aria-pressed') || b.getAttribute('aria-checked') || b.getAttribute('aria-expanded'));
+  const flips = async (sel, to) => {
+    await page.click(sel, { timeout: 5000 });
+    assert.equal(await state(sel), to, `${sel} should be ${to} after a tap`);
+  };
+  await page.click('#miniSunBtn');
+  await page.click('[data-sundown-view="sound"]');
+  await flips('[data-audition-pure]', 'true');
+  await flips('[data-audition-pure]', 'false');
+  await flips('[data-audition-pure]', 'true');
+  for(const sel of ['[data-preset="worn"]', '[data-char-drift="full"]', '[data-surface-noise="off"]']) await flips(sel, 'true');
+  assert.equal(await state('[data-audition-pure]'), 'false', 'another control ends the comparison');
+  await flips('#surfaceNoiseUnderMusicBtn', 'true');
+  await flips('#autoFlipToggle', 'false');
+  await flips('#soundAdvancedToggle', 'true');
+  await flips('#soundModeSwitch', 'false');
+  await flips('#soundModeSwitch', 'true');
+  await page.click('#sundownSheetClose');
+}
+
 async function main(){
   const distDir = path.join(ROOT, 'dist');
   if(!existsSync(distDir)){
@@ -252,6 +277,16 @@ async function main(){
     assert.equal(await page.locator('li[data-id]').count(), 4, 'expected both songs in the zip to be added');
     assert.ok((await page.textContent('body')).includes('Zip Two'), 'expected a song name taken from its file name');
     console.log('ok   zip: both songs of a record are added from one zip');
+
+    // last, since it changes settings; a song first, so there is a sound to change
+    await page.locator('li[data-id]').first().click();
+    await page.waitForFunction(
+      () => document.getElementById('miniIndicator')?.classList.contains('playing'),
+      null,
+      { timeout: 20000 },
+    );
+    await checkSoundSide(page);
+    console.log('ok   sundown: every control on the Sound side takes a tap');
   } finally {
     await browser.close();
     server.close();

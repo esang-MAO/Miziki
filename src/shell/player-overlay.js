@@ -329,8 +329,10 @@ export function wakeEveningGlance(){
     .map(ms => setTimeout(applyEveningGlance, ms + 50));
 }
 
-document.addEventListener('pointerdown', () => {
-  if(eveLevel > 0) eveSwallowClickUntil = Date.now() + 600;
+document.addEventListener('pointerdown', e => {
+  // only on the player itself: a sheet open over it hides nothing, so a tap
+  // there is meant for what it landed on
+  if(eveLevel > 0 && e.target.closest && e.target.closest('#playerOverlay')) eveSwallowClickUntil = Date.now() + 600;
   if(S.playerOpen) wakeEveningGlance();
 }, {capture:true, passive:true});
 document.addEventListener('click', e => {

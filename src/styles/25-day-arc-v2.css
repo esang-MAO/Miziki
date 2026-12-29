@@ -241,10 +241,8 @@
 .sd-charcard-fine-row input[type="range"]{ flex:1; }
 .sd-charcard-fine-row span{ flex:none; min-width:34px; text-align:right; }
 
-/* RF28 ("what am I hearing"): press-and-hold audition buttons. aria-pressed
-   is the only state that ever changes here -- src/wiring/character.js sets
-   it true on pointerdown and false on release, same moment the hold itself
-   starts/stops in audio/engine.js. */
+/* RF28 ("what am I hearing"): tap to hear it, tap again to go back.
+   aria-pressed is the only state that changes here (src/wiring/character.js). */
 .sd-audition-btn{ align-self:flex-start; cursor:pointer; -webkit-user-select:none; user-select:none; }
 /* UN4 (docs/36_UNIFORMITY.md point 7): "Hear it without Vinyl" becomes a
    full-width secondary button (.p-btn's own look, 05-parts.css) rather
