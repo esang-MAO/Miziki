@@ -802,8 +802,10 @@ async function applyMerged(merged, ownLocal, client, uid, firstTime){
   // union across every device (not something to merge piecemeal in place).
   Object.assign(S.zoetropeUnlocked, merged.totals.zoetropeUnlocked);
   Object.assign(S.zoetropeDayProgress, merged.totals.zoetropeDayProgress);
-  Object.assign(S.achievements, merged.totals.achievements);
-  Object.assign(S.collection, merged.totals.collection);
+  // a cover is a runtime-only URL that never reaches a doc, so each record
+  // keeps the one this device already has, as albumDisplay does below
+  Object.assign(S.achievements, reattachArt(merged.totals.achievements, S.achievements));
+  Object.assign(S.collection, reattachArt(merged.totals.collection, S.collection));
   // GS2 (docs/30_GROOVES_AND_SHELF.md)
   Object.assign(S.playedThrough, merged.totals.playedThrough);
   // ST4 (docs/32_SHELF_AND_TURNTABLES.md): turntablesFound/turntableProgress
