@@ -90,6 +90,12 @@ mock.module(new URL('../../src/share/pressings-card.js', import.meta.url).href, 
   namedExports: { sortPressingsNewestFirst(records){ return [...records]; } },
 });
 
+// RL5: the button itself is tests/unit/to-top.test.js's; here, only that
+// the screen has one.
+mock.module(new URL('../../src/ui/to-top.js', import.meta.url).href, {
+  namedExports: { addToTop(host){ host.appendChild(el('button', 'to-top')); } },
+});
+
 // RL2 (docs/62_RECORDS_LISTENING.md): which records have earned a sign or
 // a Kongo pressing, set per test.
 let mockSigns = {}, mockKongo = {};
@@ -469,4 +475,15 @@ test('Share on Pressings hands the card the same covers the list shows', async (
   assert.deepEqual(Object.fromEntries(data.records.map(r => [r.albumId, r.art])),
     {thumb: 'blob:thumb-art', [inLibrary]: 'blob:song-art', own: 'blob:own-art', none: null});
   assert.equal('art' in S.collection.thumb, false, 'the saved record itself is left alone');
+});
+
+test('RL5: both tabs have one Back to top button, and switching tabs never leaves two', () => {
+  reset();
+  S.tracks = [track('Kind of Blue', 'Miles Davis')];
+  const body = fakeEl();
+  R.renderRecordsScreen(body);
+  assert.equal(byClass(body, 'to-top').length, 1);
+  byClass(body, 'p-seg')[0].childNodes[1].click();
+  assert.equal(S.profileView.recordsFilter, 'pressings');
+  assert.equal(byClass(body, 'to-top').length, 1);
 });

@@ -8,6 +8,7 @@ import { thumbURL } from '../library/thumbs.js';
 import { peekBackgroundFor } from '../record-art/peek.js';
 import { achievementsList, ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds, ownedKongoPressingIds } from '../history/achievements.js';
 import { navRow, segmented } from '../ui/parts.js';
+import { addToTop } from '../ui/to-top.js';
 // BD19: this file no longer imports back from screens.js (it used to, for
 // renderProfile() -- see CLAUDE.md's src/profile/ entry for the remaining
 // storefront.js<->screens.js knot). storefront.js still imports
@@ -295,6 +296,7 @@ export function renderRecordsScreen(body){
 
   if(filter === 'all') renderAllRecords(wrap, records);
   else renderPressings(wrap, () => { body.innerHTML = ''; renderRecordsScreen(body); });
+  addToTop(wrap);
   body.appendChild(wrap);
 }
 

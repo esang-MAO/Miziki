@@ -5,6 +5,8 @@
 // module chains at the door as tests/unit/pressings.test.js does.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+// ui/to-top.js reads util/motion.js, which asks window.matchMedia at load
+globalThis.window = { matchMedia(){ return { matches: false, addEventListener(){} }; } };
 
 function fakeEl(tag){
   let kids = [];
