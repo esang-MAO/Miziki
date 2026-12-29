@@ -1,5 +1,7 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+// ui/to-top.js reads util/motion.js, which asks window.matchMedia at load
+globalThis.window = { matchMedia(){ return { matches: false, addEventListener(){} }; } };
 
 /* ================= CR11: pressings between friends (docs/13_CRATE.md) =================
    renderPressingCard() lives in profile/storefront.js (shared with a

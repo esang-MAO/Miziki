@@ -1095,3 +1095,16 @@ button.pressing-chip{cursor:pointer}
   box-shadow:0 1px 3px rgba(0,0,0,.45)}
 .find-note-row{display:flex;gap:var(--sp-2)}
 .find-note-row .p-btn{flex:1}
+
+/* RL5 (docs/62_RECORDS_LISTENING.md): back to top (ui/to-top.js): the round button,
+   with a solid ground since it sits over covers. Its drawn edge is the
+   grid's, so on All records it stands clear of the letter strip. */
+.to-top{position:fixed;right:max(16px,calc(50vw - 244px));bottom:calc(var(--chrome-h) + 8px);z-index:6;
+  opacity:0;visibility:hidden;transform:translateY(8px);transition:opacity .2s ease,transform .2s ease,visibility 0s .2s}
+.records-screen:has(.records-strip) .to-top{right:max(34px,calc(50vw - 226px))}
+.records-screen .icon-btn.to-top::before{background:var(--popover);box-shadow:0 4px 14px var(--shadow)}
+.to-top svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.to-top.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease,transform .2s ease}
+@media (prefers-reduced-motion:reduce){.to-top,.to-top.on{transform:none;transition:none}}
+/* the window's corner, over the player bar, on a wide screen */
+@media (min-width:1024px){.to-top,.records-screen:has(.records-strip) .to-top{right:28px;bottom:calc(88px + 16px)}}

@@ -24,6 +24,10 @@ Sign and Kongo pressings are worked out from each record (`record-art/signs.js`)
 
 All records gets a strip of A to Z and # down the right edge, with two or more letters to jump between. Tap a letter, or slide along the strip, to jump to its heading; a letter with no records jumps to the next one that has some. The letter shows large while a finger is on the strip.
 
+### RL5: back to top (added Dec 29)
+
+Ken: "Also want to add a 'scroll to the top' arrow/button on the pressings/records menu." Both tabs get the app's round button with an up arrow (`ui/to-top.js`), just above the mini player, in line with the last column of covers and clear of the letter strip. It fades in once the list has moved a full screen and out again near the top. A tap glides up, or jumps with Reduce Motion on. Approved from the mockup "Miziki back to top".
+
 ---
 
 ## PR 2: paper label and centre hole (LH1)
