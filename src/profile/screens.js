@@ -472,7 +472,9 @@ function seasonDataFor(offset){
     const label = seasonLabelFor(now, RHYTHM_WINDOW_DAYS);
     const cutoff = now - RHYTHM_WINDOW_DAYS * 24 * 60 * 60 * 1000;
     return {
-      name: label.name, range: label.range + ' · this season', canGoForward: false,
+      // the last 90 days, not the calendar's season: in December it runs back to September
+      name: 'Last ' + RHYTHM_WINDOW_DAYS + ' days', range: label.range, canGoForward: false,
+      whole: 'the last ' + RHYTHM_WINDOW_DAYS + ' days', during: 'in the last ' + RHYTHM_WINDOW_DAYS + ' days',
       albumCounts: windowedCounts(S.albumPlayCountsByDay, now, RHYTHM_WINDOW_DAYS),
       playedThrough: Object.values(S.playedThrough).filter(e => e.at >= cutoff),
     };
@@ -481,6 +483,7 @@ function seasonDataFor(offset){
   const summary = S.seasonSummaries[season.key] || {};
   return {
     name: season.name, range: season.range, canGoForward: true,
+    whole: season.name, during: 'this season',
     albumCounts: mergeCounts(sumBucketsInRange(S.albumPlayCountsByDay, season.startMs, season.endMs), summary.albums),
     playedThrough: Object.values(S.playedThrough).filter(e => e.at >= season.startMs && e.at < season.endMs),
   };
@@ -701,7 +704,7 @@ function renderListeningScreen(body){
     spunAlbums.forEach(a => spunRow.appendChild(spunTile(a)));
     spunSection.appendChild(spunRow);
   } else {
-    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played this season yet.'));
+    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played ' + season.during + '.'));
     spunSection.appendChild(empty);
   }
   // UN13 point 1: "Top albums" -- it used to say "Top records" while
@@ -720,10 +723,10 @@ function renderListeningScreen(body){
     playedList.slice(0, 4).forEach(entry => ul.appendChild(playedThroughRow(entry)));
     playedSection.appendChild(ul);
     if(playedList.length > 4){
-      playedSection.appendChild(navLink('All of ' + season.name + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
+      playedSection.appendChild(navLink('All of ' + season.whole + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
     }
   } else {
-    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through this season yet.'));
+    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
     playedSection.appendChild(empty);
   }
   wrap.appendChild(playedSection);
@@ -756,7 +759,7 @@ function renderPlayedThroughScreen(body){
   const season = seasonDataFor(S.profileView.seasonOffset || 0);
   const list = season.playedThrough.slice().sort((a, b) => b.at - a.at);
   if(!list.length){
-    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through this season yet.'));
+    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
     body.appendChild(empty);
     return;
   }

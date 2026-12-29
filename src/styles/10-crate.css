@@ -65,6 +65,9 @@
    (16px) and --fs-title (20px) on purpose, smaller than a section title
    since this is a passing position marker, not a heading. Archivo 14 for
    the artist already matches --fs-body exactly. */
+/* On the shortest phones the row goes to the record itself; the panel
+   under the crate names the artist. */
+@media (max-width:1023px) and (max-height:600px){ .crate-header{display:none;margin:0} }
 .crate-letter-line{display:flex;align-items:baseline;gap:6px;min-width:0}
 .crate-letter-line-letter{font-family:var(--display);font-size:18px;color:var(--paper);flex:none;font-weight:600}
 .crate-letter-line-artist{font-family:var(--body);font-size:var(--fs-body);color:var(--muted);

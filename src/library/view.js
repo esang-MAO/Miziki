@@ -1695,7 +1695,7 @@ function renderTracksBody(host){
       const showSongsRail = songLabelFor && q.length > SONGS_RAIL_THRESHOLD;
       appendRowsChunked(ul, q, (i, pos) => {
         const row = songRow(i, q, pos);
-        if(isAlbumSealed(albumKey(S.tracks[i]))) row.querySelector('.t-name').appendChild(el('span','new-tag','NEW'));
+        if(isAlbumSealed(albumKey(S.tracks[i]))) row.querySelector('.t-name em').prepend(el('span','new-tag','NEW'));
         return row;
       }, showSongsRail ? { labelFor: songLabelFor, headFor: (key, rawLabel) => {
         const h = el('li','letter-head', groupingByArtist ? key + ' · ' + rawLabel : key);

@@ -110,8 +110,8 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
 .rhythm-card-head{padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:14px}
 .rhythm-top{display:flex;align-items:center;gap:18px}
 .rhythm-ring{flex:0 0 auto;width:92px;height:92px;border-radius:50%;position:relative;
-  display:grid;place-content:center}
-.rhythm-ring-center{width:62%;height:62%;border-radius:50%;background:var(--panel);
+  display:grid;place-items:center}
+.rhythm-ring-center{width:62%;height:62%;border-radius:50%;background:var(--chrome-solid);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 .rhythm-ring-center b{font-family:var(--display);font-size:var(--fs-title);line-height:1;font-weight:600}
 .rhythm-ring-center span{font-family:var(--body);font-size:var(--fs-caption);font-weight:500;letter-spacing:var(--track-caps);
