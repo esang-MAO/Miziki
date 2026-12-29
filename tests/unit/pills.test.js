@@ -67,6 +67,11 @@ test('PL1: every shape is 44px to tap', () => {
   // the rest say why: a span inside a 44px button, a label, or a tap area of its own
   const others = new Set(['.gf-side-play-pill', '.crate-now-chip', '.sd-audition-btn:not(.sd-audition-pure)']);
   assert.deepEqual(SMALL.selectors.filter(s => !reached.includes(s) && !others.has(s)), []);
+  // and nothing else: the reach is measured from the pill's own box, so on a
+  // button that isn't positioned it spreads to whatever is around it. "Hear it
+  // without Vinyl" covered all of Sundown's Sound side that way.
+  assert.equal(prop(SMALL.body, 'position'), 'relative');
+  assert.deepEqual(reached.filter(s => !SMALL.selectors.includes(s)), []);
 });
 
 test('PL1: no screen redraws a shape it shares: corners, type and height come from 05-parts.css', () => {

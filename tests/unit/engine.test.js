@@ -336,12 +336,12 @@ test('applyWobbleRate: follows the record\'s own rpm at a Sundown rate, within 1
   S.recordFormat = { size: '12"', speed: RPM_33 };
 });
 
-// RF28 ("what am I hearing"): the press-and-hold audition controls. Each
+// RF28 ("what am I hearing"): "Hear it alone" and "Hear it without Vinyl". Each
 // is a parameter change on nodes the graph already has — no reconnect, no
 // new node, no rebuild — so these fixtures just check that the *other*
-// stages read as untouched while one is held, and that release restores
+// stages read as untouched while one is on, and that release restores
 // exactly whatever applyCharacter() would currently set (never a stale
-// snapshot from the moment the hold began).
+// snapshot from the moment it began).
 async function freshAuditionFixture(){
   releaseAudition(); // clear any hold a previous test left in progress
   S.mode = 'vinyl';
@@ -408,6 +408,18 @@ test('releaseAudition: restores every stage from current S.char, not a stale sna
   S.char.soft = 0.9; // changed while held
   releaseAudition();
   assert.equal(n.tone.gain.lastTarget, -2 * 0.9, 'restored from the current slider value, not the one at hold-start');
+});
+
+test('an audition says whether there was anything to change, so its button never lights for nothing', async () => {
+  await freshAuditionFixture();
+  assert.equal(auditionStageAlone('wow'), true);
+  assert.equal(auditionComparePure(), true);
+  releaseAudition();
+  const nodes = S.nodes;
+  S.nodes = null;   // nothing has played yet
+  assert.equal(auditionStageAlone('wow'), false);
+  assert.equal(auditionComparePure(), false);
+  S.nodes = nodes;
 });
 
 test('releaseAudition is a no-op when nothing is being audition-held', async () => {

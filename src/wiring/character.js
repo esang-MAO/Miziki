@@ -112,15 +112,12 @@ export function wireCharacter(){
     });
   });
 
-  // RF28 ("what am I hearing"): press-and-hold audition. One handler for
-  // both shapes -- each of the four per-stage buttons (inside a
-  // [data-char-tune] card's own fine-tune panel) and the one whole-chain
-  // "Hear it without Vinyl" button at the end of the view (FS12, was
-  // "Compare with Pure"). Release listens on
-  // `window`, not the button itself, so a finger sliding off the button
-  // while still down still ends the hold (the same shape dial-gesture.js's
-  // own drag release already uses) -- a stuck "bypassed forever" audition
-  // would otherwise need a second tap elsewhere to notice, let alone fix.
+  // RF28 ("what am I hearing"), docs/25_FROM_SCRATCH.md FS12 point 4: tap to
+  // hear one stage alone, or the song without Vinyl, and tap again to go
+  // back. One handler for both shapes. It lights only if there is a sound to
+  // change, so a lit button always means it. Any other control on the Sound
+  // side ends it, since a change couldn't be heard under it, and so does
+  // leaving that side or closing the sheet, where nothing would show it's on.
   let auditionBtn = null;
   const endAudition = () => {
     if(!auditionBtn) return;
@@ -128,18 +125,26 @@ export function wireCharacter(){
     auditionBtn = null;
     releaseAudition();
   };
+  const soundView = $('#sundownSoundView'), sheet = $('#sundownSheet');
+  if(soundView) for(const type of ['click', 'input']){
+    soundView.addEventListener(type, e => {
+      if(!e.target.closest('[data-audition-stage], [data-audition-pure]')) endAudition();
+    }, {capture:true});
+  }
   document.querySelectorAll('[data-audition-stage], [data-audition-pure]').forEach(b => {
-    b.addEventListener('contextmenu', e => e.preventDefault());
-    b.addEventListener('pointerdown', e => {
-      e.preventDefault();
+    b.addEventListener('click', () => {
+      const wasOn = auditionBtn === b;
+      endAudition();
+      if(wasOn) return;
+      const on = b.hasAttribute('data-audition-pure') ? auditionComparePure() : auditionStageAlone(b.dataset.auditionStage);
+      if(!on) return;
       auditionBtn = b;
       b.setAttribute('aria-pressed', 'true');
-      if(b.hasAttribute('data-audition-pure')) auditionComparePure();
-      else auditionStageAlone(b.dataset.auditionStage);
     });
   });
-  window.addEventListener('pointerup', endAudition);
-  window.addEventListener('pointercancel', endAudition);
+  if(sheet) new MutationObserver(() => {
+    if(!sheet.classList.contains('open') || sheet.dataset.view !== 'sound') endAudition();
+  }).observe(sheet, {attributes:true, attributeFilter:['class', 'data-view']});
 
   // D2: wires any static [data-theme-choice] control present at boot.
   // RF8 (docs/12_REFINE.md) removed the desktop sidebar's own copy

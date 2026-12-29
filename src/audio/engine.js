@@ -377,14 +377,14 @@ export function satCurve(amount){
 // movement, not a direct user edit.
 let lastAppliedSat = null;
 
-// RF28 ("what am I hearing"): Sound › Advanced's press-and-hold audition
-// controls. `auditioning` is non-null only while a hold is actually in
-// progress — applyCharacter() no-ops while it's set, so neither the ~30s
-// drift recompute (scheduleDriftRecompute(), below) nor a slider dragged
-// with a different finger can quietly undo the bypass mid-hold. Release
+// RF28 ("what am I hearing"): the Sound side's "Hear it alone" and "Hear it
+// without Vinyl". `auditioning` is non-null only while one is on —
+// applyCharacter() no-ops while it's set, so neither the ~30s
+// drift recompute (scheduleDriftRecompute(), below) nor anything else
+// can quietly undo the bypass meanwhile. Release
 // clears it and calls applyCharacter() once, which is the only "restore"
 // this needs: it reads whatever the sliders/drift/mode say *right now*,
-// never a remembered snapshot, so nothing can go stale while held.
+// never a remembered snapshot, so nothing can go stale.
 let auditioning = null;
 const STAGE_KEYS = ['wow', 'sat', 'soft', 'comp'];
 
@@ -410,22 +410,24 @@ function bypassStage(stage, ramp){
 
 const AUDITION_RAMP = 0.02;
 
-// Held: every stage except `stage` reads as fully untouched; `stage`
-// itself is left exactly as applyCharacter() last set it.
+// Every stage except `stage` reads as fully untouched; `stage` itself is
+// left exactly as applyCharacter() last set it. True if there was a chain to
+// change: none is built until something has played.
 export function auditionStageAlone(stage){
-  if(!S.nodes || !STAGE_KEYS.includes(stage)) return;
+  if(!S.nodes || !STAGE_KEYS.includes(stage)) return false;
   auditioning = stage;
   for(const k of STAGE_KEYS) if(k !== stage) bypassStage(k, AUDITION_RAMP);
+  return true;
 }
 
-// Held: the whole chain reads as untouched — the per-stage holds above,
-// all four at once. Scoped to coloration only (this is Sound's own
+// The whole chain reads as untouched, all four stages at once. Scoped to coloration only (this is Sound's own
 // "what am I hearing", not Sundown's rate) — Pure's own rate-always-1
 // rule (solar.js's computeRate()) is untouched by this.
 export function auditionComparePure(){
-  if(!S.nodes) return;
+  if(!S.nodes) return false;
   auditioning = 'pure';
   for(const k of STAGE_KEYS) bypassStage(k, AUDITION_RAMP);
+  return true;
 }
 
 export function releaseAudition(){

@@ -68,3 +68,10 @@ test('the bottom row fades with the rest: its right side first, the Sundown pill
   assert.match(pill, /background:none; color:var\(--accent-text\)/, 'words that read without the fill, a preview\'s included');
   assert.match(body('.player-overlay.eve-glance-deep .now-phase-pill'), /opacity:0/);
 });
+
+// Found on Sundown's sheet: left alone over the player for ten seconds after
+// dark, its first tap did nothing, swallowed for the controls faded under it.
+test('only a tap on the player itself is swallowed while its controls are faded', () => {
+  const js = readFileSync(new URL('../../src/shell/player-overlay.js', import.meta.url), 'utf8');
+  assert.match(js, /if\(eveLevel > 0 && e\.target\.closest && e\.target\.closest\('#playerOverlay'\)\) eveSwallowClickUntil/);
+});

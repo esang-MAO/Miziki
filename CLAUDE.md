@@ -226,6 +226,7 @@ Run on iPhone, and on an Android phone in Chrome (`docs/38_BEFORE_THE_DOMAIN.md`
 - [ ] Pure and Vinyl switch works; character sliders audibly change Vinyl
 - [ ] Album A playing, surface noise on → pick album B from the crate. Music audible after the lead-in. Repeat with A paused.
 - [ ] Sundown auto rate and the preview slider; manual rate
+- [ ] Sundown › Sound: tap every control once, with a song playing and after dark; "Hear it without Vinyl" on, then off
 - [ ] Sleeve pull, mini-player to full-player morph, spin-to-scrub, scratching with Scratch on/off
 - [ ] Crate view, gatefold, sealed records
 - [ ] Queue: play next, add, reorder, shuffle and repeat

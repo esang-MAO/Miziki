@@ -81,4 +81,10 @@ From the mockup he approved:
 
 ## After
 
-(Filled in once the plan is done.)
+**Reached the iPhone broken** (Ken, Dec 28: "Can't interact with any options. Doing anything seems to trigger the 'hear it without vinyl' button. It lights it up but doesn't actual work either"):
+
+- **The Sound side took no touches.** "Hear it without Vinyl" was given the small pill's tap area (`::after`) by PL1 (docs/73) without being a small pill, so nothing held that area to the button and it spread over the whole side. The Sound side was looked at in SD2 and never tapped.
+- **The button did nothing with a tap.** It was built as press and hold, where Ken's decision of Oct 30 was tap to toggle. It and the four "Hear it alone" buttons are now a tap on and a tap off. They light only when there is a sound to change, and end when any other control on the side is used, on Day, and when the sheet closes. The song stays at the speed the hour gives it: only what Vinyl adds to the sound is taken away.
+- **After dark, the first tap in the sheet was lost** if it had been open over the player for ten seconds: the evening's fade swallows the tap that wakes it, and did so for a sheet on top too. Only a tap on the player itself is swallowed now.
+
+**Rules from it:** `pills.test.js` checks that only a pill gets a pill's tap area, `smoke.spec.js` taps every control on the Sound side, and the device checklist asks for it.
