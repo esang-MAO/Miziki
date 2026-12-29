@@ -223,8 +223,6 @@ async function main(){
       before,
       { timeout: 15000 },
     );
-
-    await checkSoundSide(page);
     const after = parseElapsed(await page.textContent('#timeElapsed'));
     assert.ok(after > before, `expected playback position to advance (got ${before}s -> ${after}s)`);
 
@@ -279,6 +277,16 @@ async function main(){
     assert.equal(await page.locator('li[data-id]').count(), 4, 'expected both songs in the zip to be added');
     assert.ok((await page.textContent('body')).includes('Zip Two'), 'expected a song name taken from its file name');
     console.log('ok   zip: both songs of a record are added from one zip');
+
+    // last, since it changes settings; a song first, so there is a sound to change
+    await page.locator('li[data-id]').first().click();
+    await page.waitForFunction(
+      () => document.getElementById('miniIndicator')?.classList.contains('playing'),
+      null,
+      { timeout: 20000 },
+    );
+    await checkSoundSide(page);
+    console.log('ok   sundown: every control on the Sound side takes a tap');
   } finally {
     await browser.close();
     server.close();
