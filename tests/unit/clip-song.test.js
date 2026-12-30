@@ -1,5 +1,5 @@
 // SV4 (docs/78_SEASON_VIDEOS.md): a song in a season's or a year's video --
-// which are offered, which part plays and when, and the sound for the recorder.
+// which are offered, which part plays and when, and the sound itself.
 import { test, mock, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -10,7 +10,7 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
 const { S } = await import('../../src/state.js');
 const { trackIdentityKey } = await import('../../src/record-art/tiers.js');
 const { albumKey } = await import('../../src/library/album-key.js');
-const { canRecordSong, songChoices, seasonSongs, songParts, songStart, songMenu, loadSong } = await import('../../src/share/clip-song.js');
+const { canRecordSong, songChoices, seasonSongs, songParts, songStart, songMenu, mixSong, liveSound } = await import('../../src/share/clip-song.js');
 
 const track = (title, album, more) => Object.assign({ id: title, stored: true, duration: 200, details: {}, tags: { title, album, artist: 'Ivy', albumArtist: 'Ivy' } }, more);
 const key = trackIdentityKey, names = list => list.map(t => t && t.tags.title);
@@ -65,53 +65,52 @@ test('songStart: a little before the hook, and never so late that it runs out', 
 });
 
 const buffer = (seconds, rate = 100) => ({ sampleRate: rate, numberOfChannels: 2, length: seconds * rate, duration: seconds, getChannelData: () => Float32Array.from({ length: seconds * rate }, (_, i) => i) });
-function fakeEngine(){
-  const log = { heard: 0, sources: [], stopped: 0, ended: 0, ramps: [] };
-  const master = { master: true };
-  const node = extra => Object.assign({ connect(to){ if(to === master) log.heard++; return to; }, disconnect(){} }, extra);
-  const param = () => ({ setValueAtTime(){}, linearRampToValueAtTime(v, t){ log.ramps.push([Number(v.toFixed(3)), Number(t.toFixed(2))]); } });
-  const track = { stop(){ log.ended++; } };
-  const ctx = { state: 'running', currentTime: 10,
-    createBuffer: (_c, n, rate) => ({ duration: n / rate, copyToChannel(d, c){ if(!c) this.first = d[0]; } }),
-    createMediaStreamDestination: () => ({ stream: { getAudioTracks: () => [track], getTracks: () => [track] } }),
-    createGain: () => node({ gain: param() }),
-    createBufferSource: () => { const s = node({ start(t){ log.sources.push([s.buffer.first, s.buffer.duration, t]); }, stop(){ log.stopped++; } }); return s; } };
-  Object.assign(S, { ctx, nodes: { master } });
-  return { log, ctx, engine: { ensureContext: async () => {}, decodeAudioFile: async () => buffer(200) } };
+// the mixer's own context, writing down what it is asked for
+const mixes = [];
+class Offline {
+  constructor(channels, length, rate){ this.log = { channels, seconds: length / rate, sources: [], ramps: [] }; mixes.push(this.log); this.destination = {}; }
+  createBuffer(_c, n, rate){ const b = { duration: n / rate, copyToChannel(d){ b.first = d[0]; } }; return b; }
+  createGain(){ const { ramps } = this.log; return { connect: to => to, gain: { setValueAtTime(){}, linearRampToValueAtTime(v, t){ ramps.push([Number(v.toFixed(3)), Number(t.toFixed(2))]); } } }; }
+  createBufferSource(){ const { sources } = this.log, s = { connect: to => to, start(t){ sources.push([s.buffer.first, s.buffer.duration, t]); } }; return s; }
+  async startRendering(){ return { mixed: this.log }; }
 }
+globalThis.OfflineAudioContext = Offline;
+const engine = { ensureContext: async () => {}, decodeAudioFile: async () => buffer(200) };
 
-test('loadSong: only the seconds it needs, started together with the video, and stopped with it', async () => {
-  const { log, ctx, engine } = fakeEngine();
+test('mixSong: only the seconds it needs of each song, as long as the video, silent at the end', async () => {
   one.details = { hookStart: 60, loudness: { lufs: -8, truePeakDb: 0 } };
-  const sound = await loadSong(songParts([one, two], [0, 14], 50), engine);
+  const { mixed } = await mixSong(songParts([one, two], [0, 14], 50), 50, engine);
   assert.deepEqual(read, ['One', 'Two']);
-  assert.equal(log.sources.length, 0, 'nothing sounds until the recorder starts');
-  assert.equal(sound.tracks.length, 1); assert.equal(sound.running(), true);
-  sound.start();
-  assert.deepEqual(log.sources.map(([from, , at]) => [from, at]), [[5620, 10], [0, 24]]);
-  assert.equal(log.heard, 1, 'heard while it is made');
-  assert.ok(log.ramps[0][0] < 1, 'a loud song comes down to the level the player gives it');
-  assert.equal(log.ramps.at(-1)[1], 60, 'silent as the video ends');
+  assert.deepEqual([mixed.channels, mixed.seconds], [2, 50]);
+  assert.deepEqual(mixed.sources.map(([from, , at]) => [from, at]), [[5620, 0], [0, 14]]);
+  assert.ok(mixed.ramps[0][0] < 1, 'a loud song comes down to the level the player gives it');
+  assert.deepEqual(mixed.ramps.at(-1), [0, 50]);
+});
+
+test('mixSong: uses a song that is already decoded, and leaves it as it was', async () => {
+  one.buffer = buffer(100);
+  await mixSong(songParts([one], [0], 15), 15, engine);
+  assert.deepEqual(read, []);
+  assert.equal(one.buffer.length, 10000);
+});
+
+test('mixSong: a missing file or one that will not decode is a SongError', async () => {
+  await assert.rejects(mixSong(songParts([track('gone', 'Red')], [0], 15), 15, engine), { name: 'SongError' });
+  await assert.rejects(mixSong(songParts([one], [0], 15), 15, { ensureContext: async () => {}, decodeAudioFile: async () => { throw new Error('no'); } }), { name: 'SongError' });
+});
+
+test('liveSound: into a stream of its own, never the speakers', () => {
+  let started = 0, stopped = 0, ended = 0;
+  const out = { stop(){ ended++; } }, dest = { stream: { getAudioTracks: () => [out], getTracks: () => [out] } }, to = [];
+  const ctx = { state: 'running', createMediaStreamDestination: () => dest, createBufferSource: () => ({ connect: n => to.push(n), disconnect(){}, start(){ started++; }, stop(){ stopped++; } }) };
+  S.ctx = ctx;
+  const sound = liveSound({});
+  assert.deepEqual(to, [dest]); assert.equal(sound.tracks.length, 1); assert.equal(started, 0);
+  sound.start(); assert.equal(sound.running(), true);
   sound.stop();
-  assert.deepEqual([log.stopped, log.ended], [2, 1]);
+  assert.deepEqual([started, stopped, ended], [1, 1, 1]);
   ctx.state = 'interrupted';
   assert.equal(sound.running(), false);
-});
-
-test('loadSong: stays out of the way of a song that is playing, and uses it if it is ready', async () => {
-  const { log, engine } = fakeEngine();
-  S.playing = true; one.buffer = buffer(100);
-  const sound = await loadSong(songParts([one], [0], 15), engine);
-  sound.start();
-  assert.equal(log.heard, 0);
-  assert.deepEqual(read, []);
-  assert.equal(one.buffer.length, 10000, 'left as it was');
-});
-
-test('loadSong: a missing file or one that will not decode is a SongError', async () => {
-  const { engine } = fakeEngine();
-  await assert.rejects(loadSong(songParts([track('gone', 'Red')], [0], 15), engine), { name: 'SongError' });
-  await assert.rejects(loadSong(songParts([one], [0], 15), Object.assign({}, engine, { decodeAudioFile: async () => { throw new Error('no'); } })), { name: 'SongError' });
 });
 
 test('canRecordSong: needs Web Audio that can feed a recorder', () => {

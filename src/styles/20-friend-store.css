@@ -92,7 +92,8 @@
   .share-sheet{transition:none}
 }
 .share-canvas-wrap{width:100%;border-radius:6px;overflow:hidden;background:#000;margin:14px 0}
-.share-canvas-wrap canvas{width:100%;height:auto;display:block}
+.share-canvas-wrap :is(canvas,video){width:100%;height:auto;display:block}
+.share-canvas-wrap [hidden]{display:none}
 .share-toggles{display:flex;flex-wrap:wrap;gap:var(--sp-2);margin:var(--sp-1) 0 14px}
 .share-toggles button[aria-pressed="true"]{border-color:var(--paper);background:var(--paper);color:var(--on-paper);font-weight:600}
 

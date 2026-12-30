@@ -151,7 +151,7 @@ test('SEASON_LAYOUT: nothing on the card touches anything else', () => {
 
 test('composeSeasonScene: draws any moment, forwards and back, and says nothing with a number in it', async () => {
   const said = new Set();
-  const ctx = () => new Proxy({ measureText: t => ({ width: String(t).length * 10 }), createLinearGradient: () => ({ addColorStop(){} }), createConicGradient: () => ({ addColorStop(){} }) }, {
+  const ctx = () => new Proxy({ createImageData: null, measureText: t => ({ width: String(t).length * 10 }), createLinearGradient: () => ({ addColorStop(){} }), createConicGradient: () => ({ addColorStop(){} }) }, {
     get(t, k){ if(k === 'fillText') return s => said.add(s); return k in t ? t[k] : () => {}; }, set(t, k, v){ t[k] = v; return true; } });
   globalThis.document = { fonts: { ready: Promise.resolve() }, createElement: () => ({ getContext: ctx }) };
   globalThis.Image = class { set src(_v){ queueMicrotask(() => this.onload()); } };

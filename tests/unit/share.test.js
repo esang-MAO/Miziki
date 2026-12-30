@@ -386,7 +386,15 @@ let menu = [];
 const songCalls = [];
 mock.module(new URL('../../src/share/clip-song.js', import.meta.url).href, {
   namedExports: { canRecordSong: () => true, songMenu: () => menu, songParts: (...a) => a,
-    loadSong: async parts => { songCalls.push(parts); if(menu.fails) throw Object.assign(new Error('x'), { name: 'SongError' }); return { stop(){} }; } },
+    mixSong: async parts => { songCalls.push(parts); if(menu.fails) throw Object.assign(new Error('x'), { name: 'SongError' }); return { mixed: true }; }, liveSound: m => ({ live: m }) },
+});
+const making = { plan: { any: 1 }, fails: null, encoded: [], recorded: [] };
+mock.module(new URL('../../src/share/video-file.js', import.meta.url).href, {
+  namedExports: { videoPlan: async () => making.plan, encodeClip: async job => { making.encoded.push(job); if(making.fails) throw Object.assign(new Error('x'), { name: making.fails }); return { blob: new Blob(['x']), type: 'video/mp4' }; } },
+});
+const spin = await import('../../src/share/spin-video.js');
+mock.module(new URL('../../src/share/spin-video.js', import.meta.url).href, {
+  namedExports: { ...spin, recordClip: async job => { making.recorded.push(job); return { blob: new Blob(['x']), type: 'video/webm' }; } },
 });
 const pickers = [];
 mock.module(new URL('../../src/share/song-picker.js', import.meta.url).href, {
@@ -419,7 +427,7 @@ function fakeEl(){
       contains(c){ return classes.has(c); },
       toggle(c, on){ if(on === undefined) on = !classes.has(c); if(on) classes.add(c); else classes.delete(c); return on; },
     },
-    setAttribute(){}, removeAttribute(){}, getAttribute(){ return null; },
+    setAttribute(){}, removeAttribute(){}, getAttribute(){ return null; }, play(){ return Promise.reject(new Error('needs a tap')); }, pause(){}, load(){},
     addEventListener(){}, appendChild(child){ return child; },
     getContext(){ return { drawImage(){} }; },
   };
@@ -512,6 +520,33 @@ test('the Song row: only on a season or year video with songs to offer, None eac
     assert.deepEqual(songCalls.at(-1), [['one'], [0], 50]);
     assert.match(elCache.get('#shareVideoNote').textContent, /song couldn’t go in/);
     assert.equal(elCache.get('#shareVideoNote').hidden, false);
+    menu.fails = false;
+
+    // VQ1 (docs/79_VIDEO_QUALITY.md): the finished video takes the preview's place
+    const made = () => elCache.get('#shareMade'), canvas = elCache.get('#shareCanvas');
+    await shareMakeVideo();
+    assert.ok(made(), 'a video to look at');
+    assert.deepEqual(making.encoded.at(-1).sound, { mixed: true });
+    assert.equal(making.recorded.length, 0);
+    assert.deepEqual([made().hidden, canvas.hidden, made().muted], [false, true, false], 'with its sound');
+    pickers.at(-1).onPick(null);
+    assert.deepEqual([made().hidden, canvas.hidden], [true, false], 'and goes when anything changes');
+    await new Promise(r => setTimeout(r, 130));
+    making.fails = 'EncodeError';
+    await shareMakeVideo();
+    assert.equal(making.recorded.length, 1, 'recorded instead when the encoder gives up');
+    assert.equal(made().muted, true, 'no song');
+    pickers.at(-1).onPick(a);
+    await new Promise(r => setTimeout(r, 130));
+    making.plan = null;
+    await shareMakeVideo();
+    assert.deepEqual(making.recorded.at(-1).sound, { live: { mixed: true } });
+    pickers.at(-1).onPick(null);
+    await new Promise(r => setTimeout(r, 130));
+    Object.assign(making, { plan: {}, fails: 'LeftError' });
+    await shareMakeVideo();
+    assert.equal(making.recorded.length, 2, 'leaving the app is not a reason to start over');
+    assert.match(elCache.get('#shareVideoNote').textContent, /background/);
 
     await openShareSheet({ card:'yearVideo', data:{} });
     assert.equal(pickers.at(-1).picked, null, 'none again');

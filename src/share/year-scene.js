@@ -12,7 +12,7 @@
    composeYearScene() does the slow part once and returns a clip like
    share/season-scene.js's. yearTiming() is pure and tested under Node. */
 import { SHARE_FORMATS, shareFitText, drawShareFooter } from './styles.js';
-import { smooth, clamp01, easeOut, canvasOf, coverCanvas, strokeGroove, text, grooveProgress, steadyPace, drawTops, drawCoverRow } from './clip-parts.js';
+import { smooth, clamp01, easeOut, canvasOf, coverCanvas, strokeGroove, windGroove, text, grooveProgress, steadyPace, drawTops, drawCoverRow } from './clip-parts.js';
 import { roomShareKit } from './room-kit.js';
 import { stretchLength } from '../profile/season-groove.js';
 import { PHASE_COLOR } from '../profile/rhythm-card.js';
@@ -62,6 +62,7 @@ const LABEL_R = 146, GROOVE_IN = 178, GROOVE_OUT = 413;
 const LEFT = 96, RIGHT = 984;
 const LINES = [-13.6, -6.8, 0, 6.8, 13.6], GAP = 2.6;
 const NEEDLE = Math.PI * .22;      // lower right, where the tonearm sits
+const TURNING = 2;                 // what turns is drawn this much finer, or it softens as it goes round
 const SHADOW = 110;                // room around a drawn jacket or record for its shadow
 
 // a record lifted, turned edge-on and round: [x scale, y scale] at p
@@ -139,18 +140,13 @@ export async function composeYearScene({ format, data }){
     const angleAt = d => 2 * Math.PI * (radiusAt(d) - GROOVE_IN) / pitch - Math.PI / 2;
     const point = (d, off) => { const r = radiusAt(d) + off, a = angleAt(d); return [r * Math.cos(a), -r * Math.sin(a)]; };
     const firsts = season.records.map(r => layout[season.entries.findIndex(e => e.albumId === r.albumId)].end);
-    const groove = partCanvas(DISC_R, L.size), gctx = groove.ctx;
+    const groove = partCanvas(DISC_R, L.size * TURNING), gctx = groove.ctx;
     gctx.lineCap = 'round'; gctx.lineJoin = 'round';
-    let cut = 0;
-    const cutTo = to => {
-      if(to < cut){ gctx.clearRect(-DISC_R, -DISC_R, DISC_R * 2, DISC_R * 2); cut = 0; }
-      if(to > cut) layout.forEach((g, i) => {
-        const gap = Math.min(GAP, (g.end - g.start) * .2);
-        strokeGroove(gctx, point, Math.max(cut - 1, g.start + gap), Math.min(to, g.end - gap), LINES, 2.6, colorOf(season.entries[i]), 9);
-      });
-      cut = to;
-    };
-    const label = partCanvas(LABEL_R, L.size), ctx = label.ctx;
+    const wound = windGroove(layout, gctx, (c, i, from, to) => {
+      const g = layout[i], gap = Math.min(GAP, (g.end - g.start) * .2);
+      strokeGroove(c, point, from + gap, Math.min(to, g.end - gap), LINES, 2.6, colorOf(season.entries[i]), 9);
+    }, () => gctx.clearRect(-DISC_R, -DISC_R, DISC_R * 2, DISC_R * 2));
+    const label = partCanvas(LABEL_R, L.size * TURNING), ctx = label.ctx;
     disc(ctx, LABEL_R, '#EFE6D2');
     ctx.strokeStyle = '#3E3D22'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, LABEL_R - 9, 0, Math.PI * 2); ctx.stroke();
     text(ctx, 'MIZIKI', 0, -96, '600 20px Archivo, sans-serif', '#5A4A3A', 'center');
@@ -160,19 +156,21 @@ export async function composeYearScene({ format, data }){
     disc(ctx, 9, '#07080C');
     // the turn that brings `to` under the needle, and what sets the label upright at the start
     const turnAt = to => angleAt(to) + NEEDLE;
-    return { season, n, layout, length, firsts, point, radiusAt, cutTo, groove, label, turnAt, pace: steadyPace(firsts, length) };
+    return { season, n, layout, length, firsts, point, radiusAt, wound, groove, label, turnAt, pace: steadyPace(firsts, length) };
   });
 
   function record(ctx, side, upto, { x = L.cx, y = L.cy, sx = 1, sy = 1, dim = 1, lit = null, glow = 0 } = {}){
-    side.cutTo(upto);
+    side.wound.upTo(upto);
     ctx.save();
     ctx.translate(x, y); ctx.scale(sx * L.size, sy * L.size);
     stamp(ctx, vinyl);
     const turn = side.turnAt(upto);
     ctx.save(); ctx.rotate(turn);
     ctx.globalAlpha = dim; stamp(ctx, side.groove);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    side.wound.drawCurrent(ctx, upto);
     if(glow > 0){
-      ctx.globalAlpha = glow; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.globalAlpha = glow;
       side.layout.forEach((g, i) => {
         if(side.season.entries[i].albumId === lit && g.start < upto)
           strokeGroove(ctx, side.point, g.start + 14, Math.min(upto, g.end - 14), [0], 28, colorOf(side.season.entries[i]), 9);
@@ -287,5 +285,5 @@ export async function composeYearScene({ format, data }){
     ctx.drawImage(still, 0, 0);
     moves[step.what](ctx, clamp01((t - step.at) / step.lasts), t - step.at, sides[step.side], step.lasts);
   }
-  return { width: w, height: h, seconds: time.seconds, stillAt: time.seconds * 1000, cuts: time.cuts, bitsPerSecond: 5000000, draw };
+  return { width: w, height: h, seconds: time.seconds, stillAt: time.seconds * 1000, cuts: time.cuts, bitsPerSecond: 12000000, draw };
 }

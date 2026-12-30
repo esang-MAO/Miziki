@@ -9,7 +9,7 @@
    returns a clip share/spin-video.js can preview and record: draw(ctx, ms)
    is one moment of it. The pure top half is tested under Node. */
 import { SHARE_FORMATS, shareFitText, drawShareFooter } from './styles.js';
-import { smooth, canvasOf, coverCanvas, strokeGroove, text, grooveProgress, steadyPace, drawTops, drawCoverRow } from './clip-parts.js';
+import { smooth, canvasOf, coverCanvas, strokeGroove, windGroove, text, grooveProgress, steadyPace, drawTops, drawCoverRow } from './clip-parts.js';
 import { roomShareKit } from './room-kit.js';
 import { VIEW, grooveLayout, pointAt } from '../profile/season-groove.js';
 import { PHASE_COLOR } from '../profile/rhythm-card.js';
@@ -66,19 +66,12 @@ export async function composeSeasonScene({ format, data }){
   const topAt = data.topAlbum ? records.findIndex(r => r.albumId === data.topAlbum.albumId) : -1;
   const topCover = !data.topAlbum ? null : topAt >= 0 ? covers[topAt] : await coverCanvas(data.topAlbum, Math.ceil(labelR * 2));
 
-  // the groove so far, added to as the needle moves rather than drawn over
-  // from the start each frame; a step back in time starts it again
   const groove = canvasOf(w, h), gctx = groove.getContext('2d');
   gctx.translate(L.cx, L.cy); gctx.scale(zoom, zoom); gctx.lineCap = 'round'; gctx.lineJoin = 'round';
-  let cut = 0;
-  function cutTo(to){
-    if(to < cut){ gctx.clearRect(-w, -h, w * 2, h * 2); cut = 0; }
-    layout.forEach((g, i) => {
-      const gap = Math.min(GAP, (g.end - g.start) * .2);
-      strokeGroove(gctx, point, Math.max(cut - .5, g.start + gap), Math.min(to, g.end - gap), LINES, 1.5, colorOf(entries[i]));
-    });
-    cut = to;
-  }
+  const wound = windGroove(layout, gctx, (c, i, from, to) => {
+    const g = layout[i], gap = Math.min(GAP, (g.end - g.start) * .2);
+    strokeGroove(c, point, from + gap, Math.min(to, g.end - gap), LINES, 1.5, colorOf(entries[i]));
+  }, () => gctx.clearRect(-w, -h, w * 2, h * 2));
 
   function label(ctx, cover, alpha){
     if(!cover || alpha <= 0) return;
@@ -105,11 +98,12 @@ export async function composeSeasonScene({ format, data }){
     ctx.globalAlpha = 1;
     ctx.drawImage(still, 0, 0);
 
-    cutTo(upto);
+    wound.upTo(upto);
     ctx.globalAlpha = .62 + .38 * closing;
     ctx.drawImage(groove, 0, 0);
     ctx.save();
     ctx.translate(L.cx, L.cy); ctx.scale(zoom, zoom); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    wound.drawCurrent(ctx, upto);
     ctx.globalAlpha = 1 - closing;
     if(closing < 1) layout.forEach((g, i) => {
       if(entries[i].albumId !== records[at].albumId || g.start >= upto) return;

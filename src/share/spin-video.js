@@ -89,7 +89,25 @@ export function spinClip(scene, rpm){
   return { draw: (ctx, ms) => drawSpinFrame(ctx, scene, discAngleAt(ms, rpm)), stillAt: 0 };
 }
 
-// records `seconds` of `clip` as it draws onto `canvas`. Resolves to
+// SV3: making a video can take a while. For as long as it does the screen is
+// asked to stay on, and `onLeft` is called if the app is left: nothing is
+// drawn while it's hidden. Returns what ends the watch.
+export function whileOpen(onLeft){
+  let over = false, awake = null;
+  const onHidden = () => { if(document.visibilityState === 'hidden') onLeft(); };
+  document.addEventListener('visibilitychange', onHidden);
+  try{ navigator.wakeLock.request('screen').then(lock => { if(over) lock.release(); else awake = lock; }, () => {}); }
+  catch(_e){} // no wake lock here -- the phone's own auto-lock decides
+  return () => {
+    if(over) return;
+    over = true;
+    document.removeEventListener('visibilitychange', onHidden);
+    if(awake) awake.release().catch(() => {});
+  };
+}
+
+// VQ1 (docs/79_VIDEO_QUALITY.md): only where share/video-file.js can't.
+// Records `seconds` of `clip` as it draws onto `canvas`. Resolves to
 // {blob, type}. `onProgress(0..1)` as it goes; `signal` (an AbortSignal)
 // stops it early and rejects with an AbortError. `sound` (SV4, clip-song.js's
 // loadSong()) goes in under it, and is stopped however this ends.
@@ -103,20 +121,13 @@ export function recordClip({ canvas, clip, seconds, onProgress, signal, sound })
     const drawn = canvas.captureStream(SPIN_VIDEO_FPS);
     const stream = sound ? new globalThis.MediaStream([...drawn.getTracks(), ...sound.tracks]) : drawn;
     let rec;
-    try{ rec = new MR(stream, Object.assign({ mimeType: type, videoBitsPerSecond: clip.bitsPerSecond || 8000000 }, sound && { audioBitsPerSecond: 192000 })); }
+    try{ rec = new MR(stream, Object.assign({ mimeType: type, videoBitsPerSecond: clip.bitsPerSecond || 16000000 }, sound && { audioBitsPerSecond: 192000 })); }
     catch(e){ stream.getTracks().forEach(t => t.stop()); if(sound) sound.stop(); reject(e); return; }
     const chunks = [];
-    let raf = 0, start = 0, stopped = false, left = false, silent = false, awake = null;
-    // SV3: a year takes about a minute to record. The screen is asked to
-    // stay on, and leaving the app ends it: nothing is drawn while hidden,
-    // so the video would freeze there and skip on.
-    const onHidden = () => { if(document.visibilityState === 'hidden'){ left = true; finish(); } };
-    document.addEventListener('visibilitychange', onHidden);
-    try{ navigator.wakeLock.request('screen').then(lock => { if(stopped) lock.release(); else awake = lock; }, () => {}); }
-    catch(_e){} // no wake lock here -- the phone's own auto-lock decides
+    let raf = 0, start = 0, stopped = false, left = false, silent = false;
+    const done = whileOpen(() => { left = true; finish(); });
     const finish = () => { if(stopped) return; stopped = true; cancelAnimationFrame(raf); if(sound) sound.stop();
-      document.removeEventListener('visibilitychange', onHidden);
-      if(awake) awake.release().catch(() => {}); if(rec.state !== 'inactive') rec.stop(); };
+      done(); if(rec.state !== 'inactive') rec.stop(); };
     rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       stream.getTracks().forEach(t => t.stop());

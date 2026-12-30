@@ -6,9 +6,10 @@ import { composePlayerShareImage, composeSpinScene, formatStickerText } from './
 import { composePressingsShareImage } from './pressings-card.js';
 import { composeSeasonScene } from './season-scene.js';
 import { composeYearScene } from './year-scene.js';
+import { videoPlan, encodeClip } from './video-file.js';
 import { canRecordSpinVideo, recordClip, startClipPreview, spinClip, videoFilename } from './spin-video.js';
 import { ensureContext, decodeAudioFile } from '../audio/engine.js';
-import { canRecordSong, songMenu, songParts, loadSong } from './clip-song.js';
+import { canRecordSong, songMenu, songParts, mixSong, liveSound } from './clip-song.js';
 import { renderSongPicker } from './song-picker.js';
 import { weatherSky } from './room-kit.js';
 import { displayShelfFinish, shelfFinishInfo } from '../profile/shelf-finish.js';
@@ -17,6 +18,7 @@ import { lastWeather } from '../weather/weather.js';
 import { RPM_33 } from '../record-art/format.js';
 import { openLayer } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
+import { logError } from '../util/debug-log.js';
 
 /* SH1 (docs/18_SHARE.md): one share sheet, cards read from the DOM (the
    sheet's own chips) for style/format, everything else (the pixels)
@@ -165,7 +167,7 @@ const mediaByCard = { nowPlaying:'picture', seasonVideo:'video', yearVideo:'vide
 let videoSeconds = 5;
 let stopPreview = () => {};
 let recording = null;      // AbortController while a video is being made
-let madeVideo = null;      // {blob, type, format, seconds}
+let madeVideo = null;      // {blob, type, format, seconds, url}
 
 // SV4 (docs/78_SEASON_VIDEOS.md): a song for a season's or a year's video.
 // None until one is picked, each time the sheet opens.
@@ -188,7 +190,27 @@ function prefersReducedMotion(){
   try{ return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch(_e){ return false; }
 }
-function discardVideo(){ madeVideo = null; }
+// VQ1 (docs/79_VIDEO_QUALITY.md): the finished video stands where its preview
+// did, with the browser's own controls, so what's shared can be seen and
+// heard first
+function showMade(){
+  const made = $('#shareMade'), canvas = $('#shareCanvas');
+  canvas.hidden = !!madeVideo; made.hidden = !madeVideo;
+  if(!madeVideo) return;
+  made.loop = !madeVideo.song; made.muted = !madeVideo.song;
+  made.src = madeVideo.url;
+  const playing = made.play();
+  if(playing) playing.catch(() => {}); // sound needs a tap here -- the play button is right there
+}
+function discardVideo(){
+  if(!madeVideo) return;
+  const made = $('#shareMade');
+  made.pause(); made.removeAttribute('src'); made.load();
+  const { url } = madeVideo;
+  setTimeout(() => URL.revokeObjectURL(url), 4000); // a save may still be reading it
+  madeVideo = null;
+  showMade();
+}
 function stopRecording(){ if(recording){ recording.abort(); recording = null; } }
 
 let shareRenderTimer = null;
@@ -278,6 +300,17 @@ export function setShareVideoSeconds(seconds){
   discardVideo(); updateVideoActions();
 }
 
+// a frame at a time where the browser can, and recorded as it plays where
+// it can't or its encoder gives up
+async function makeClip(job){
+  const { width, height } = job.canvas, plan = await videoPlan({ width, height, clip: job.clip, sound: job.sound });
+  if(plan){
+    try{ return await encodeClip(Object.assign({ plan }, job)); }
+    catch(e){ if(!e || e.name !== 'EncodeError') throw e; logError('share video encoder', e); }
+  }
+  return recordClip(Object.assign({}, job, { sound: job.sound && liveSound(job.sound) }));
+}
+
 export async function shareMakeVideo(){
   if(!inVideoMode() || recording || !currentClip) return;
   const clip = currentClip;
@@ -291,12 +324,12 @@ export async function shareMakeVideo(){
   note.hidden = true;
   try{
     if(song) makeBtn.textContent = 'Getting your song…';
-    const sound = song ? await loadSong(songParts(song.songs, clip.cuts || [0], seconds), { ensureContext, decodeAudioFile }) : null;
-    if(recording !== ctl){ if(sound) sound.stop(); return; }
-    const out = await recordClip({ canvas: $('#shareCanvas'), clip, seconds, signal: ctl.signal, sound,
+    const sound = song ? await mixSong(songParts(song.songs, clip.cuts || [0], seconds), seconds, { ensureContext, decodeAudioFile }) : null;
+    if(recording !== ctl) return;
+    const out = await makeClip({ canvas: $('#shareCanvas'), clip, seconds, signal: ctl.signal, sound,
       onProgress: p => { makeBtn.textContent = 'Making your video… ' + Math.round(p * 100) + '%'; } });
     if(recording !== ctl) return;
-    madeVideo = { blob: out.blob, type: out.type, format, seconds };
+    madeVideo = { blob: out.blob, type: out.type, format, seconds, song: !!sound, url: URL.createObjectURL(out.blob) };
   }catch(e){
     if(recording !== ctl || (e && e.name === 'AbortError')) return;
     note.textContent = e && e.name === 'LeftError' ? 'The video stopped when Miziki went to the background. Keep it open until it’s made.'
@@ -306,7 +339,8 @@ export async function shareMakeVideo(){
   }finally{
     if(recording === ctl){
       recording = null;
-      if(currentClip === clip) stopPreview = startClipPreview($('#shareCanvas'), clip, prefersReducedMotion());
+      if(madeVideo) showMade();
+      else if(currentClip === clip) stopPreview = startClipPreview($('#shareCanvas'), clip, prefersReducedMotion());
       updateVideoActions();
     }
   }
@@ -325,11 +359,9 @@ export function shareActionShare(){
 export function shareActionSave(){
   if(inVideoMode()){
     if(!madeVideo) return;
-    const url = URL.createObjectURL(madeVideo.blob);
     const a = document.createElement('a');
-    a.href = url; a.download = videoFilename(fileStem(), madeVideo.format, madeVideo.seconds, madeVideo.type);
+    a.href = madeVideo.url; a.download = videoFilename(fileStem(), madeVideo.format, madeVideo.seconds, madeVideo.type);
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
     return;
   }
   shareDoSave($('#shareCanvas'), shareFilename());

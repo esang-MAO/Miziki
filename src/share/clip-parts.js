@@ -75,6 +75,21 @@ export function strokeGroove(ctx, point, from, to, offsets, width, color, step =
   ctx.stroke();
 }
 
+// VQ1 (docs/79_VIDEO_QUALITY.md): a groove as it is cut. Stretches that are
+// done are drawn once, whole, by `paint(ctx, i, from, to)` into `kept`. The
+// one under the needle is drawn afresh each frame, so where one frame ended
+// and the next began never shows. A step back in time starts it again.
+export function windGroove(layout, kept, paint, clear){
+  let done = 0;
+  return {
+    upTo(to){
+      if(done && layout[done - 1].end > to){ clear(); done = 0; }
+      for(; done < layout.length && layout[done].end <= to; done++) paint(kept, done, layout[done].start, layout[done].end);
+    },
+    drawCurrent(ctx, to){ if(done < layout.length && layout[done].start < to) paint(ctx, done, layout[done].start, to); },
+  };
+}
+
 export function text(ctx, str, x, y, font, color, align){
   ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
   ctx.fillText(str, x, y);
