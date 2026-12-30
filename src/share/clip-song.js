@@ -114,7 +114,9 @@ export async function mixSong(parts, seconds, { ensureContext, decodeAudioFile }
       source.connect(gain).connect(ctx.destination);
       source.start(at);
     }
-    return await ctx.startRendering();
+    const mixed = await ctx.startRendering();
+    if(!mixed.getChannelData(0).some(v => v)) throw songError('the song came out silent');
+    return mixed;
   }catch(e){ throw e && e.name === 'SongError' ? e : songError(String(e && e.message)); }
 }
 

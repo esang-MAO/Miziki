@@ -36,10 +36,17 @@ function colr(c = {}){
   return box('colr', ascii('nclx'), u16(PRIMARIES[c.primaries] || 1), u16(TRANSFER[c.transfer] || 1), u16(COEFFICIENTS[c.matrix] || 1), u8(c.fullRange ? 128 : 0));
 }
 
-function esds(description, bitrate){
+// What a player needs to know to decode the sound: AAC-LC, its rate and its
+// channels (ISO/IEC 14496-3's AudioSpecificConfig). Written here and never
+// taken from the encoder: Safari's gives its answer already wrapped in the
+// box below (WebKit bug 302253), and wrapped twice a video plays silent.
+const AAC_RATES = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000];
+const soundConfig = (rate, channels) => u16(2 << 11 | AAC_RATES.indexOf(rate) << 7 | channels << 3);
+
+function esds({ rate, channels, bitrate }){
   const tag = (id, body) => [id, body.length, ...body];
   return full('esds', 0, tag(3, [...u16(1), 0,
-    ...tag(4, [0x40, 0x15, 0, 0, 0, ...u32(bitrate), ...u32(bitrate), ...tag(5, [...description])]),
+    ...tag(4, [0x40, 0x15, 0, 0, 0, ...u32(bitrate), ...u32(bitrate), ...tag(5, soundConfig(rate, channels))]),
     ...tag(6, [2])]));
 }
 
@@ -67,8 +74,8 @@ function track({ id, kind, clock, lasts, late, width = 0, height = 0, entry, tim
 
 /* video: {description (the avcC), color, fps, samples: [{data, at, key}]} in
    the order they were encoded, `at` in microseconds.
-   audio, or null: {description (AudioSpecificConfig), rate, channels,
-   bitrate, samples: [{data}]}, 1024 frames of sound to a sample.
+   audio, or null: {rate, channels, bitrate, samples: [{data}]}, AAC-LC,
+   1024 frames of sound to a sample.
    -> an array of Uint8Arrays, the file from start to end */
 export function writeMp4({ width, height, video, audio }){
   const step = Math.round(VIDEO_CLOCK / video.fps), n = video.samples.length;
@@ -100,7 +107,7 @@ export function writeMp4({ width, height, video, audio }){
       audio ? track({ id: 2, kind: 'soun', clock: audio.rate, lasts: audio.samples.length * 1024, chunks: chunks[1],
         times: audio.samples.map(() => 1024), sizes: audio.samples.map(s => s.data.byteLength),
         entry: box('mp4a', u32(0), u16(0), u16(1), u32(0), u32(0), u16(audio.channels), u16(16), u32(0), u32(audio.rate * 65536),
-          esds(audio.description, audio.bitrate)) }) : []);
+          esds(audio)) }) : []);
   };
   // the index holds where everything is, and is as long wherever that is
   const start = ftyp.length + moov(0).length + 8, data = order.flatMap(o => o.samples);

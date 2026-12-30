@@ -35,3 +35,20 @@ The MP4 was also checked with ffmpeg: a video it encoded, put into our file and 
 **Preview focus (Ken), on the iPhone:** make a season video with a song and one Now Playing video. Play each on the sheet, then in Photos. The record and the needle should move smoothly the whole way, and the sound should start and end with the picture.
 
 **Removes:** nothing on screen.
+
+## VQ2: the song went missing on the iPhone
+
+Ken, Dec 30, after making one: "The video is sharper but now the sound is not attaching to the video".
+
+An MP4 carries two bytes that tell a player what its AAC is. We took them from the encoder, as the WebCodecs spec says to. Safari's encoder hands over a 39-byte wrapper with those two bytes inside ([WebKit bug 302253](https://bugs.webkit.org/show_bug.cgi?id=302253), fixed in WebKit in October 2026 but not yet in a Safari we can count on). We wrapped it again, and the sound was in the file with nothing able to play it. The same file, built here with an iPhone's wrapper, fails the same way in ffmpeg.
+
+**Changes:**
+- `src/share/mp4.js`: writes the two bytes itself, since the app always asks for the same sound.
+- `src/share/video-file.js`: sound that comes out of the encoder short goes to the recorder instead.
+- `src/share/clip-song.js`: a mix that is silent all through is an error. The sheet says the song couldn't go in, and never hands over a quiet video in its place.
+
+**Tests:** `video-file.test.js`, `clip-song.test.js`.
+
+**Preview focus (Ken), on the iPhone:** make a season video with a song. Play it on the sheet, then in Photos.
+
+**Removes:** nothing.
