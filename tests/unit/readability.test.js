@@ -175,20 +175,9 @@ test('TX1: the mini player\'s sun glyph clears 3:1 in light at every phase', () 
 });
 
 // ---- room skies ----
-function roomSkies(){
-  const out = [];
-  for(const file of ['18-storefront.css', '34-weather.css']){
-    for(const m of css(file).matchAll(/([^{}]*)\{([^{}]*)\}/g)){
-      const sky = /--room-sky:([^;]*)/.exec(m[2]);
-      if(!sky) continue;
-      const lg = /linear-gradient\(175deg,([^)]*)\)\s*$/.exec(sky[1].trim());
-      if(!lg) continue;
-      const st = [...lg[1].matchAll(/(#[0-9A-Fa-f]{6})\s+(\d+)%/g)].map(x => [hex(x[1]), +x[2] / 100]);
-      out.push({ sel: m[1].trim(), stops: st, day: /data-wx-day="1"/.test(m[1]), weather: /data-finish="weather"/.test(m[1]), standIn: /data-finish="weather"/.test(m[1]) && !/data-weather/.test(m[1]) });
-    }
-  }
-  return out;
-}
+// RP1 (docs/80_ROOMS_REPAINTED.md): the painted rooms are held to 4.5:1 by
+// room-paint.test.js. Night sky is the one still under the old shade and
+// fall; night-sky.js draws it in one of three skies, by the sun.
 const at = (st, y) => {
   for(let i = 0; i < st.length - 1; i++){
     const [a, pa] = st[i], [b, pb] = st[i + 1];
@@ -199,45 +188,27 @@ const at = (st, y) => {
 const YS = Array.from({ length: 21 }, (_, i) => i / 20);
 const PAGE = [16, 26, 32];
 const CREAM = hex(DARK['--paper']);
+const nightSrc = readFileSync(path.join(ROOT, 'src', 'profile', 'night-sky.js'), 'utf8');
+const NIGHT_SKIES = [.../const stops = ([^;]*);/.exec(nightSrc)[1].matchAll(/\[('#[^\]]*)\]/g)]
+  .map(m => [...m[1].matchAll(/#[0-9A-Fa-f]{6}/g)].map((h, i) => [hex(h[0]), [0, 0.55, 0.9][i]]));
 
-test('TX1: side A\'s words clear 4.5:1 over every room colour in dark, all day', () => {
-  const store = css('18-storefront.css');
-  const shade = /--room-shade:linear-gradient\(rgba\(16,26,32,([\d.]+)\) 0%,rgba\(16,26,32,([\d.]+)\) 50%,rgba\(16,26,32,([\d.]+)\) 100%\)/.exec(store);
+test('TX1: words clear 4.5:1 over the Night sky, on the profile and in the library, in both themes', () => {
+  assert.equal(NIGHT_SKIES.length, 3, 'day, dusk and night');
+  const shade = /--room-shade:linear-gradient\(rgba\(16,26,32,([\d.]+)\) 0%,rgba\(16,26,32,([\d.]+)\) 50%,rgba\(16,26,32,([\d.]+)\) 100%\)/.exec(css('18-storefront.css'));
   assert.ok(shade, '--room-shade');
   const [s0, s50, s100] = shade.slice(1).map(Number);
   const shadeAt = y => y <= 0.5 ? s0 + (s50 - s0) * y / 0.5 : s50 + (s100 - s50) * (y - 0.5) / 0.5;
-  assert.match(css('34-weather.css'), /\.profile-sides\[data-finish="weather"\]\[data-wx-day="1"\]\{--room-deepen:\.45\}/);
-  const skies = roomSkies();
-  assert.ok(skies.length >= 40, 'rooms found: ' + skies.length);
-  const fails = [];
-  for(const r of skies){
-    for(const y of YS){
-      let c = over(PAGE, shadeAt(y), at(r.stops, y));
-      if(r.day) c = over(PAGE, 0.45, c);
-      const q = ratio(CREAM, c);
-      if(q < 4.5) fails.push(`${r.sel} y=${y}: ${q.toFixed(2)}`);
-    }
-  }
-  assert.deepEqual(fails, []);
-});
-
-test('TX1: the library\'s words clear 4.5:1 over every room colour, in both themes', () => {
   const fall = y => y <= 0.4 ? 0.55 * y / 0.4 : 0.55 + 0.45 * (y - 0.4) / 0.6;
-  assert.match(css('35-library-room.css'), /\.lib-room\[data-finish="weather"\]:not\(\[data-weather\]\)\{--lib-deepen:\.45\}/);
   const ink = tok(LIGHT, '--paper');
   const fails = [];
-  for(const r of roomSkies()){
+  const need = (q, what) => { if(q < 4.5) fails.push(`${what}: ${q.toFixed(2)}`); };
+  NIGHT_SKIES.forEach((sky, n) => {
     for(const y of YS){
-      let c = over(PAGE, fall(y), at(r.stops, y));
-      if(r.day || r.standIn) c = over(PAGE, 0.45, c);
-      const q = ratio(CREAM, c);
-      if(q < 4.5) fails.push(`dark ${r.sel} y=${y}: ${q.toFixed(2)}`);
-      for(const page of stops('light')){
-        const l = ratio(ink, over(at(r.stops, y), 0.35, page));
-        if(l < 4.5) fails.push(`light ${r.sel} y=${y}: ${l.toFixed(2)}`);
-      }
+      need(ratio(CREAM, over(PAGE, shadeAt(y), at(sky, y))), `profile ${n} y=${y}`);
+      need(ratio(CREAM, over(PAGE, fall(y), at(sky, y))), `library ${n} y=${y}`);
+      for(const page of stops('light')) need(ratio(ink, over(at(sky, y), 0.35, page)), `light ${n} y=${y}`);
     }
-  }
+  });
   assert.deepEqual(fails, []);
 });
 

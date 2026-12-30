@@ -20,10 +20,8 @@ export const ROOM_SUB = '#B3AAA0';
 // coloured line keeps Miziki's amber there
 export const ROOM_AMBER = '#E9A24A';
 
-/* WX1's skies (src/styles/34-weather.css, the linear part of each
-   --room-sky), keyed kind-day / kind-night. Duplicated here because a
-   canvas can't read a CSS custom property off an element that isn't on
-   the page; tests/unit/share-room.test.js holds the two in step. */
+/* WX1's skies, keyed kind-day / kind-night: the card paints them as they
+   are, and the app's Weather room from them (RP1, profile/room-paint.js). */
 export const WEATHER_SKIES = {
   'clear-day': 'linear-gradient(175deg,#2F6DB3 0%,#6EA6DA 58%,#CFE3F1 100%)',
   'clear-night': 'linear-gradient(175deg,#0B1228 0%,#1A2848 60%,#2E3E5E 100%)',

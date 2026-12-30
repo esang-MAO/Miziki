@@ -396,14 +396,13 @@ button.pressing-chip{cursor:pointer}
    is set only by the control and the swipe. */
 /* TX1 (docs/63_READABILITY.md): side A's words sit right on the sky, and
    many skies are bright in their lower half, so a shade that deepens
-   toward the bottom sits over every sky all day (--room-shade), with a
-   further one over a bright daytime Weather sky (--room-deepen), the same
-   as the library's (35-library-room.css). White text clears 4.5:1 over
-   every room this way (tests/unit/readability.test.js). */
+   toward the bottom sits over every sky all day (--room-shade). White
+   text clears 4.5:1 this way (tests/unit/readability.test.js). Since RP1
+   only Night sky needs it. */
 .profile-sides{position:relative;z-index:0;
   --room-shade:linear-gradient(rgba(16,26,32,.15) 0%,rgba(16,26,32,.55) 50%,rgba(16,26,32,.75) 100%);
   --room-back-a:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),
-    linear-gradient(rgba(16,26,32,var(--room-deepen,0)),rgba(16,26,32,var(--room-deepen,0))),var(--room-shade),var(--room-sky);
+    var(--room-shade),var(--room-sky);
   --room-back-b:linear-gradient(175deg,rgba(16,26,32,0) 0%,rgba(16,26,32,.55) 40%,#101A20 100%),var(--room-sky)}
 .profile-sides[data-side="a"] > .profile-side--b,
 .profile-sides[data-side="b"] > .profile-side--a{display:none}
@@ -414,6 +413,17 @@ button.pressing-chip{cursor:pointer}
 :root[data-day-phase="night"]{--room-dim:rgba(10,8,18,.42)}
 :root[data-theme="light"] .profile-sides::before{display:none}
 @media (prefers-color-scheme: light){:root:not([data-theme]) .profile-sides::before{display:none}}
+/* RP1 (docs/80_ROOMS_REPAINTED.md): every room but Night sky is painted by
+   profile/room-paint.js, which sets --room-dark and --room-light on the
+   holder and marks it data-painted. The dark sky is already as deep as
+   white text needs, so only the phase dim goes over it, and a fall toward
+   the bottom on side B, where the lists sit. Light gets its own pale sky,
+   on both sides. The rules above are Night sky's. */
+.profile-sides[data-painted]::before,
+.profile-sides[data-painted][data-side="b"]::before{background:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-fall,none),var(--room-dark)}
+.profile-sides[data-side="b"]{--room-fall:linear-gradient(rgba(16,26,32,0) 0%,rgba(16,26,32,.6) 100%)}
+:root[data-theme="light"] .profile-sides[data-painted]::before{display:block;background:var(--room-light)}
+@media (prefers-color-scheme: light){:root:not([data-theme]) .profile-sides[data-painted]::before{display:block;background:var(--room-light)}}
 /* text on side A sits on the sky, whose middle is bright: a soft shadow
    keeps it readable without a panel behind it */
 .profile-side--a{text-shadow:0 1px 3px rgba(10,8,18,.55)}
@@ -550,8 +560,7 @@ button.pressing-chip{cursor:pointer}
 [data-finish="weather"]{--room-shape:#1C2630;--room-shape-2:#121A22;--room-edge:rgba(230,238,245,.5);
   --room-sky:linear-gradient(175deg,#3E78B8 0%,#7FB0DC 60%,#D6E6F0 100%)}
 /* CR1 (docs/60_CITY_ROOMS.md): the twenty-four city rooms, after the seven
-   above. Each one's touch of weather or light is drawn over its sky by
-   36-city-rooms.css (profile and library only). */
+   above. Each one's touch of weather or light is in profile/room-air.js. */
 [data-finish="new-york"]{--room-shape:#1A1A24;--room-shape-2:#121219;--room-edge:rgba(255,190,130,.6);
   --room-sky:linear-gradient(175deg,#1B2340 0%,#5A4A6E 55%,#E28A5A 100%)}
 [data-finish="los-angeles"]{--room-shape:#2A1C28;--room-shape-2:#1E141D;--room-edge:rgba(255,200,160,.6);
@@ -1034,6 +1043,10 @@ button.pressing-chip{cursor:pointer}
 .shelf-finish-preview{display:flex;justify-content:center;padding:var(--sp-3) 0;
   border-radius:var(--radius-panel);background:var(--room-sky)}
 .shelf-finish-preview .shelf-unit{max-width:180px}
+/* RP1: the preview and the swatches show the room as it's painted */
+:is(.shelf-finish-preview,.shelf-finish-chip)[data-painted]{background:var(--room-dark)}
+:root[data-theme="light"] :is(.shelf-finish-preview,.shelf-finish-chip)[data-painted]{background:var(--room-light)}
+@media (prefers-color-scheme: light){:root:not([data-theme]) :is(.shelf-finish-preview,.shelf-finish-chip)[data-painted]{background:var(--room-light)}}
 .shelf-finish-swatches{display:grid;grid-template-columns:repeat(3,1fr);row-gap:var(--sp-3);margin-top:var(--sp-4)}
 /* PS10: six room colours sit in two rows of three; the shelf woods below
    them are one row of three, each chip a square of that wood's grain. */

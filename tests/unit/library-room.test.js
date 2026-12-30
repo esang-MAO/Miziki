@@ -25,19 +25,15 @@ test('LR3: the switch is on by default and sits in Library tools', () => {
   assert.match(html, /<link rel="stylesheet" href="\/src\/styles\/35-library-room.css">/);
 });
 
-test('LR1: the layer is the room sky with the profile\'s fall in dark, a .35 wash in light, and deeper by day in the Weather room', () => {
+test('LR1/RP1: the layer shows the painted sky by theme, and Night sky keeps its fall in dark and its .35 wash in light', () => {
   const c = css('35-library-room.css');
   assert.match(c, /\.lib-room\{position:fixed;inset:0;z-index:-1;pointer-events:none;/);
-  assert.match(c, /linear-gradient\(175deg,rgba\(16,26,32,0\) 0%,rgba\(16,26,32,\.55\) 40%,#101A20 100%\),\s*var\(--room-sky\)\}/);
-  assert.match(c, /\.lib-room\[data-finish="weather"\]\[data-wx-day="1"\]\{--lib-deepen:\.45\}/);
+  assert.match(c, /linear-gradient\(175deg,rgba\(16,26,32,0\) 0%,rgba\(16,26,32,\.55\) 40%,#101A20 100%\),var\(--room-sky\)\}/);
   assert.match(c, /:root\[data-theme="light"\] \.lib-room\{background:var\(--room-sky\);opacity:\.35\}/);
-  assert.match(c, /@media \(prefers-color-scheme: light\)\{:root:not\(\[data-theme\]\) \.lib-room\{background:var\(--room-sky\);opacity:\.35\}\}/);
+  assert.match(c, /:root:not\(\[data-theme\]\) \.lib-room\{background:var\(--room-sky\);opacity:\.35\}/);
+  assert.match(c, /\.lib-room\[data-painted\]\{background:[^}]*var\(--room-dark\)\}/);
   assert.match(c, /\.lib-room\[hidden\]\{display:none\}/);
   assert.match(c, /\.lib-room > \.wx\{display:none\}/);
-  const wx = css('34-weather.css');
-  for(const kind of ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog']){
-    for(const d of ['0', '1']) assert.match(wx, new RegExp(`\\.lib-room\\[data-finish="weather"\\]\\[data-weather="${kind}"\\]\\[data-wx-day="${d}"\\],`), kind + d);
-  }
 });
 
 test('LR4: body is its own stacking group, so its flat colour cannot cover the sky and the room colour behind the page', () => {

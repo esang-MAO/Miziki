@@ -14,6 +14,7 @@
 import { $, el } from '../util/dom.js';
 import { segmented } from '../ui/parts.js';
 import { isDesktopShell } from '../util/viewport.js';
+import { paintRoomSky } from './room-paint.js';
 
 export const FLIP_SWIPE_PX = 64;
 // how close to the bottom of the page still counts as "the end of side A"
@@ -73,7 +74,10 @@ export function createSides({ scroller = () => null } = {}){
   function holder(sideA, sideB, finish, wood, { liveSky = false } = {}){
     const h = el('div', 'profile-sides');
     h.setAttribute('data-side', side);
-    if(finish) h.setAttribute('data-finish', finish);
+    if(finish){
+      h.setAttribute('data-finish', finish);
+      paintRoomSky(h, finish); // RP1; Night sky's is drawn just below
+    }
     if(wood) h.setAttribute('data-wood', wood);
     if(finish === 'sky'){
       import('./night-sky.js').then(m => m.startNightSky(h))

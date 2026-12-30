@@ -12,14 +12,16 @@
    Library tools' Room colour switch (S.libraryRoomColour, on by default)
    turns it off, and the library keeps the plain page sky.
 
-   Night sky and Weather draw their real sky the same way they do on the
-   profile: startNightSky()/startWeatherRoom() paint any holder, and both
+   RP1 (docs/80_ROOMS_REPAINTED.md): paintRoomSky() paints the room, as it
+   does on the profile. Night sky and Weather draw what's really outside:
+   startNightSky()/startWeatherRoom() paint any holder, and both
    stop by themselves once their holder leaves the page. So a change of
    room builds a fresh holder rather than reusing the old one, which is
    what stops the old room's timers. The weather's moving layers stay off
    here (35-library-room.css): the sky is enough behind a list. */
 import { S } from '../state.js';
 import { displayShelfFinish } from '../profile/shelf-finish.js';
+import { paintRoomSky } from '../profile/room-paint.js';
 
 // The room the library shows: null with the switch off, otherwise the room
 // colour your profile is drawn in. Pure, for its own unit test.
@@ -47,6 +49,7 @@ export function applyLibraryRoom(){
   h.className = 'lib-room';
   h.setAttribute('aria-hidden', 'true');
   h.setAttribute('data-finish', finish);
+  paintRoomSky(h, finish);
   const sky = document.querySelector('.sky-bg');
   if(sky && sky.parentNode) sky.parentNode.insertBefore(h, sky.nextSibling);
   else document.body.insertBefore(h, document.body.firstChild);

@@ -458,6 +458,7 @@
   .profile-sides[data-side] > .profile-side{display:block}
   .profile-sides[data-turn] > .profile-side{animation:none}
   .profile-sides[data-side="b"]::before{background:var(--room-back-a)}
+  .profile-sides[data-side="b"]{--room-fall:none}
   .hdr-profile-sides,
   .social-nav-sides{display:none}
   /* the Listening screen's wrapper (src/profile/screens.js) kept the

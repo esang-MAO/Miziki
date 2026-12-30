@@ -13,9 +13,9 @@
 // The four room values (shape, shape2, edge, sky) are the same shape as
 // SHELF_FINISHES' (src/profile/shelf-finish.js adds these to that list),
 // and 18-storefront.css holds the same values under [data-finish]. Each
-// room's touch of weather or light (`detail`) is drawn over the sky on the
-// profile and in the library only, by 36-city-rooms.css; the swatch and
-// the share card keep the plain sky. Coordinates are city centres.
+// room's touch of weather or light (`detail`) is painted into its sky on the
+// profile and in the library (room-paint.js, room-air.js); the share card
+// keeps the plain sky. Coordinates are city centres.
 
 export const CITY_ROOMS = [
   {id: 'new-york', label: 'New York', lat: 40.7128, lon: -74.0060, detail: 'lights',
