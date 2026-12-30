@@ -45,10 +45,10 @@ export function discAngleAt(ms, rpm){
   return ((ms / 1000) * rpm * 6) % 360;
 }
 
-// "miziki-now-playing-story-10s.mp4"
-export function spinVideoFilename(format, seconds, type){
+// "miziki-now-playing-story-10s.mp4", "miziki-autumn-2026-story-15s.mp4"
+export function videoFilename(stem, format, seconds, type){
   const ext = String(type || '').startsWith('video/webm') ? 'webm' : 'mp4';
-  return 'miziki-now-playing-' + (format === 'square' ? 'square' : 'story') + '-' + seconds + 's.' + ext;
+  return 'miziki-' + stem + '-' + (format === 'square' ? 'square' : 'story') + '-' + seconds + 's.' + ext;
 }
 
 // one frame: the card, the record's shadow, the record turned to
@@ -75,16 +75,23 @@ export function drawSpinFrame(ctx, scene, angleDeg){
   ctx.restore();
 }
 
-// draws the card's scene onto `canvas` and records `seconds` of it.
-// Resolves to {blob, type}. `onProgress(0..1)` as it goes; `signal` (an
-// AbortSignal) stops it early and rejects with an AbortError.
-export function recordSpinVideo({ canvas, scene, rpm, seconds, onProgress, signal }){
+// SV2 (docs/78_SEASON_VIDEOS.md): what the recorder and the preview take --
+// anything that can draw itself onto a canvas at a moment in its own time.
+// The spinning record as one: {draw(ctx, ms), stillAt}.
+export function spinClip(scene, rpm){
+  return { draw: (ctx, ms) => drawSpinFrame(ctx, scene, discAngleAt(ms, rpm)), stillAt: 0 };
+}
+
+// records `seconds` of `clip` as it draws onto `canvas`. Resolves to
+// {blob, type}. `onProgress(0..1)` as it goes; `signal` (an AbortSignal)
+// stops it early and rejects with an AbortError.
+export function recordClip({ canvas, clip, seconds, onProgress, signal }){
   return new Promise((resolve, reject) => {
     const MR = globalThis.MediaRecorder;
     const type = pickVideoType(t => MR.isTypeSupported(t));
     if(!type){ reject(new Error('no video type')); return; }
     const ctx = canvas.getContext('2d');
-    drawSpinFrame(ctx, scene, 0);
+    clip.draw(ctx, 0);
     const stream = canvas.captureStream(SPIN_VIDEO_FPS);
     let rec;
     try{ rec = new MR(stream, { mimeType: type, videoBitsPerSecond: 8000000 }); }
@@ -105,7 +112,7 @@ export function recordSpinVideo({ canvas, scene, rpm, seconds, onProgress, signa
       if(stopped) return;
       if(!start) start = now;
       const ms = now - start;
-      drawSpinFrame(ctx, scene, discAngleAt(ms, rpm));
+      clip.draw(ctx, Math.min(ms, total));
       if(onProgress) onProgress(Math.min(1, ms / total));
       if(ms >= total){ finish(); return; }
       raf = requestAnimationFrame(frame);
@@ -115,17 +122,19 @@ export function recordSpinVideo({ canvas, scene, rpm, seconds, onProgress, signa
   });
 }
 
-// the sheet's live preview: the record turning on `canvas` until the
-// returned stop function is called. Still under Reduce Motion.
-export function startSpinPreview(canvas, scene, rpm, reduceMotion){
+// the sheet's live preview: `clip` playing on `canvas`, over again when it
+// has an end (clip.seconds), until the returned stop function is called.
+// Under Reduce Motion it is the one frame at clip.stillAt.
+export function startClipPreview(canvas, clip, reduceMotion){
   const ctx = canvas.getContext('2d');
-  drawSpinFrame(ctx, scene, 0);
+  clip.draw(ctx, reduceMotion ? clip.stillAt : 0);
   if(reduceMotion) return () => {};
   let raf = 0, start = 0, on = true;
   const frame = now => {
     if(!on) return;
     if(!start) start = now;
-    drawSpinFrame(ctx, scene, discAngleAt(now - start, rpm));
+    const ms = now - start;
+    clip.draw(ctx, clip.seconds ? ms % (clip.seconds * 1000) : ms);
     raf = requestAnimationFrame(frame);
   };
   raf = requestAnimationFrame(frame);

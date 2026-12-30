@@ -2,7 +2,7 @@ import { S, touchBackupField } from '../state.js';
 import { el, $ } from '../util/dom.js';
 import { fmtCount } from '../util/text.js';
 import { meta, profile } from '../storage/repo.js';
-import { topAlbums, topTracks, achievementsList, topAlbumsFromCounts } from '../history/achievements.js';
+import { topAlbums, topTracks, achievementsList, topAlbumsFromCounts, topTracksFromCounts } from '../history/achievements.js';
 import { renderStorefrontSection, openAlbumInCrate } from './storefront.js';
 import { pushProfilePage, popProfilePage, clearProfilePages } from '../shell/nav-stack.js';
 import { opensInCrate } from './opens-in-crate.js';
@@ -11,6 +11,7 @@ import { opensInCrate } from './opens-in-crate.js';
 import { renderRecordsScreen } from './records.js';
 import { seasonVerdict, renderBestPerPhaseList, phaseColors } from './rhythm-card.js';
 import { grooveEntries, seasonGroove } from './season-groove.js';
+import { seasonShareData } from './season-share.js';
 import { renderSocialSettingsScreen } from './settings.js';
 import { wirePrivacyLink } from './privacy-link.js';
 import { legalLinksRow } from './legal-links.js';
@@ -700,6 +701,12 @@ function renderListeningScreen(body){
       opens: (node, entry) => { const d = S.albumDisplay[entry.albumId] || {}; return opens(node, entry.albumId, d.name || entry.albumId, d.artist); },
     }));
     wrap.appendChild(navLink('All of ' + season.whole + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
+    // SV2 (docs/78_SEASON_VIDEOS.md): from the last 90 days, the season now
+    const share = seasonShareData(-offset, { topAlbums: topAlbumsFromCounts, topSongs: topTracksFromCounts });
+    if(share) wrap.appendChild(navLink('Share ' + share.title + (offset ? '' : ' so far') + ' ›', async ()=>{
+      const { openShareSheet } = await import('../share/sheet.js');
+      openShareSheet({ card:'seasonVideo', data: share });
+    }));
   } else {
     const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
     wrap.appendChild(empty);
