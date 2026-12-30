@@ -54,10 +54,13 @@ export function pointAt(s, off = 0){
   return [MID + (r + off) * Math.cos(a), MID + (r + off) * Math.sin(a)];
 }
 
+// how long one entry's stretch is, before any shortening
+export const stretchLength = e => e.whole ? WHOLE : SIDE;
+
 // Where each entry starts and ends along the groove. A season too full for
 // the space has every stretch shortened by the same share.
 export function grooveLayout(entries){
-  const lengths = entries.map(e => e.whole ? WHOLE : SIDE);
+  const lengths = entries.map(stretchLength);
   const wanted = lengths.reduce((a, b) => a + b, 0);
   const scale = wanted ? Math.min(1, (distanceAt(R_OUT) - TAIL) / wanted) : 1;
   let s = 0;

@@ -8,7 +8,8 @@
    composeSeasonScene() does the slow part once (covers, title, footer) and
    returns a clip share/spin-video.js can preview and record: draw(ctx, ms)
    is one moment of it. The pure top half is tested under Node. */
-import { SHARE_FORMATS, shareFitText, loadImageEl, drawCover, drawDiagonalWordmark, drawShareFooter } from './styles.js';
+import { SHARE_FORMATS, shareFitText, drawShareFooter } from './styles.js';
+import { smooth, canvasOf, coverCanvas, strokeGroove, text, grooveProgress, steadyPace, drawTops, drawCoverRow } from './clip-parts.js';
 import { roomShareKit } from './room-kit.js';
 import { VIEW, grooveLayout, pointAt } from '../profile/season-groove.js';
 import { PHASE_COLOR } from '../profile/rhythm-card.js';
@@ -19,24 +20,9 @@ const CLOSE = 3.8;                 // the closing frame, from the last record on
 const EACH = 0.65;                 // a record's turn in the middle
 const MIN_PLAY = 5, MAX_PLAY = 25; // so one record isn't rushed, nor sixty endless
 
-const clamp01 = x => Math.max(0, Math.min(1, x));
-const smooth = x => { x = clamp01(x); return x * x * (3 - 2 * x); };
-const easeOut = x => 1 - (1 - clamp01(x)) ** 3;
-
 export function seasonTiming(recordCount){
   const play = Math.max(MIN_PLAY, Math.min(MAX_PLAY, recordCount * EACH));
   return { start: LEAD, stop: LEAD + play, seconds: Math.round(LEAD + play + CLOSE) };
-}
-
-// How far along the groove the needle is when `k` (0..1) of the playing time
-// is gone. Steady, except that it hurries when a record's turn is coming up
-// and the groove hasn't reached it: a record never shows before its first
-// stretch does. `firsts`: where each record's first stretch ends.
-export function grooveProgress(firsts, length, k){
-  k = clamp01(k);
-  const n = firsts.length, x = k * n, i = Math.min(n - 1, Math.floor(x));
-  const from = i ? firsts[i] : 0, to = i + 1 < n ? firsts[i + 1] : length;
-  return Math.min(length, Math.max(k * length, from + (to - from) * (x - i)));
 }
 
 /* ---------------- drawing ---------------- */
@@ -50,43 +36,7 @@ export const SEASON_LAYOUT = {
 const LEFT = 96, RIGHT = 984;
 const MID = VIEW / 2, LINES = [-3.4, 0, 3.4], LABEL_R = 46, GAP = 1.1;   // the Listening screen's own, in its units
 const MAX_ZOOM = 3.4;
-
-function canvasOf(w, h){
-  const c = document.createElement('canvas');
-  c.width = w; c.height = h;
-  return c;
-}
-
-// a cover as a square canvas, or the wordmark jacket when there isn't one
-async function coverCanvas(record, px){
-  const c = canvasOf(px, px), ctx = c.getContext('2d');
-  if('imageSmoothingQuality' in ctx) ctx.imageSmoothingQuality = 'high';
-  if(record.art){
-    try{ drawCover(ctx, await loadImageEl(record.art), 0, 0, px, px); return c; }
-    catch(_e){} // broken art -- the wordmark jacket below stands in
-  }
-  await drawDiagonalWordmark(ctx, 0, 0, px);
-  return c;
-}
-
-export function strokeGroove(ctx, from, to, offsets, width, color){
-  if(to <= from) return;
-  ctx.strokeStyle = color; ctx.lineWidth = width;
-  ctx.beginPath();
-  for(const off of offsets){
-    const steps = Math.max(2, Math.ceil((to - from) / 3));
-    for(let i = 0; i <= steps; i++){
-      const [x, y] = pointAt(from + (to - from) * i / steps, off);
-      if(i) ctx.lineTo(x - MID, y - MID); else ctx.moveTo(x - MID, y - MID);
-    }
-  }
-  ctx.stroke();
-}
-
-function text(ctx, str, x, y, font, color, align){
-  ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align || 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillText(str, x, y);
-}
+const point = (s, off) => { const [x, y] = pointAt(s, off); return [x - MID, y - MID]; };
 
 // `data` is profile/season-share.js's seasonShareData(), plus {room,
 // includePhase}. -> {width, height, seconds, stillAt, draw(ctx, ms)}
@@ -102,7 +52,7 @@ export async function composeSeasonScene({ format, data }){
   const zoom = Math.min(MAX_ZOOM, L.reach / (Math.hypot(ex - MID, ey - MID) + 6));
   const labelR = LABEL_R * zoom;
   const firsts = records.map(r => layout[entries.findIndex(e => e.albumId === r.albumId)].end);
-  const time = seasonTiming(records.length);
+  const time = seasonTiming(records.length), pace = steadyPace(firsts, length);
 
   // the room, the season's name and the footer never move: drawn once
   const still = canvasOf(w, h), sctx = still.getContext('2d');
@@ -125,7 +75,7 @@ export async function composeSeasonScene({ format, data }){
     if(to < cut){ gctx.clearRect(-w, -h, w * 2, h * 2); cut = 0; }
     layout.forEach((g, i) => {
       const gap = Math.min(GAP, (g.end - g.start) * .2);
-      strokeGroove(gctx, Math.max(cut - .5, g.start + gap), Math.min(to, g.end - gap), LINES, 1.5, colorOf(entries[i]));
+      strokeGroove(gctx, point, Math.max(cut - .5, g.start + gap), Math.min(to, g.end - gap), LINES, 1.5, colorOf(entries[i]));
     });
     cut = to;
   }
@@ -146,35 +96,8 @@ export async function composeSeasonScene({ format, data }){
     text(ctx, shareFitText(ctx, r.artist, RIGHT - LEFT), L.cx, L.nameY + L.artistDy, ctx.font, kit.sub, 'center');
     ctx.globalAlpha = 1;
   }
-  const tops = [data.topSong && ['Most played song', data.topSong], data.topAlbum && ['Most played album', data.topAlbum]].filter(Boolean);
-  function topLines(ctx, t){
-    tops.forEach(([what, r], i) => {
-      const p = smooth((t - i * .2) / .5);
-      if(p <= 0) return;
-      const x = LEFT + i * 460, room = tops.length > 1 ? 428 : RIGHT - LEFT, y = L.topY + 14 * (1 - p);
-      ctx.globalAlpha = p;
-      text(ctx, what, x, y, '500 ' + L.topLabelPx + 'px Archivo, sans-serif', kit.accent);
-      ctx.font = '700 ' + L.topPx + 'px Antonio, sans-serif';
-      text(ctx, shareFitText(ctx, r.name, room), x, y + L.topDy, ctx.font, kit.ink);
-      ctx.font = '400 ' + L.topArtistPx + 'px Archivo, sans-serif';
-      text(ctx, shareFitText(ctx, r.artist, room), x, y + L.topArtistDy, ctx.font, kit.sub);
-    });
-    ctx.globalAlpha = 1;
-  }
-  function coverRow(ctx, t){
-    if(L.rowY === null || t <= 0) return;
-    const n = covers.length, step = Math.min(L.rowMax + 10, (RIGHT - LEFT + 10) / n), side = step * L.rowMax / (L.rowMax + 10);
-    covers.forEach((c, i) => {
-      const p = easeOut((t - i * Math.min(.045, .9 / n)) / .5);
-      if(p <= 0) return;
-      ctx.globalAlpha = p;
-      ctx.drawImage(c, LEFT + i * step, L.rowY + 16 * (1 - p), side, side);
-    });
-    ctx.globalAlpha = 1;
-  }
-
   function draw(ctx, ms){
-    const t = ms / 1000, k = clamp01((t - time.start) / (time.stop - time.start));
+    const t = ms / 1000, k = pace((t - time.start) / (time.stop - time.start));
     const upto = t > time.start ? grooveProgress(firsts, length, k) : 0;
     const closing = smooth((t - time.stop) / .7);
     const at = Math.min(records.length - 1, Math.floor(k * records.length)), into = k * records.length - at;
@@ -190,12 +113,12 @@ export async function composeSeasonScene({ format, data }){
     ctx.globalAlpha = 1 - closing;
     if(closing < 1) layout.forEach((g, i) => {
       if(entries[i].albumId !== records[at].albumId || g.start >= upto) return;
-      strokeGroove(ctx, g.start + 4.5, Math.min(upto, g.end - 4.5), [0], 9.5, colorOf(entries[i]));
+      strokeGroove(ctx, point, g.start + 4.5, Math.min(upto, g.end - 4.5), [0], 9.5, colorOf(entries[i]));
     });
     if(upto > 0 && closing < 1){
-      const [x, y] = pointAt(upto);
+      const [x, y] = point(upto, 0);
       ctx.fillStyle = '#FFFDF5'; ctx.shadowColor = '#FFFDF5'; ctx.shadowBlur = 26;
-      ctx.beginPath(); ctx.arc(x - MID, y - MID, 4, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
 
@@ -210,8 +133,8 @@ export async function composeSeasonScene({ format, data }){
     const shown = arrive * (1 - smooth((t - time.stop) / .35));
     if(turn < .5) names(ctx, records[at - 1], shown * (1 - turn * 2));
     else names(ctx, records[at], shown * (turn * 2 - 1));
-    topLines(ctx, t - time.stop - .4);
-    coverRow(ctx, t - time.stop - 1.1);
+    drawTops(ctx, kit, L, data, t - time.stop - .4);
+    if(L.rowY !== null) drawCoverRow(ctx, covers, L.rowY, L.rowMax, 1, t - time.stop - 1.1);
   }
   return { width: w, height: h, seconds: time.seconds, stillAt: time.seconds * 1000, draw };
 }

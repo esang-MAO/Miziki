@@ -94,15 +94,25 @@ export function recordClip({ canvas, clip, seconds, onProgress, signal }){
     clip.draw(ctx, 0);
     const stream = canvas.captureStream(SPIN_VIDEO_FPS);
     let rec;
-    try{ rec = new MR(stream, { mimeType: type, videoBitsPerSecond: 8000000 }); }
+    try{ rec = new MR(stream, { mimeType: type, videoBitsPerSecond: clip.bitsPerSecond || 8000000 }); }
     catch(e){ stream.getTracks().forEach(t => t.stop()); reject(e); return; }
     const chunks = [];
-    let raf = 0, start = 0, stopped = false;
-    const finish = () => { if(stopped) return; stopped = true; cancelAnimationFrame(raf); if(rec.state !== 'inactive') rec.stop(); };
+    let raf = 0, start = 0, stopped = false, left = false, awake = null;
+    // SV3: a year takes about a minute to record. The screen is asked to
+    // stay on, and leaving the app ends it: nothing is drawn while hidden,
+    // so the video would freeze there and skip on.
+    const onHidden = () => { if(document.visibilityState === 'hidden'){ left = true; finish(); } };
+    document.addEventListener('visibilitychange', onHidden);
+    try{ navigator.wakeLock.request('screen').then(lock => { if(stopped) lock.release(); else awake = lock; }, () => {}); }
+    catch(_e){} // no wake lock here -- the phone's own auto-lock decides
+    const finish = () => { if(stopped) return; stopped = true; cancelAnimationFrame(raf);
+      document.removeEventListener('visibilitychange', onHidden);
+      if(awake) awake.release().catch(() => {}); if(rec.state !== 'inactive') rec.stop(); };
     rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
     rec.onstop = () => {
       stream.getTracks().forEach(t => t.stop());
       if(signal && signal.aborted){ reject(new DOMException('stopped', 'AbortError')); return; }
+      if(left){ reject(Object.assign(new Error('left the app'), { name: 'LeftError' })); return; }
       resolve({ blob: new Blob(chunks, { type: type.split(';')[0] }), type });
     };
     rec.onerror = e => { finish(); reject(e.error || e); };

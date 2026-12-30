@@ -5,6 +5,7 @@ import { currentDayPosition } from '../sundown/solar.js';
 import { composePlayerShareImage, composeSpinScene, formatStickerText } from './now-playing-card.js';
 import { composePressingsShareImage } from './pressings-card.js';
 import { composeSeasonScene } from './season-scene.js';
+import { composeYearScene } from './year-scene.js';
 import { canRecordSpinVideo, recordClip, startClipPreview, spinClip, videoFilename } from './spin-video.js';
 import { weatherSky } from './room-kit.js';
 import { displayShelfFinish, shelfFinishInfo } from '../profile/shelf-finish.js';
@@ -20,18 +21,20 @@ import { queueSave } from '../storage/meta.js';
    debounced ~100ms so rapid taps don't each trigger a full recompose.
    BD11 (docs/38_BEFORE_THE_DOMAIN.md) removed three of the five original
    cards (Record, Crate, Season) and their entry points. SV2 (docs/
-   78_SEASON_VIDEOS.md) brought a season back as a video of its groove. */
+   78_SEASON_VIDEOS.md) brought a season back as a video of its groove, and
+   SV3 a year as a video of a two-disc record. */
 
 // one entry per card: the head title ("Share · <name>"), the kebab-case
 // token its filename uses, and which Include toggles it offers (label
 // text, keyed the same way as S.shareSelectionByCard[card]) -- pressings
 // has none at all (SH1 item 3).
-const CARD_TITLES = { nowPlaying:'Now playing', pressings:'Pressings', seasonVideo:'Season' };
+const CARD_TITLES = { nowPlaying:'Now playing', pressings:'Pressings', seasonVideo:'Season', yearVideo:'Year' };
 const CARD_FILENAMES = { nowPlaying:'now-playing', pressings:'pressings' };
 const INCLUDE_LABELS = {
   nowPlaying: { phase:'Time of day' },
   pressings: {},
   seasonVideo: { phase:'Time of day' },
+  yearVideo: { phase:'Time of day' },
 };
 
 let currentCard = 'nowPlaying';
@@ -130,15 +133,16 @@ function gatherNowPlayingData(){
     ownerName: S.profile.name || null, room: gatherRoom(), formatText: formatStickerText(S.recordFormat) };
 }
 
-// SV2: the season's clip, in the room on the profile now. The picture is
-// its closing frame.
-function composeSeasonClip(format){
-  return composeSeasonScene({ format, data: Object.assign({ room: gatherRoom(), includePhase: S.shareSelectionByCard.seasonVideo.phase !== false }, currentData) });
+// SV2, SV3: the cards that are drawn as a clip of their own, in the room on
+// the profile now. The picture is the clip's closing frame.
+const CLIP_CARDS = { seasonVideo: composeSeasonScene, yearVideo: composeYearScene };
+function composeCardClip(format){
+  return CLIP_CARDS[currentCard]({ format, data: Object.assign({ room: gatherRoom(), includePhase: S.shareSelectionByCard[currentCard].phase !== false }, currentData) });
 }
 
 async function composeForCurrentCard(style, format){
-  if(currentCard === 'seasonVideo'){
-    const clip = await composeSeasonClip(format), canvas = document.createElement('canvas');
+  if(currentCard in CLIP_CARDS){
+    const clip = await composeCardClip(format), canvas = document.createElement('canvas');
     canvas.width = clip.width; canvas.height = clip.height;
     clip.draw(canvas.getContext('2d'), clip.stillAt);
     return canvas;
@@ -153,8 +157,8 @@ async function composeForCurrentCard(style, format){
    then Share/Save hand over the finished file -- two taps, because a
    phone only lets a page open the share sheet straight after a tap, and
    making the video takes longer than that allows. */
-// SV2: a season is a video first, Now Playing a picture
-const mediaByCard = { nowPlaying:'picture', seasonVideo:'video' };
+// SV2: a season or a year is a video first, Now Playing a picture
+const mediaByCard = { nowPlaying:'picture', seasonVideo:'video', yearVideo:'video' };
 let videoSeconds = 5;
 let stopPreview = () => {};
 let recording = null;      // AbortController while a video is being made
@@ -162,7 +166,7 @@ let madeVideo = null;      // {blob, type, format, seconds}
 
 function videoOffered(){ return currentCard in mediaByCard && canRecordSpinVideo(); }
 function inVideoMode(){ return videoOffered() && mediaByCard[currentCard] === 'video'; }
-// a season is as long as its records need; Now Playing is 5, 10 or 15
+// a season or a year is as long as its records need; Now Playing is 5, 10 or 15
 function clipSeconds(){ return (currentClip && currentClip.seconds) || videoSeconds; }
 function prefersReducedMotion(){
   try{ return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); }
@@ -198,7 +202,7 @@ async function renderShareCanvas(){
 }
 let currentClip = null;
 async function composeClip(style, format){
-  if(currentCard === 'seasonVideo') return composeSeasonClip(format);
+  if(currentCard in CLIP_CARDS) return composeCardClip(format);
   const data = gatherNowPlayingData();
   const scene = data ? await composeSpinScene({ style, format, data }) : null;
   return scene && Object.assign(spinClip(scene, recordRpm()), { width: scene.bg.width, height: scene.bg.height });
@@ -275,7 +279,8 @@ export async function shareMakeVideo(){
     madeVideo = { blob: out.blob, type: out.type, format, seconds };
   }catch(e){
     if(recording !== ctl || (e && e.name === 'AbortError')) return;
-    note.textContent = "This phone couldn't make the video. The picture still works.";
+    note.textContent = e && e.name === 'LeftError' ? 'The video stopped when Miziki went to the background. Keep it open until it’s made.'
+      : "This phone couldn't make the video. The picture still works.";
     note.hidden = false;
   }finally{
     if(recording === ctl){
@@ -344,8 +349,8 @@ export async function openShareSheet(opts){
   document.querySelectorAll('#shareFormatSeg [data-format]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.format === format)));
   buildIncludeToggles(currentCard);
-  // the groove's seven colours need a dark ground, so a season has one style
-  $('#shareStyleLabel').hidden = $('#shareStyleRow').hidden = currentCard === 'seasonVideo';
+  // the groove's seven colours need a dark ground, so these have one style
+  $('#shareStyleLabel').hidden = $('#shareStyleRow').hidden = currentCard in CLIP_CARDS;
   // SR1: the Room chip's swatch is the user's own room colour
   const roomSwatch = document.querySelector('#shareStyleRow .style-room');
   if(roomSwatch && roomSwatch.style) roomSwatch.style.background = shelfFinishInfo(displayShelfFinish(S.shelfFinish, S.roomsFound)).sky;

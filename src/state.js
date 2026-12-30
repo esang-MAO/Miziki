@@ -352,7 +352,7 @@ export const S = {
   shareSelectionByCard:{
     nowPlaying:{phase:true},
     pressings:{},
-    seasonVideo:{phase:true},   // SV2 (docs/78_SEASON_VIDEOS.md)
+    seasonVideo:{phase:true}, yearVideo:{phase:true},   // SV2, SV3 (docs/78_SEASON_VIDEOS.md)
   },
   // Part 2 §2 / SH1 item 2: each card remembers its own format choice,
   // replacing the single shareFormat -- a per-card default (README table)
@@ -363,7 +363,7 @@ export const S = {
   // now-dead key is just inert, not wrong. SV2's season video has a key of
   // its own, so an old 'season' choice can't decide its shape.
   shareStyle:'room', // SR1 (docs/56_SHARE_ROOM.md): Room replaced Night
-  shareFormatByCard:{nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square', seasonVideo:'story'},
+  shareFormatByCard:{nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square', seasonVideo:'story', yearVideo:'story'},
   // sleep timer — session-only, never persisted (see SLEEP spec §5).
   // LI3 (docs/35_LEAD_IN.md): `side` is 'side' mode's own side letter
   // ('A', 'B', ...), captured once at the moment it's set so the label
