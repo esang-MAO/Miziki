@@ -43,8 +43,10 @@ export function sumNestedCounters(rows, field){
 
 // ---- GS1 (docs/30_GROOVES_AND_SHELF.md): seasonSummaries, one level
 // deeper again than sumNestedCounters above -- {season: {phases: {phase:
-// count}, albums: {albumId: count}}}. Sums both sub-maps independently per
+// count}, albums: {albumId: count}}}. Sums each sub-map independently per
 // season, the same additive rule every other per-device counter here uses.
+// `tracks` (SV1, docs/78_SEASON_VIDEOS.md) is there only for a season some
+// device has counted songs in.
 export function sumSeasonSummaries(rows, field){
   const out = {};
   for(const row of rows){
@@ -58,6 +60,9 @@ export function sumSeasonSummaries(rows, field){
       Object.keys(srcPhases).forEach(p => { dest.phases[p] = (dest.phases[p] || 0) + (srcPhases[p] || 0); });
       const srcAlbums = inner.albums || {};
       Object.keys(srcAlbums).forEach(a => { dest.albums[a] = (dest.albums[a] || 0) + (srcAlbums[a] || 0); });
+      if(!inner.tracks) continue;
+      const songs = dest.tracks || (dest.tracks = {});
+      Object.keys(inner.tracks).forEach(t => { songs[t] = (songs[t] || 0) + (inner.tracks[t] || 0); });
     }
   }
   return out;

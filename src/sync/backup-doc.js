@@ -685,7 +685,8 @@ function isNestedCounterMap(v){
   return Object.keys(v).every(k => isFlatCounterMap(v[k]));
 }
 // GS1: seasonSummaries is one level deeper still — {season: {phases: {...},
-// albums: {...}}}, each sub-map the same flat counter shape as above.
+// albums: {...}, tracks: {...}}}, each sub-map the same flat counter shape
+// as above (`tracks` is SV1's, docs/78_SEASON_VIDEOS.md).
 function isSeasonSummariesMap(v){
   if(!v || typeof v !== 'object' || Array.isArray(v)) return false;
   return Object.keys(v).every(season => {
@@ -693,6 +694,7 @@ function isSeasonSummariesMap(v){
     if(!entry || typeof entry !== 'object' || Array.isArray(entry)) return false;
     if(entry.phases !== undefined && !isFlatCounterMap(entry.phases)) return false;
     if(entry.albums !== undefined && !isFlatCounterMap(entry.albums)) return false;
+    if(entry.tracks !== undefined && !isFlatCounterMap(entry.tracks)) return false;
     return true;
   });
 }

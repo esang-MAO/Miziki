@@ -10,7 +10,7 @@ import { checkAlbumAchievementAndCollection } from './achievements.js';
 import { persistTrackLastPlayed } from '../profile/screens.js';
 import { scheduleBackupSync } from '../sync/backup.js';
 import { realDayPosition } from '../sundown/solar.js';
-import { dayKeyFor, pruneDayBuckets, foldIntoSeasons, RHYTHM_PRUNE_KEEP_DAYS } from '../sundown/rhythm.js';
+import { dayKeyFor, pruneDayBuckets, foldIntoSeasons, countSongInSeason, RHYTHM_PRUNE_KEEP_DAYS } from '../sundown/rhythm.js';
 
 export function addPlayedRange(a, b){
   if(b <= a) return;
@@ -76,6 +76,8 @@ export function incrementTrackPlay(t){
   todayAlbumBucket[albumId] = (todayAlbumBucket[albumId] || 0) + 1;
   S.seasonSummaries = foldIntoSeasons(S.albumPlayCountsByDay, Date.now(), RHYTHM_PRUNE_KEEP_DAYS, S.seasonSummaries, 'albums');
   S.albumPlayCountsByDay = pruneDayBuckets(S.albumPlayCountsByDay, Date.now(), RHYTHM_PRUNE_KEEP_DAYS);
+  // SV1 (docs/78_SEASON_VIDEOS.md): and the song, straight into its season.
+  S.seasonSummaries = countSongInSeason(S.seasonSummaries, key, Date.now());
   persistTrackPlayCounts();
   persistTrackMetalEligiblePlays();
   persistTrackLastPlayed();

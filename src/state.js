@@ -765,14 +765,15 @@ S.albumPlayCountsByDay = {};
 // already require. Backed up, merged by union-by-id across devices
 // (src/sync/merge.js's unionById()) -- collisions are effectively
 // impossible since `id` is derived from the device's own album/side/
-// timestamp. Pruned the same 400-day way as phasePlayCountsByDay above
-// (sundown/rhythm.js's pruneRecordsByAge()). Reset by a full "Clear
+// timestamp. Pruned by age like phasePlayCountsByDay above, but kept a
+// season longer (sundown/rhythm.js's pruneRecordsByAge(),
+// PLAYED_THROUGH_KEEP_DAYS). Reset by a full "Clear
 // listening history"; an orphaned-only clear drops only entries whose
 // album is no longer in the library, same as S.sessionCounts/
 // S.achievements above.
 S.playedThrough = {};
 // GS1 (docs/30_GROOVES_AND_SHELF.md): { [seasonKey]: { phases: {phase:
-// count}, albums: {albumId: count} } }, seasonKey from sundown/rhythm.js's
+// count}, albums: {albumId: count}, tracks: {songKey: count} } }, seasonKey from sundown/rhythm.js's
 // seasonKeyFor() ('2026-autumn', winter keyed by its December). Filled by
 // foldIntoSeasons() (sundown/rhythm.js) just before pruneDayBuckets() would
 // otherwise drop a day bucket from phasePlayCountsByDay/albumPlayCountsByDay
@@ -780,7 +781,10 @@ S.playedThrough = {};
 // day buckets have aged out. Backed up, merged by summing per season
 // (src/sync/merge.js's sumSeasonSummaries()). Reset only by a full "Clear
 // listening history" (history/clear.js) -- like albumPhaseCounts, it has no
-// per-album/per-track shape to prune an orphaned-only clear by.
+// per-album/per-track shape to prune an orphaned-only clear by. `tracks`
+// (SV1, docs/78_SEASON_VIDEOS.md) is the exception to both: songs are
+// counted straight into their season as they play (countSongInSeason()),
+// and an orphaned-only clear prunes them like trackPlayCounts.
 S.seasonSummaries = {};
 // device-only sync bookkeeping -- the last time this device actually
 // pushed a listening-rhythm snapshot to the account (src/sync/backup.js's

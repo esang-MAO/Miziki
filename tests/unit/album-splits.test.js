@@ -14,7 +14,7 @@ mock.module(new URL('../../src/storage/repo.js', import.meta.url).href, {
   } },
 });
 mock.module(new URL('../../src/history/sessions.js', import.meta.url).href, {
-  namedExports: { async persistTrackPlayCounts(){}, async persistTrackMetalEligiblePlays(){}, async persistAlbumKeptFor(){} },
+  namedExports: { async persistTrackPlayCounts(){}, async persistTrackMetalEligiblePlays(){}, async persistAlbumKeptFor(){}, async persistSeasonSummaries(){} },
 });
 mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
   namedExports: { async persistTrackDisplay(){} },
@@ -177,9 +177,11 @@ test('a song title in another alphabet keeps its count when only it can own it',
   S.tracks = [song('Solo', 'A', 1, '夜'), song('Pair', 'A', 1, '雨'), song('Pair', 'A', 2, '風')];
   S.trackPlayCounts = { 'a|solo|': 7, 'a|pair|': 4 };
   S.trackLastPlayed = { 'a|solo|': 99 };
+  S.seasonSummaries = { '2026-winter': { phases: {}, albums: {}, tracks: { 'a|solo|': 3, 'a|pair|': 1 } }, '2026-autumn': { phases: {}, albums: {} } };
   assert.equal(await rekeySavedHistory(), true);
   assert.deepEqual(S.trackPlayCounts, { 'a|solo|夜': 7, 'a|pair|': 4 });
   assert.deepEqual(S.trackLastPlayed, { 'a|solo|夜': 99 });
+  assert.deepEqual(S.seasonSummaries['2026-winter'].tracks, { 'a|solo|夜': 3, 'a|pair|': 1 });
   assert.equal(await rekeySavedHistory(), false, 'once only');
 });
 
