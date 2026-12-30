@@ -101,6 +101,22 @@ function recoveryStartAt(riseT, noon) {
   return riseT - FALLBACK_RECOVERY_WINDOW_MS;
 }
 
+// firstLightAt(now, sun) -> 0..1, SG2 (docs/77_SEASON_GROOVE.md): the trace
+// of light low in the player's night sky. It starts where the recovery leg
+// does, at solar midnight, eases up to 1 at first light (dawn), then gives
+// way to the dawn sky's own colours by sunrise. 0 the rest of the day, with
+// no sun times, and on a night too short to have a dark stretch after its
+// middle. Never reads the speed settings: the sky turns whatever the platter does.
+export function firstLightAt(now, sun) {
+  if (!sun || !sun.dawn || !sun.rise || !sun.noon) return 0;
+  const t = now.getTime(), dawnT = sun.dawn.getTime(), riseT = sun.rise.getTime();
+  const start = recoveryStartAt(riseT, sun.noon);
+  if (t <= start || t >= riseT || dawnT <= start) return 0;
+  if (t >= dawnT) return 1 - smooth((t - dawnT) / (riseT - dawnT || 1));
+  const p = (t - start) / (dawnT - start);
+  return p * p;
+}
+
 // rateInfoAt(now, sun, settings) -> { rate, trend, recoveryStart }.
 // recoveryStart (a timestamp, or null outside the pre-sunrise half of the
 // night) is where the recovery leg starts — solar midnight in the normal

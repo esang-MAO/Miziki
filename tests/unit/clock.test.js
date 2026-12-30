@@ -1,5 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // clock.js has temporary circular imports back to main.js (for
 // easeOutCubic/REDUCED) and to sleep-timer.js (for sleepCheckDeadline) —
@@ -165,8 +166,14 @@ function fakeEl(){
 }
 // BM2: the caption under the bar is kept, so its text can be read back.
 const timeCaptionEl = fakeEl();
+// SG2: the player's own inline style, read back by the first-light tests.
+const overlayStyle = {}, overlayEl = fakeEl();
+overlayEl.style.setProperty = (name, value) => { overlayStyle[name] = value; };
 mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
-  namedExports: { $(sel){ return sel === '#timeCaption' ? timeCaptionEl : fakeEl(); }, el(){ return fakeEl(); } },
+  namedExports: {
+    $(sel){ return sel === '#timeCaption' ? timeCaptionEl : sel === '#playerOverlay' ? overlayEl : fakeEl(); },
+    el(){ return fakeEl(); },
+  },
 });
 const fakeRootStyle = {};
 // the profile wall's lamp: drawSun() also writes the phase name onto
@@ -763,4 +770,36 @@ test('previewHour: the nearest whole hour, over midnight too', () => {
   assert.equal(to(16, 12), hour(16));
   assert.equal(to(23, 45), hour(0));
   S.previewMin = was;
+});
+
+// SG2 (docs/77_SEASON_GROOVE.md): the light low in the player's night sky.
+test('drawSun(): after the middle of the night the player\'s sky gathers light, in dark only and on the player only', async () => {
+  const { dayEvents } = await import('../../src/sundown/day.js');
+  const realNow = Date.now;
+  const events = dayEvents(new Date('2026-12-31T08:00:00Z'), 39.20, -76.86);
+  const at = (iso, theme) => {
+    Date.now = () => Date.parse(iso);
+    fakeEffectiveTheme = theme; S.previewMin = 0; S.sun = { ok: true, ...events };
+    for(const k of Object.keys(fakeRootStyle)) delete fakeRootStyle[k];
+    drawSun();
+    return [parseFloat(overlayStyle['--first-light']), parseFloat(overlayStyle['--first-light-mid'])];
+  };
+  try{
+    assert.deepEqual(at('2026-12-31T04:00:00Z', 'dark'), [0, 0], '11 PM');
+    const [four, fourMid] = at('2026-12-31T09:00:00Z', 'dark'), [six] = at('2026-12-31T11:00:00Z', 'dark');
+    assert.ok(four > 20 && four < 45 && six > four && six < 100, `4 AM ${four}%, 6 AM ${six}%`);
+    assert.ok(Math.abs(fourMid - four * .3) < .1);
+    assert.ok(!Object.keys(fakeRootStyle).some(k => k.startsWith('--first-light')), 'never on :root');
+    assert.deepEqual(at('2026-12-31T11:00:00Z', 'light'), [0, 0], 'light theme keeps its night');
+    assert.deepEqual(at('2026-12-31T17:00:00Z', 'dark'), [0, 0], 'noon');
+  }finally{ Date.now = realNow; S.sun = { ok: false }; fakeEffectiveTheme = null; }
+});
+
+test('the player\'s sky at its lightest foot still clears 4.5:1 for everything printed on it at night', () => {
+  const overlay = readFileSync(new URL('../../src/styles/13-player-overlay.css', import.meta.url), 'utf8');
+  assert.match(overlay, /color-mix\(in srgb,var\(--sky2\),#382842 var\(--first-light-mid,0%\)\) 62%/);
+  assert.match(overlay, /color-mix\(in srgb,var\(--sky3\),#382842 var\(--first-light,0%\)\) 100%/);
+  const foot = 'rgb(56,40,66)';   // #382842
+  // --night-paper, --night-muted, --paper, --amber
+  [[220,214,204], [163,154,144], [239,233,223], [233,162,74]].forEach(fg => assert.ok(contrastRatio(fg, foot) >= 4.5, fg.join()));
 });

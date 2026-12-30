@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { dayEvents } from '../../src/sundown/day.js';
-import { phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, driftOffsetsAt, effectiveCharAt, toneWordAt, skyPaletteNameAt, skyRingStops, skyPhaseAt, skyBackgroundStops, skyStopsAt } from '../../src/sundown/arc.js';
+import { firstLightAt, phaseAt, rateAt, rateInfoAt, trendAt, warmthAt, driftOffsetsAt, effectiveCharAt, toneWordAt, skyPaletteNameAt, skyRingStops, skyPhaseAt, skyBackgroundStops, skyStopsAt } from '../../src/sundown/arc.js';
 
 // src/sundown/arc.js has no DOM/`S`-mutating top level (same precedent as
 // day.test.js/solar.test.js) — no mocking needed.
@@ -45,6 +45,31 @@ test('rateInfoAt: recovery leg starts exactly at solar midnight, eased p^4, full
   const sampleT = SOLAR_MIDNIGHT + span * 0.6;
   const expected = 0.85 + (1 - 0.85) * Math.pow(0.6, 4);
   assert.ok(Math.abs(rateAt(new Date(sampleT), SUN, s) - expected) < 1e-6, 'matches the p^4 formula 60% through the span');
+});
+
+// SG2 (docs/77_SEASON_GROOVE.md)
+test('firstLightAt: nothing until solar midnight, gathers slowly to dawn, gone by sunrise and all day', () => {
+  const dawn = SUN.dawn.getTime(), rise = SUN.rise.getTime();
+  const at = t => firstLightAt(new Date(t), SUN);
+  assert.equal(at(SOLAR_MIDNIGHT - 60000), 0);
+  assert.equal(at(SOLAR_MIDNIGHT), 0);
+  assert.ok(Math.abs(at(SOLAR_MIDNIGHT + (dawn - SOLAR_MIDNIGHT) / 2) - .25) < 1e-9, 'a quarter of the way at the halfway mark');
+  assert.equal(at(dawn), 1);
+  [rise, SUN.noon.getTime(), SUN.set.getTime(), SUN.dusk.getTime(), SUN.noon.getTime() + 11 * 3600000].forEach(t => assert.equal(at(t), 0));
+  let last = 0;
+  for(let t = SOLAR_MIDNIGHT; t <= rise; t += 60000){
+    const v = at(t);
+    assert.ok(Math.abs(v - last) < .06, 'moves in small steps, minute to minute');
+    if(t <= dawn) assert.ok(v >= last, 'only ever gathers before dawn');
+    last = v;
+  }
+});
+
+test('firstLightAt: no sun times, or a night with no dark left after its middle, is 0', () => {
+  const now = new Date(SOLAR_MIDNIGHT + 3600000);
+  assert.equal(firstLightAt(now, null), 0);
+  assert.equal(firstLightAt(now, { set: SUN.set, dusk: SUN.dusk }), 0);
+  assert.equal(firstLightAt(now, { ...SUN, dawn: new Date(SOLAR_MIDNIGHT - 60000) }), 0);
 });
 
 // DEEP1 (docs/27_DEEPEST.md): the same recovery shape at a lower floor

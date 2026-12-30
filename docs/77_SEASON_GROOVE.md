@@ -1,6 +1,6 @@
-# 77 · The season as one groove
+# 77 · The season as one groove, and light after midnight
 
-Ken asked (Dec 29) what else the Taoist and Kongo cosmology texts could give Miziki. Claude's write-up ranked three ideas; Ken asked to see all three, and after the mockup "Miziki groove, ripple and light" said to build "The groove and light after midnight" (Dec 30). This is the first. The light is its own PR after it.
+Ken asked (Dec 29) what else the Taoist and Kongo cosmology texts could give Miziki. Claude's write-up ranked three ideas; Ken asked to see all three, and after the mockup "Miziki groove, ripple and light" said to build "The groove and light after midnight" (Dec 30). SG1 is the groove and SG2 the light, one PR each.
 
 Written Dec 30 from a clone at `99fabe5`.
 
@@ -34,4 +34,28 @@ Only the coil is borrowed. The groove carries no horizon line, no cross, no four
 
 **Removes:** the season's ring, its percentages and its play count, and the four-row Played through list. The full list is still one tap away.
 
-**Not in this step:** the light after midnight, and the last ripple, which Ken left out.
+**Not in this step:** the light after midnight (SG2 below), and the last ripple, which Ken left out.
+
+## SG2: light after midnight
+
+The two traditions meet here. In Fu-Kiau, Musoni, the sun at the bottom of the circle, gives the "go order" to all beginnings (p. 136), and his essay on time puts it at midnight. In Taoist inner practice the first yang returns when yin is fullest, in the midnight hours. The platter already starts back toward full speed at solar midnight (RW1, docs/23_RHYTHM_AND_WEAR.md), but the player's sky held one colour from an hour after sunset to dawn, about 13 hours in December.
+
+**Read first:** `src/player/clock.js` (`drawSun()`, `SKY_ANCHORS`), `src/sundown/arc.js` (`recoveryStartAt()`), `src/styles/13-player-overlay.css`.
+
+**Changes:**
+- `src/sundown/arc.js`: `firstLightAt()`, 0 to 1. It starts at the same solar midnight as the platter's return, gathers slowly to first light, and gives way to the dawn sky by sunrise.
+- `src/player/clock.js`: `drawSun()` writes it on the player as `--first-light` and `--first-light-mid`.
+- `src/styles/13-player-overlay.css`: the foot of the player's sky mixes toward the sky's own dawn colour by that much, and the middle by three tenths of it.
+
+**Decisions:**
+1. **Faint, and low on the screen.** Hard to see before about 4 AM, and the top of the sky never changes.
+2. **Dark theme only.** Light's night is already pale.
+3. **The player only.** The other screens share `--sky2` as their flat ground, so nothing there moves.
+4. **It isn't tied to the speed settings.** The sky turns in Pure, and with Sundown's speed by hand.
+5. **Nothing announces it,** and it isn't the night drawn on the dial, which Ken turned down.
+
+**Tests:** `arc.test.js` (when it starts, peaks and ends, minute by minute; nights with no dark left), `clock.test.js` (dark only, the player only, contrast at its lightest).
+
+**Preview focus (Ken):** in dark mode, open Sundown, turn the dial to about 6 AM, close the sheet and look at the foot of the player. Then 11 PM, where nothing has changed.
+
+**Removes:** the flat night. No control, word or setting is added.

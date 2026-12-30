@@ -1,6 +1,12 @@
 /* ---------- full player overlay ---------- */
 .player-overlay{position:fixed;inset:0;z-index:100;
-  background:linear-gradient(170deg,var(--sky1) 0%,var(--sky2) 62%,var(--sky3) 100%);
+  /* SG2 (docs/77_SEASON_GROOVE.md): #382842 is the sky's own dawn colour
+     (player/clock.js's SKY_ANCHORS), mixed in low down from the middle of
+     the night to sunrise by drawSun()'s two --first-light shares. 0% at
+     every other time, which leaves the sky exactly as it was. */
+  background:linear-gradient(170deg,var(--sky1) 0%,
+    color-mix(in srgb,var(--sky2),#382842 var(--first-light-mid,0%)) 62%,
+    color-mix(in srgb,var(--sky3),#382842 var(--first-light,0%)) 100%);
   transform:translateY(100%);
   /* hidden once it has slid away, so its buttons leave the Tab order */
   visibility:hidden;
