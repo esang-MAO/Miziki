@@ -22,9 +22,16 @@ export const SPIN_VIDEO_TYPES = [
   'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm',
 ];
 
+// SV4 (docs/78_SEASON_VIDEOS.md): the same with a song in it. AAC by name
+// where the browser will, since Photos and Instagram want it in an MP4.
+export const SOUND_VIDEO_TYPES = [
+  'video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4',
+  'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm',
+];
+
 // -> the first type `isSupported` accepts, or null
-export function pickVideoType(isSupported){
-  for(const t of SPIN_VIDEO_TYPES){
+export function pickVideoType(isSupported, types = SPIN_VIDEO_TYPES){
+  for(const t of types){
     try{ if(isSupported(t)) return t; }catch(_e){} // a browser that throws on the question can't make that type
   }
   return null;
@@ -84,20 +91,22 @@ export function spinClip(scene, rpm){
 
 // records `seconds` of `clip` as it draws onto `canvas`. Resolves to
 // {blob, type}. `onProgress(0..1)` as it goes; `signal` (an AbortSignal)
-// stops it early and rejects with an AbortError.
-export function recordClip({ canvas, clip, seconds, onProgress, signal }){
+// stops it early and rejects with an AbortError. `sound` (SV4, clip-song.js's
+// loadSong()) goes in under it, and is stopped however this ends.
+export function recordClip({ canvas, clip, seconds, onProgress, signal, sound }){
   return new Promise((resolve, reject) => {
     const MR = globalThis.MediaRecorder;
-    const type = pickVideoType(t => MR.isTypeSupported(t));
+    const type = pickVideoType(t => MR.isTypeSupported(t), sound ? SOUND_VIDEO_TYPES : SPIN_VIDEO_TYPES);
     if(!type){ reject(new Error('no video type')); return; }
     const ctx = canvas.getContext('2d');
     clip.draw(ctx, 0);
-    const stream = canvas.captureStream(SPIN_VIDEO_FPS);
+    const drawn = canvas.captureStream(SPIN_VIDEO_FPS);
+    const stream = sound ? new globalThis.MediaStream([...drawn.getTracks(), ...sound.tracks]) : drawn;
     let rec;
-    try{ rec = new MR(stream, { mimeType: type, videoBitsPerSecond: clip.bitsPerSecond || 8000000 }); }
-    catch(e){ stream.getTracks().forEach(t => t.stop()); reject(e); return; }
+    try{ rec = new MR(stream, Object.assign({ mimeType: type, videoBitsPerSecond: clip.bitsPerSecond || 8000000 }, sound && { audioBitsPerSecond: 192000 })); }
+    catch(e){ stream.getTracks().forEach(t => t.stop()); if(sound) sound.stop(); reject(e); return; }
     const chunks = [];
-    let raf = 0, start = 0, stopped = false, left = false, awake = null;
+    let raf = 0, start = 0, stopped = false, left = false, silent = false, awake = null;
     // SV3: a year takes about a minute to record. The screen is asked to
     // stay on, and leaving the app ends it: nothing is drawn while hidden,
     // so the video would freeze there and skip on.
@@ -105,7 +114,7 @@ export function recordClip({ canvas, clip, seconds, onProgress, signal }){
     document.addEventListener('visibilitychange', onHidden);
     try{ navigator.wakeLock.request('screen').then(lock => { if(stopped) lock.release(); else awake = lock; }, () => {}); }
     catch(_e){} // no wake lock here -- the phone's own auto-lock decides
-    const finish = () => { if(stopped) return; stopped = true; cancelAnimationFrame(raf);
+    const finish = () => { if(stopped) return; stopped = true; cancelAnimationFrame(raf); if(sound) sound.stop();
       document.removeEventListener('visibilitychange', onHidden);
       if(awake) awake.release().catch(() => {}); if(rec.state !== 'inactive') rec.stop(); };
     rec.ondataavailable = e => { if(e.data && e.data.size) chunks.push(e.data); };
@@ -113,6 +122,7 @@ export function recordClip({ canvas, clip, seconds, onProgress, signal }){
       stream.getTracks().forEach(t => t.stop());
       if(signal && signal.aborted){ reject(new DOMException('stopped', 'AbortError')); return; }
       if(left){ reject(Object.assign(new Error('left the app'), { name: 'LeftError' })); return; }
+      if(silent){ reject(Object.assign(new Error('the sound stopped'), { name: 'SongError' })); return; }
       resolve({ blob: new Blob(chunks, { type: type.split(';')[0] }), type });
     };
     rec.onerror = e => { finish(); reject(e.error || e); };
@@ -120,7 +130,9 @@ export function recordClip({ canvas, clip, seconds, onProgress, signal }){
     const total = seconds * 1000;
     const frame = now => {
       if(stopped) return;
-      if(!start) start = now;
+      // a call or Siri takes the sound away, and the song with it
+      if(sound && !sound.running()){ silent = true; finish(); return; }
+      if(!start){ start = now; if(sound) sound.start(); }
       const ms = now - start;
       clip.draw(ctx, Math.min(ms, total));
       if(onProgress) onProgress(Math.min(1, ms / total));

@@ -94,3 +94,30 @@ A season's most played album is already known (`albumPlayCountsByDay`, `seasonSu
 **Preview focus (Ken):** the row can't show before December 1, 2027. Until then, share a season again on the iPhone: its drawing moved files and its recorder changed. Leave the app while a video is being made, and check the note when you come back.
 
 **Removes:** nothing on screen.
+
+## SV4: a song in either video
+
+**Read first:** `src/share/spin-video.js` (`recordClip()`), `src/audio/hook-preview.js`, `src/share/sheet.js`.
+
+**Changes:**
+- `src/share/clip-song.js` (new): which songs are offered, which part plays and when, and the sound for the recorder. `loadSong()` reads each song from this phone, keeps only the seconds it needs, and plays them into a stream of its own.
+- `src/share/song-picker.js` (new): the Song row on the share sheet.
+- `src/share/spin-video.js`: `recordClip()` takes the sound beside the picture, in AAC where the browser can.
+- `src/share/year-scene.js`: `cuts`, the seconds at which each side turns up.
+- `src/profile/season-share.js`: `songKeys`, a season's or a year's songs from the most played down. Names go to the sheet, counts don't.
+
+**Decisions:**
+1. **No song until one is picked,** each time the sheet opens. Nothing new is saved.
+2. **Up to eight songs, only ones whose file is on this phone.** The season's most played come first, then the most played songs from its records. Autumn 2026 has no song counts, so it goes by its records. A song over 13 minutes isn't offered, because reading it takes too much memory.
+3. **The part Miziki already found.** It starts a little before the hook, like the crate's preview, or from the first note where none was measured. It fades out as the video ends.
+4. **A year can change songs at each side.** "Each season's own" comes first on its list, when that makes at least two songs. One fades into the next as the record flips or goes back. One song for the whole year is there too.
+5. **Heard while it's made,** unless something is already playing. That music goes on and stays out of the video.
+6. **The player is untouched.** The sound has its own sources, never calls `play()` or `pause()`, and never counts as a play (rule 9).
+7. **A call or Siri ends the video,** since the song stops with it, and the sheet says to try again.
+8. **One line about muting,** shown once a song is picked: "Some apps mute a video with a released song in it."
+
+**Tests:** `clip-song.test.js`, `share-room.test.js` (the sound starts with the first frame and stops however it ends), `share.test.js` (when the row shows, None each time, a song that can't be read), `season-share.test.js`.
+
+**Preview focus (Ken), on the iPhone:** make a season video with a song, play it in Photos, and check that the song is there, starts with the picture and lasts to the end. Make one with music already playing: it should go on, and only the picked song should be in the video. Make one with no song.
+
+**Removes:** nothing on screen. One row on two of the sheet's cards.

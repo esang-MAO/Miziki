@@ -73,6 +73,20 @@ test('recordClip: asks the screen to stay on, and stops if the app is left', asy
     await null;
     assert.equal(locks, 0, 'and lets it sleep again');
     assert.equal(hidden, null);
+    // SV4: with a song in it
+    let sounding = 0, on = true;
+    globalThis.MediaStream = class { constructor(t){ this.all = t; globalThis.MediaStream.last = this; } getTracks(){ return this.all; } };
+    const sound = { tracks: [{ stop(){} }], running: () => on, start: () => { sounding++; }, stop: () => { sounding--; } };
+    const sung = recordClip({ canvas, clip, seconds: 1, sound });
+    assert.equal(sounding, 0);
+    next(100); assert.equal(sounding, 1, 'starts with the first frame');
+    next(1100); await sung;
+    assert.equal(sounding, 0); assert.equal(globalThis.MediaStream.last.all.length, 1);
+    const cut = recordClip({ canvas, clip, seconds: 1, sound });
+    next(100); on = false; next(200);
+    await assert.rejects(cut, { name: 'SongError' }, 'a call took the sound away');
+    assert.equal(sounding, 0);
+    delete globalThis.MediaStream;
     const leaving = recordClip({ canvas, clip, seconds: 1 });
     globalThis.document.visibilityState = 'hidden'; hidden();
     await assert.rejects(leaving, { name: 'LeftError' });
