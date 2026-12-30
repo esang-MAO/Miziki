@@ -80,7 +80,7 @@ export const fall = t => t >= 1 ? 0 : (Math.exp(-3.6 * t * t) - Math.exp(-3.6)) 
 
 // Colours in between, mixed in OKLab, so the browser's own sRGB steps are
 // too short to go grey. `keys` is [[percent, hex], ...].
-function smooth(keys){
+export function smooth(keys){
   const out = [];
   keys.slice(0, -1).forEach(([p, c], i) => {
     const [q, d] = keys[i + 1];
@@ -136,6 +136,10 @@ function marksSvg(marks, w){
     const op = `opacity='${+m.op.toFixed(3)}'`;
     if(m.line) return `<path d='${m.path}' stroke='${m.col}' stroke-width='${n1(m.line)}' stroke-linecap='round' ${op}/>`;
     if(m.path) return `<path d='${m.path}' fill='${fade('down', m.col)}' ${op}/>`;
+    if(m.leaf){
+      const [a, b, tip] = [m.rx, m.rx * 0.8, m.ry].map(n1), half = n1(m.ry / 2), up = n1(m.ry * 0.4);
+      return `<path d='M0 ${-tip}C${a} ${-up} ${b} ${half} 0 ${tip}C${-b} ${half} ${-a} ${-up} 0 ${-tip}Z' transform='translate(${n1(m.x)} ${n1(m.y)}) rotate(${n1(m.turn)}) skewX(${n1(m.lean)})' fill='${m.col}' ${op}/>`;
+    }
     const turn = m.turn ? ` transform='rotate(${n1(m.turn)} ${n1(m.x)} ${n1(m.y)})'` : '';
     return `<ellipse cx='${n1(m.x)}' cy='${n1(m.y)}' rx='${n1(m.rx)}' ry='${n1(m.ry)}'${turn} fill='${fade(m.soft ? 'soft' : 'disc', m.col)}' ${op}/>`;
   }).join('');
@@ -165,14 +169,18 @@ export function roomSkies(id, opts = {}){
   return done.get(key);
 }
 
+// a landscape window gets a wide sheet, so the marks aren't stretched
+export const sheetWidth = () => typeof window !== 'undefined' && window.innerWidth > window.innerHeight ? 1300 : 390;
+export function putSky(node, sky){
+  node.style.setProperty('--room-dark', sky.dark);
+  node.style.setProperty('--room-light', sky.light);
+}
+
 // Puts the room's two skies on a holder. Night sky, or a room this build
 // doesn't know, is left alone.
 export function paintRoomSky(node, id, opts = {}){
   if(!node || !node.style || !node.style.setProperty || !ROOMS[id]) return false;
-  const wide = typeof window !== 'undefined' && window.innerWidth > window.innerHeight;
-  const sky = roomSkies(id, { w: wide ? 1300 : 390, ...opts });
-  node.style.setProperty('--room-dark', sky.dark);
-  node.style.setProperty('--room-light', sky.light);
+  putSky(node, roomSkies(id, { w: sheetWidth(), ...opts }));
   node.setAttribute('data-painted', '');
   return true;
 }
