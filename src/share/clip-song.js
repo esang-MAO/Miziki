@@ -2,10 +2,9 @@
    video, from the files on this phone. Which songs are offered, which part
    of each plays and when, and the sound itself.
 
-   The sound is a path of its own, like audio/hook-preview.js's: its own
-   sources into its own stream for the recorder. It never touches S.source,
-   play() or pause(), so a song already playing goes on playing and stays
-   out of the video. Nothing here counts as a play.
+   The sound is a path of its own: it is mixed away from the speakers, and
+   never touches S.source, play() or pause(), so a song already playing goes
+   on playing and stays out of the video. Nothing here counts as a play.
 
    audio/engine.js's two functions are handed to loadSong(), so this file
    stays out of the app's import cycle. */
@@ -17,6 +16,7 @@ import { trackIdentityKey } from '../record-art/tiers.js';
 
 const MOST_CHOICES = 8;
 const LONGEST_SONG = 13 * 60;      // seconds: a longer one decodes to more than a phone should hold for this
+const MIX_RATE = 48000;
 const FADE_IN = .6, FADE = 1.2;    // seconds; FADE is also how long two songs overlap at a flip
 const LEAD_IN = 5;                 // before the hook, as the crate's preview does
 
@@ -73,14 +73,6 @@ export function songStart(details, duration, lasts){
 const songError = why => Object.assign(new Error(why), { name: 'SongError' });
 const inTime = (work, ms) => Promise.race([work, new Promise((_r, no) => setTimeout(() => no(songError('no sound')), ms))]);
 
-// only the seconds that are needed, so the whole song can be let go
-function excerpt(buffer, from, lasts){
-  const rate = buffer.sampleRate, first = Math.floor(from * rate), n = Math.max(1, Math.min(Math.ceil(lasts * rate), buffer.length - first));
-  const out = S.ctx.createBuffer(buffer.numberOfChannels, n, rate);
-  for(let c = 0; c < buffer.numberOfChannels; c++) out.copyToChannel(buffer.getChannelData(c).subarray(first, first + n), c);
-  return out;
-}
-
 // the level the player itself would give the song, so two songs match
 function levelOf({ details }){
   const g = trackGainDb(details), l = details && details.loudness, rg = details && details.replayGain;
@@ -97,13 +89,14 @@ export function songMenu(data){
     .concat(songChoices(data).map(t => ({ label: t.tags.title, by: t.tags.artist || '', songs: [t] })));
 }
 
-// Reads each part's song, one at a time. Resolves to what recordClip() takes
-// as `sound`: {tracks, start(), stop(), running()}. Must be called from a
-// tap: iOS lets sound start only then. Rejects with a SongError.
-export async function loadSong(parts, { ensureContext, decodeAudioFile }){
-  const ready = [];
+// The whole of a video's sound, finished: each part's song read from this
+// phone, one at a time, and mixed with its fades into one stereo buffer as
+// long as the video. Call it from a tap: iOS lets sound start only then.
+// Rejects with a SongError.
+export async function mixSong(parts, seconds, { ensureContext, decodeAudioFile }){
   try{
     await inTime(ensureContext(), 6000);
+    const ctx = new globalThis.OfflineAudioContext(2, Math.ceil(seconds * MIX_RATE), MIX_RATE);
     for(const { track, at, lasts } of parts){
       let whole = track.buffer;
       if(!whole){
@@ -111,37 +104,41 @@ export async function loadSong(parts, { ensureContext, decodeAudioFile }){
         if(!blob) throw songError('no file');
         whole = await decodeAudioFile(await blob.arrayBuffer());
       }
-      const from = songStart(track.details, whole.duration, lasts);
-      ready.push({ at, level: levelOf(track), buffer: excerpt(whole, from, lasts) });
+      const from = songStart(track.details, whole.duration, lasts), level = levelOf(track), end = at + Math.min(lasts, whole.duration - from);
+      const source = ctx.createBufferSource(), gain = ctx.createGain();
+      source.buffer = excerpt(ctx, whole, from, lasts);
+      gain.gain.setValueAtTime(0, at);
+      gain.gain.linearRampToValueAtTime(level, at + (at ? FADE : FADE_IN));
+      gain.gain.setValueAtTime(level, Math.max(at + FADE, end - FADE));
+      gain.gain.linearRampToValueAtTime(0, Math.max(at + FADE + .01, end));
+      source.connect(gain).connect(ctx.destination);
+      source.start(at);
     }
+    return await ctx.startRendering();
   }catch(e){ throw e && e.name === 'SongError' ? e : songError(String(e && e.message)); }
+}
 
-  const ctx = S.ctx, dest = ctx.createMediaStreamDestination(), mix = ctx.createGain();
-  mix.connect(dest);
-  let sources = [];
+// only the seconds that are needed, so the whole song can be let go
+function excerpt(ctx, buffer, from, lasts){
+  const rate = buffer.sampleRate, first = Math.floor(from * rate), n = Math.max(1, Math.min(Math.ceil(lasts * rate), buffer.length - first));
+  const out = ctx.createBuffer(buffer.numberOfChannels, n, rate);
+  for(let c = 0; c < buffer.numberOfChannels; c++) out.copyToChannel(buffer.getChannelData(c).subarray(first, first + n), c);
+  return out;
+}
+
+// that sound for recordClip(), which needs it live: {tracks, start(), stop(),
+// running()}
+export function liveSound(mixed){
+  const ctx = S.ctx, dest = ctx.createMediaStreamDestination(), source = ctx.createBufferSource();
+  source.buffer = mixed;
+  source.connect(dest);
   return {
     tracks: dest.stream.getAudioTracks(),
     running: () => ctx.state === 'running',
-    start(){
-      // heard while it's made, unless something is already playing
-      if(!S.playing) mix.connect(S.nodes.master);
-      const now = ctx.currentTime;
-      sources = ready.map(({ at, level, buffer }) => {
-        const source = ctx.createBufferSource(), gain = ctx.createGain(), t = now + at, end = t + buffer.duration;
-        source.buffer = buffer;
-        gain.gain.setValueAtTime(0, t);
-        gain.gain.linearRampToValueAtTime(level, t + (at ? FADE : FADE_IN));
-        gain.gain.setValueAtTime(level, Math.max(t + FADE, end - FADE));
-        gain.gain.linearRampToValueAtTime(0, Math.max(t + FADE + .01, end));
-        source.connect(gain).connect(mix);
-        source.start(t);
-        return source;
-      });
-    },
+    start: () => source.start(),
     stop(){
-      sources.forEach(s => { try{ s.stop(); }catch(_e){} }); // not started, or already over -- expected, not logged
-      sources = [];
-      mix.disconnect();
+      try{ source.stop(); }catch(_e){} // not started, or already over -- expected, not logged
+      source.disconnect();
       dest.stream.getTracks().forEach(t => t.stop());
     },
   };

@@ -68,6 +68,31 @@ export function darkRoomStops(sky){
   return [0, 0.38, 0.74, 1].map(k => '#' + toward(Math.min(1, start + (1 - start) * k)).map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase());
 }
 
+// VQ1 (docs/79_VIDEO_QUALITY.md): a dark gradient over a whole card has only
+// some 45 steps of colour in it, and they show as bands. Each pixel is
+// rounded up or down by chance instead, so the steps melt into each other.
+// The chance is the same every time, so a card always comes out the same.
+function paintSmooth(ctx, w, h, stops){
+  if(!ctx.createImageData){ // no pixels to hand -- a plain gradient
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    stops.forEach(([c, p]) => g.addColorStop(p, c));
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    return;
+  }
+  const img = ctx.createImageData(w, h), px = img.data, at = stops.map(([c, p]) => [rgbOf(c), p]);
+  let seed = 1;
+  for(let y = 0, i = 0; y < h; y++){
+    const p = y / (h - 1), n = Math.max(1, at.findIndex(s => p <= s[1])), [a, from] = at[n - 1], [b, to] = at[n], k = (p - from) / (to - from);
+    const [r, g, bl] = a.map((v, c) => v + (b[c] - v) * k);
+    for(let x = 0; x < w; x++, i += 4){
+      seed = Math.imul(seed, 48271) & 0x7FFFFFFF;
+      const chance = seed / 0x7FFFFFFF;
+      px[i] = r + chance; px[i + 1] = g + chance; px[i + 2] = bl + chance; px[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 function edgeHex(edge){
   const m = String(edge).match(/rgba?\(([^)]+)\)/);
   if(!m) return ROOM_AMBER;
@@ -106,11 +131,7 @@ export async function roomShareKit(room, loadImage){
     hairline: 'rgba(239,233,223,.14)',
     // SV2: the whole card after dark, with no shelf across it
     darkStops: darkRoomStops(sky),
-    paintDark(ctx, w, h){
-      const g = ctx.createLinearGradient(0, 0, 0, h);
-      darkRoomStops(sky).forEach((c, i) => g.addColorStop([0, 0.3, 0.62, 1][i], c));
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    },
+    paintDark(ctx, w, h){ paintSmooth(ctx, w, h, darkRoomStops(sky).map((c, i) => [c, [0, 0.3, 0.62, 1][i]])); },
     // `horizon`: where the shelf ledge sits; the sky is above it, the
     // dark room below. Without one (a caller that only wants a ground),
     // the sky takes the top 45%.
