@@ -36,6 +36,7 @@ import { deleteTracks, formatBytes } from './delete.js';
 import { readUsage } from '../storage/usage.js';
 import { rebuildPeopleIndex } from './credits.js';
 import { logError } from '../util/debug-log.js';
+import { inTime, cantReach, patience } from '../util/async.js';
 import { persistSealedAlbums } from './sealed.js';
 import { queueSave } from '../storage/meta.js';
 import { invalidateCrateModel } from '../crate/model.js';
@@ -108,16 +109,26 @@ function nameList(names, max = 5){
 // Songs that play now but aren't stored.
 const notSavedNote = names => 'Not saved: ' + nameList(names) + '. ' + NOT_SAVED_WHY;
 
+// One pick at a time: a second waits for the first, so a zip picked twice
+// finds its songs already here.
+let adding = Promise.resolve();
+export function addFiles(list){
+  const picked = Array.from(list).filter(f => f.size > 0), next = () => addPicked(picked);
+  return (adding = adding.then(next, next));
+}
+
 // Zips first, one record at a time (docs/75_ZIP_IMPORT.md), then any loose
 // files as before.
-export async function addFiles(list){
-  const picked = Array.from(list).filter(f => f.size > 0);
+async function addPicked(picked){
   const first = S.tracks.length === 0;
   const zips = picked.filter(f => isZipName(f.name));
   if(zips.length) await addZips(zips, first);
   const loose = picked.filter(f => !isZipName(f.name));
   if(loose.length) await addBatch(loose, { first });
 }
+
+// null when the phone won't say: then nothing is checked, as ever
+const roomLeft = () => inTime(readUsage(), 5).catch(() => null);
 
 let landed = null;
 // wiring/import.js: what the crate does once a zip's record is in.
@@ -153,9 +164,12 @@ async function addZip(file, { n, of, first, batch }){
   setRecordNote({ art: z.art, title: z.album, part: 0, sub: lead || 'Opening the zip' });
   // Songs you already have as good or better stay in the zip, unasked;
   // better ones are asked about once, for the whole record.
-  const { fresh, better, mine } = await songsYouHave(z);
+  let found;
+  try{ found = await songsYouHave(z); }
+  catch(e){ if(cantReach(e)) return Object.assign(z, { code: 'unread' }); throw e; }
+  const { fresh, better, mine } = found;
   const bytes = fresh.concat(better.map(b => b.file)).reduce((sum, f) => sum + f.size, 0);
-  const usage = await readUsage(), free = usage ? Math.max(0, usage.quota - usage.usage) : Infinity;
+  const usage = await roomLeft(), free = usage ? Math.max(0, usage.quota - usage.usage) : Infinity;
   if(bytes > free) return Object.assign(z, { code: 'space', bytes, free });
   if(better.length){
     z.spec = specOf(better[0].meta);
@@ -167,10 +181,12 @@ async function addZip(file, { n, of, first, batch }){
     batch.push(...r.batch);
     z.added = r.batch.length;
     z.broken.push(...r.broken);
+    z.stalled.push(...r.stalled);
     z.unplayable = r.failed.filter(name => !r.broken.includes(name));
     z.tooLong = r.tooLong; z.notSaved = r.notSaved;
     if(r.batch.length){ z.tags = r.batch[0].tags; z.album = z.tags.album; }
     else if(!z.replaced && z.unplayable.length === fresh.length) z.code = 'format';
+    else if(!z.replaced && z.stalled.length === fresh.length) z.code = 'unread';
   }
   if(!fresh.length && !better.length) z.code = 'have';
   return z;
@@ -180,9 +196,9 @@ async function useBetterCopies(z, better, step){
   for(let i = 0; i < better.length; i++){
     step(i + 1, better.length);
     try{
-      if(await replaceAudio(better[i].mine, await better[i].load())) z.replaced++;
+      if(await inTime(replaceAudio(better[i].mine, await better[i].load()), patience(better[i].file.size))) z.replaced++;
       else z.notSaved.push(better[i].file.name);
-    }catch(_e){ z.broken.push(better[i].file.name); }   // yours stays
+    }catch(e){ (cantReach(e) ? z.stalled : z.broken).push(better[i].file.name); }   // yours stays
   }
   syncAfterImportChange();
 }
@@ -228,7 +244,7 @@ async function addBatch(list, { first, step }){
   // storage actually runs out. readUsage() returning null (unsupported)
   // means there's nothing to check against, so the import proceeds exactly
   // as it always has.
-  const usage = step ? null : await readUsage();   // addZip() has checked its own
+  const usage = step ? null : await roomLeft();   // addZip() has checked its own
   if(usage){
     const pickedBytes = allFiles.reduce((sum, f) => sum + (f.size || 0), 0);
     const freeBytes = Math.max(0, usage.quota - usage.usage);
@@ -244,6 +260,7 @@ async function addBatch(list, { first, step }){
   const folderTags = new Map();
   const failed = [];
   const broken = [];   // of those, the ones damaged inside a zip
+  const stalled = [];   // the phone stopped answering for these: adding them again may do it
   // BD3: stored with tags but never decoded -- too long to safely decode
   // in the web build. Named separately from `failed` since nothing about
   // these actually failed; they're just waiting for the native build.
@@ -275,7 +292,7 @@ async function addBatch(list, { first, step }){
   // addFiles() opens one sheet for every item still in this list, instead
   // of asking once per file.
   const pendingDupes = [];
-  let i = 0;
+  let i = 0, inARow = 0;
   for(const f of files){
     i++;
     if(step) step(i, files.length);
@@ -284,7 +301,8 @@ async function addBatch(list, { first, step }){
     if(S.tracks.some(t => t.id === id)) continue;              // already in the library
     const lrcFile = lrcByKey.get(lrcPairKey(f.webkitRelativePath, f.name)) || null;
     try{
-      const raw = await f.arrayBuffer();
+      const secs = patience(f.size);
+      const raw = await inTime(f.arrayBuffer(), secs);
       const meta = readHeader(raw);
       // tags, artwork and a keepable copy of the file, all before
       // decodeAudioData detaches the buffer out from under us
@@ -302,16 +320,15 @@ async function addBatch(list, { first, step }){
       // for every other format, so those still decode as before this
       // step -- the native build, which streams instead of decoding
       // whole, covers the rest).
-      await ensureContext();
       const tooLongToDecode = meta.durationSec != null &&
-        decodedBytesFor(meta.durationSec, meta.ch || 2, S.ctx.sampleRate) > DECODE_MAX_BYTES;
+        decodedBytesFor(meta.durationSec, meta.ch || 2, S.ctx ? S.ctx.sampleRate : 48000) > DECODE_MAX_BYTES;
       // AU3 (docs/16_AUDIO.md §2.3): the context is created once, at the
       // device's own fixed rate — decodeAudioData resamples to it
       // regardless of the file's own rate, so there's no rate to pass here.
       // Decoded on a disposable OfflineAudioContext, not the live S.ctx, so
       // a big import batch can't contend with whatever is already playing
       // — see decodeAudioFile()'s own comment.
-      const buffer = tooLongToDecode ? null : await decodeAudioFile(raw);
+      const buffer = tooLongToDecode ? null : await inTime(decodeAudioFile(raw), secs);
       // Encoder delay/padding sample counts are expressed at the file's own
       // native rate — converting to seconds here keeps everything else
       // (t.duration, startSource's offsets) rate-independent. Lossless
@@ -374,8 +391,9 @@ async function addBatch(list, { first, step }){
           ch: meta.ch || (buffer && buffer.numberOfChannels) || null
         }
       };
-      await loadOverlayFor(t);
+      await inTime(loadOverlayFor(t), secs);
       S.tracks.push(t); batch.push(t);
+      inARow = 0;
       if(buffer) touchLRU(S.tracks.length - 1);
       // a backed-up edit/playlist entry that arrived (via sync) before this
       // exact file ever did ("music re-added later") waits by identity key
@@ -389,28 +407,39 @@ async function addBatch(list, { first, step }){
         // that same folder belongs to this track's album.
         folderTags.set(dir, tags);
       }
-      if(await storeTrack(t, fileBlob)){
+      if(await inTime(storeTrack(t, fileBlob), secs).catch(() => false)){
         t.stored = true;
         t.blob = null;            // it lives on disk now; no need to hold it in memory
         t.artBlob = null;
-        await storeLrc(t.id, lrcFile);
+        await inTime(storeLrc(t.id, lrcFile), secs).catch(() => {});
       } else {
         notSaved.push(f.name);
       }
     }catch(err){
+      if(cantReach(err)){
+        stalled.push(f.name);
+        // two running means the phone has let go of the file: the rest
+        // would each wait their turn for nothing
+        if(++inARow > 1){ stalled.push(...files.slice(i).map(x => x.name)); break; }
+        continue;
+      }
+      inARow = 0;
       if(err instanceof ZipError) broken.push(f.name);
       // one bad file should never stop the rest of the batch — note it and
       // move on, then summarize every failure once the batch is done
       failed.push(f.name);
     }
   }
-  await settleAlbums(batch, isFirstImport, albumIdsBefore);
-  const folderAlbumIds = new Map([...folderTags].map(([dir, tags]) => [dir, albumKey({tags})]));
-  await storeBackCoverCandidates(backCoverCandidates, folderAlbumIds);
+  try{
+    await inTime(settleAlbums(batch, isFirstImport, albumIdsBefore), patience());
+    const folderAlbumIds = new Map([...folderTags].map(([dir, tags]) => [dir, albumKey({tags})]));
+    await inTime(storeBackCoverCandidates(backCoverCandidates, folderAlbumIds), patience());
+  }catch(e){ logError('import finish', e); }   // the songs are in either way
   syncAfterImportChange();
-  if(step) return { batch, failed, broken, tooLong, notSaved };
-  if(failed.length || tooLong.length || notSaved.length){
-    let note = 'Imported ' + (files.length - failed.length - tooLong.length) + ' of ' + files.length + '.';
+  if(step) return { batch, failed, broken, stalled, tooLong, notSaved };
+  if(failed.length || stalled.length || tooLong.length || notSaved.length){
+    let note = 'Imported ' + (files.length - failed.length - stalled.length - tooLong.length) + ' of ' + files.length + '.';
+    if(stalled.length) note += ' Didn’t finish: ' + nameList(stalled) + '. Add ' + (stalled.length > 1 ? 'them' : 'it') + ' again.';
     if(failed.length) note += ' Could not decode: ' + nameList(failed)
       + '. This browser may not support that format — WAV works everywhere, and FLAC works in Safari and Chrome.';
     if(tooLong.length) note += ' Too long to play in the web version of Miziki: ' + nameList(tooLong) + '.';
@@ -421,7 +450,7 @@ async function addBatch(list, { first, step }){
   }
   const askDupes = () => {
     if(!pendingDupes.length) return;
-    const imported = files.length - failed.length - pendingDupes.length;
+    const imported = files.length - failed.length - stalled.length - pendingDupes.length;
     openDuplicatesSheet(pendingDupes, imported, async (resolved) => {
       const left = { unsaved: [], kept: [] };
       for(const { item, choice } of resolved){

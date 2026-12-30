@@ -11,6 +11,7 @@ import { editionSongKey } from './editions.js';
 import { readHeader, readTags } from './tags/index.js';
 import { isPageImageName, isBackCoverName, isFrontCoverName, isLrcName } from './sidecar.js';
 import { readZip, openEntry, crc32, audioType, zipTitle, tagsFromNames, ZipError } from './zip.js';
+import { inTime, cantReach, patience } from '../util/async.js';
 import { compactFormatLabel } from '../player/track-spec.js';
 import { openLayer, closeLayer } from '../shell/nav-stack.js';
 import { sheetHeader } from '../ui/parts.js';
@@ -45,7 +46,8 @@ function songFile(zip, e, title){
     },
     async arrayBuffer(){
       let raw;
-      try{ raw = await (await openEntry(zip, e, type)).arrayBuffer(); }catch(_e){ throw new ZipError('damaged'); }
+      try{ raw = await inTime(openEntry(zip, e, type).then(b => b.arrayBuffer()), patience(e.size)); }
+      catch(err){ throw cantReach(err) ? err : new ZipError('damaged'); }
       if(raw.byteLength !== e.size || crc32(new Uint8Array(raw)) !== e.crc) throw new ZipError('damaged');
       return raw;
     },
@@ -56,7 +58,7 @@ function songFile(zip, e, title){
 async function besideFile(zip, e, title){
   const name = baseName(e.path);
   try{
-    const f = new File([await openEntry(zip, e, isLrcName(name) ? 'text/plain' : 'image/jpeg')], name, { lastModified: e.date });
+    const f = new File([await inTime(openEntry(zip, e, isLrcName(name) ? 'text/plain' : 'image/jpeg'), patience(e.size))], name, { lastModified: e.date });
     Object.defineProperty(f, 'webkitRelativePath', { value: title.album + '/' + e.path });
     return f;
   }catch(_e){ return null; }   // a cover that can't be read never stops the songs
@@ -69,10 +71,10 @@ const goesBeside = n => isLrcName(n) || (isPageImageName(n) && (isFrontCoverName
 export async function unpackZip(file){
   const title = zipTitle(file.name);
   const z = { file: file.name, inFolder: !!file.webkitRelativePath, artist: title.artist, album: title.album, art: null,
-    songs: [], beside: [], extras: 0, code: null, added: 0, replaced: 0, broken: [], unplayable: [], tooLong: [], notSaved: [], tags: null, albumId: null };
+    songs: [], beside: [], extras: 0, code: null, added: 0, replaced: 0, broken: [], stalled: [], unplayable: [], tooLong: [], notSaved: [], tags: null, albumId: null };
   let entries;
-  try{ entries = await readZip(file); }
-  catch(e){ return Object.assign(z, { code: e instanceof ZipError ? e.code : 'damaged' }); }
+  try{ entries = await inTime(readZip(file), patience()); }
+  catch(e){ return Object.assign(z, { code: cantReach(e) ? 'unread' : e instanceof ZipError ? e.code : 'damaged' }); }
   const songs = entries.filter(e => e.size > 0 && audioType(baseName(e.path)))
     .sort((a, b) => a.path.localeCompare(b.path, undefined, { numeric: true }));
   if(!songs.length) return Object.assign(z, { code: 'empty' });
@@ -101,11 +103,12 @@ export function isSameSong(tags, durationSec, t){
 // Compares the zip with the library, song by song, but only when its first
 // readable song belongs to a record that's already here.
 // `fresh`: songs to add. `better`: {file, mine, meta, load()} for songs you
-// have in lower quality. `mine`: that lower quality, as a label.
+// have in lower quality. `mine`: that lower quality, as a label. Throws when
+// the phone stops answering for the zip (cantReach()).
 export async function songsYouHave(z){
   const none = { fresh: z.songs, better: [], mine: '' };
   let first = null;
-  for(const f of z.songs){ try{ first = await readSong(f); break; }catch(_e){ /* the import loop names it */ } }
+  for(const f of z.songs){ try{ first = await readSong(f); break; }catch(e){ if(cantReach(e)) throw e; } }   // the import loop names a damaged one
   if(!first) return none;
   z.album = first.tags.album; z.artist = first.tags.albumArtist; z.tags = first.tags;
   const id = albumKey({ tags: first.tags });
@@ -113,7 +116,7 @@ export async function songsYouHave(z){
   const fresh = [], better = [], taken = new Set(); let mineSpec = '';
   for(const f of z.songs){
     let r;
-    try{ r = await readSong(f); }catch(_e){ fresh.push(f); continue; }
+    try{ r = await readSong(f); }catch(e){ if(cantReach(e)) throw e; fresh.push(f); continue; }
     const key = albumKey({ tags: r.tags });
     const mine = S.tracks.find(t => !taken.has(t.id) && albumKey(t) === key && isSameSong(r.tags, r.meta.durationSec, t));
     if(!mine){ fresh.push(f); continue; }
@@ -179,6 +182,7 @@ export function zipSentence(z){
     case 'locked': return z.file + ' has a password, so Miziki can’t open it.';
     case 'empty': return z.inFolder ? '' : 'There’s no music in ' + z.file + '.';   // a folder can hold any zips at all
     case 'failed': return z.file + ' couldn’t be opened.';
+    case 'unread': return album + ' didn’t finish, so nothing was added. Add the zip again.';
     case 'space': return album + ' needs ' + formatBytes(z.bytes) + ' and Miziki has ' + formatBytes(z.free) + ' free on this device.';
     case 'format': return 'This device can’t play the songs in ' + z.file + '. Download the album again as FLAC, ALAC or MP3.';
     case 'have': return 'You already have ' + album + ', so nothing was added.';
@@ -186,12 +190,13 @@ export function zipSentence(z){
   }
   const out = [], titles = names => names.map(n => '“' + tagsFromNames(n, z).title + '”');
   const them = z.broken.length > 1;
-  if(z.broken.length || z.unplayable.length){
-    const all = z.added + z.replaced + z.broken.length + z.unplayable.length;
+  if(z.broken.length || z.unplayable.length || z.stalled.length){
+    const all = z.added + z.replaced + z.broken.length + z.unplayable.length + z.stalled.length;
     if(z.added + z.replaced) out.push('Added ' + (z.added + z.replaced) + ' of ' + songs(all) + ' from ' + album + '.');
   }
   if(z.broken.length) out.push(list(titles(z.broken)) + (them ? ' are' : ' is') + ' damaged in the zip, so download '
     + (z.added + z.replaced ? 'it' : album) + ' again to get ' + (them ? 'them.' : 'it.'));
+  if(z.stalled.length) out.push(songs(z.stalled.length) + ' didn’t finish, so add the zip again to get ' + (z.stalled.length > 1 ? 'them.' : 'it.'));
   if(z.unplayable.length) out.push('This device can’t play ' + list(titles(z.unplayable)) + '.');
   if(z.tooLong.length) out.push('Too long to play in the web version of Miziki: ' + list(titles(z.tooLong)) + '.');
   if(z.notSaved.length) out.push('Not saved on this device: ' + list(titles(z.notSaved)) + '. ' + NOT_SAVED_WHY);

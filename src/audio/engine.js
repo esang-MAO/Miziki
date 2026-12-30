@@ -727,6 +727,11 @@ export function scheduleDriftRecompute(){
 // clicks, or resets every node.
 export async function ensureContext(){
   if(S.ctx){ await S.ctx.resume(); return; }
+  await openContext();
+  await S.ctx.resume();
+}
+// The context and its graph, without asking for sound.
+async function openContext(){
   // A fresh context means fresh nodes — any in-progress audition hold
   // belonged to the old graph and can't mean anything here.
   auditioning = null;
@@ -747,7 +752,6 @@ export async function ensureContext(){
   applyMonoBalance();
   applyDeviceVolume();
   applyOutputRoute();
-  await S.ctx.resume();
 }
 
 // Decodes a file's raw bytes without touching the live context's own
@@ -763,8 +767,11 @@ export async function ensureContext(){
 // imminent playback itself, including a gapless preload) is deliberately
 // left on the live S.ctx — that path has to produce a buffer the live
 // graph can use right away.
+// Only the context's rate is needed, never sound: resume() stays pending on
+// iOS while the sound is asleep and no tap is under way, and a song being
+// added waited there for good (ZI3, docs/75_ZIP_IMPORT.md).
 export async function decodeAudioFile(raw){
-  await ensureContext();
+  if(!S.ctx) await openContext();
   const offline = new OfflineAudioContext(1, 1, S.ctx.sampleRate);
   return await offline.decodeAudioData(raw);
 }

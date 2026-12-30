@@ -58,6 +58,27 @@ From Ken (Dec 28), on the AIFF line above: "Fix loose AIFF names".
 
 **Removes:** two byte-by-byte searches in `src/library/tags/index.js`.
 
+## ZI3: adding a zip never waits for the sound
+
+From Ken (Dec 30), with a picture of "Gira, Adding 1 of 6" on the iPhone: "Adding a zip is hit or miss, at times it freezes", and "The app is still usable, but it seems to just freeze the upload".
+
+**Why it stopped:** before each song, the import called `ensureContext()`, which waits for `AudioContext.resume()`. That stays pending while the sound is asleep and no tap is under way, so the import waited for good on whichever song it had reached. With music on, or just after a tap, it went through. Songs added loose waited in the same place.
+
+**Changes:**
+
+- `decodeAudioFile()` (`src/audio/engine.js`) makes the context if there is none and never asks it to run: decoding needs its rate, not its sound. `ensureContext()` does what it did before for everything that plays.
+- `inTime()` (`src/util/async.js`): each song has a time limit for reading, decoding and saving, 20 seconds and a second more for each MB, counted only while the app is awake. One that runs out is let go and the next one starts. Two running end that zip.
+- A song that ran out, or a zip the phone can no longer read, is said plainly, with what to do: "Added 5 of 6 songs from “Gira”. 1 song didn’t finish, so add the zip again to get it." It isn't called damaged.
+- `addFiles()` takes one pick at a time, so a zip picked again during a slow import adds nothing twice. The pickers are cleared once their files are in, so the same zip can be picked twice running.
+
+**What a stopped import left behind:** the songs before the stuck one, saved and playable, as a record that isn't sealed. Adding the same zip again fills in the rest.
+
+**Tests (Claude runs):** `engine.test.js` and `zip-import.test.js`, where the context now never wakes in any test: a song that never decodes, two running, one that never saves, a zip that can't be read any more, the same zip picked twice at once, loose songs. In Chromium with no tap under way, where the old code stops at "Adding 1 of 6" every time: one zip, three zips, loose songs, FLAC, WAV, MP3, Ogg and a squashed zip, 600 MB, a song that never decodes, the app closed partway and the zip added again, then Play.
+
+**Preview focus (Ken runs):** on the iPhone, open Miziki fresh and add a zip before playing anything. Then pause a song, leave for another app, come back and add one.
+
+**Removes:** the import's wait for the audio context.
+
 ## After
 
 (Filled in once the plan is done.)
