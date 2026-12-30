@@ -237,7 +237,7 @@ test('bad values are ignored: shareFormatByCard with an unlisted per-card value'
 });
 
 test('shareFormatByCard: the season video keeps its own choice, apart from the old season card\'s', () => {
-  assert.deepEqual(parsePrefs({ shareFormatByCard: { season: 'square', seasonVideo: 'story' } }), { shareFormatByCard: { season: 'square', seasonVideo: 'story' } });
+  assert.deepEqual(parsePrefs({ shareFormatByCard: { season: 'square', seasonVideo: 'story', yearVideo: 'square' } }), { shareFormatByCard: { season: 'square', seasonVideo: 'story', yearVideo: 'square' } });
 });
 
 test('bad values are ignored: shareFormatByCard not an object at all', () => {

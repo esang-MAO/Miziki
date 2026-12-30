@@ -11,7 +11,7 @@ import { opensInCrate } from './opens-in-crate.js';
 import { renderRecordsScreen } from './records.js';
 import { seasonVerdict, renderBestPerPhaseList, phaseColors } from './rhythm-card.js';
 import { grooveEntries, seasonGroove } from './season-groove.js';
-import { seasonShareData } from './season-share.js';
+import { seasonShareData, yearShareData } from './season-share.js';
 import { renderSocialSettingsScreen } from './settings.js';
 import { wirePrivacyLink } from './privacy-link.js';
 import { legalLinksRow } from './legal-links.js';
@@ -541,6 +541,16 @@ function navLink(label, onTap){
   return b;
 }
 
+// SV2, SV3 (docs/78_SEASON_VIDEOS.md): a row that opens the share sheet on a
+// season's or a year's video
+const SHARE_RANKINGS = { topAlbums: topAlbumsFromCounts, topSongs: topTracksFromCounts };
+function shareLink(label, card, data){
+  return navLink(label, async ()=>{
+    const { openShareSheet } = await import('../share/sheet.js');
+    openShareSheet({ card, data });
+  });
+}
+
 // RL3 (docs/62_RECORDS_LISTENING.md): every record on Listening, Top
 // albums, Top songs and Played through opens in the library, like the
 // Records screen's.
@@ -702,15 +712,16 @@ function renderListeningScreen(body){
     }));
     wrap.appendChild(navLink('All of ' + season.whole + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
     // SV2 (docs/78_SEASON_VIDEOS.md): from the last 90 days, the season now
-    const share = seasonShareData(-offset, { topAlbums: topAlbumsFromCounts, topSongs: topTracksFromCounts });
-    if(share) wrap.appendChild(navLink('Share ' + share.title + (offset ? '' : ' so far') + ' ›', async ()=>{
-      const { openShareSheet } = await import('../share/sheet.js');
-      openShareSheet({ card:'seasonVideo', data: share });
-    }));
+    const share = seasonShareData(-offset, SHARE_RANKINGS);
+    if(share) wrap.appendChild(shareLink('Share ' + share.title + (offset ? '' : ' so far') + ' ›', 'seasonVideo', share));
   } else {
     const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
     wrap.appendChild(empty);
   }
+
+  // SV3: through the Winter, the year that has just ended
+  const year = offset ? null : yearShareData(SHARE_RANKINGS);
+  if(year) wrap.appendChild(shareLink('Share ' + year.title + (year.discs === 1 ? ' on one record ›' : ' on two records ›'), 'yearVideo', year));
 
   const spunSection = el('div','profile-section');
   const spunHead = el('div','profile-section-head'); spunHead.appendChild(el('span', null, 'Most spun'));

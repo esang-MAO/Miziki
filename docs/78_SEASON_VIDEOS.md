@@ -67,3 +67,30 @@ A season's most played album is already known (`albumPlayCountsByDay`, `seasonSu
 **Preview focus (Ken), on the iPhone:** Profile › Listening › Share Winter so far. Watch the preview, make the video, save it and play it in Photos. Try Square, Picture, and Time of day off. Then go back to Autumn and share that. Share Now Playing as a video once too, because its recorder changed.
 
 **Removes:** nothing on screen. The recorder now has one path for both videos instead of a second one.
+
+## SV3: the year on two records
+
+**Read first:** `src/share/season-scene.js`, `src/styles/03-sleeve-pull.css`, `src/share/spin-video.js`.
+
+**Changes:**
+- `src/share/year-scene.js` (new): the video. The jacket slides in and the first record comes up out of it. Winter's groove is cut under the needle while its records take their turn below, the record flips to Spring, and goes back. The second does Summer and Autumn. It closes on the jacket with both records leaning out, the year's most played song and album, and every cover.
+- `src/share/clip-parts.js` (new): what the two videos share, moved out of `season-scene.js`. `steadyPace()` is new there: a season of one record over and over and then a run of new ones no longer makes the needle rush.
+- `src/profile/season-share.js`: `yearShareData()`.
+- `src/profile/screens.js`: "Share 2027 on two records ›", under the season's own row.
+- `src/share/sheet.js`: a card, `yearVideo`, with the season's choices.
+- `src/share/spin-video.js`: for as long as a video is being made, the screen is asked to stay on, and leaving the app stops it and says why.
+
+**Decisions:**
+1. **A year is December to November,** the four seasons as the app has them, and takes the year it ends in.
+2. **Only through the Winter after.** The row comes on December 1 and goes at the end of February, because the log keeps the whole year that long. Nothing else announces it.
+3. **A season nothing was played through in gets no side.** Three seasons are two records with a blank last side, and two are one record. One season is only the season video. So the first row shows on December 1, 2027 for anyone who played something through in two seasons of that year.
+4. **The app's own moves and timings:** the sleeve pull, the side flip, 33⅓ turns a minute. The cut end of the groove stays under the needle and the record turns beneath it.
+5. **The fullest season fills its side,** and the others fill theirs by comparison, never less than two turns. A quiet side turns a little slower so its records can be read.
+6. **Always under a minute,** which is what a story holds. About 50 seconds for a full year.
+7. **Made at the size it shows.** The record and jacket are drawn once at their final size, because fine lines scaled down shimmer.
+
+**Tests:** `season-share.test.js` (the year's months, sides and totals, when the row shows, the running order, nothing touching on either shape, every quarter second drawn for two, three and four seasons, no numbers but the year), `share-room.test.js` (the screen stays on, leaving stops it), `share.test.js`, `prefs.test.js`.
+
+**Preview focus (Ken):** the row can't show before December 1, 2027. Until then, share a season again on the iPhone: its drawing moved files and its recorder changed. Leave the app while a video is being made, and check the note when you come back.
+
+**Removes:** nothing on screen.

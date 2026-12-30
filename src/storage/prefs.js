@@ -170,7 +170,7 @@ export function parsePrefs(raw){
   // a malformed or missing entry for one card never drops the others.
   if(p.shareFormatByCard && typeof p.shareFormatByCard === 'object'){
     const sfbc = {};
-    ['nowPlaying', 'record', 'pressings', 'crate', 'season', 'seasonVideo'].forEach(card => {
+    ['nowPlaying', 'record', 'pressings', 'crate', 'season', 'seasonVideo', 'yearVideo'].forEach(card => {
       const v = p.shareFormatByCard[card];
       // WS4: the sheet dropped the portrait format chip -- a value saved
       // before that change lands on Square, the nearer of the two.

@@ -382,6 +382,9 @@ const seasonAsked = [];
 mock.module(new URL('../../src/share/season-scene.js', import.meta.url).href, {
   namedExports: { composeSeasonScene: async opts => { seasonAsked.push(opts); return { width:1080, height:1920, seconds:15, stillAt:15000, draw(){} }; } },
 });
+mock.module(new URL('../../src/share/year-scene.js', import.meta.url).href, {
+  namedExports: { composeYearScene: async () => ({ width:1080, height:1920, seconds:50, stillAt:50000, draw(){} }) },
+});
 mock.module(new URL('../../src/share/pressings-card.js', import.meta.url).href, {
   namedExports: { composePressingsShareImage: async () => ({ width:1, height:1 }) },
 });
@@ -437,7 +440,7 @@ globalThis.document = {
 const { S } = await import('../../src/state.js');
 const { openShareSheet, closeShareSheet, shareCurrentCard, shareFilename } = await import('../../src/share/sheet.js');
 
-const ALL_CARDS = ['nowPlaying', 'pressings', 'seasonVideo'];
+const ALL_CARDS = ['nowPlaying', 'pressings', 'seasonVideo', 'yearVideo'];
 
 test('openShareSheet: every one of the remaining cards registers the single "share" nav-stack layer', async () => {
   for(const card of ALL_CARDS){
@@ -486,6 +489,7 @@ test('S.shareSelectionByCard: defaults match SH1 item 3\'s own Include-toggle ta
   // pressings -> none
   assert.deepEqual(S.shareSelectionByCard.pressings, {});
   assert.deepEqual(S.shareSelectionByCard.seasonVideo, { phase: true });
+  assert.deepEqual(S.shareSelectionByCard.yearVideo, { phase: true });
 });
 
 // BD11 (docs/38_BEFORE_THE_DOMAIN.md point 3): parsePrefs/serializePrefs
@@ -493,7 +497,7 @@ test('S.shareSelectionByCard: defaults match SH1 item 3\'s own Include-toggle ta
 // saved under one of those now-dead keys is just inert, not migrated.
 test('S.shareFormatByCard: every card (including the three BD11 removed) keeps its per-card default format', () => {
   assert.deepEqual(S.shareFormatByCard, {
-    nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square', seasonVideo:'story',
+    nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square', seasonVideo:'story', yearVideo:'story',
   });
 });
 

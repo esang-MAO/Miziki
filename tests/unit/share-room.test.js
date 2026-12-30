@@ -16,7 +16,7 @@ const { WEATHER_SKIES, weatherSky, skyStops, roomAccent, ROOM_AMBER, ROOM_FLOOR,
 const { crateLineParts } = await import('../../src/share/styles.js');
 const { nowPlayingLayout, pressingLineText, spinSummaryParts, formatStickerText } = await import('../../src/share/now-playing-card.js');
 const { pressingsShelves, ownedFamilies, tileCountFor } = await import('../../src/share/pressings-card.js');
-const { pickVideoType, canRecordSpinVideo, discAngleAt, videoFilename, SPIN_VIDEO_SECONDS, spinClip, startClipPreview } = await import('../../src/share/spin-video.js');
+const { pickVideoType, canRecordSpinVideo, discAngleAt, videoFilename, SPIN_VIDEO_SECONDS, spinClip, startClipPreview, recordClip } = await import('../../src/share/spin-video.js');
 const { shareStyleFrom } = await import('../../src/storage/prefs.js');
 const { PHASE_COLOR } = await import('../../src/profile/rhythm-card.js');
 const { contrastRatio } = await import('../../src/ui/art-color.js');
@@ -51,6 +51,35 @@ test('startClipPreview: Reduce Motion shows the one still frame, otherwise a cli
   assert.equal(drawn.length, 4, 'stopped');
   delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame;
   assert.equal(spinClip({}, 33).stillAt, 0);
+});
+
+// SV3: a year takes about a minute to record
+test('recordClip: asks the screen to stay on, and stops if the app is left', async () => {
+  let locks = 0, hidden = null, next = null;
+  const keep = { document: globalThis.document, MediaRecorder: globalThis.MediaRecorder };
+  Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { wakeLock: { request: async () => { locks++; return { release: async () => { locks--; } }; } } } });
+  globalThis.document = { visibilityState: 'visible', addEventListener: (_t, fn) => { hidden = fn; }, removeEventListener: () => { hidden = null; } };
+  globalThis.requestAnimationFrame = fn => { next = fn; return 1; }; globalThis.cancelAnimationFrame = () => {};
+  globalThis.MediaRecorder = class { constructor(_s, o){ this.state = 'recording'; this.bits = o.videoBitsPerSecond; globalThis.MediaRecorder.last = this; }
+    static isTypeSupported(){ return true; } start(){} stop(){ this.state = 'inactive'; this.ondataavailable({ data: { size: 3 } }); this.onstop(); } };
+  const canvas = { getContext: () => ({}), captureStream: () => ({ getTracks: () => [] }) }, clip = { draw(){}, bitsPerSecond: 5 };
+  const RealBlob = globalThis.Blob; globalThis.Blob = class { constructor(parts, o){ this.parts = parts; this.type = o.type; } };
+  try{
+    const done = recordClip({ canvas, clip, seconds: 1 });
+    await null; await null;
+    assert.equal(locks, 1); assert.equal(globalThis.MediaRecorder.last.bits, 5);
+    next(100); next(600); next(1100);
+    assert.equal((await done).blob.parts.length, 1);
+    await null;
+    assert.equal(locks, 0, 'and lets it sleep again');
+    assert.equal(hidden, null);
+    const leaving = recordClip({ canvas, clip, seconds: 1 });
+    globalThis.document.visibilityState = 'hidden'; hidden();
+    await assert.rejects(leaving, { name: 'LeftError' });
+  } finally {
+    globalThis.Blob = RealBlob; Object.assign(globalThis, keep); delete globalThis.navigator;
+    delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame;
+  }
 });
 
 test('WEATHER_SKIES: the same skies as 34-weather.css, for every kind by day and by night', () => {

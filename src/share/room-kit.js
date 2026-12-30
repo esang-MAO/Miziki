@@ -105,6 +105,7 @@ export async function roomShareKit(room, loadImage){
     chipBorder: 'rgba(239,233,223,.32)', chipBg: 'rgba(255,255,255,.05)',
     hairline: 'rgba(239,233,223,.14)',
     // SV2: the whole card after dark, with no shelf across it
+    darkStops: darkRoomStops(sky),
     paintDark(ctx, w, h){
       const g = ctx.createLinearGradient(0, 0, 0, h);
       darkRoomStops(sky).forEach((c, i) => g.addColorStop([0, 0.3, 0.62, 1][i], c));

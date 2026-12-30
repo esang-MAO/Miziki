@@ -1,5 +1,5 @@
-// SV2 (docs/78_SEASON_VIDEOS.md): the season's share video -- what goes in
-// it, its timing and where things sit. The frames themselves are checked by
+// SV2, SV3 (docs/78_SEASON_VIDEOS.md): the season's and the year's share
+// videos -- what goes in them, their timing and where things sit. The frames themselves are checked by
 // eye.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,8 +8,10 @@ mock.module(new URL('../../src/ui/wordmark.js', import.meta.url).href, { namedEx
 mock.module(new URL('../../src/ui/house-sleeve.js', import.meta.url).href, { namedExports: { houseSleeveKind(){}, buildHouseSleeve(){} } });
 
 const { S } = await import('../../src/state.js');
-const { seasonSpan, seasonShareData } = await import('../../src/profile/season-share.js');
-const { seasonTiming, grooveProgress, SEASON_LAYOUT, composeSeasonScene } = await import('../../src/share/season-scene.js');
+const { seasonSpan, seasonShareData, yearShareData } = await import('../../src/profile/season-share.js');
+const { seasonTiming, SEASON_LAYOUT, composeSeasonScene } = await import('../../src/share/season-scene.js');
+const { grooveProgress, steadyPace } = await import('../../src/share/clip-parts.js');
+const { sideTurns, yearTiming, YEAR_LAYOUT, JACKET, DISC_R, LEANING, composeYearScene } = await import('../../src/share/year-scene.js');
 const { grooveLayout } = await import('../../src/profile/season-groove.js');
 
 const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
@@ -71,6 +73,61 @@ test('grooveProgress: runs from nothing to the end, never backwards, and has rea
     if(turn) assert.ok(s >= firsts[turn] - 1e-6, 'record ' + turn + ' is on the groove when it shows');
   }
   assert.equal(grooveProgress([50], 50, .5), 25, 'a single record');
+
+  // the same season without the rush at the end
+  const pace = steadyPace(firsts, length), share = [...Array(501)].map((_, i) => grooveProgress(firsts, length, pace(i / 500)));
+  assert.ok(share.every((s, i) => !i || s >= share[i - 1]));
+  assert.ok(Math.max(...share.map((s, i) => i ? s - share[i - 1] : 0)) <= length / 500 * 3.05, 'never past three times its steady speed');
+  assert.equal(share[500], length);
+  const even = steadyPace([10, 20, 30], 90);
+  for(const x of [0, .25, .5, 1]) assert.ok(Math.abs(even(x) - x) < 1e-9, 'an ordinary season is even');
+});
+
+// ---- SV3: the year ----
+const yearOf = (months, now) => {
+  Object.assign(S, { playedThrough: Object.assign({}, ...months.map(([y, m, id], i) => entry(String(i), id, at(y, m, 10)))),
+    albumDisplay: {}, albumPlayCountsByDay: { '2027-04-10': { b: 3 }, '2027-12-02': { z: 99 } },
+    seasonSummaries: { '2026-winter': { albums: { a: 2 }, tracks: { 'x|a|one': 2 } }, '2027-spring': { albums: { a: 2 }, tracks: { 'x|a|one': 2, 'x|b|two': 3 } } }, profile: {} });
+  return yearShareData(rankings, now);
+};
+
+test('yearShareData: December to November, one side a season, the year added up', () => {
+  const y = yearOf([[2026, 11, 'old'], [2026, 12, 'a'], [2027, 4, 'b'], [2027, 7, 'c'], [2027, 11, 'a'], [2027, 12, 'new']], at(2027, 12, 20));
+  assert.equal(y.title, '2027'); assert.equal(y.discs, 2);
+  assert.deepEqual(y.seasons.map(s => [s.title, s.span]), [['Winter', 'Dec to Feb'], ['Spring', 'Mar to May'], ['Summer', 'Jun to Aug'], ['Autumn', 'Sep to Nov']]);
+  assert.deepEqual(y.records.map(r => r.albumId), ['a', 'b', 'c'], 'neither the autumn before nor the winter after');
+  assert.equal(y.topAlbum.albumId, 'a', '2 and 2 beat 3');
+  assert.equal(y.topSong.name, 'one');
+});
+
+test('yearShareData: only in the winter after, and only for two seasons or more', () => {
+  const months = [[2027, 4, 'b'], [2027, 11, 'a']];
+  assert.equal(yearOf(months, at(2028, 2, 28)).title, '2027');
+  assert.equal(yearOf(months, at(2028, 2, 28)).discs, 1);
+  assert.equal(yearOf(months, at(2028, 3, 1)), null);
+  assert.equal(yearOf(months, at(2027, 11, 30)), null, 'not before the year is over');
+  assert.equal(yearOf([[2027, 11, 'a']], at(2027, 12, 1)), null, 'one season is a season video');
+});
+
+test('yearTiming: pull, side, flip, side, back, for each record, and always under a minute', () => {
+  const full = yearTiming([5.4, 5.4, 5.4, 5.4]);
+  assert.deepEqual(full.steps.map(s => s.what), ['arrive', 'hold', 'pull', 'play', 'flip', 'play', 'back', 'pull', 'play', 'flip', 'play', 'back', 'lean', 'close']);
+  assert.ok(full.seconds < 60, String(full.seconds));
+  assert.deepEqual(yearTiming([5.4, 2, 2]).steps.map(s => s.what).slice(7), ['pull', 'play', 'back', 'lean', 'close'], 'nothing on the back of an odd one out');
+  assert.deepEqual(sideTurns([[1, 1], [1], [1, 1, 1, 1]].map(l => ({ entries: l.map(() => ({ whole: true })) }))), [2.7, 2, 5.4]);
+});
+
+test('YEAR_LAYOUT: nothing on the card touches anything else', () => {
+  for(const [shape, L] of Object.entries(YEAR_LAYOUT)){
+    const half = JACKET / 2 * L.size;
+    assert.ok(L.cx - half >= 95 && L.cx + half <= 985, shape + ': the jacket keeps to the margins');
+    assert.ok(L.cy - DISC_R * L.size > L.headY + 20, shape + ': the record clears the season');
+    assert.ok(L.coverY > L.cy + DISC_R * L.size + 20, shape + ': and the one that is on');
+    assert.ok(L.coverY + L.coverPx < L.lineY, shape + ': above the footer');
+    assert.ok(L.topY - L.topLabelPx * .8 > L.leanY + half * LEANING + 10, shape + ': the closing lines clear the jacket');
+    assert.ok(L.rowY > L.topY + L.topArtistDy + L.topArtistPx * .3, shape + ': the covers clear the artist');
+    assert.ok(L.rowY + L.rows * (L.rowMax + 10) < L.lineY, shape + ': and the footer');
+  }
 });
 
 test('SEASON_LAYOUT: nothing on the card touches anything else', () => {
@@ -90,7 +147,7 @@ test('SEASON_LAYOUT: nothing on the card touches anything else', () => {
 
 test('composeSeasonScene: draws any moment, forwards and back, and says nothing with a number in it', async () => {
   const said = new Set();
-  const ctx = () => new Proxy({ measureText: t => ({ width: String(t).length * 10 }), createLinearGradient: () => ({ addColorStop(){} }) }, {
+  const ctx = () => new Proxy({ measureText: t => ({ width: String(t).length * 10 }), createLinearGradient: () => ({ addColorStop(){} }), createConicGradient: () => ({ addColorStop(){} }) }, {
     get(t, k){ if(k === 'fillText') return s => said.add(s); return k in t ? t[k] : () => {}; }, set(t, k, v){ t[k] = v; return true; } });
   globalThis.document = { fonts: { ready: Promise.resolve() }, createElement: () => ({ getContext: ctx }) };
   globalThis.Image = class { set src(_v){ queueMicrotask(() => this.onload()); } };
@@ -105,4 +162,17 @@ test('composeSeasonScene: draws any moment, forwards and back, and says nothing 
   }
   ['Autumn', 'Alba', 'Bee', 'Most played song', 'High', 'Most played album', 'Zed'].forEach(s => assert.ok(said.has(s), s));
   assert.deepEqual([...said].filter(s => /\d/.test(s)), ['Sep to Nov 2026']);
+
+  said.clear();
+  const season = title => ({ title, span: 'Jun to Aug', entries, records: data.records });
+  for(const names of [['Winter', 'Spring', 'Summer', 'Autumn'], ['Spring', 'Summer', 'Autumn'], ['Summer', 'Autumn']]){
+    const year = Object.assign({}, data, { title: '2027', discs: Math.ceil(names.length / 2), seasons: names.map(season) });
+    for(const format of ['story', 'square']){
+      const clip = await composeYearScene({ format, data: year });
+      for(let ms = 0; ms <= clip.stillAt; ms += 250) clip.draw(ctx(), ms);
+      clip.draw(ctx(), 0);
+    }
+  }
+  ['Winter', 'Side D', 'Four seasons on two records', 'Three seasons on two records', 'Two seasons on one record', 'High', 'Zed'].forEach(s => assert.ok(said.has(s), s));
+  assert.deepEqual([...said].filter(s => /\d/.test(s)), ['2027']);
 });
