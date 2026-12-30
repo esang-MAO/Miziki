@@ -1161,7 +1161,7 @@ const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 // Small ones are kept apart, and enough of them for the whole Pressings
 // chart: with one list of 80, a longer chart was painted again every time.
-export const SMALL_CACHE_LIMIT = 320;
+export const SMALL_CACHE_LIMIT = 400;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,

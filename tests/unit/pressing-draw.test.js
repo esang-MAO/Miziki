@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 // sample of synthetic album names.
 const {
   selectVariantForAlbum, selectRareVariant, selectZoetropeVariant,
-  SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS, albumKey, bandShares, TIER_MIX,
+  SOLID_IDS, EFFECT_IDS, RARE_IDS, ZOETROPE_IDS, VARIANT_DEFS, albumKey, bandShares, BAND_WEIGHT, TIER_MIX,
 } = await import('../../src/record-art/tiers.js');
 
 const N = 50000;
@@ -153,11 +153,22 @@ test('pressing draw: two keys that normalize the same way draw the same variant'
 });
 
 // CO3 (docs/37_COLOUR.md): a snapshot of the tier-2 draw for 50 fixed
-// album ids, pinned under CHART_VERSION 7 (PS1: the effects shelf grew to
-// 142, tier 2 became 10/35/55 Jet/effect/solid and bands follow their
-// weighted sizes, so every tier-2 draw moved once). Guards against a
+// album ids, pinned under CHART_VERSION 8 (PC1: 80 new solids and 58 new
+// effects, so some draws moved onto one of them). Guards against a
 // future change accidentally moving a tier-2 draw (a TIER_MIX typo, or a
 // pool/salt change) going unnoticed.
+const V7_TIER_2 = [
+  'isabelline', 'aquamarine', 'chalk', 'amethyst', 'cobalt-pinwheel',
+  'sepia', 'grape', 'indigo-butterfly', 'umber', 'teal-saffron',
+  'pine-split', 'madder', 'dusk-haze', 'jet', 'spiderweb-turquoise',
+  'jet-bone', 'teal-saffron', 'pine-saffron-plum', 'pine-ring', 'paynesgrey',
+  'amethyst', 'heliotrope', 'viridian', 'heliotrope', 'pine-split',
+  'violet-smoke', 'coral', 'indigo', 'tyrian', 'powderblue',
+  'ochre', 'petrol', 'cobalt-burst', 'jet-in-saffron', 'sepia',
+  'bone', 'verdigris-corona', 'madder', 'grape', 'sienna',
+  'cobalt', 'oxblood', 'ochre', 'jet', 'coral-cloud',
+  'graphite', 'coral', 'madder-quad', 'jet', 'mauve',
+];
 test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', () => {
   const snapshot = [];
   for(let i = 0; i < 50; i++){
@@ -165,19 +176,49 @@ test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', (
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    'isabelline', 'aquamarine', 'chalk', 'amethyst', 'cobalt-pinwheel',
-    'sepia', 'grape', 'indigo-butterfly', 'umber', 'teal-saffron',
-    'pine-split', 'madder', 'dusk-haze', 'jet', 'spiderweb-turquoise',
-    'jet-bone', 'teal-saffron', 'pine-saffron-plum', 'pine-ring', 'paynesgrey',
-    'amethyst', 'heliotrope', 'viridian', 'heliotrope', 'pine-split',
-    'violet-smoke', 'coral', 'indigo', 'tyrian', 'powderblue',
-    'ochre', 'petrol', 'cobalt-burst', 'jet-in-saffron', 'sepia',
-    'bone', 'verdigris-corona', 'madder', 'grape', 'sienna',
-    'cobalt', 'oxblood', 'ochre', 'jet', 'coral-cloud',
-    'graphite', 'coral', 'madder-quad', 'jet', 'mauve',
+    'reseda', 'aquamarine', 'pistachio', 'amethyst', 'cobalt-pinwheel',
+    'biscuit', 'periwinkle', 'indigo-butterfly', 'cyclamen', 'vermilion-ring',
+    'pine-split', 'madder', 'dusk-haze', 'jet', 'orchard',
+    'jet-bone', 'teal-saffron', 'pine-saffron-plum', 'cyclamen-haze', 'dove',
+    'rust-quad', 'cerulean', 'pear', 'heliotrope', 'pine-split',
+    'violet-smoke', 'peach', 'indigo', 'wisteria', 'seafoam',
+    'camel', 'petrol', 'cobalt-burst', 'jet-in-saffron', 'sepia',
+    'bone', 'verdigris-corona', 'carnation', 'periwinkle', 'walnut',
+    'cobalt', 'garnet', 'camel', 'jet', 'coral-cloud',
+    'iron', 'shell', 'madder-quad', 'jet', 'cornflower',
   ], 'tier-2 draw for fixed album ids moved — check CHART_VERSION and TIER_MIX[2]');
   // every snapshot entry is a real catalogue key, so this also confirms
   // tier 2 now genuinely reaches the effects catalogue, not just solids/Jet.
   const effectHits = snapshot.filter(v => EFFECT_IDS.includes(v));
   assert.ok(effectHits.length > 0, 'expected at least one effect among 50 fixed tier-2 draws');
+});
+
+// PC1 (docs/76_PRESSINGS_388.md): the shelf grew without a reshuffle. An
+// album either keeps the pressing version 7 gave it or moves onto one that
+// is new in version 8; it never swaps one older pressing for another.
+test('PC1: every draw either stays where version 7 left it or lands on a new pressing', () => {
+  let moved = 0;
+  V7_TIER_2.forEach((before, i) => {
+    const { variant } = selectVariantForAlbum('Fixed Artist', 'album ' + i, 2);
+    if(variant === before) return;
+    moved++;
+    assert.equal(VARIANT_DEFS[variant].since, 8, `album ${i} went from ${before} to ${variant}`);
+    assert.equal(EFFECT_IDS.includes(variant), EFFECT_IDS.includes(before), 'a solid stays a solid, an effect an effect');
+  });
+  assert.ok(moved > 0 && moved < V7_TIER_2.length);
+});
+
+test('PC1: the odds are the same as one weighted draw over the whole shelf', () => {
+  for(const [ids, tier] of [[SOLID_IDS, 2], [EFFECT_IDS, 3]]){
+    const weight = id => BAND_WEIGHT[VARIANT_DEFS[id].band];
+    const sum = list => list.reduce((a, id) => a + weight(id), 0);
+    let added = 0, total = 0;
+    for(const name of NAMES){
+      const { variant } = selectVariantForAlbum('Fixed Artist', name, tier);
+      if(!ids.includes(variant)) continue;
+      total++;
+      if(VARIANT_DEFS[variant].since) added++;
+    }
+    withinTolerance(added / total, sum(ids.filter(id => VARIANT_DEFS[id].since)) / sum(ids), 0.01);
+  }
 });

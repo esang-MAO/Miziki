@@ -195,8 +195,8 @@ function albumDrawingANewTechnique(){
   throw new Error('no album in 2000 draws a new technique');
 }
 
-test('PS1: CHART_VERSION is 7', () => {
-  assert.equal(CHART_VERSION, 7);
+test('PC1: CHART_VERSION is 8', () => {
+  assert.equal(CHART_VERSION, 8);
 });
 
 test('PS1: a version 6 record is re-drawn once onto its new pressing, and its found log follows', async () => {
@@ -220,7 +220,7 @@ test('PS1: a version 6 record is re-drawn once onto its new pressing, and its fo
     const rec = S.collection[id];
     assert.ok(PS1_PATTERNS.includes(rec.pattern));
     assert.equal(rec.variant, fresh.variant);
-    assert.equal(rec.chartVersion, 7);
+    assert.equal(rec.chartVersion, CHART_VERSION);
     assert.equal(rec.discoveredAt, 42);
     assert.equal(S.playedThrough['p\u00001\u0000A'].found, fresh.variant, 'the found log follows the changed pressing');
     assert.equal(puts.length, 1);
@@ -231,16 +231,42 @@ test('PS1: a version 6 record is re-drawn once onto its new pressing, and its fo
   }
 });
 
-test('PS1: a version 7 record is left as it is', async () => {
+test('PS1: a record at the current version is left as it is', async () => {
   const t = albumDrawingANewTechnique();
   const id = keyFor(t);
   resetState({
     tracks: [t],
     collection: {
-      [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 8, chartVersion: 7 },
+      [id]: { albumId: id, tier: 3, variant: 'sodalite', pattern: 'marble', discoveredAt: 8, chartVersion: CHART_VERSION },
     },
   });
   await migrateChartVersion();
   assert.equal(S.collection[id].variant, 'sodalite');
-  assert.equal(S.collection[id].chartVersion, 7);
+  assert.equal(S.collection[id].chartVersion, CHART_VERSION);
+});
+
+// PC1 (docs/76_PRESSINGS_388.md): a version 7 record moves only when its
+// album now draws one of the new pressings. One that doesn't is stamped
+// and keeps its pressing, its day and its found log.
+test('PC1: a version 7 record keeps its pressing unless its album draws a new one', async () => {
+  const tracks = Array.from({ length: 200 }, (_, i) => hiResTrack('PC1 album ' + i));
+  const kept = tracks.find(t => { const { variant } = selectVariant(t); return variant !== 'jet' && !VARIANT_DEFS[variant].since; });
+  const moved = tracks.find(t => VARIANT_DEFS[selectVariant(t).variant].since === 8);
+  const before = selectVariant(kept).variant;
+  const rec = (t, variant) => ({ albumId: keyFor(t), tier: 3, variant, pattern: VARIANT_DEFS[variant].pattern, discoveredAt: 77, chartVersion: 7 });
+  resetState({
+    tracks: [kept, moved],
+    collection: { [keyFor(kept)]: rec(kept, before), [keyFor(moved)]: rec(moved, 'sodalite') },
+    playedThrough: {
+      k: { id: 'k', albumId: keyFor(kept), found: before, side: 'A', at: 1 },
+      m: { id: 'm', albumId: keyFor(moved), found: 'sodalite', side: 'A', at: 2 },
+    },
+  });
+  await migrateChartVersion();
+  assert.equal(S.collection[keyFor(kept)].variant, before);
+  assert.equal(S.collection[keyFor(kept)].chartVersion, CHART_VERSION);
+  assert.equal(S.playedThrough.k.found, before);
+  assert.equal(S.collection[keyFor(moved)].variant, selectVariant(moved).variant);
+  assert.equal(S.collection[keyFor(moved)].discoveredAt, 77);
+  assert.equal(S.playedThrough.m.found, selectVariant(moved).variant);
 });

@@ -43,8 +43,10 @@ test('CO2: CHART_VERSION is unchanged by the re-ink', () => {
   // tier-2 odds change, so this pins the value CO3 left it at rather than
   // CO2's own, to still catch an unrelated accidental bump. PX3
   // (docs/48_PRESSINGS_REDESIGN.md) bumped it 5 -> 6 for four new marbles,
-  // and PS1 (docs/59_PRESSINGS_250.md) 6 -> 7 for 84 new effects and new odds.
-  assert.equal(CHART_VERSION, 7);
+  // PS1 (docs/59_PRESSINGS_250.md) 6 -> 7 for 84 new effects and new odds,
+  // and PC1 (docs/76_PRESSINGS_388.md) 7 -> 8 for 80 new solids and 58 more
+  // effects.
+  assert.equal(CHART_VERSION, 8);
 });
 
 test('CO2: every re-inked pale equals its WADA hex in palette-ref.js', () => {
@@ -94,11 +96,11 @@ test('CO2: a snapshot of the variant drawn for 20 fixed album ids is unchanged',
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    // PS1 (CHART_VERSION 7): 84 new effects, weighted bands and the
-    // 3/20/77 tier-3 mix re-pinned this; CO2 itself still moves nothing
+    // PC1 (CHART_VERSION 8): 80 new solids and 58 new effects re-pinned
+    // this; CO2 itself still moves nothing
     'teal-saffron', 'tigers-eye', 'sage-plum-split', 'amethyst', 'cobalt-pinwheel',
-    'olive-cloud', 'lagoon-haze', 'ultramarine', 'ember', 'teal-saffron',
-    'blush', 'serpentine', 'dusk-haze', 'jet', 'viridian',
-    'madder', 'teal-saffron', 'pine-saffron-plum', 'prussian', 'madder-spiral',
+    'chestnut-and-turquoise-speckle', 'juniper-cloud', 'aubergine', 'ember', 'vermilion-ring',
+    'blush', 'serpentine', 'dusk-haze', 'jet', 'apple',
+    'madder', 'teal-saffron', 'pine-saffron-plum', 'slate', 'madder-spiral',
   ], 'tier-3 draw for fixed album ids moved — CO2 must not change which key is drawn');
 });

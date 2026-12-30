@@ -122,17 +122,18 @@ export function albumPressingTrack(albumId){
 }
 
 /* ================= CR7: pressings and finishes (docs/13_CRATE.md) =================
-   The catalogue: 40 solids in nine families, 54 two-ink (three-ink for
-   tri-split) effects across 11 techniques, four rare (session-unlock
-   only), plus the one tier-1 pressing, Jet. Three stops are label ring /
+   The catalogue: 120 solids in nine families, 200 effects across 19
+   techniques, the pressings earned by listening (rares, zoetropes, signs
+   and Kongo), plus the one tier-1 pressing, Jet. Three stops are label ring /
    body / rim — kept as a flat `colors` 3-tuple so every existing consumer
    that reads def.colors positionally (shareSwatchGradient, the plain
    radial fallback below) keeps working unchanged; pattern-specific
    fields (inks/veins/tones/drift/rim/etc.) carry whatever each richer
    pattern needs beyond that 3-stop summary. `band` is 'common' |
-   'uncommon' | 'scarce' for the 40 solids and 54 effects (docs/design/
-   crate/README.md's own counts: 20/14/6 solids; PRESSINGS_110.md grew
-   effects to 24/22/8); Jet and the rares aren't banded — Jet is the only
+   'uncommon' | 'scarce' for the solids (60/42/18) and effects (86/80/34).
+   `since` is the CHART_VERSION a pressing arrived with, on those added
+   from version 8 on: the draw below reads it to leave older records
+   where they are. Jet and the rares aren't banded — Jet is the only
    tier-1 pressing, and rares come from the session unlock, not the file.
 
    PRESSINGS_110 (docs/PRESSINGS_110.md, data/pressings.json): grew effects
@@ -194,7 +195,12 @@ const F = (ring, body, rim) => [ring, body, rim];
 // 58 -> 142, tier 2 and tier 3 get new mixes, and a band's share now
 // follows its size (BAND_WEIGHT below), so lossless and hi-res records
 // re-draw once. Lossy records are still always Jet.
-export const CHART_VERSION = 7;
+//
+// PC1 (docs/76_PRESSINGS_388.md): bumped 7 -> 8 — 80 new solids and 58 new
+// effects. The draw first asks whether an album moves to the new
+// pressings at all (drawFromShelf() below); one that doesn't keeps the
+// pressing version 7 gave it, so only the records that move change.
+export const CHART_VERSION = 8;
 
 export const VARIANT_DEFS = {
   // ---- tier 1: the one lossy pressing ----
@@ -205,47 +211,128 @@ export const VARIANT_DEFS = {
     note: 'Plain and warm-black — a lossy file presses the same every time.',
   },
 
-  // ---- tier 2: 40 solids, nine families ----
+  // ---- tier 2: 120 solids, nine families. The 80 marked since:8 came with
+  // PC1 (docs/76_PRESSINGS_388.md), after their family's older ones. ----
   oxblood:     {family:'reds', finish:'opaque', band:'common', pattern:'solid', colors:F('#8A2E2A','#6B1F1C','#3E1210'), name:'Oxblood', sub:null, note:'A deep, dried-blood red — the common red of the shelf.'},
   madder:      {family:'reds', finish:'opaque', band:'common', pattern:'solid', colors:F('#B5433A','#9A3328','#5C1A14'), name:'Madder', sub:null, note:'Warmer and brighter than Oxblood, named for the root it comes from.'},
   vermilion:   {family:'reds', finish:'opaque', band:'common', pattern:'solid', colors:F('#D94A32','#C4302B','#6E1712'), name:'Vermilion', sub:null, note:'A hot, orange-leaning red that reads loud on the shelf.'},
   terracotta:  {family:'reds', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#D3694A','#C05131','#7E3119'), name:'Terracotta', sub:null, note:'Fired-clay orange-red, a little less common than its red cousins.'},
+  carmine: {family:'reds', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#A42145','#8D0034','#58031E'), name:'Carmine', sub:null, note:'A cool, deep red, the kind once made from cochineal.'},
+  garnet: {family:'reds', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#5C1522','#470113','#310409'), name:'Garnet', sub:null, note:'A dark wine red, like the stone.'},
+  raspberry: {family:'reds', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#AD2E48','#CE455D','#711B2C'), name:'Raspberry', sub:null, note:'A bright berry red with the light coming through it.'},
+  brick: {family:'reds', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#BA756F','#A4625D','#603633'), name:'Brick', sub:null, note:'A worn, chalky red, like an old wall in the sun.'},
+  tangerine: {family:'reds', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FF8C53','#F87841','#8F3F1C'), name:'Tangerine', sub:null, note:'A bright orange with the red still in it.'},
+  salmon: {family:'reds', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FFB0A8','#FD9C94','#90534E'), name:'Salmon', sub:null, note:'A soft red gone most of the way to pink.'},
+  rosewood: {family:'reds', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#71474B','#5D363A','#392023'), name:'Rosewood', sub:null, note:'A brown-red, dark and close-grained.'},
   coral:       {family:'pinks', finish:'opaque', band:'common', pattern:'solid', colors:F('#E8806A','#D4674F','#8A3A2A'), name:'Coral', sub:null, note:'A warm, living pink-orange — the common pink of the shelf.'},
   rose:        {family:'pinks', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#C45C7A','#D97A96','#7A2E48'), name:'Rose', sub:null, note:'A see-through pink with real depth — the light moves through it.'},
-  blush:       {family:'pinks', finish:'opaque', band:'common', pattern:'solid', colors:F('#F0D0C8','#E3B8AE','#B48A80'), name:'Blush', sub:null, note:'The palest pink that still reads as a colour, not a white.'},
+  blush:       {family:'pinks', finish:'opaque', band:'common', pattern:'solid', colors:F('#F0D0C8','#E3B8AE','#B48A80'), name:'Blush', sub:null, note:'A pale, dusty pink, a little warm.'},
   fuchsia:     {family:'pinks', finish:'opaque', band:'scarce', pattern:'solid', colors:F('#B03A78','#9A2B66','#5E1A3E'), name:'Fuchsia', sub:null, note:'A bright, hot pink — one of the rarer solids to turn up.'},
-  ochre:       {family:'earths', finish:'opaque', band:'common', pattern:'solid', colors:F('#B8862E','#9A6E22','#5E4212'), name:'Ochre', sub:null, note:'An earthy gold-brown, as far toward yellow as this chart goes.'},
+  carnation: {family:'pinks', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#FFD0E0','#FFBBCB','#8F646E'), name:'Carnation', sub:null, note:'A clean, sweet pink, paler than Rose.'},
+  peony: {family:'pinks', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FF5BA7','#EE4593','#8C1F53'), name:'Peony', sub:null, note:'A full, showy pink.'},
+  magenta: {family:'pinks', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#A93B9F','#C851BC','#6B2165'), name:'Magenta', sub:null, note:'A vivid purple-pink, see-through to the label.'},
+  orchid: {family:'pinks', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#DE62C2','#FF79E0','#853273'), name:'Orchid', sub:null, note:'A light, bright purple-pink.'},
+  cyclamen: {family:'pinks', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#D05C98','#B94884','#6E264C'), name:'Cyclamen', sub:null, note:'A muted pink with some purple in it.'},
+  ashesofrose: {family:'pinks', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#BF9DAA','#AA8996','#604C54'), name:'Ashes of rose', sub:null, note:'A pink with the brightness taken out.'},
+  heather: {family:'pinks', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#9A8391','#86707D','#4D3F47'), name:'Heather', sub:null, note:'A dusty pink-purple, like a hillside in September.'},
+  shell: {family:'pinks', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#FFF0EA','#FFE3DD','#8B7A76'), name:'Shell', sub:null, note:'The inside of a seashell, barely pink.'},
+  flamingo: {family:'pinks', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FF7D80','#FF696D','#943539'), name:'Flamingo', sub:null, note:"A warm pink that doesn't hide."},
+  ochre:       {family:'earths', finish:'opaque', band:'common', pattern:'solid', colors:F('#B8862E','#9A6E22','#5E4212'), name:'Ochre', sub:null, note:'An earthy gold-brown, more earth than yellow.'},
   sienna:      {family:'earths', finish:'opaque', band:'common', pattern:'solid', colors:F('#A0522D','#8B4426','#4F2412'), name:'Sienna', sub:null, note:'Burnt-orange brown, named for the earth pigment of the same name.'},
   caramel:     {family:'earths', finish:'translucent', band:'scarce', pattern:'solid', colors:F('#B07A45','#C99458','#6B4522'), name:'Caramel', sub:null, note:'A honeyed, see-through brown — one of the harder solids to find.'},
   umber:       {family:'earths', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#6B4A2E','#8A6238','#3E2A18'), name:'Umber', sub:'Root beer', note:'A warm, translucent brown collectors call Root beer.'},
   sepia:       {family:'earths', finish:'opaque', band:'common', pattern:'solid', colors:F('#6A4F3A','#4E3728','#2A1D14'), name:'Sepia', sub:null, note:'Old-photograph brown, flat and even.'},
   puce:        {family:'earths', finish:'opaque', band:'common', pattern:'solid', colors:F('#9C6E72','#7E555A','#4F3337'), name:'Puce', sub:null, note:'A dusty brown-pink that sits between the earths and the pinks.'},
+  peach: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#FFE2BA','#FFCDA6','#8D6E56'), name:'Peach', sub:null, note:'A soft orange, close to skin and stone fruit.'},
+  persimmon: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FFB98C','#FFA479','#90583D'), name:'Persimmon', sub:null, note:'A ripe orange, softer than Tangerine.'},
+  copper: {family:'earths', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#B65C00','#D67217','#713500'), name:'Copper', sub:null, note:'The orange-brown of a new pipe.'},
+  rust: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#A25C15','#8B4A00','#542A00'), name:'Rust', sub:null, note:"What copper's neighbour, iron, turns into."},
+  chestnut: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#784317','#633206','#3E1E00'), name:'Chestnut', sub:null, note:'A glossy, dark orange-brown.'},
+  clay: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#DD9F90','#C68B7D','#714C43'), name:'Clay', sub:null, note:'Unfired pink-brown, straight off the wheel.'},
+  fawn: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C8AF9F','#B39B8B','#64554B'), name:'Fawn', sub:null, note:'A pale, quiet brown.'},
+  camel: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C48364','#AE7052','#653E2B'), name:'Camel', sub:null, note:'A plain tan, like a good coat.'},
+  taupe: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#AC9087','#977C74','#564540'), name:'Taupe', sub:null, note:'Half brown, half grey.'},
+  cocoa: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#79655E','#66534C','#3C302C'), name:'Cocoa', sub:null, note:'A soft, powdery brown.'},
+  bracken: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#6E5C14','#5A4A00','#372C00'), name:'Bracken', sub:null, note:'The gold-brown of ferns in winter.'},
+  flax: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FAE091','#E3CB7E','#7D6E3E'), name:'Flax', sub:null, note:'A pale straw gold.'},
+  khaki: {family:'earths', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#AE9B4E','#99873C','#574C1C'), name:'Khaki', sub:null, note:'A dry, dusty yellow-brown.'},
+  walnut: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#766F57','#635C45','#3A3527'), name:'Walnut', sub:null, note:'A grey-brown, like the shell and not the wood.'},
+  biscuit: {family:'earths', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C7BC8E','#B2A77B','#635C40'), name:'Biscuit', sub:null, note:'A baked, sandy beige.'},
   isabelline:  {family:'whites', finish:'opaque', band:'common', pattern:'solid', colors:F('#EDE3CF','#DCCDB0','#B8A684'), name:'Isabelline', sub:null, note:'A warm off-white, the most common of the whites.'},
   bone:        {family:'whites', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#F1EDE3','#DED7C7','#A9A69B'), name:'Bone', sub:null, note:'A pale, see-through white with a cool edge at the rim.'},
   chalk:       {family:'whites', finish:'opaque', band:'common', pattern:'solid', colors:F('#F4F1EA','#E6E2DA','#B9B5AC'), name:'Chalk', sub:null, note:'The flattest, chalkiest white on the shelf.'},
   celadon:     {family:'whites', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#9FB8A4','#86A28C','#5D7564'), name:'Celadon', sub:null, note:'A pale glaze-green, named for the old Chinese pottery colour.'},
+  sulphur: {family:'whites', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#FCF9C1','#FFFCC4','#898865'), name:'Sulphur', sub:null, note:'A pale yellow, close to the Sulphur the Effects use as an ink.'},
+  pearl: {family:'whites', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#E2C7E2','#FFE1FF','#7B697C'), name:'Pearl', sub:null, note:'A white that leans pink when it turns.'},
+  mushroom: {family:'whites', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C9BCC1','#B4A7AC','#645C5F'), name:'Mushroom', sub:null, note:'A soft pale grey with a little pink in it.'},
+  lichen: {family:'whites', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C3CFB4','#AEBAA0','#5F6656'), name:'Lichen', sub:null, note:'A grey-white with a little green in it.'},
+  frost: {family:'whites', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#B2B5D0','#CCCFED','#616375'), name:'Frost', sub:null, note:'A cold white with some violet in it.'},
   olive:       {family:'greens', finish:'opaque', band:'common', pattern:'solid', colors:F('#6E7A3A','#4A5527','#2B3115'), name:'Olive', sub:null, note:'A dusty green-brown, the common green of the shelf.'},
   pine:        {family:'greens', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#1E4D3A','#2A6A4F','#102A20'), name:'Pine', sub:null, note:'A deep, cool evergreen.'},
   verdigris:   {family:'greens', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#3F8C7E','#5BAA99','#2A5E54'), name:'Verdigris', sub:'Sea glass', note:'The green that grows on copper — collectors call it Sea glass.'},
   viridian:    {family:'greens', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#1F6B5A','#2E8A74','#133F35'), name:'Viridian', sub:null, note:'A bright, see-through blue-green.'},
   emerald:     {family:'greens', finish:'translucent', band:'scarce', pattern:'solid', colors:F('#2E8B57','#3FA873','#1B5A38'), name:'Emerald', sub:null, note:'A rich, see-through jewel green — one of the rarer solids.'},
+  reseda: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#898852','#757540','#434321'), name:'Reseda', sub:null, note:'A grey-green named for the flower.'},
+  pear: {family:'greens', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#C1C554','#ABB041','#5E611A'), name:'Pear', sub:null, note:'A ripe yellow-green.'},
+  cypress: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#4B4529','#393419','#24200E'), name:'Cypress', sub:null, note:'A green so dark it could pass for brown.'},
+  sap: {family:'greens', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#4B6700','#628000','#2F4200'), name:'Sap', sub:null, note:'A clear leaf green with the sun behind it.'},
+  apple: {family:'greens', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#76C247','#62AD34','#316113'), name:'Apple', sub:null, note:'A crisp, plain green.'},
+  absinthe: {family:'greens', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#91DD73','#A8F987','#467933'), name:'Absinthe', sub:null, note:'A pale, see-through green with a kick.'},
+  pistachio: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#D8E7A6','#C3D192','#69724B'), name:'Pistachio', sub:null, note:'A soft, nutty pale green.'},
+  fern: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#84A871','#71945F','#3D5332'), name:'Fern', sub:null, note:'A mid green, a little faded.'},
+  bottle: {family:'greens', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#256F26','#0C5C14','#063708'), name:'Bottle', sub:null, note:'Old wine-bottle green.'},
+  juniper: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#245026','#123E16','#0C270B'), name:'Juniper', sub:null, note:'A dark green with no blue in it.'},
+  loden: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#566256','#445044','#282F28'), name:'Loden', sub:null, note:'The grey-green of a wool coat.'},
+  clover: {family:'greens', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#429040','#2E7C2F','#154817'), name:'Clover', sub:null, note:'A plain, even field green.'},
+  spearmint: {family:'greens', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#3CBF72','#51DB87','#0A6C39'), name:'Spearmint', sub:null, note:'A bright, cool green.'},
+  nile: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#C4FFDE','#BFFFD9','#628B73'), name:'Nile', sub:null, note:'A pale mint green, close to the Nile the Effects use as an ink.'},
+  spruce: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#71867D','#5E736A','#34423C'), name:'Spruce', sub:null, note:'A grey blue-green.'},
+  hemlock: {family:'greens', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#2B4C43','#1A3A32','#10241F'), name:'Hemlock', sub:null, note:'Nearly black, with green underneath.'},
+  jade: {family:'greens', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#00B190','#00CDA8','#006550'), name:'Jade', sub:null, note:'A clear, polished green.'},
   teal:        {family:'teals', finish:'opaque', band:'common', pattern:'solid', colors:F('#1F6F73','#28868B','#123F42'), name:'Teal', sub:null, note:'An even blue-green, the common teal of the shelf.'},
   turquoise:   {family:'teals', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#2F9BA8','#49B8C4','#1E6670'), name:'Turquoise', sub:null, note:'A brighter, see-through blue-green.'},
   aquamarine:  {family:'teals', finish:'translucent', band:'scarce', pattern:'solid', colors:F('#8FD3CF','#A9E0DC','#5E9D99'), name:'Aquamarine', sub:null, note:'A pale sea-glass blue — one of the rarer solids to find.'},
   petrol:      {family:'teals', finish:'opaque', band:'common', pattern:'solid', colors:F('#204A52','#2C5E68','#13303A'), name:'Petrol', sub:null, note:'A dark, inky blue-green.'},
+  seafoam: {family:'teals', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#40E2CD','#55FFE8','#007C6E'), name:'Seafoam', sub:null, note:'The lightest, brightest teal.'},
+  lagoon: {family:'teals', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#00D1E1','#17EDFF','#00737F'), name:'Lagoon', sub:null, note:'Shallow water over white sand.'},
+  abyss: {family:'teals', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#1C4E5C','#043C4A','#05252E'), name:'Abyss', sub:null, note:'The blue-green where the light stops.'},
+  eucalyptus: {family:'teals', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#BECCD1','#A9B7BC','#5C6568'), name:'Eucalyptus', sub:null, note:'A silvery blue-grey, like the underside of the leaf.'},
+  slate: {family:'teals', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#89A19F','#768D8B','#414F4E'), name:'Slate', sub:null, note:'A wet, blue-grey stone.'},
+  peacock: {family:'teals', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#0084AC','#009EC9','#004F6A'), name:'Peacock', sub:null, note:'A strong, clean blue-green.'},
   prussian:    {family:'blues', finish:'translucent', band:'common', pattern:'solid', colors:F('#1F3F66','#2B5586','#122540'), name:'Prussian', sub:null, note:'A deep, see-through blue named for the old pigment.'},
   cobalt:      {family:'blues', finish:'translucent', band:'scarce', pattern:'solid', colors:F('#2A4FA0','#3660BE','#172B5C'), name:'Cobalt', sub:null, note:'A bright, see-through blue — one of the rarer solids.'},
   woad:        {family:'blues', finish:'opaque', band:'common', pattern:'solid', colors:F('#2B4A7A','#3B6192','#1A2E4A'), name:'Woad', sub:null, note:'A muted, dusty blue, named for the old dye plant.'},
   ultramarine: {family:'blues', finish:'opaque', band:'common', pattern:'solid', colors:F('#1E3A8A','#2949A6','#101F4A'), name:'Ultramarine', sub:null, note:'A rich, saturated blue.'},
   indigo:      {family:'blues', finish:'opaque', band:'common', pattern:'solid', colors:F('#2C2F5E','#3B4080','#1A1C3A'), name:'Indigo', sub:null, note:'A dark blue-violet, close to black at the rim.'},
   powderblue:  {family:'blues', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#CFE4F2','#B9D9EB','#8FB0C4'), name:'Powder blue', sub:null, note:'A pale, chalky blue.'},
+  kingfisher: {family:'blues', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#277CA1','#00698C','#003D53'), name:'Kingfisher', sub:null, note:'A deep blue with a flash of green.'},
+  cerulean: {family:'blues', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#20ACE0','#3DC7FF','#006284'), name:'Cerulean', sub:null, note:'Clear midday sky.'},
+  azurite: {family:'blues', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#349BF1','#0087DA','#004C81'), name:'Azurite', sub:null, note:'The bright blue mineral found beside malachite.'},
+  smalt: {family:'blues', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#8393A2','#707F8E','#3E4851'), name:'Smalt', sub:null, note:'A soft blue, once ground from glass.'},
+  mist: {family:'blues', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#93B2C5','#7F9DB0','#445763'), name:'Mist', sub:null, note:'A pale, grey-leaning blue.'},
+  cornflower: {family:'blues', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#83C9FF','#6DB4FF','#346392'), name:'Cornflower', sub:null, note:'A light, even blue.'},
+  periwinkle: {family:'blues', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#BED1FF','#A9BCFF','#5A6791'), name:'Periwinkle', sub:null, note:'A pale blue leaning to purple.'},
+  larkspur: {family:'blues', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#4670DD','#6088FF','#24438B'), name:'Larkspur', sub:null, note:'A clear violet-blue.'},
   heliotrope:  {family:'purples', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#8A63A8','#6C4A8A','#44305A'), name:'Heliotrope', sub:null, note:'A soft purple named for the flower that turns toward the sun.'},
   tyrian:      {family:'purples', finish:'opaque', band:'scarce', pattern:'solid', colors:F('#6E2448','#5B1A3C','#3A0F26'), name:'Tyrian', sub:null, note:'A deep purple-red once reserved for royalty — one of the rarer solids.'},
   mauve:       {family:'purples', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#9B6B9E','#7E5280','#4E3250'), name:'Mauve', sub:null, note:'A soft, dusty purple.'},
   grape:       {family:'purples', finish:'opaque', band:'uncommon', pattern:'solid', colors:F('#6D4198','#582C83','#361A52'), name:'Grape', sub:null, note:'A deep, saturated purple.'},
+  iris: {family:'purples', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#6557C0','#7F6DE0','#3E347B'), name:'Iris', sub:null, note:'A clear blue-purple.'},
+  wisteria: {family:'purples', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#A362D1','#C079F1','#623781'), name:'Wisteria', sub:null, note:'A bright, hanging-flower purple.'},
+  lilac: {family:'purples', finish:'translucent', band:'uncommon', since:8, pattern:'solid', colors:F('#AA92DC','#C5ABFB','#605181'), name:'Lilac', sub:null, note:'A light, see-through purple.'},
+  aubergine: {family:'purples', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#4E3F5A','#3C2E48','#261C2D'), name:'Aubergine', sub:null, note:'A purple close to black.'},
+  foxglove: {family:'purples', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#D8A8D5','#C294BF','#6D516C'), name:'Foxglove', sub:null, note:'A dusty pink-purple.'},
+  damson: {family:'purples', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#AD88B7','#9875A2','#57415D'), name:'Damson', sub:null, note:'A plum with the bloom still on it.'},
+  byzantium: {family:'purples', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#721B6D','#5D005A','#3C0439'), name:'Byzantium', sub:null, note:'A rich, dark magenta-purple.'},
+  aster: {family:'purples', finish:'translucent', band:'scarce', since:8, pattern:'solid', colors:F('#831783','#A130A0','#591159'), name:'Aster', sub:null, note:'A strong, clear purple.'},
+  sweetpea: {family:'purples', finish:'opaque', band:'uncommon', since:8, pattern:'solid', colors:F('#FFD1FF','#FEBCFB','#8D648C'), name:'Sweet pea', sub:null, note:'The palest purple on the shelf.'},
   smoke:       {family:'greys', finish:'translucent', band:'uncommon', pattern:'solid', colors:F('#A9A7A4','#6E6C69','#2E2D2C'), name:'Smoke', sub:null, note:'A pale, see-through grey.'},
   paynesgrey:  {family:'greys', finish:'opaque', band:'common', pattern:'solid', colors:F('#4A5565','#3C4654','#232A33'), name:"Payne's grey", sub:null, note:'A cool, blue-leaning grey.'},
   graphite:    {family:'greys', finish:'opaque', band:'common', pattern:'solid', colors:F('#55585C','#3F4245','#222426'), name:'Graphite', sub:null, note:'A flat, even grey, the plainest of the family.'},
+  dove: {family:'greys', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#A3A0B0','#8F8C9B','#504E57'), name:'Dove', sub:null, note:'A cool, soft grey.'},
+  pewter: {family:'greys', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#9EA084','#8A8C71','#4D4E3D'), name:'Pewter', sub:null, note:'A grey with some green in it.'},
+  steel: {family:'greys', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#8A89AF','#76769A','#424259'), name:'Steel', sub:null, note:'A blue-grey that leans violet.'},
+  iron: {family:'greys', finish:'opaque', band:'common', since:8, pattern:'solid', colors:F('#6B6377','#585164','#342F3B'), name:'Iron', sub:null, note:'A dark grey, faintly purple.'},
 
   // ---- tier 3: 58 effects across 11 techniques (PRESSINGS_110; PX3 added four marbles) ----
   'woad-madder':       {family:'effects', finish:'opaque', band:'common', pattern:'swirl', inks:['#2B4A7A','#B5433A'], rim:'#1A1A22', colors:F('#2B4A7A','#B5433A','#1A1A22'), name:'Woad & Madder', sub:null, note:'Two streaks of dusty blue and warm red, feathered through each other.'},
@@ -420,6 +507,68 @@ export const VARIANT_DEFS = {
   'cobalt-sulphur-speckle': {family:'effects', finish:'opaque', band:'uncommon', pattern:'speckle-split', inks:['#3660BE', '#F5F5B8'], ink:'#1A1716', rim:'#1A2E5E', colors:F('#3660BE','#F5F5B8','#1A2E5E'), name:'Cobalt & Sulphur Speckle', sub:null, note:'Blue and pale yellow halves, flecked with black.'},
   'pine-coral-speckle': {family:'effects', finish:'opaque', band:'common', pattern:'speckle-split', inks:['#2A6A4F', '#E8806A'], ink:'#F4F1EA', rim:'#102A20', colors:F('#2A6A4F','#E8806A','#102A20'), name:'Pine & Coral Speckle', sub:null, note:'Evergreen and coral halves, flecked with white.'},
   'plum-rose-speckle': {family:'effects', finish:'opaque', band:'scarce', pattern:'speckle-split', inks:['#5B1A3C', '#E9B8C0'], ink:'#E8A33A', rim:'#2E0D1E', colors:F('#5B1A3C','#E9B8C0','#2E0D1E'), name:'Plum & Rose Speckle', sub:null, note:'Plum and soft pink halves, flecked with gold.'},
+
+  // ---- PC1 (docs/76_PRESSINGS_388.md, Ken Dec 29): 58 more effects,
+  // bringing the shelf from 142 to 200, most of them in the techniques
+  // with the fewest. Most of their inks are the chart's own solids. ----
+  'carmine-target': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'target', base:'#CCCFED', ink:'#8D0034', rim:'#999BB2', colors:F('#8D0034','#CCCFED','#999BB2'), name:'Carmine Target', sub:null, note:'Three deep red bands on icy blue-white.'},
+  'bottle-target': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'target', base:'#E3CB7E', ink:'#0C5C14', rim:'#AA985F', colors:F('#0C5C14','#E3CB7E','#AA985F'), name:'Bottle Target', sub:null, note:'Three bottle-green bands on soft straw yellow.'},
+  'chalk-target': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'target', base:'#1A1716', ink:'#E6E2DA', rim:'#141111', colors:F('#E6E2DA','#1A1716','#141111'), name:'Chalk Target', sub:null, note:'Three white bands on black.'},
+  'rust-target': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'target', base:'#7F9DB0', ink:'#8B4A00', rim:'#5F7684', colors:F('#8B4A00','#7F9DB0','#5F7684'), name:'Rust Target', sub:null, note:'Three rust-brown bands on misty blue.'},
+  'azurite-target': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'target', base:'#FFCDA6', ink:'#0087DA', rim:'#BF9A7D', colors:F('#0087DA','#FFCDA6','#BF9A7D'), name:'Azurite Target', sub:null, note:'Three clear blue bands on peach.'},
+  'flamingo-target': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'target', base:'#00698C', ink:'#FF696D', rim:'#004F69', colors:F('#FF696D','#00698C','#004F69'), name:'Flamingo Target', sub:null, note:'Three hot pink bands on deep river blue.'},
+  'absinthe-target': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'target', base:'#5D005A', ink:'#A8F987', rim:'#460044', colors:F('#A8F987','#5D005A','#460044'), name:'Absinthe Target', sub:null, note:'Three pale green bands on dark purple.'},
+  'peach-in-aubergine': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'core', inner:'#FFCDA6', outer:'#3C2E48', rim:'#271E2F', colors:F('#FFCDA6','#3C2E48','#271E2F'), name:'Peach in Aubergine', sub:null, note:'A soft peach core inside a near-black purple rim.'},
+  'turquoise-in-chestnut': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'core', inner:'#49B8C4', outer:'#633206', rim:'#402104', colors:F('#49B8C4','#633206','#402104'), name:'Turquoise in Chestnut', sub:null, note:'A bright turquoise core inside a chestnut-brown rim.'},
+  'chalk-in-vermilion': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'core', inner:'#E6E2DA', outer:'#C4302B', rim:'#7F1F1C', colors:F('#E6E2DA','#C4302B','#7F1F1C'), name:'Chalk in Vermilion', sub:null, note:'A white core inside a bright red rim.'},
+  'peony-in-bottle': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'core', inner:'#EE4593', outer:'#0C5C14', rim:'#083C0D', colors:F('#EE4593','#0C5C14','#083C0D'), name:'Peony in Bottle', sub:null, note:'A strong pink core inside a bottle-green rim.'},
+  'flax-in-kingfisher': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'core', inner:'#E3CB7E', outer:'#00698C', rim:'#00445B', colors:F('#E3CB7E','#00698C','#00445B'), name:'Flax in Kingfisher', sub:null, note:'A straw-yellow core inside a deep river-blue rim.'},
+  'byzantium-in-pistachio': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'core', inner:'#5D005A', outer:'#C3D192', rim:'#7F885F', colors:F('#5D005A','#C3D192','#7F885F'), name:'Byzantium in Pistachio', sub:null, note:'A dark purple core inside a pale green rim.'},
+  'jet-spiral': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'spiral', inks:['#1A1716', '#E6E2DA'], rim:'#0E0D0C', colors:F('#1A1716','#E6E2DA','#0E0D0C'), name:'Jet Spiral', sub:null, note:'Black and white winding out from the label.'},
+  'kingfisher-spiral': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'spiral', inks:['#00698C', '#FFCDA6'], rim:'#003A4D', colors:F('#00698C','#FFCDA6','#003A4D'), name:'Kingfisher Spiral', sub:null, note:'Deep river blue and peach, turning together to the edge.'},
+  'juniper-spiral': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'spiral', inks:['#123E16', '#C3D192'], rim:'#0A220C', colors:F('#123E16','#C3D192','#0A220C'), name:'Juniper Spiral', sub:null, note:'Dark and pale green wound into one another.'},
+  'carmine-spiral': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'spiral', inks:['#8D0034', '#FFBBCB'], rim:'#4E001D', colors:F('#8D0034','#FFBBCB','#4E001D'), name:'Carmine Spiral', sub:null, note:'Deep red and light pink arms, wound like a sweet.'},
+  'larkspur-spiral': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'spiral', inks:['#6088FF', '#FFFCC4'], rim:'#354B8C', colors:F('#6088FF','#FFFCC4','#354B8C'), name:'Larkspur Spiral', sub:null, note:'Bright violet-blue and pale yellow, turning out from the label.'},
+  'copper-spiral': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'spiral', inks:['#D67217', '#043C4A'], rim:'#763F0D', colors:F('#D67217','#043C4A','#763F0D'), name:'Copper Spiral', sub:null, note:'Copper wound through very dark sea blue.'},
+  'azurite-and-carnation-speckle': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'speckle-split', inks:['#0087DA', '#FFBBCB'], ink:'#1A1716', rim:'#004A78', colors:F('#0087DA','#FFBBCB','#004A78'), name:'Azurite & Carnation Speckle', sub:null, note:'Clear blue and light pink halves, flecked with black.'},
+  'juniper-and-flax-speckle': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'speckle-split', inks:['#123E16', '#E3CB7E'], ink:'#F87841', rim:'#0A220C', colors:F('#123E16','#E3CB7E','#0A220C'), name:'Juniper & Flax Speckle', sub:null, note:'Dark green and straw halves, flecked with orange.'},
+  'abyss-and-peach-speckle': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'speckle-split', inks:['#043C4A', '#FFCDA6'], ink:'#FF696D', rim:'#022129', colors:F('#043C4A','#FFCDA6','#022129'), name:'Abyss & Peach Speckle', sub:null, note:'Dark sea blue and peach halves, flecked with hot pink.'},
+  'iris-and-shell-speckle': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'speckle-split', inks:['#7F6DE0', '#FFE3DD'], ink:'#1A1716', rim:'#463C7B', colors:F('#7F6DE0','#FFE3DD','#463C7B'), name:'Iris & Shell Speckle', sub:null, note:'Violet and the palest pink, flecked with black.'},
+  'chestnut-and-turquoise-speckle': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'speckle-split', inks:['#633206', '#49B8C4'], ink:'#E6E2DA', rim:'#361C03', colors:F('#633206','#49B8C4','#361C03'), name:'Chestnut & Turquoise Speckle', sub:null, note:'Brown and turquoise halves, flecked with white.'},
+  'byzantium-and-spearmint-speckle': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'speckle-split', inks:['#5D005A', '#51DB87'], ink:'#FFFCC4', rim:'#330032', colors:F('#5D005A','#51DB87','#330032'), name:'Byzantium & Spearmint Speckle', sub:null, note:'Dark purple and bright mint, flecked with pale yellow.'},
+  'vermilion-ring': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'ring', inner:'#C4302B', outer:'#A9B7BC', rim:'#6E777A', colors:F('#C4302B','#A9B7BC','#6E777A'), name:'Vermilion ring', sub:null, note:'A bright red ring set inside grey-green.'},
+  'jet-ring': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'ring', inner:'#1A1716', outer:'#FFBBCB', rim:'#A67A84', colors:F('#1A1716','#FFBBCB','#A67A84'), name:'Jet ring', sub:null, note:'A black ring set inside light pink.'},
+  'kingfisher-ring': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'ring', inner:'#00698C', outer:'#B2A77B', rim:'#746D50', colors:F('#00698C','#B2A77B','#746D50'), name:'Kingfisher ring', sub:null, note:'A deep river-blue ring set inside biscuit.'},
+  'absinthe-ring': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'ring', inner:'#A8F987', outer:'#3C2E48', rim:'#271E2F', colors:F('#A8F987','#3C2E48','#271E2F'), name:'Absinthe ring', sub:null, note:'A pale green ring set inside near-black purple.'},
+  'tangerine-ring': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'ring', inner:'#F87841', outer:'#6DB4FF', rim:'#4775A6', colors:F('#F87841','#6DB4FF','#4775A6'), name:'Tangerine ring', sub:null, note:'An orange ring set inside clear sky blue.'},
+  'bottle-quad': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'quad', inks:['#0C5C14', '#FFBBCB'], rim:'#07330B', colors:F('#0C5C14','#FFBBCB','#07330B'), name:'Bottle Quad', sub:null, note:'Four quarters of bottle green and light pink.'},
+  'rust-quad': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'quad', inks:['#8B4A00', '#7F9DB0'], rim:'#4C2900', colors:F('#8B4A00','#7F9DB0','#4C2900'), name:'Rust Quad', sub:null, note:'Rust brown and misty blue in four quarters.'},
+  orchard: {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'quad', inks:['#62AD34', '#8D0034', '#E3CB7E', '#633206'], rim:'#2E1803', colors:F('#62AD34','#8D0034','#2E1803'), name:'Orchard', sub:null, note:'A quarter each of apple green, deep red, straw and chestnut.'},
+  sweetshop: {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'quad', inks:['#FFBBCB', '#BFFFD9', '#FFFCC4', '#C5ABFB'], rim:'#9C86C4', colors:F('#FFBBCB','#BFFFD9','#9C86C4'), name:'Sweetshop', sub:null, note:'A quarter each of light pink, pale mint, pale yellow and lilac.'},
+  'jet-butterfly': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'butterfly', inks:['#1A1716', '#DED7C7'], rim:'#0E0D0C', colors:F('#1A1716','#DED7C7','#0E0D0C'), name:'Jet Butterfly', sub:null, note:'A black ink blot mirrored across pale bone.'},
+  'raspberry-butterfly': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'butterfly', inks:['#CE455D', '#FFCDA6'], rim:'#712633', colors:F('#CE455D','#FFCDA6','#712633'), name:'Raspberry Butterfly', sub:null, note:'A raspberry blot, the same on both sides, on peach.'},
+  'kingfisher-butterfly': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'butterfly', inks:['#00698C', '#BFFFD9'], rim:'#003A4D', colors:F('#00698C','#BFFFD9','#003A4D'), name:'Kingfisher Butterfly', sub:null, note:'Deep river blue mirrored across pale mint.'},
+  'byzantium-butterfly': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'butterfly', inks:['#5D005A', '#A9BCFF'], rim:'#330032', colors:F('#5D005A','#A9BCFF','#330032'), name:'Byzantium Butterfly', sub:null, note:'Dark purple wings on soft blue-violet.'},
+  'meadow-haze': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'haze', inner:'#E3CB7E', outer:'#0C5C14', rim:'#083C0D', colors:F('#E3CB7E','#0C5C14','#083C0D'), name:'Meadow Haze', sub:null, note:'Straw yellow at the label deepening to bottle green.'},
+  'cyclamen-haze': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'haze', inner:'#FFE3DD', outer:'#B94884', rim:'#782F56', colors:F('#FFE3DD','#B94884','#782F56'), name:'Cyclamen Haze', sub:null, note:'The palest pink at the label deepening to cyclamen.'},
+  'nectar-haze': {family:'effects', finish:'translucent', band:'uncommon', since:8, pattern:'haze', inner:'#FFCDA6', outer:'#CE455D', rim:'#862D3C', colors:F('#FFCDA6','#CE455D','#862D3C'), name:'Nectar Haze', sub:null, note:'See-through peach deepening to raspberry.'},
+  'midnight-haze': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'haze', inner:'#6088FF', outer:'#1A1716', rim:'#110F0E', colors:F('#6088FF','#1A1716','#110F0E'), name:'Midnight Haze', sub:null, note:'Bright violet-blue at the label going out to black.'},
+  'carmine-corona': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'corona', ink:'#1A1716', inner:'#8D0034', outer:'#B2A77B', rim:'#746D50', colors:F('#8D0034','#B2A77B','#746D50'), name:'Carmine Corona', sub:null, note:'A deep red core in biscuit, its edge sprayed with black.'},
+  'flax-corona': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'corona', ink:'#F87841', inner:'#E3CB7E', outer:'#585164', rim:'#393541', colors:F('#E3CB7E','#585164','#393541'), name:'Flax Corona', sub:null, note:'A straw core in dark violet-grey, its edge sprayed with orange.'},
+  'kingfisher-corona': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'corona', ink:'#5D005A', inner:'#00698C', outer:'#FFBBCB', rim:'#A67A84', colors:F('#00698C','#FFBBCB','#A67A84'), name:'Kingfisher Corona', sub:null, note:'A river-blue core in light pink, its edge sprayed with purple.'},
+  'lilac-corona': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'corona', ink:'#FFFCC4', inner:'#C5ABFB', outer:'#123E16', rim:'#0C280E', colors:F('#C5ABFB','#123E16','#0C280E'), name:'Lilac Corona', sub:null, note:'A lilac core in dark green, its edge sprayed with pale yellow.'},
+  'fern-smoke': {family:'effects', finish:'translucent', band:'common', since:8, pattern:'smoke', tones:['#4A6A3C', '#71945F', '#26381E'], drift:'#C3D192', rim:'#26381E', colors:F('#4A6A3C','#71945F','#26381E'), name:'Fern Smoke', sub:null, note:'A see-through green haze, like mist under trees.'},
+  'cerulean-smoke': {family:'effects', finish:'translucent', band:'uncommon', since:8, pattern:'smoke', tones:['#1F6E9C', '#3DA9DA', '#0F3A56'], drift:'#C4EAFF', rim:'#0F3A56', colors:F('#1F6E9C','#3DA9DA','#0F3A56'), name:'Cerulean Smoke', sub:null, note:'A see-through sky-blue haze.'},
+  'copper-galaxy': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'galaxy', tones:['#5A2C08', '#A8580F'], specks:['#FFFCC4', '#55FFE8'], rim:'#2E1604', colors:F('#5A2C08','#A8580F','#2E1604'), name:'Copper Galaxy', sub:null, note:'A dark copper swirl flecked with pale yellow and sea-green.'},
+  'shell-galaxy': {family:'effects', finish:'opaque', band:'scarce', since:8, pattern:'galaxy', tones:['#FFE3DD', '#FFBBCB'], specks:['#8D0034', '#1A1716'], rim:'#D99AA8', colors:F('#FFE3DD','#FFBBCB','#D99AA8'), name:'Shell Galaxy', sub:null, note:'A pale pink swirl with red and black specks, the only light galaxy.'},
+  'pear-burst': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'burst', base:'#123E16', ink:'#ABB041', rim:'#0E2F11', colors:F('#123E16','#123E16','#0E2F11'), name:'Pear Burst', sub:null, note:'Yellow-green rays fanning out across dark green.'},
+  'seafoam-burst': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'burst', base:'#043C4A', ink:'#55FFE8', rim:'#032D38', colors:F('#043C4A','#043C4A','#032D38'), name:'Seafoam Burst', sub:null, note:'Bright sea-green rays fanning out across dark sea blue.'},
+  'shell-cloud': {family:'effects', finish:'translucent', band:'common', since:8, pattern:'cloud', base:'#CE455D', ink:'#FFE3DD', rim:'#9B3446', colors:F('#CE455D','#CE455D','#9B3446'), name:'Shell Cloud', sub:null, note:'The palest pink islands in see-through raspberry.'},
+  'juniper-cloud': {family:'effects', finish:'translucent', band:'uncommon', since:8, pattern:'cloud', base:'#A8F987', ink:'#123E16', rim:'#7EBB65', colors:F('#A8F987','#A8F987','#7EBB65'), name:'Juniper Cloud', sub:null, note:'Dark green islands in see-through pale green.'},
+  'kingfisher-shell-flamingo': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'tri-split', inks:['#00698C', '#FFE3DD', '#FF696D'], rim:'#003A4D', colors:F('#00698C','#FFE3DD','#003A4D'), name:'Kingfisher Shell Flamingo', sub:null, note:'River blue and hot pink either side of the palest pink band.'},
+  'byzantium-peach-juniper': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'tri-split', inks:['#5D005A', '#FFCDA6', '#123E16'], rim:'#330032', colors:F('#5D005A','#FFCDA6','#330032'), name:'Byzantium Peach Juniper', sub:null, note:'Dark purple and dark green around a peach middle band.'},
+  'iris-pinwheel': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'pinwheel', inks:['#7F6DE0', '#FFFCC4'], rim:'#463C7B', colors:F('#7F6DE0','#FFFCC4','#463C7B'), name:'Iris Pinwheel', sub:null, note:'Violet and pale yellow in six wedges.'},
+  'peony-pinwheel': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'pinwheel', inks:['#EE4593', '#1A1716'], rim:'#832651', colors:F('#EE4593','#1A1716','#832651'), name:'Peony Pinwheel', sub:null, note:'Strong pink and black, cut into six wedges.'},
 
   // ---- PS2 (docs/59_PRESSINGS_250.md, Ken Dec 20): the 26 signs, earned
   // by listening, never drawn from the file. Twelve full play-throughs earn
@@ -615,7 +764,7 @@ export function getVariantDef(id){ return VARIANT_DEFS[resolveVariantId(id)]; }
 // Exported (CR11, docs/13_CRATE.md point 3) so the profile's pressing
 // chart can lay out its paint-chip strip "in family order" without a
 // second copy of this filter — catalogue literal order already groups
-// the 40 solids by pigment family (reds, pinks, earths, …) and the 32
+// the solids by pigment family (reds, pinks, earths, …) and the
 // effects by their own neighbouring pattern, since VARIANT_DEFS itself
 // is written in that order.
 export const SOLID_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id].family !== 'effects' && VARIANT_DEFS[id].family !== 'rare' && VARIANT_DEFS[id].family !== 'zoetrope' && VARIANT_DEFS[id].family !== 'sign' && VARIANT_DEFS[id].family !== 'kongo' && id !== 'jet');
@@ -640,8 +789,7 @@ export const KONGO_IDS = Object.keys(VARIANT_DEFS).filter(id => VARIANT_DEFS[id]
 
 const BAND_NAMES = ['common', 'uncommon', 'scarce'];
 function poolByBand(ids, band){ return ids.filter(id => VARIANT_DEFS[id].band === band); }
-const SOLID_BY_BAND = {common: poolByBand(SOLID_IDS, 'common'), uncommon: poolByBand(SOLID_IDS, 'uncommon'), scarce: poolByBand(SOLID_IDS, 'scarce')};
-const EFFECT_BY_BAND = {common: poolByBand(EFFECT_IDS, 'common'), uncommon: poolByBand(EFFECT_IDS, 'uncommon'), scarce: poolByBand(EFFECT_IDS, 'scarce')};
+const bandPools = ids => Object.fromEntries(BAND_NAMES.map(b => [b, poolByBand(ids, b)]));
 
 // 60/30/10 light banding (README's own split) — two independent 32-bit
 // hash slices, one for the band, one for the colour inside it, so adding
@@ -692,12 +840,29 @@ function drawFromCatalogue(key, byBand){
   return pickFromPool(pool, frac32(key, '\u0002'));
 }
 
+// PC1 (docs/76_PRESSINGS_388.md): a shelf that grows without reshuffling.
+// Its pressings are split into the ones it had before version 8 and the
+// ones added then (`since`). One more independent slice ('\u0007') sends an
+// album to the added ones as often as their share of the whole shelf's
+// weight; every other album draws from the older ones exactly as it did
+// under version 7, so its record doesn't change. The odds come out the
+// same as one draw over the whole shelf: every pressing's chance is its
+// band's weight over the shelf's total.
+const poolWeight = byBand => BAND_NAMES.reduce((sum, b) => sum + byBand[b].length * BAND_WEIGHT[b], 0);
+function shelfOf(ids){
+  const first = bandPools(ids.filter(id => !VARIANT_DEFS[id].since));
+  const added = bandPools(ids.filter(id => VARIANT_DEFS[id].since));
+  return { first, added, addedShare: poolWeight(added) / (poolWeight(first) + poolWeight(added)) };
+}
+const SOLID_SHELF = shelfOf(SOLID_IDS), EFFECT_SHELF = shelfOf(EFFECT_IDS);
+function drawFromShelf(key, shelf){
+  return drawFromCatalogue(key, frac32(key, '\u0007') < shelf.addedShare ? shelf.added : shelf.first);
+}
+
 // Tier mixes (README): lossy = Jet only; lossless = 55% solid / 35% effect
 // / 10% Jet (PS1 — was 75/10/15, CO3); hi-res = 77% effect / 20% solid /
-// 3% Jet (PS1 — was 55/40/5, CC6), so the 142-effect shelf can be seen
-// in about 1,080 hi-res albums, near the ~1,040 even odds would take. A
-// third, independent hash slice decides the mix so it never correlates
-// with the band/colour draw.
+// 3% Jet (PS1 — was 55/40/5, CC6). A third, independent hash slice decides the mix so it
+// never correlates with the band/colour draw.
 export const TIER_MIX = {
   2: { jet: 0.10, effect: 0.35, solid: 0.55 },
   3: { jet: 0.03, solid: 0.20, effect: 0.77 },
@@ -716,14 +881,14 @@ function selectVariantForTierKey(tier, key){
   if(tier === 2){
     const m = TIER_MIX[2];
     if(mixFrac < m.jet) return {tier, variant: 'jet'};
-    if(mixFrac < m.jet + m.effect) return {tier, variant: drawFromCatalogue(key, EFFECT_BY_BAND)};
-    return {tier, variant: drawFromCatalogue(key, SOLID_BY_BAND)};
+    if(mixFrac < m.jet + m.effect) return {tier, variant: drawFromShelf(key, EFFECT_SHELF)};
+    return {tier, variant: drawFromShelf(key, SOLID_SHELF)};
   }
   // tier 3
   const m = TIER_MIX[3];
   if(mixFrac < m.jet) return {tier, variant: 'jet'};
-  if(mixFrac < m.jet + m.solid) return {tier, variant: drawFromCatalogue(key, SOLID_BY_BAND)};
-  return {tier, variant: drawFromCatalogue(key, EFFECT_BY_BAND)};
+  if(mixFrac < m.jet + m.solid) return {tier, variant: drawFromShelf(key, SOLID_SHELF)};
+  return {tier, variant: drawFromShelf(key, EFFECT_SHELF)};
 }
 // CC6: draws from pressingKey() (artist+album), not variantHashKey()
 // (album title alone) — two different artists' albums that happen to
