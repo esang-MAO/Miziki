@@ -1,0 +1,24 @@
+/* ================= a room for each season (docs/80_ROOMS_REPAINTED.md) ==
+   RP2: src/profile/season-room.js puts one .season-room layer at the top of
+   <body>, right after .sky-bg, while Listening is on screen and "Sky
+   follows the seasons" is on. The painted sky for each theme is on it as
+   --room-dark and --room-light, with the phase dim over the dark one, the
+   same as the library's room (35-library-room.css). */
+.season-room{position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(var(--room-dim,transparent),var(--room-dim,transparent)),var(--room-dark)}
+.season-room[hidden]{display:none}
+:root[data-theme="light"] .season-room{background:var(--room-light)}
+/* The record the season's groove is cut in: a soft dark one, or a pale one
+   in light. It scrolls with the groove, so its colours read wherever the
+   page is. */
+.profile-extras[data-season="winter"]{--season-deep:8,13,28}
+.profile-extras[data-season="spring"]{--season-deep:9,23,20}
+.profile-extras[data-season="summer"]{--season-deep:7,22,28}
+.profile-extras[data-season="autumn"]{--season-deep:24,10,16}
+.profile-extras[data-season] .season-groove-disc{background:radial-gradient(circle closest-side,
+  rgba(var(--season-deep),.62) 0%,rgba(var(--season-deep),.56) 78%,rgba(var(--season-deep),0) 100%)}
+:root[data-theme="light"] .profile-extras[data-season] .season-groove-disc{--season-deep:255,255,255}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme]) .season-room{background:var(--room-light)}
+  :root:not([data-theme]) .profile-extras[data-season] .season-groove-disc{--season-deep:255,255,255}
+}

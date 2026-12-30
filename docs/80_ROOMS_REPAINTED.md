@@ -37,3 +37,24 @@ Written Dec 30 from a clone at `0ab0101`, on top of LR4 (`docs/54_LIBRARY_ROOM.m
 **Preview focus (Ken):** on the iPhone, go through a few rooms in Edit crate, then look at the library and both sides of the profile, in Dark and Light, by day and after dark. Scroll a long song list with a rain room (Seattle, Mumbai) behind it: it should be as smooth as before.
 
 **Removes:** `36-city-rooms.css`, the twelve weather skies in `34-weather.css`, and the shades that sat over every room but Night sky.
+
+## RP2: a room for each season, behind Listening
+
+**Read first:** `src/profile/screens.js`'s `renderListeningScreen()`, `src/profile/season-groove.js`, `src/library/room-colour.js`, `docs/77_SEASON_GROOVE.md`.
+
+**Changes:**
+- `src/profile/season-room.js` (new): the four seasons' skies as data, painted by RP1's `pictureCss()`, and the one fixed layer that shows them. `src/styles/38-season-room.css` picks by theme.
+- `src/profile/room-air.js`: snow, fireflies and leaves; Spring uses the rooms' own blossom.
+- `src/profile/screens.js` says which season Listening is on. `src/shell/routes.js` hides the layer while another tab is on screen.
+
+**Decisions:**
+1. **It changes with ‹ ›.** Last 90 days stands in the season it is now, so in December it is Winter though it runs back to October.
+2. **"Sky follows the seasons" is its switch.** Off, Listening keeps the plain page sky.
+3. **A record under the groove.** `.season-groove-disc` has a soft dark record behind it, pale in Light, so all seven time-of-day colours keep 3:1. It scrolls with the groove.
+4. **Seasons go by the screen's own names.** South of the equator Listening already calls June to August Summer, and the room follows the name.
+5. **Listening only.** The list behind "All of Winter" and a profile with nothing played keep the plain sky.
+6. **Still, like the rooms.** Nothing moves; after dark it dims as the rooms do.
+
+**Tests:** `season-room.test.js` (new) holds white text at 4.5:1, black at 7:1 and the groove's colours at 3:1 over each season. `tests/unit/sky-reader.js` is RP1's reader of a painted sky, shared by both.
+
+**Preview focus (Ken):** on the iPhone, open Listening and step back through the seasons with ‹, in Dark and Light and once after dark. Slide along a groove, scroll down the page, then turn "Sky follows the seasons" off in Settings: the plain sky should be back.

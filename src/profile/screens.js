@@ -11,6 +11,7 @@ import { opensInCrate } from './opens-in-crate.js';
 import { renderRecordsScreen } from './records.js';
 import { seasonVerdict, renderBestPerPhaseList, phaseColors } from './rhythm-card.js';
 import { grooveEntries, seasonGroove } from './season-groove.js';
+import { seasonOnShow, showSeasonRoom } from './season-room.js';
 import { seasonShareData, yearShareData } from './season-share.js';
 import { renderSocialSettingsScreen } from './settings.js';
 import { wirePrivacyLink } from './privacy-link.js';
@@ -233,6 +234,7 @@ export function renderProfile(opts = {}){
   if(screen !== 'home' && screen !== lastProfileScreen && typeof window !== 'undefined' && window.scrollTo) window.scrollTo(0, 0);
   const refreshingHome = !!opts.refresh && screen === 'home' && lastProfileScreen === 'home';
   if(!refreshingHome) body.innerHTML = '';
+  if(screen !== 'listening') showSeasonRoom(null);
   if(screen === 'listening') renderListeningScreen(body);
   else if(screen === 'topAlbums') renderTopAlbumsScreen(body);
   else if(screen === 'topSongs') renderTopSongsScreen(body);
@@ -675,11 +677,17 @@ function renderListeningScreen(body){
       action: { label: 'Open the crate', onClick: () => { $('.tabbar-btn[data-route="library"]')?.click(); openLibraryCrate(); } },
     }));
     body.appendChild(wrap);
+    showSeasonRoom(null);
     return;
   }
 
   const offset = S.profileView.seasonOffset || 0;
   const season = seasonDataFor(offset);
+
+  // RP2 (docs/80_ROOMS_REPAINTED.md): the season's own room behind it
+  const room = seasonOnShow(offset, S.seasonalSky);
+  showSeasonRoom(room);
+  if(room) wrap.dataset.season = room; // the record behind the groove
 
   const header = el('div','listening-season-header');
   const backBtn = el('button','listening-season-nav','‹');

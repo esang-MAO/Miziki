@@ -5,9 +5,10 @@
    into one small still SVG, and nothing here moves.
 
    A mark is {x, y, rx, ry, turn, col, soft, op}: an ellipse, `soft` with
-   no edge at all or, without it, a small disc whose edge just melts. A few
-   are {path, ...} for shapes an ellipse can't make. x and y are in the
-   sheet's own px: 844 high, 390 wide on a phone and wider on a desktop. */
+   no edge at all or, without it, a small disc whose edge just melts; `leaf`
+   makes it a leaf, leaning by `lean`. A few are {path, ...} for shapes an
+   ellipse can't make. x and y are in the sheet's own px: 844 high, 390 wide
+   on a phone and wider on a desktop. */
 import { mix } from '../util/oklab.js';
 
 export const SHEET_H = 844;
@@ -74,6 +75,21 @@ export const AIR = {
     const y = 560 - r() ** 1.7 * 430, x = w / 2 + (r() - 0.5) * w * (0.5 + (560 - y) / 600), near = r() < 0.15;
     const size = near ? 4 + r() * 4 : 0.8 + r() * 1.1;
     return { x, y, rx: size, ry: size, col: near ? c : '#FFC58A', soft: near, op: (near ? 0.25 : 0.7) * (0.4 + r() * 0.6) * k };
+  }),
+  // the seasons' own (RP2, profile/season-room.js), down the whole screen
+  snow: (r, w, c, k) => many(74, w, () => {
+    const near = r() < 0.17, x = r() * w, y = r() * SHEET_H * 0.95, size = near ? 5 + r() * 8 : 0.9 + r() * 1.5;
+    return { x, y, rx: size, ry: size, col: near ? '#DDE9FA' : '#F1F6FF', soft: near, op: (near ? 0.2 : 0.6) * (0.4 + r() * 0.6) * k };
+  }),
+  fireflies: (r, w, c, k) => many(30, w, () => {
+    const near = r() < 0.2, x = r() * w, y = 230 + r() ** 0.8 * 560, size = near ? 8 + r() * 8 : 2.4 + r() * 2.6;
+    return { x, y, rx: size, ry: size, col: near ? '#F0C65A' : '#FFE9A0', soft: true, op: (near ? 0.22 : 0.8) * (0.4 + r() * 0.6) * k };
+  }),
+  leaves: (r, w, c, k) => many(26, w, i => {
+    const near = r() < 0.25, x = r() * w, y = r() * SHEET_H * 0.93, size = near ? 13 + r() * 11 : 4 + r() * 4.5;
+    const at = { x, y, turn: r() * 360, col: ['#D9772E', '#C2472A', '#E3A94A'][i % 3] };
+    return near ? { ...at, rx: size, ry: size * 0.6, soft: true, op: 0.2 * k }
+      : { ...at, rx: size * 0.75, ry: size, leaf: true, lean: r() * 30 - 15, op: (0.3 + r() * 0.38) * k };
   }),
   // daylight coming down through water
   shafts: (r, w, c, k) => many(8, w, i => {
