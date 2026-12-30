@@ -40,6 +40,16 @@ test('LR1: the layer is the room sky with the profile\'s fall in dark, a .35 was
   }
 });
 
+test('LR4: body is its own stacking group, so its flat colour cannot cover the sky and the room colour behind the page', () => {
+  const base = css('00-base.css');
+  // html paints its own background (FT8), so body's is painted on body's
+  // box, over any z-index:-1 layer that isn't inside body's own group.
+  assert.match(base, /\bhtml\{[^}]*background:/);
+  assert.match(base, /\.sky-bg\{\s*position:fixed; inset:0; z-index:-1;/);
+  assert.match(css('35-library-room.css'), /\.lib-room\{position:fixed;inset:0;z-index:-1;/);
+  assert.match(base, /(^|\n)body\{isolation:isolate\}/);
+});
+
 test('LR2: secondary text is --paper\'s colour in both themes, and placeholders fade', () => {
   const base = css('00-base.css'), theme = css('22-theme.css');
   assert.match(base, /--muted:#EFE9DF;/);

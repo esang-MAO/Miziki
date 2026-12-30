@@ -236,6 +236,13 @@ body{background:var(--sky2)}
    solid color makes the strip read as part of the bar. body still paints
    the sky, so nothing inside the viewport changes. */
 html{background:var(--chrome-solid)}
+/* LR4 (docs/54_LIBRARY_ROOM.md): body is its own stacking group. While html
+   had no background, the browser painted body's on the page itself, under
+   everything. With html's own (FT8, just above), body's flat --sky2 is
+   painted on body's box instead, over any z-index:-1 layer, which hid the
+   page sky (.sky-bg) and the library's room colour (.lib-room). Isolated,
+   both paint over body's colour and under the page's content. */
+body{isolation:isolate}
 body{
   margin:0; font-family:var(--body); color:var(--paper);
   /* TY1 (docs/22_TYPE.md, audit point 7): antialiasing is *for* light text
