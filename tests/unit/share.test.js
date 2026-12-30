@@ -378,6 +378,20 @@ mock.module(new URL('../../src/sundown/solar.js', import.meta.url).href, {
 mock.module(new URL('../../src/share/now-playing-card.js', import.meta.url).href, {
   namedExports: { composePlayerShareImage: async () => ({ width:1, height:1 }), composeSpinScene: async () => null, formatStickerText: () => null },
 });
+// SV4: the song's own logic is tests/unit/clip-song.test.js's
+mock.module(new URL('../../src/audio/engine.js', import.meta.url).href, {
+  namedExports: { ensureContext: async () => {}, decodeAudioFile: async () => null },
+});
+let menu = [];
+const songCalls = [];
+mock.module(new URL('../../src/share/clip-song.js', import.meta.url).href, {
+  namedExports: { canRecordSong: () => true, songMenu: () => menu, songParts: (...a) => a,
+    loadSong: async parts => { songCalls.push(parts); if(menu.fails) throw Object.assign(new Error('x'), { name: 'SongError' }); return { stop(){} }; } },
+});
+const pickers = [];
+mock.module(new URL('../../src/share/song-picker.js', import.meta.url).href, {
+  namedExports: { renderSongPicker: (_host, p) => pickers.push(p) },
+});
 const seasonAsked = [];
 mock.module(new URL('../../src/share/season-scene.js', import.meta.url).href, {
   namedExports: { composeSeasonScene: async opts => { seasonAsked.push(opts); return { width:1080, height:1920, seconds:15, stillAt:15000, draw(){} }; } },
@@ -438,7 +452,7 @@ globalThis.document = {
 };
 
 const { S } = await import('../../src/state.js');
-const { openShareSheet, closeShareSheet, shareCurrentCard, shareFilename } = await import('../../src/share/sheet.js');
+const { openShareSheet, closeShareSheet, shareCurrentCard, shareFilename, shareMakeVideo } = await import('../../src/share/sheet.js');
 
 const ALL_CARDS = ['nowPlaying', 'pressings', 'seasonVideo', 'yearVideo'];
 
@@ -471,6 +485,43 @@ test('openShareSheet: a season has its own name, room and filename, and no style
   await openShareSheet({ card:'pressings', data:{} });
   assert.equal(elCache.get('#shareStyleRow').hidden, false);
   assert.equal(shareFilename(), 'miziki-pressings-story.png');
+});
+
+// SV4 (docs/78_SEASON_VIDEOS.md)
+test('the Song row: only on a season or year video with songs to offer, None each time it opens', async () => {
+  const recorder = { MediaRecorder: class { static isTypeSupported(){ return true; } }, HTMLCanvasElement: class { captureStream(){} } };
+  Object.assign(globalThis, recorder);
+  globalThis.requestAnimationFrame = () => 0; globalThis.cancelAnimationFrame = () => {};
+  try{
+    const a = { label:'One', songs:['one'] };
+    menu = [a];
+    const row = elCache.get('#shareSong') || (await openShareSheet({ card:'seasonVideo', data:{} }), elCache.get('#shareSong'));
+    await openShareSheet({ card:'nowPlaying' });
+    assert.equal(row.hidden, true);
+    await openShareSheet({ card:'yearVideo', data:{} });
+    assert.equal(row.hidden, false);
+    assert.equal(pickers.at(-1).picked, null);
+    pickers.at(-1).onOpen();
+    assert.equal(pickers.at(-1).open, true);
+    pickers.at(-1).onPick(a);
+    assert.equal(pickers.at(-1).picked, a); assert.equal(pickers.at(-1).open, false);
+    await new Promise(r => setTimeout(r, 130));
+
+    menu.fails = true;
+    await shareMakeVideo();
+    assert.deepEqual(songCalls.at(-1), [['one'], [0], 50]);
+    assert.match(elCache.get('#shareVideoNote').textContent, /song couldn’t go in/);
+    assert.equal(elCache.get('#shareVideoNote').hidden, false);
+
+    await openShareSheet({ card:'yearVideo', data:{} });
+    assert.equal(pickers.at(-1).picked, null, 'none again');
+    menu = [];
+    await openShareSheet({ card:'yearVideo', data:{} });
+    assert.equal(row.hidden, true, 'nothing here to offer');
+  } finally {
+    menu = []; closeShareSheet();
+    Object.keys(recorder).concat('requestAnimationFrame', 'cancelAnimationFrame').forEach(k => { delete globalThis[k]; });
+  }
 });
 
 test('closeShareSheet: a season still loading its covers draws nothing once the sheet is closed', async () => {

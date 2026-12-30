@@ -43,7 +43,10 @@ export function yearTiming(turns){
     if(side % 2 === 0 && side + 1 < turns.length) add('flip', FLIP, side); else add('back', BACK, side);
   });
   add('lean', LEAN); add('close', CLOSE);
-  return { steps, seconds: Math.ceil(at) };
+  // where each season's own song would come in: as its side turns up, and
+  // the first from the start (SV4)
+  const cuts = turns.map((_n, side) => side ? steps[steps.findIndex(s => s.what === 'play' && s.side === side - 1) + 1].at : 0);
+  return { steps, cuts, seconds: Math.ceil(at) };
 }
 
 /* ---------------- drawing ---------------- */
@@ -284,5 +287,5 @@ export async function composeYearScene({ format, data }){
     ctx.drawImage(still, 0, 0);
     moves[step.what](ctx, clamp01((t - step.at) / step.lasts), t - step.at, sides[step.side], step.lasts);
   }
-  return { width: w, height: h, seconds: time.seconds, stillAt: time.seconds * 1000, bitsPerSecond: 5000000, draw };
+  return { width: w, height: h, seconds: time.seconds, stillAt: time.seconds * 1000, cuts: time.cuts, bitsPerSecond: 5000000, draw };
 }

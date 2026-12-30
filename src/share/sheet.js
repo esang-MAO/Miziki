@@ -7,6 +7,9 @@ import { composePressingsShareImage } from './pressings-card.js';
 import { composeSeasonScene } from './season-scene.js';
 import { composeYearScene } from './year-scene.js';
 import { canRecordSpinVideo, recordClip, startClipPreview, spinClip, videoFilename } from './spin-video.js';
+import { ensureContext, decodeAudioFile } from '../audio/engine.js';
+import { canRecordSong, songMenu, songParts, loadSong } from './clip-song.js';
+import { renderSongPicker } from './song-picker.js';
 import { weatherSky } from './room-kit.js';
 import { displayShelfFinish, shelfFinishInfo } from '../profile/shelf-finish.js';
 import { skyLocation, skySvg } from '../profile/night-sky.js';
@@ -164,6 +167,19 @@ let stopPreview = () => {};
 let recording = null;      // AbortController while a video is being made
 let madeVideo = null;      // {blob, type, format, seconds}
 
+// SV4 (docs/78_SEASON_VIDEOS.md): a song for a season's or a year's video.
+// None until one is picked, each time the sheet opens.
+let songs = [], song = null, songsOpen = false;
+function renderSong(){
+  const host = $('#shareSong');
+  if(!host) return;
+  host.hidden = !songs.length || !inVideoMode();
+  if(host.hidden) return;
+  renderSongPicker(host, { choices: songs, picked: song, open: songsOpen,
+    onOpen: () => { songsOpen = !songsOpen; renderSong(); },
+    onPick: choice => { song = choice; songsOpen = false; $('#shareVideoNote').hidden = true; queueShareRender(); } });
+}
+
 function videoOffered(){ return currentCard in mediaByCard && canRecordSpinVideo(); }
 function inVideoMode(){ return videoOffered() && mediaByCard[currentCard] === 'video'; }
 // a season or a year is as long as its records need; Now Playing is 5, 10 or 15
@@ -221,6 +237,7 @@ function updateVideoActions(){
   if(!makeBtn || !media) return;
   media.hidden = !videoOffered();
   lengths.hidden = !inVideoMode() || currentCard !== 'nowPlaying';
+  renderSong();
   if(!inVideoMode()){
     makeBtn.hidden = true;
     saveBtn.textContent = 'Save image';
@@ -273,13 +290,17 @@ export async function shareMakeVideo(){
   updateVideoActions();
   note.hidden = true;
   try{
-    const out = await recordClip({ canvas: $('#shareCanvas'), clip, seconds, signal: ctl.signal,
+    if(song) makeBtn.textContent = 'Getting your song…';
+    const sound = song ? await loadSong(songParts(song.songs, clip.cuts || [0], seconds), { ensureContext, decodeAudioFile }) : null;
+    if(recording !== ctl){ if(sound) sound.stop(); return; }
+    const out = await recordClip({ canvas: $('#shareCanvas'), clip, seconds, signal: ctl.signal, sound,
       onProgress: p => { makeBtn.textContent = 'Making your video… ' + Math.round(p * 100) + '%'; } });
     if(recording !== ctl) return;
     madeVideo = { blob: out.blob, type: out.type, format, seconds };
   }catch(e){
     if(recording !== ctl || (e && e.name === 'AbortError')) return;
     note.textContent = e && e.name === 'LeftError' ? 'The video stopped when Miziki went to the background. Keep it open until it’s made.'
+      : e && e.name === 'SongError' ? 'The song couldn’t go in this time. Try again, or make it with no song.'
       : "This phone couldn't make the video. The picture still works.";
     note.hidden = false;
   }finally{
@@ -356,6 +377,8 @@ export async function openShareSheet(opts){
   if(roomSwatch && roomSwatch.style) roomSwatch.style.background = shelfFinishInfo(displayShelfFinish(S.shelfFinish, S.roomsFound)).sky;
   stopRecording(); discardVideo();
   currentClip = null;
+  song = null; songsOpen = false;
+  songs = currentCard in CLIP_CARDS && currentData && canRecordSong() ? songMenu(currentData) : [];
   document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.media === mediaByCard[currentCard])));
   document.querySelectorAll('#shareLengthSeg [data-seconds]').forEach(b =>

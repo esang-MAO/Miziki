@@ -22,6 +22,9 @@ export function seasonSpan(startMs, endMs, now){
   return (from === to ? from : from + ' to ' + to) + ' ' + a.getFullYear();
 }
 
+// how far down the ranking to look for songs whose files are here (SV4)
+const SONGS_OFFERED = 40;
+
 const recordOf = albumId => {
   const d = S.albumDisplay[albumId] || { name: albumId, artist: '', art: null };
   return { albumId, name: d.name, artist: d.artist || '', art: d.art || null };
@@ -43,6 +46,7 @@ function mostPlayed(albums, songs, { topAlbums, topSongs }){
   return {
     topAlbum: album ? recordOf(album.albumId) : null,
     topSong: song ? { name: song.title, artist: song.artist || '' } : null,
+    songKeys: topSongs(songs, SONGS_OFFERED).map(s => s.trackKey),
   };
 }
 
@@ -77,7 +81,7 @@ export function yearShareData(rankings, now = Date.now()){
     title: String(year), stem: String(year), discs: Math.ceil(seasons.length / 2),
     seasons: seasons.map(s => ({
       title: s.name, span: MONTHS[new Date(s.startMs).getMonth()] + ' to ' + MONTHS[new Date(s.endMs - 1).getMonth()],
-      entries: s.entries, records: recordsIn(s.entries),
+      entries: s.entries, records: recordsIn(s.entries), songKeys: rankings.topSongs(s.songs, SONGS_OFFERED).map(t => t.trackKey),
     })),
     entries, records: recordsIn(entries), ...mostPlayed(all('albums'), all('songs'), rankings),
     ownerName: S.profile.name || null,

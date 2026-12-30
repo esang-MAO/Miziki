@@ -18,7 +18,7 @@ const at = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
 const rank = (counts, n) => Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, n);
 const rankings = {
   topAlbums: (counts, n) => rank(counts, n).map(albumId => ({ albumId, count: counts[albumId] })),
-  topSongs: (counts, n) => rank(counts, n).map(k => ({ title: k.split('|')[2], artist: k.split('|')[0], count: counts[k] })),
+  topSongs: (counts, n) => rank(counts, n).map(k => ({ trackKey: k, title: k.split('|')[2], artist: k.split('|')[0], count: counts[k] })),
 };
 const entry = (id, albumId, when, more) => ({ [id]: Object.assign({ id, albumId, side: 'A', whole: false, phase: 'night', at: when }, more) });
 
@@ -98,6 +98,8 @@ test('yearShareData: December to November, one side a season, the year added up'
   assert.deepEqual(y.records.map(r => r.albumId), ['a', 'b', 'c'], 'neither the autumn before nor the winter after');
   assert.equal(y.topAlbum.albumId, 'a', '2 and 2 beat 3');
   assert.equal(y.topSong.name, 'one');
+  assert.deepEqual(y.songKeys, ['x|a|one', 'x|b|two']);
+  assert.deepEqual(y.seasons.map(s => s.songKeys), [['x|a|one'], ['x|b|two', 'x|a|one'], [], []]);
 });
 
 test('yearShareData: only in the winter after, and only for two seasons or more', () => {
@@ -113,6 +115,8 @@ test('yearTiming: pull, side, flip, side, back, for each record, and always unde
   const full = yearTiming([5.4, 5.4, 5.4, 5.4]);
   assert.deepEqual(full.steps.map(s => s.what), ['arrive', 'hold', 'pull', 'play', 'flip', 'play', 'back', 'pull', 'play', 'flip', 'play', 'back', 'lean', 'close']);
   assert.ok(full.seconds < 60, String(full.seconds));
+  const starts = what => full.steps.filter(s => s.what === what).map(s => s.at);
+  assert.deepEqual(full.cuts, [0, starts('flip')[0], starts('back')[0], starts('flip')[1]], 'a side’s own song comes in as it turns up');
   assert.deepEqual(yearTiming([5.4, 2, 2]).steps.map(s => s.what).slice(7), ['pull', 'play', 'back', 'lean', 'close'], 'nothing on the back of an odd one out');
   assert.deepEqual(sideTurns([[1, 1], [1], [1, 1, 1, 1]].map(l => ({ entries: l.map(() => ({ whole: true })) }))), [2.7, 2, 5.4]);
 });
