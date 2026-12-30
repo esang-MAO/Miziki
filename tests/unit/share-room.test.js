@@ -4,7 +4,6 @@
 // canvases themselves are checked by eye in the preview.
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 
 // styles.js imports ui/wordmark.js, whose `?raw` SVG import only Vite can
 // resolve -- the same stand-in tests/unit/share.test.js uses
