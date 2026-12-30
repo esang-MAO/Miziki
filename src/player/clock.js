@@ -7,6 +7,7 @@ import { sleepCheckDeadline } from './sleep-timer.js';
 import { PHASE_NAME } from '../sundown/spin-wording.js';
 import { computeRate, computePlatterRate, currentDayPosition, nowClock } from '../sundown/solar.js';
 import { discLook, discPressingName } from '../record-art/looks.js';
+import { firstLightAt } from '../sundown/arc.js';
 import { seasonTint } from '../sundown/season.js';
 import { addPlayedRange, checkTrackCompletion } from '../history/played.js';
 import { autosaveResumeTick } from './resume.js';
@@ -69,7 +70,9 @@ let last = performance.now();
 // NV1: the last --sky1/--sky2 strings actually written, so drawSun() can
 // skip the setProperty call (and the repaint it forces) when nothing's
 // changed since the previous tick.
-let lastSky1 = null, lastSky2 = null;
+let lastSky1 = null, lastSky2 = null, lastFirstLight = null;
+// how much of the light at the foot of the player's sky reaches its middle stop
+const FIRST_LIGHT_MID = .3;
 // RF14: the same "only write when changed" guard, for --muted/--muted-2.
 let lastMuted = null, lastMuted2 = null;
 // CR1/CR6: the same guard, for --phase-color/--crate-light.
@@ -500,6 +503,17 @@ export function drawSun(){
   // blend, which this leaves completely untouched.
   const overlay = $('#playerOverlay');
   if(overlay) overlay.dataset.phase = dayPos.phase;
+  // SG2 (docs/77_SEASON_GROOVE.md): from the middle of the night a trace of
+  // light gathers low in the player's sky and is gone into the day by
+  // sunrise. Dark theme only (light's night is already pale). Written on the
+  // player alone, never on :root, whose --sky2 is also the flat ground of
+  // every sheet; 13-player-overlay.css mixes it in.
+  const firstLight = (theme === 'dark' && S.sun.ok ? firstLightAt(nowClock(), S.sun) * 100 : 0).toFixed(1);
+  if(overlay && firstLight !== lastFirstLight){
+    lastFirstLight = firstLight;
+    overlay.style.setProperty('--first-light', firstLight + '%');
+    overlay.style.setProperty('--first-light-mid', (firstLight * FIRST_LIGHT_MID).toFixed(1) + '%');
+  }
   // FS5 (docs/25_FROM_SCRATCH.md point 6): the bottom row's own phase
   // pill -- the same already-computed phase name/colour every other
   // mirror above reads, and the icon to match.
