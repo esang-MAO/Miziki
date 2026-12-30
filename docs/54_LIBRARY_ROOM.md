@@ -41,3 +41,13 @@ Changed from the mockup while building, for contrast:
 ## LR3: the switch
 
 - `S.libraryRoomColour` (on by default), saved in prefs and the backup like the other Library tools switches. `#libRoomToggle` in Library tools, under View: "Room colour · Your room's sky behind the library". Off, the library keeps the plain page sky.
+
+## LR4: the room was there, but painted over
+
+From Ken (Dec 30): "The room colors are not visible in the background of the library view."
+
+- **Cause:** FT8 (`docs/41_FIT.md`, Dec 15) gave `html` its own background so the strip under the tab bar matches the bar. A browser only paints `body`'s background on the page itself while `html` has none. From then on `body`'s flat `--sky2` was painted on `body`'s own box, over the fixed `z-index:-1` layers at the top of `<body>`. That hid `.sky-bg` (the page sky, its grain and the seasonal tint) on every screen, and `.lib-room` from the day LR1 shipped. The room colour was being drawn, in the right colour, underneath. The switch, the saved setting and the colours themselves were fine.
+- **Why the profile still showed its room:** `.profile-sides` is its own stacking group (PS6), so its sky was never under `body`.
+- **Fix:** `body{isolation:isolate}` in `00-base.css`. The layers now paint over `body`'s colour and under the content. `html` keeps `--chrome-solid`, so the strip on the iPhone stays as FT8 left it.
+- **Also comes back:** the page's own sky behind Listening, Records, Settings and the profile in Light, where `body`'s flat colour had covered it since Dec 15.
+- **Tests:** `tests/unit/library-room.test.js` holds that `body` is isolated whenever `html` paints a background and a layer under `<body>` sits at `z-index:-1`.
