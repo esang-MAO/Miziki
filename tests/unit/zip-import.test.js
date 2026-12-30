@@ -12,11 +12,12 @@ const at = p => new URL('../../src/' + p, import.meta.url).href;
 const stub = (p, namedExports) => mock.module(at(p), { namedExports });
 const nothing = () => {};
 const said = { notes: [], records: [] };
-const st = { usage: null, decodeFails: () => false, put: new Map() };
+const st = { usage: null, decodeFails: () => false, decodeHangs: () => false, putHangs: () => false, put: new Map() };
 stub('util/dom.js', { $: page.$, el: page.el });
 stub('ui/path-note.js', { setPathNote: (msg, warn) => said.notes.push({ msg, warn }), setRecordNote: n => said.records.push(n) });
-stub('audio/engine.js', { ensureContext: async () => {},
-  decodeAudioFile: async raw => { if(st.decodeFails(raw)) throw new Error('no'); return { duration: 180, numberOfChannels: 2, sampleRate: 44100 }; } });
+// iOS leaves this pending while the sound is asleep and no tap is under way
+stub('audio/engine.js', { ensureContext: () => new Promise(() => {}),
+  decodeAudioFile: async raw => { if(st.decodeHangs(raw)) await new Promise(() => {}); if(st.decodeFails(raw)) throw new Error('no'); return { duration: 180, numberOfChannels: 2, sampleRate: 44100 }; } });
 stub('library/thumbs.js', { updateAlbumSplits: async () => {}, healAnalysis: async () => {} });
 stub('library/edit.js', { loadOverlayFor: async () => {} });
 stub('library/delete.js', { deleteTracks: async () => {}, formatBytes: n => n + ' B' });
@@ -34,7 +35,7 @@ stub('library/folder-cover.js', { folderCoverPicker: () => async (_dir, art) => 
 stub('gatefold/back-cover.js', { albumBackCoverIsUnset: async () => false, setAlbumBackCoverImage: async () => {} });
 stub('sync/backup.js', { reconcileImportedTrack: nothing });
 stub('storage/repo.js', { storage: { available: () => true }, meta: { put: async () => {} }, lyrics: { put: async () => {} },
-  tracks: { put: async rec => { st.put.set(rec.id, rec); return true; }, get: async id => st.put.get(id) || null,
+  tracks: { put: async rec => { if(st.putHangs(rec)) await new Promise(() => {}); st.put.set(rec.id, rec); return true; }, get: async id => st.put.get(id) || null,
     update: async (id, change) => { const rec = st.put.get(id); if(!rec || st.full) return false; change(rec); return true; } } });
 stub('player/buffers.js', { touchLRU: nothing, decodedBytesFor: () => 0, DECODE_MAX_BYTES: 1e9 });
 stub('player/queue.js', { setQueue: nothing });
@@ -69,7 +70,7 @@ const answer = async label => { for(let i = 0; i < 200 && !sheet; i++) await new
 beforeEach(() => {
   S.tracks = []; S.sealed = new Set(); S.index = -1; S.albumEditions = {}; landed = null; sheet = null;
   said.notes.length = said.records.length = editionsAsked.length = 0;
-  Object.assign(st, { usage: null, decodeFails: () => false }); st.put.clear();
+  Object.assign(st, { usage: null, decodeFails: () => false, decodeHangs: () => false, putHangs: () => false }); st.put.clear();
 });
 
 test('an album arrives as one record: in order, sealed, and named as it comes', async () => {
@@ -151,6 +152,62 @@ test('a damaged song is named and the rest still go in; the next zip too', async
     'Added 2 of 3 songs from “Tide”. “Lamp” is damaged in the zip, so download it again to get it.',
     'Cut.zip is damaged or didn’t finish downloading. Download it again, then add it here.']);
   assert.deepEqual(landed.good.map(z => z.album), ['Moon']);
+});
+
+// Runs `work` with the clock moving on a second at a time.
+async function waitingOut(t, work, max = 600){
+  t.mock.timers.enable({ apis: ['setInterval', 'Date'] });
+  let over = false;
+  const done = work().finally(() => { over = true; });
+  for(let s = 0; s < max && !over; s++){ for(let i = 0; i < 20; i++) await new Promise(r => setImmediate(r)); t.mock.timers.tick(1000); }
+  assert.ok(over, 'the import never finished');
+  await done;
+}
+const titled = title => raw => Buffer.from(raw).includes('TITLE=' + title);
+
+test('a song that never finishes is let go, and the rest still go in; adding the zip again gets it', async t => {
+  st.decodeHangs = titled('Lamp');
+  await waitingOut(t, () => addFiles([zipFile('Nala - Tide.zip', songs()), zipFile('Nala - Moon.zip', songs({ album: 'Moon' }, ['Reed']))]));
+  assert.deepEqual(titlesIn(), ['Salt', 'Rope', 'Reed']);
+  assert.deepEqual(landed.problems, ['Added 2 of 3 songs from “Tide”. 1 song didn’t finish, so add the zip again to get it.']);
+  st.decodeHangs = () => false;
+  await addFiles([zipFile('Nala - Tide.zip', songs())]);
+  assert.deepEqual([titlesIn(), landed.problems], [['Salt', 'Rope', 'Reed', 'Lamp'], []]);
+});
+
+test('two in a row that never finish end that zip, and nothing is waited for twice', async t => {
+  st.decodeHangs = () => true;
+  await waitingOut(t, () => addFiles([zipFile('Nala - Tide.zip', songs())]), 60);
+  assert.deepEqual([S.tracks.length, landed.good.length, landed.problems], [0, 0, ['“Tide” didn’t finish, so nothing was added. Add the zip again.']]);
+});
+
+test('a song the phone never finishes saving plays now and is named', async t => {
+  st.putHangs = rec => rec.tags.title === 'Salt';
+  await waitingOut(t, () => addFiles([zipFile('Nala - Tide.zip', songs())]));
+  assert.deepEqual(titlesIn(), TITLES);
+  assert.match(landed.problems[0], /Not saved .*“Salt”/);
+});
+
+test('a zip the phone can no longer read is not called damaged', async () => {
+  const gone = zipFile('Nala - Tide.zip', songs()), slice = gone.slice.bind(gone);
+  let reads = 0;
+  gone.slice = (...a) => { const b = slice(...a); if(++reads > 5) b.arrayBuffer = async () => { throw new DOMException('gone', 'NotReadableError'); }; return b; };
+  await addFiles([gone]);
+  assert.match(landed.problems.join(), /didn’t finish/);
+  assert.doesNotMatch(landed.problems.join(), /damaged/);
+});
+
+test('a second pick waits for the first, so the same zip twice adds each song once', async () => {
+  await Promise.all([addFiles([zipFile('Nala - Tide.zip', songs())]), addFiles([zipFile('Nala - Tide.zip', songs())])]);
+  assert.deepEqual(titlesIn(), TITLES);
+  assert.deepEqual(landed.problems, ['You already have “Tide”, so nothing was added.']);
+});
+
+test('loose songs: one that never finishes is named, and the rest go in', async t => {
+  st.decodeHangs = titled('Salt');
+  await waitingOut(t, () => addFiles(songs().map(([name, data]) => new File([data], name))));
+  assert.deepEqual(titlesIn(), ['Lamp', 'Rope']);
+  assert.match(said.notes.at(-1).msg, /^Imported 2 of 3\. Didn’t finish: .*Salt\.flac\. Add it again\.$/);
 });
 
 test('songs this device can\'t play: all of them, or the odd one', async () => {
@@ -235,9 +292,9 @@ test('which copy is better: lossless over lossy, then bits, then rate; lossy cop
 });
 
 test('every ending has its own plain sentence', () => {
-  const base = { file: 'a.zip', artist: 'Nala', album: 'Tide', added: 3, replaced: 0, broken: [], unplayable: [], tooLong: [], notSaved: [] };
+  const base = { file: 'a.zip', artist: 'Nala', album: 'Tide', added: 3, replaced: 0, broken: [], stalled: [], unplayable: [], tooLong: [], notSaved: [] };
   assert.equal(zipSentence(base), '');
-  for(const code of ['damaged', 'locked', 'empty', 'failed', 'format', 'have']) assert.ok(zipSentence({ ...base, code }), code);
+  for(const code of ['damaged', 'locked', 'empty', 'failed', 'format', 'have', 'unread']) assert.ok(zipSentence({ ...base, code }), code);
   assert.match(zipSentence({ ...base, tooLong: ['04 Long.flac'] }), /Too long .*“Long”/);
   assert.match(zipSentence({ ...base, notSaved: ['04 Last.flac'] }), /Not saved .*“Last”/);
   assert.equal(zipSummary([{ code: 'failed', file: 'b.zip' }]).good.length, 0);

@@ -20,8 +20,13 @@ export function wireImport(){
   $('#pickFolder').addEventListener('click', ()=> $('#folderFile').click());
   $('#tone').addEventListener('click', addTestTone);
   $('#tone2').addEventListener('click', addTestTone);
-  $('#file').addEventListener('change', e=> addFiles(e.target.files));
-  $('#folderFile').addEventListener('change', e=> addFiles(e.target.files));
+  // Cleared once its files are in, since a browser says nothing when the
+  // same file is picked twice in a row -- and not before, since a phone may
+  // drop its copy of a picked file with it.
+  ['#file', '#folderFile'].forEach(sel => $(sel).addEventListener('change', e => {
+    const input = e.target, picked = input.files;
+    addFiles(picked).finally(() => { if(input.files === picked) input.value = ''; });
+  }));
 
   // Drag-and-drop over the library route — the nearest web equivalent to
   // "Open in Miziki"/UIFileSharingEnabled, which have no web API (see

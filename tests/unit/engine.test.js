@@ -41,7 +41,7 @@ mock.module(new URL('../../src/player/clock.js', import.meta.url).href, {
 
 global.window = { AudioContext: function(){}, webkitAudioContext: function(){} };
 
-const { satCurve, buildGraph, routeSource, applyCharacter, applyWobbleRate, auditionStageAlone, auditionComparePure, releaseAudition, disconnectVinylChain, rebuildVinylChain } = await import('../../src/audio/engine.js');
+const { satCurve, buildGraph, decodeAudioFile, routeSource, applyCharacter, applyWobbleRate, auditionStageAlone, auditionComparePure, releaseAudition, disconnectVinylChain, rebuildVinylChain } = await import('../../src/audio/engine.js');
 const { S } = await import('../../src/state.js');
 const { makeupGainFor } = await import('../../src/audio/level-match.js');
 const { rotationHz, RPM_33, RPM_45 } = await import('../../src/record-art/format.js');
@@ -427,4 +427,15 @@ test('releaseAudition is a no-op when nothing is being audition-held', async () 
   n.tone.gain.lastTarget = 'sentinel';
   releaseAudition();
   assert.equal(n.tone.gain.lastTarget, 'sentinel');
+});
+
+// A song is read from its file while the sound is asleep: iOS leaves
+// resume() pending then, until a tap (docs/75_ZIP_IMPORT.md, ZI3).
+test('decodeAudioFile never waits for the live context to be running', async () => {
+  const seen = [];
+  globalThis.OfflineAudioContext = class { constructor(_ch, _len, rate){ seen.push(rate); } async decodeAudioData(raw){ return { raw }; } };
+  S.ctx = { sampleRate: 44100, state: 'interrupted', resume: () => new Promise(() => {}) };
+  const out = await Promise.race([decodeAudioFile('song'), new Promise(r => setTimeout(() => r('stuck'), 50))]);
+  assert.deepEqual([out, seen], [{ raw: 'song' }, [44100]]);
+  delete globalThis.OfflineAudioContext;
 });
