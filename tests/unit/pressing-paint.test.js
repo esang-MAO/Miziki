@@ -287,10 +287,10 @@ function paintEffectPixels(def, size, seed){
   return ctx.out.img;
 }
 
-test('RP1 + PS1: all 37 swirl, smoke, cloud, galaxy and Aurora pressings paint', () => {
+test('RP1 + PC1: all 43 swirl, smoke, cloud, galaxy and Aurora pressings paint', () => {
   const counts = {};
   for(const [, d] of RP1) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
-  assert.deepEqual(counts, { swirl: 15, smoke: 7, cloud: 7, galaxy: 7, aurora: 1 });
+  assert.deepEqual(counts, { swirl: 15, smoke: 9, cloud: 9, galaxy: 9, aurora: 1 });
   for(const [id, def] of RP1){
     assert.ok(paint.paints(def), id);
     const img = paintEffectPixels(def, 40, paint.seedFrom(id));
@@ -408,9 +408,9 @@ test('RP1: variantBackground() uses the painted pressing, and keeps today\'s CSS
 
 const BURSTS = Object.entries(VARIANT_DEFS).filter(([, d]) => d.pattern === 'burst');
 
-test('RP2 + PS1: all seven bursts paint, as JPEGs at the splatter sizes', () => {
-  assert.deepEqual(BURSTS.map(([id]) => id).sort(), ['cobalt-burst', 'emerald-burst', 'indigo-burst', 'rose-burst',
-    'saffron-burst', 'tyrian-burst', 'vermilion-burst']);
+test('RP2 + PC1: all nine bursts paint, as JPEGs at the splatter sizes', () => {
+  assert.deepEqual(BURSTS.map(([id]) => id).sort(), ['cobalt-burst', 'emerald-burst', 'indigo-burst', 'pear-burst', 'rose-burst',
+    'saffron-burst', 'seafoam-burst', 'tyrian-burst', 'vermilion-burst']);
   let px = 0;
   paint.setCanvasMaker(() => { const cv = fakeCanvas(); return new Proxy(cv, { set(t, k, v){ if(k === 'width') px = v; t[k] = v; return true; } }); });
   for(const [id, def] of BURSTS){
@@ -485,10 +485,10 @@ function zonePixels(def, size, seed, opts){
 const px = (img, fx, fy) => { const S = img.width, x = Math.round(fx * (S - 1)), y = Math.round(fy * (S - 1)), o = (y * S + x) * 4; return [img.data[o], img.data[o + 1], img.data[o + 2]]; };
 const near = (p, hex, tol = 24) => { const [r, g, b] = paint.parseColor(hex); return Math.abs(p[0] - r) <= tol && Math.abs(p[1] - g) <= tol && Math.abs(p[2] - b) <= tol; };
 
-test('RP3 + PS1: all 38 split, tri-split, pinwheel, ring, core and target pressings paint as opaque JPEGs', () => {
+test('RP3 + PC1: all 60 split, tri-split, pinwheel, ring, core and target pressings paint as opaque JPEGs', () => {
   const counts = {};
   for(const [, d] of ZONED) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
-  assert.deepEqual(counts, { split: 10, 'tri-split': 8, pinwheel: 8, ring: 5, core: 4, target: 3 });
+  assert.deepEqual(counts, { split: 10, 'tri-split': 10, pinwheel: 10, ring: 10, core: 10, target: 10 });
   for(const [id, def] of ZONED){
     assert.ok(paint.paints(def), id);
     const img = zonePixels(def, 48, paint.seedFrom(id));
@@ -586,9 +586,11 @@ function clearSolidPixels(def, size, seed, night){
   return ctx.out.img;
 }
 
-test('RP4: the 12 see-through solids paint with clear pixels, as PNGs', () => {
-  assert.deepEqual(CLEAR.map(([id]) => id).sort(), ['aquamarine', 'bone', 'caramel', 'cobalt', 'emerald', 'prussian',
-    'rose', 'smoke', 'turquoise', 'umber', 'verdigris', 'viridian']);
+test('RP4 + PC1: the 31 see-through solids paint with clear pixels, as PNGs', () => {
+  assert.deepEqual(CLEAR.map(([id]) => id).sort(), ['absinthe', 'aquamarine', 'aster', 'bone', 'caramel', 'cerulean',
+    'cobalt', 'copper', 'emerald', 'frost', 'iris', 'jade', 'lagoon', 'larkspur', 'lilac', 'magenta', 'orchid',
+    'peacock', 'pearl', 'prussian', 'raspberry', 'rose', 'sap', 'seafoam', 'smoke', 'spearmint', 'turquoise',
+    'umber', 'verdigris', 'viridian', 'wisteria']);
   for(const [id, def] of CLEAR){
     assert.ok(paint.paints(def), id);
     const img = clearSolidPixels(def, 48, paint.seedFrom(id));
@@ -601,7 +603,7 @@ test('RP4: the 12 see-through solids paint with clear pixels, as PNGs', () => {
 
 test('RP4: the opaque solids and Jet are not painted, and keep today\'s flat fill', () => {
   const opaque = SOLIDS.filter(([, d]) => d.finish !== 'translucent');
-  assert.equal(opaque.length, 29);
+  assert.equal(opaque.length, 90);
   assert.ok(opaque.some(([id]) => id === 'jet'));
   for(const [id, def] of opaque){
     assert.equal(paint.paints(def), false, id);
@@ -763,10 +765,10 @@ function ps1Pixels(def, size, seed, opts){
   return ctx.out;
 }
 
-test('PS1: the 32 pressings in the six new techniques are effects, at their counts', () => {
+test('PS1 + PC1: the 60 pressings in PS1\'s six techniques are effects, at their counts', () => {
   const counts = {};
   for(const [, d] of PS1) counts[d.pattern] = (counts[d.pattern] || 0) + 1;
-  assert.deepEqual(counts, { quad: 6, butterfly: 6, haze: 6, spiral: 4, corona: 6, 'speckle-split': 4 });
+  assert.deepEqual(counts, { quad: 10, butterfly: 10, haze: 10, spiral: 10, corona: 10, 'speckle-split': 10 });
   for(const [id, d] of PS1) assert.equal(d.family, 'effects', id);
 });
 

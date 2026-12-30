@@ -68,23 +68,38 @@ test('CR7 catalogue: every solid/effect has a band, jet/rares/zoetropes/signs do
 
 // PX3 (docs/48_PRESSINGS_REDESIGN.md): four new marbles, two uncommon and
 // two scarce, took the effects from 54 (24/22/8) to 58 (24/24/10).
-test('PS3 catalogue: counts hold (20/14/6 solids, 58/60/24 effects, 8 rare, 9 zoetrope, 26 signs, 24 Kongo = 249)', () => {
+// PC1 (docs/76_PRESSINGS_388.md): 80 more solids and 58 more effects.
+test('PC1 catalogue: counts hold (60/42/18 solids, 86/80/34 effects, 8 rare, 9 zoetrope, 26 signs, 24 Kongo = 387)', () => {
   const countBand = (defs, band) => defs.filter(d => d.band === band).length;
-  assert.equal(SOLID_DEFS.length, 40);
-  assert.equal(countBand(SOLID_DEFS, 'common'), 20);
-  assert.equal(countBand(SOLID_DEFS, 'uncommon'), 14);
-  assert.equal(countBand(SOLID_DEFS, 'scarce'), 6);
-  assert.equal(EFFECT_DEFS.length, 142);
-  assert.equal(countBand(EFFECT_DEFS, 'common'), 58);
-  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 60);
-  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 24);
+  assert.equal(SOLID_DEFS.length, 120);
+  assert.equal(countBand(SOLID_DEFS, 'common'), 60);
+  assert.equal(countBand(SOLID_DEFS, 'uncommon'), 42);
+  assert.equal(countBand(SOLID_DEFS, 'scarce'), 18);
+  assert.equal(EFFECT_DEFS.length, 200);
+  assert.equal(countBand(EFFECT_DEFS, 'common'), 86);
+  assert.equal(countBand(EFFECT_DEFS, 'uncommon'), 80);
+  assert.equal(countBand(EFFECT_DEFS, 'scarce'), 34);
   assert.equal(RARE_DEFS.length, 8);
   assert.equal(ZOETROPE_DEFS.length, 9);
   assert.equal(SIGN_DEFS.length, 26);
   assert.equal(KONGO_DEFS.length, 24);
-  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length + SIGN_DEFS.length + KONGO_DEFS.length, 249);
-  // with Jet, the chart is 250
-  assert.equal(Object.keys(VARIANT_DEFS).length, 250);
+  assert.equal(SOLID_DEFS.length + EFFECT_DEFS.length + RARE_DEFS.length + ZOETROPE_DEFS.length + SIGN_DEFS.length + KONGO_DEFS.length, 387);
+  // with Jet, the chart is 388
+  assert.equal(Object.keys(VARIANT_DEFS).length, 388);
+});
+
+test('PC1 catalogue: no two drawn pressings share a name, and every solid sits with its own family', () => {
+  const names = [VARIANT_DEFS.jet, ...SOLID_DEFS, ...EFFECT_DEFS].map(d => d.name.toLowerCase());
+  assert.equal(new Set(names).size, names.length);
+  // the chart lists solids in catalogue order, so a family must be one run
+  const runs = SOLID_DEFS.map(d => d.family).filter((f, i, all) => f !== all[i - 1]);
+  assert.equal(new Set(runs).size, runs.length, 'a family is split: ' + runs.join(', '));
+});
+
+test('PC1 catalogue: every technique has at least nine effects', () => {
+  const by = {};
+  for(const d of EFFECT_DEFS) by[d.pattern] = (by[d.pattern] || 0) + 1;
+  for(const [pattern, n] of Object.entries(by)) assert.ok(n >= 9, pattern + ' has ' + n);
 });
 
 test('CR7 draw: the same album always lands on the same variant', () => {
