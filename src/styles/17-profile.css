@@ -66,6 +66,30 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
 .listening-spun-name{font-size:var(--fs-caption);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 .listening-nav-link{margin-top:var(--sp-2)}
 
+/* docs/77_SEASON_GROOVE.md: the season as one groove (src/profile/
+   season-groove.js). It sits on the page itself, no card around it, and
+   the season's verdict is the line above it. */
+.listening-verdict{text-align:center}
+.season-groove{margin-top:var(--sp-2)}
+.season-groove-disc{position:relative;width:min(100%,420px);aspect-ratio:1;margin:0 auto}
+/* pan-y: up and down still scroll the page, sideways slides along the groove */
+.season-groove-ring{position:absolute;inset:0;border-radius:50%;touch-action:pan-y pinch-zoom;cursor:pointer;
+  -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.season-groove-ring svg{display:block;width:100%;height:100%;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.season-groove-lines{stroke-width:1.5;transition:opacity .2s}
+.season-groove.sliding .season-groove-lines{opacity:.42}
+.season-groove-tail{stroke:var(--paper)}
+.season-groove-picked{stroke-width:9.5}
+.season-groove-label{position:absolute;left:50%;top:50%;width:25.7%;aspect-ratio:1;transform:translate(-50%,-50%);
+  border-radius:50%;overflow:hidden;box-shadow:var(--sh-1)}
+.season-groove-label img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+/* room for a name, an artist and a line, so nothing below moves while you slide */
+.season-groove-now{min-height:76px;margin-top:var(--sp-3);text-align:center}
+.season-groove-now > *{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.season-groove-now b{font-family:var(--display);font-weight:600;font-size:var(--fs-title);line-height:var(--lh-title)}
+.season-groove-now span{font-size:var(--fs-body);line-height:var(--lh-body);color:var(--muted)}
+.season-groove-when i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%}
+
 .listening-divider{border-top:1px solid var(--line);margin:28px 0 0}
 
 /* "Played through": UN13 point 2 moved this off the mono whitelist --
@@ -98,7 +122,8 @@ button.profile-section .profile-section-head{border-bottom:0;padding-bottom:0;ma
 .settings-link-value{font-size:var(--fs-caption);font-weight:400;color:var(--muted)}
 
 /* DA5 (docs/DAY_ARC.md, docs/design/day-arc/README.md "Listening
-   rhythm"): the profile-home card — a 7-wedge phase ring (a plain CSS
+   rhythm"): a friend's shared rhythm card, the only place the ring is
+   still drawn (docs/77_SEASON_GROOVE.md) — a 7-wedge phase ring (a plain CSS
    conic-gradient, see src/profile/rhythm-card.js's own comment on why
    this isn't a literal 24-hour/one-bar-per-hour clock), a legend, the
    verdict, and "a record for each phase" rows. QC3 (docs/24_QUIET_COUNTS.md)

@@ -1,43 +1,19 @@
-/* ================= listening rhythm card (DA5, docs/DAY_ARC.md; windowed RF22) =================
-   renderRhythmCard() is the local half — a read-only stat card on this
-   device's own profile, built from a rolling window over
-   S.phasePlayCountsByDay (the ring/verdict, RF22's "a season") plus
-   lifetime S.albumPhaseCounts (the per-phase "best record" list, left
-   unwindowed — see sundown/rhythm.js's own header comment for why).
-   Both are counted by the real clock only, src/history/played.js's
-   incrementTrackPlay() via sundown/solar.js's realDayPosition() — see
-   that file's own header comment for why Preview the day can never
-   affect either. Visible to everyone, signed in or not, the same way the
-   rest of the profile's local stats already are — the *sharing* switch
-   (Privacy screen, src/profile/privacy.js) is the social-only half, kept
-   separate.
+/* ================= listening rhythm (DA5, docs/DAY_ARC.md; windowed RF22) =================
+   What the Listening screen and a friend's crate say about when a listener
+   plays: the time-of-day colours, the season's one-line verdict
+   (seasonVerdict()), the "record for each part of the day" list
+   (renderBestPerPhaseList()), and a friend's shared ring.
 
-   renderSharedRhythmCard(), at the bottom of this file, is the other
-   half: a friend's own already-shared snapshot (src/social/screens/
-   friend-store.js), built from the same ring/legend/verdict primitives
-   but over a plain {verdict, shares} payload — never raw plays, and
-   never a "best record" list, since neither is ever part of what gets
-   shared in the first place (src/sync/backup.js's buildRhythmPayload()).
+   The season's own ring, percentages and play count are gone from the
+   Listening screen (docs/77_SEASON_GROOVE.md): profile/season-groove.js
+   draws the season there now. The ring lives on only in
+   renderSharedRhythmCard(), a friend's already-shared {verdict, shares}
+   snapshot, which has no records to draw a groove from (src/sync/backup.js's
+   buildRhythmPayload()).
 
-   screens.js's own header comment ("no locked slots, no progress bars,
-   no 'X more until Y'" — PROFILE spec §1) is deliberately not followed
-   for this one card: DA5's own instruction explicitly asks for "a dashed
-   locked-state card ('12 of 20 plays')" below the 20-play gate, the same
-   kind of later-step-overrides-an-earlier-default pattern DA3 already
-   used when it superseded D2's own "Light keeps its static sky tokens"
-   rule.
-
-   docs/design/day-arc/README.md's own "Listening rhythm" component calls
-   for a true 24-hour, one-bar-per-hour radial clock and "a record for
-   each hour." Neither is backed by anything S.phasePlayCounts/
-   S.albumPhaseCounts actually track — both are tallied per *phase* (seven
-   buckets), not per hour, per DA5's own point 1. Building an hourly model
-   would mean inventing data this step never asked for; the trim here —
-   a 7-wedge phase ring (still genuinely radial, via a plain CSS
-   conic-gradient, not flattened to a bar chart) and "a record for each
-   phase" instead of each hour — is the same deliberate, documented
-   scope trim this engagement already made for DA1's schematic
-   (non-animated) night moon and DA2's skipped drift sparkline. */
+   The verdict is counted from S.phasePlayCountsByDay over the season on
+   screen, by the real clock only (src/history/played.js's
+   incrementTrackPlay()), so previewing the day never moves it. */
 import { S } from '../state.js';
 import { el } from '../util/dom.js';
 import {
@@ -68,24 +44,14 @@ export const PHASE_COLOR = {
   afternoon: '#D9C7A0', golden: '#F2B35C', twilight: '#FF9E2C',
 };
 
-// CR8 (docs/13_CRATE.md point 2): "light phase chips use the secondaries
-// with cream text, not the dark-mode pastels" -- this is the one surface
-// that comment above says had never acted on the README's own light-
-// theme instruction. The ring segments/legend dots are the "chip" here;
-// each of the seven phases maps onto one of the four secondaries (00-base
-// .css's own --prussian/--verdigris/--puce/--olive(-deep)/--warm-grey),
-// reused rather than given a seventh distinct hue, since the README
-// names only four for this whole family. Hex literals, not var(...) --
-// a CSS custom property can't be read back into a JS string here the way
-// it can be assigned to an element's own style, and these seven values
-// have to go straight into a conic-gradient() string. The adjacent
-// legend label text stays on the page background, not drawn over the
-// dot itself, so "cream text" doesn't carry over to it -- there is no
-// chip-with-text surface in this component for that half of the
-// instruction to land on.
-const PHASE_COLOR_LIGHT = {
-  night: '#2B5586', dawn: '#7E555A', morning: '#2B5586', midday: '#6B6A3A',
-  afternoon: '#6B6A3A', golden: '#7E555A', twilight: '#3E3D22',
+// Light's own seven (docs/77_SEASON_GROOVE.md): it had four colours for the
+// seven times of day, fine for a ring that names each one beside it, but
+// night and morning would be the same groove. Each keeps its dark twin's
+// hue and clears 3:1 on light's darkest sky (tests/unit/season-groove.test.js).
+// Hex, not var(): these go into a conic-gradient() string and SVG strokes.
+export const PHASE_COLOR_LIGHT = {
+  night: '#5A4A94', dawn: '#A64B6A', morning: '#22718C', midday: '#7A736A',
+  afternoon: '#7C6A2E', golden: '#A8650F', twilight: '#B4451C',
 };
 
 function isLightTheme(){
@@ -103,7 +69,7 @@ function isLightTheme(){
   }catch(_e){ return false; }
 }
 
-function phaseColors(){
+export function phaseColors(){
   return isLightTheme() ? PHASE_COLOR_LIGHT : PHASE_COLOR;
 }
 
@@ -147,11 +113,7 @@ function recordRow(phase, albumId){
   return row;
 }
 
-// Shared by both renderRhythmCard() (this device's own full card) and
-// renderSharedRhythmCard() (a friend's shared snapshot) — the ring +
-// legend + verdict are identical either way; only what goes in the
-// ring's own centre, and whether a "record per phase" list follows,
-// differ between the two.
+// The ring, its legend and the verdict: a friend's shared snapshot only.
 function buildCard(verdict, shares, centerLines){
   const card = el('div', 'rhythm-card');
   card.appendChild(el('div', 'rhythm-card-head', 'Listening rhythm'));
@@ -173,28 +135,13 @@ function buildCard(verdict, shares, centerLines){
   return card;
 }
 
-// Called from profile/screens.js's Listening screen (renderListeningScreen,
-// GS9 docs/30_GROOVES_AND_SHELF.md point 2) — host is a plain container,
-// cleared and rebuilt on every render the same way every other profile
-// section already is. `offset` is the screen's own season-nav position
-// (0 = current, negative = `-offset` calendar seasons back, GS9 point 1)
-// -- offset 0 keeps RF22's original rolling-90-day window verbatim;
-// anything else reads seasonAtOffset()'s exact calendar span instead,
-// summing whatever day buckets haven't aged into S.seasonSummaries yet
-// with that summary's own already-folded totals (sundown/rhythm.js).
-//
-// RF22 (docs/12_REFINE.md, "words that invite", point 3): "listening
-// rhythm as a season" — windowed, not a lifetime total, so the 20-play
-// gate below is also a 20-plays-*that season* gate: a season with too
-// few plays reads as not enough yet (GS9 point 5). QC3 (docs/
-// 24_QUIET_COUNTS.md): below the gate, nothing is drawn at all — no
-// locked card, no "N of 20 plays" progress line. The card appears,
-// complete, the moment there's enough data. GS9 point 3 moved the old
-// per-phase "best record" list (renderBestPerPhaseList() below) out of
-// this card into its own, not-season-scoped place on the screen -- this
-// function now only ever builds the ring/legend/verdict.
-export function renderRhythmCard(host, offset = 0){
-  host.innerHTML = '';
+// The season's verdict in a sentence, or '' for a season with fewer than 20
+// counted plays (QC3, docs/24_QUIET_COUNTS.md: nothing is drawn below the
+// gate). `offset` is the Listening screen's own ‹ › position (GS9,
+// docs/30_GROOVES_AND_SHELF.md): 0 is RF22's rolling 90 days, anything else
+// the calendar season that many back, its day buckets still in range summed
+// with what has already been folded into S.seasonSummaries.
+export function seasonVerdict(offset = 0){
   let counts;
   if(offset === 0){
     counts = windowedPhaseCounts(S.phasePlayCountsByDay, Date.now(), RHYTHM_WINDOW_DAYS);
@@ -204,17 +151,13 @@ export function renderRhythmCard(host, offset = 0){
     counts = mergeCounts(sumBucketsInRange(S.phasePlayCountsByDay, season.startMs, season.endMs), summary);
   }
   const { total, shares } = computeRhythmShares(counts);
-  if(total < RHYTHM_MIN_PLAYS) return;
-
-  host.appendChild(buildCard(rhythmVerdictLabel(shares), shares,
-    [['b', String(total)], ['span', total === 1 ? 'play' : 'plays']]));
+  return total < RHYTHM_MIN_PLAYS ? '' : rhythmVerdictLabel(shares);
 }
 
 // GS9 point 3: "a record for each part of the day (existing
 // bestAlbumPerPhase, phases with plays only)" — lifetime S.albumPhaseCounts,
-// never windowed/season-scoped (see this file's own header comment for
-// why), shown "below a divider" on the Listening screen rather than
-// inside the season ring card above. Returns false when there's nothing
+// never windowed/season-scoped, shown "below a divider" on the Listening
+// screen. Returns false when there's nothing
 // to show (no phase has a best album yet) so the caller can skip the
 // divider too, the same "skip the row entirely" shape storeLastSpunRow()
 // uses elsewhere.

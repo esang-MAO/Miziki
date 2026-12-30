@@ -24,14 +24,11 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
 globalThis.document = { createElement(){ return fakeEl(); } };
 
 const { S } = await import('../../src/state.js');
-const { renderRhythmCard, renderSharedRhythmCard, renderBestPerPhaseList } = await import('../../src/profile/rhythm-card.js');
+const { seasonVerdict, renderSharedRhythmCard, renderBestPerPhaseList } = await import('../../src/profile/rhythm-card.js');
 const { dayKeyFor, seasonAtOffset } = await import('../../src/sundown/rhythm.js');
 
-// RF22 (docs/12_REFINE.md, "words that invite", point 3): renderRhythmCard
-// now reads a rolling window over S.phasePlayCountsByDay rather than the
-// lifetime S.phasePlayCounts — every test below seeds "today's" bucket
-// instead, so the windowing itself (already covered on its own in
-// tests/unit/rhythm.test.js) isn't what's under test here.
+// Every verdict test seeds "today's" bucket: the rolling window itself is
+// covered in tests/unit/rhythm.test.js.
 const TODAY = dayKeyFor(Date.now());
 function seedToday(counts){ S.phasePlayCountsByDay = { [TODAY]: counts }; }
 
@@ -56,58 +53,29 @@ function reset(){
   S.seasonSummaries = {};
 }
 
-// QC3 (docs/24_QUIET_COUNTS.md): below the gate, nothing is drawn at all
-// -- no locked card, no "N of 20 plays" progress line.
-test('below the 20-play gate renders nothing at all -- no locked card, no ring', () => {
+// QC3 (docs/24_QUIET_COUNTS.md): below the gate, nothing is said at all.
+test('seasonVerdict: nothing below 20 counted plays, a sentence from 20 on', () => {
   reset();
-  seedToday({ night: 12 });
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(host.childNodes.length, 0);
-  assert.equal(findAll(host, 'rhythm-ring').length, 0);
-});
-
-test('exactly at the gate (20) renders the full card', () => {
-  reset();
+  seedToday({ night: 19 });
+  assert.equal(seasonVerdict(), '');
   seedToday({ night: 20 });
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(findAll(host, 'rhythm-ring').length, 1);
+  assert.equal(seasonVerdict(), 'Lately, mostly after dark');
 });
 
-test('the legend has one row per phase with a nonzero share, and the ring centre shows the total', () => {
+test('seasonVerdict: names the time of day that leads', () => {
   reset();
-  seedToday({ night: 15, morning: 10 });   // total 25, two nonzero phases
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(findAll(host, 'rhythm-legend-row').length, 2);
-  const pcts = findAll(host, 'rhythm-legend-pct').map(e => e.textContent).sort();
-  assert.deepEqual(pcts, ['40%', '60%']);
-  const center = findAll(host, 'rhythm-ring-center')[0];
-  assert.equal(center.childNodes[0].textContent, '25');
-  assert.equal(center.childNodes[1].textContent, 'plays');
+  seedToday({ golden: 30, morning: 4 });
+  assert.equal(seasonVerdict(), 'Lately, leaning golden hour');
 });
 
-test('the verdict reflects the dominant phase, in RF22\'s "a season" phrasing', () => {
+test('seasonVerdict: a play outside the 90-day window is not counted', () => {
   reset();
-  seedToday({ golden: 30 });
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(findAll(host, 'rhythm-verdict')[0].textContent, 'Lately, leaning golden hour');
-});
-
-test('a play outside the 90-day window is not counted -- a stale season renders nothing again', () => {
-  reset();
-  const stale = dayKeyFor(new Date(Date.now() - 200 * 24 * 60 * 60 * 1000));
-  S.phasePlayCountsByDay = { [stale]: { night: 30 } };
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(host.childNodes.length, 0);
-  assert.equal(findAll(host, 'rhythm-ring').length, 0);
+  S.phasePlayCountsByDay = { [dayKeyFor(new Date(Date.now() - 200 * 24 * 60 * 60 * 1000))]: { night: 30 } };
+  assert.equal(seasonVerdict(), '');
 });
 
 // GS9 (docs/30_GROOVES_AND_SHELF.md point 3): the per-phase "best record"
-// list moved out of renderRhythmCard() itself into its own function,
+// list is its own function,
 // shown separately ("below a divider, not season-scoped") on the
 // Listening screen -- these two tests now target that function directly.
 test('renderBestPerPhaseList: a record row renders only for phases with a resolvable best album, using S.albumDisplay', () => {
@@ -135,49 +103,22 @@ test('renderBestPerPhaseList: no plays at all for any album returns false and re
   assert.equal(findAll(host, 'rhythm-records').length, 0);
 });
 
-test('renderRhythmCard no longer renders any record row itself -- that moved to renderBestPerPhaseList', () => {
-  reset();
-  seedToday({ night: 25 });
-  S.albumPhaseCounts = { alb1: { night: 5 } };
-  S.albumDisplay = { alb1: { name: 'Night Album', artist: '', art: null } };
-  const host = fakeEl();
-  renderRhythmCard(host);
-  assert.equal(findAll(host, 'rhythm-record-row').length, 0);
-  assert.equal(findAll(host, 'rhythm-records').length, 0);
-});
-
-// ================= renderRhythmCard with a nonzero offset (GS9, docs/30_GROOVES_AND_SHELF.md point 1-2) =================
-test('offset reads a past calendar season from day buckets still in range', () => {
+// ================= seasonVerdict with an offset (GS9, docs/30_GROOVES_AND_SHELF.md point 1-2) =================
+test('seasonVerdict: an offset reads that calendar season, day buckets and folded summary together', () => {
   reset();
   const season = seasonAtOffset(Date.now(), 1);   // the one calendar season before this one
   const midSeason = dayKeyFor(season.startMs + 24 * 60 * 60 * 1000);
-  S.phasePlayCountsByDay = { [midSeason]: { golden: 25 } };
-  const host = fakeEl();
-  renderRhythmCard(host, -1);
-  assert.equal(findAll(host, 'rhythm-ring').length, 1);
-  assert.equal(findAll(host, 'rhythm-verdict')[0].textContent, 'Lately, leaning golden hour');
+  S.phasePlayCountsByDay = { [midSeason]: { night: 4 } };
+  assert.equal(seasonVerdict(-1), '', 'four plays on their own are under the gate');
+  S.seasonSummaries = { [season.key]: { phases: { night: 18 } } };   // 18 + 4 = 22
+  assert.equal(seasonVerdict(-1), 'Lately, mostly after dark');
 });
 
-test('offset also reads an already-folded S.seasonSummaries entry, merged with any remaining day buckets', () => {
+test('seasonVerdict: another season\'s plays never leak in', () => {
   reset();
   const season = seasonAtOffset(Date.now(), 1);
-  S.seasonSummaries = { [season.key]: { phases: { night: 18 } } };
-  const midSeason = dayKeyFor(season.startMs + 24 * 60 * 60 * 1000);
-  S.phasePlayCountsByDay = { [midSeason]: { night: 4 } };   // 18 + 4 = 22, past the gate
-  const host = fakeEl();
-  renderRhythmCard(host, -1);
-  assert.equal(findAll(host, 'rhythm-ring').length, 1);
-  const center = findAll(host, 'rhythm-ring-center')[0];
-  assert.equal(center.childNodes[0].textContent, '22');
-});
-
-test('a day bucket outside the requested season is not counted', () => {
-  reset();
-  const season = seasonAtOffset(Date.now(), 1);
-  S.phasePlayCountsByDay = { [dayKeyFor(Date.now())]: { night: 99 } };   // this season, not the one asked for
-  const host = fakeEl();
-  renderRhythmCard(host, -1);
-  assert.equal(host.childNodes.length, 0, 'a different season\'s own plays never leak into this one; ' + season.key + ' stays empty');
+  S.phasePlayCountsByDay = { [dayKeyFor(new Date(season.startMs - 40 * 24 * 60 * 60 * 1000))]: { night: 99 } };
+  assert.equal(seasonVerdict(-1), '');
 });
 
 // ================= renderSharedRhythmCard (a friend's own shared snapshot) =================
