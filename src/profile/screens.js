@@ -9,7 +9,8 @@ import { opensInCrate } from './opens-in-crate.js';
 // The Records screen (All / Pressings) — the Collection screen and the
 // pressing chart moved there; see records.js's own header.
 import { renderRecordsScreen } from './records.js';
-import { renderRhythmCard, renderBestPerPhaseList } from './rhythm-card.js';
+import { seasonVerdict, renderBestPerPhaseList, phaseColors } from './rhythm-card.js';
+import { grooveEntries, seasonGroove } from './season-groove.js';
 import { renderSocialSettingsScreen } from './settings.js';
 import { wirePrivacyLink } from './privacy-link.js';
 import { legalLinksRow } from './legal-links.js';
@@ -460,8 +461,7 @@ function renderPlaybackScreen(body){
 
 // GS9 (docs/30_GROOVES_AND_SHELF.md): the season a given ‹ › position names
 // -- 0 is the current rolling-90-day window (unchanged from RF22/QC2: the
-// same window renderRhythmCard()'s own offset-0 branch and the Share
-// season button already read), a negative offset is that many calendar
+// same window seasonVerdict()'s own offset-0 branch reads), a negative offset is that many calendar
 // seasons back (sundown/rhythm.js's seasonAtOffset()), merging whatever of
 // that season's day buckets haven't aged into S.seasonSummaries yet with
 // the summary itself. S.playedThrough is filtered by entry.at against the
@@ -630,8 +630,8 @@ function playedThroughRow(entry){
 // store-header is already showing.
 //
 // GS9 (docs/30_GROOVES_AND_SHELF.md): reworked around S.profileView.
-// seasonOffset's own ‹ › browsing -- the season-scoped ring/verdict, Most
-// spun and Played through (point 2) swap with the season; the per-phase
+// seasonOffset's own ‹ › browsing -- the season's verdict, its groove
+// (docs/77_SEASON_GROOVE.md) and Most spun swap with the season; the per-phase
 // "record for each part of the day" and the two Share buttons, below a
 // divider (point 3), stay lifetime/unwindowed regardless of which season
 // is showing. Point 4: the old Achievements grid (metals live on the
@@ -686,14 +686,24 @@ function renderListeningScreen(body){
   header.appendChild(fwdBtn);
   wrap.appendChild(header);
 
-  // DA5 (docs/DAY_ARC.md): local to this device, visible regardless of
-  // sign-in state. The *sharing* switch is the social-only half (Privacy
-  // screen, src/profile/privacy.js) and stays separate. QC rule (point 5):
-  // below the 20-play gate, renderRhythmCard() itself renders nothing --
-  // Most spun/Played through below show regardless, per that same point.
-  const rhythmHost = el('div', null);
-  wrap.appendChild(rhythmHost);
-  renderRhythmCard(rhythmHost, offset);
+  // docs/77_SEASON_GROOVE.md: the season as one groove, in place of the
+  // ring, its percentages and play count, and the four-row Played through
+  // list. Local to this device, visible regardless of sign-in state; the
+  // *sharing* switch (Privacy screen, src/profile/privacy.js) is separate.
+  const verdict = seasonVerdict(offset);
+  if(verdict) wrap.appendChild(el('p','rhythm-verdict listening-verdict', verdict));
+  const played = grooveEntries(season.playedThrough);
+  if(played.length){
+    wrap.appendChild(seasonGroove(played, {
+      colors: phaseColors(),
+      caption: playedThroughLine,
+      opens: (node, entry) => { const d = S.albumDisplay[entry.albumId] || {}; return opens(node, entry.albumId, d.name || entry.albumId, d.artist); },
+    }));
+    wrap.appendChild(navLink('All of ' + season.whole + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
+  } else {
+    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
+    wrap.appendChild(empty);
+  }
 
   const spunSection = el('div','profile-section');
   const spunHead = el('div','profile-section-head'); spunHead.appendChild(el('span', null, 'Most spun'));
@@ -714,23 +724,6 @@ function renderListeningScreen(body){
   spunSection.appendChild(navLink('Top songs ›', ()=>{ S.profileView.screen = 'topSongs'; renderProfile(); }));
   wrap.appendChild(spunSection);
 
-  const playedSection = el('div','profile-section');
-  const playedHead = el('div','profile-section-head'); playedHead.appendChild(el('span', null, 'Played through'));
-  playedSection.appendChild(playedHead);
-  const playedList = season.playedThrough.slice().sort((a, b) => b.at - a.at);
-  if(playedList.length){
-    const ul = el('ul','tracklist listening-played-list');
-    playedList.slice(0, 4).forEach(entry => ul.appendChild(playedThroughRow(entry)));
-    playedSection.appendChild(ul);
-    if(playedList.length > 4){
-      playedSection.appendChild(navLink('All of ' + season.whole + ' ›', ()=>{ S.profileView.screen = 'playedThrough'; renderProfile(); }));
-    }
-  } else {
-    const empty = el('div','profile-empty'); empty.appendChild(el('p', null, 'Nothing played through ' + season.during + '.'));
-    playedSection.appendChild(empty);
-  }
-  wrap.appendChild(playedSection);
-
   // ---- below a divider: not season-scoped (point 3) ----
   wrap.appendChild(el('div','listening-divider'));
 
@@ -750,7 +743,7 @@ function renderListeningScreen(body){
 }
 
 // GS9 point 2: "All of [season] ›" -- the full season's played-through
-// log, past the home screen's own 4-row preview. Reads the same
+// log as a list, a tap from the groove on the Listening screen. Reads the same
 // S.profileView.seasonOffset the Listening screen left behind (not reset
 // on this sub-screen's own entry, unlike storeListeningRow()'s reset on a
 // fresh entry into Listening itself), so it always lists the season the

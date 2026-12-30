@@ -109,11 +109,20 @@ mock.module(new URL('../../src/profile/records.js', import.meta.url).href, {
 });
 mock.module(new URL('../../src/profile/rhythm-card.js', import.meta.url).href, {
   namedExports: {
-    renderRhythmCard(host, offset){ rhythmCalls.push({host, offset}); },
-    // GS9: the per-phase "best record" list, now its own call (split off
-    // renderRhythmCard) -- this file's own tests only care it's invoked,
+    seasonVerdict(offset){ rhythmCalls.push({offset}); return 'Lately, leaning golden hour'; },
+    phaseColors(){ return {}; },
+    // GS9: the per-phase "best record" list, its own call -- this file's
+    // own tests only care it's invoked,
     // not what it draws (rhythm-card.test.js covers that directly).
     renderBestPerPhaseList(){ return false; },
+  },
+});
+// season-groove.js has its own coverage in tests/unit/season-groove.test.js.
+const grooveCalls = [];
+mock.module(new URL('../../src/profile/season-groove.js', import.meta.url).href, {
+  namedExports: {
+    grooveEntries(entries){ return entries; },
+    seasonGroove(entries, opts){ grooveCalls.push({entries, opts}); return el('div', 'season-groove'); },
   },
 });
 mock.module(new URL('../../src/profile/settings.js', import.meta.url).href, {
@@ -266,6 +275,7 @@ function resetProfileState(){
   resetProfileHosts();
   storefrontCalls.length = 0;
   rhythmCalls.length = 0;
+  grooveCalls.length = 0;
   S.profileView.screen = 'home';
   S.profileView.from = null;
   S.profileView.seasonOffset = 0;
@@ -277,7 +287,7 @@ function resetProfileState(){
 // RF11 (docs/12_REFINE.md, "Profile is your crate") moved the rhythm card
 // off the home screen onto the new routed Listening sub-screen (reached
 // from storeListeningRow(), mocked away above as part of renderStorefrontSection) —
-// renderRhythmCard is no longer called from renderProfileHome at all, so
+// the season's verdict is no longer asked for from renderProfileHome at all, so
 // rhythmCalls stays empty throughout this suite's home-screen tests; only
 // the storefront host is tracked here now.
 test('renderProfile: a plain call on the home screen builds a fresh storefront host', () => {
@@ -381,15 +391,35 @@ test('renderProfile(records): renders the Records screen', () => {
   S.profileView.screen = 'home';
 });
 
-test('renderProfile(listening): once anything exists, the season header/rhythm/Most spun/Played through/share sections render', () => {
+test('renderProfile(listening): once anything exists, the season header, verdict and Most spun render', () => {
   resetProfileState();
   mockTopAlbums = [{display:{name:'A', artist:'B', art:null}}]; mockTopTracks = []; mockAchievements = []; S.collection = {};
   S.profileView.screen = 'listening';
   renderProfile();
-  assert.equal(rhythmCalls.length, 1, 'the rhythm card renders once anything is present, not only a brand-new profile');
+  assert.equal(rhythmCalls.length, 1, 'the verdict is asked for once anything is present, not only a brand-new profile');
   assert.equal(rhythmCalls[0].offset, 0, 'a fresh entry into Listening always starts on the current season');
   const wrap = profileHosts['#profileBody'].children[0];
   assert.ok(wrap.childNodes.length > 1, 'more than just the empty card once there is something to show');
+});
+
+// docs/77_SEASON_GROOVE.md: the groove takes the ring's place and the short
+// Played through list's; the full list stays one tap away.
+test('renderProfile(listening): a season with a record played through shows its groove and a link to the full list', () => {
+  resetProfileState();
+  mockTopAlbums = [{display:{name:'A', artist:'B', art:null}}]; mockTopTracks = []; mockAchievements = []; S.collection = {};
+  S.profileView.screen = 'listening';
+  const kids = () => profileHosts['#profileBody'].children[0].childNodes;
+  renderProfile();
+  assert.equal(grooveCalls.length, 0, 'nothing played through, no groove');
+  assert.ok(kids().some(c => c.className === 'profile-empty'), 'and the page says so');
+  profileHosts['#profileBody'].innerHTML = '';
+  S.playedThrough = { x: { id: 'x', albumId: 'a', side: 'A', whole: false, phase: 'golden', at: Date.now() } };
+  renderProfile();
+  assert.equal(grooveCalls.length, 1);
+  assert.deepEqual(grooveCalls[0].entries.map(e => e.id), ['x']);
+  assert.match(grooveCalls[0].opts.caption(grooveCalls[0].entries[0]), /^Side A · golden hour · /);
+  const at = kids().findIndex(c => c.className === 'season-groove');
+  assert.equal(kids()[at + 1].childNodes[0].textContent, 'All of the last 90 days ›');
 });
 
 // GS9 (docs/30_GROOVES_AND_SHELF.md point 1): "the later button is
