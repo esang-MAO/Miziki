@@ -70,8 +70,9 @@ export function checkAlbumAchievementAndCollection(t){
   // from, rather than whichever side completed the play-through.
   const pressingTrack = albumPressingTrack(albumId) || t;
   const tn = trackTier(pressingTrack);
-  if((tn === 2 || tn === 3) && albumPlayedThrough(albumId)){
-    const {variant} = selectVariant(pressingTrack);
+  const {variant} = selectVariant(pressingTrack);
+  // a lossy album is a find only when it pressed in a Color (PC2)
+  if((tn !== 1 || variant !== 'jet') && albumPlayedThrough(albumId)){
     upsertCollectionEntry(albumId, tn, variant, VARIANT_DEFS[variant].pattern);
   }
 }

@@ -324,7 +324,7 @@ test('CR11 point 1: selectVariantForAlbum agrees with selectVariant for a real t
   assert.deepEqual(selectVariantForAlbum(t.tags.artist, 'Agreement Check', 3), selectVariant(t));
 });
 
-test('CR11 point 1: a lossy-tier copy always draws Jet regardless of artist/album', () => {
+test('CR11 point 1: a lossy-tier copy named by its key alone draws Jet regardless of artist/album', () => {
   assert.equal(selectVariantForAlbum('Any Artist', 'Any Album At All', 1).variant, 'jet');
 });
 
@@ -338,19 +338,21 @@ test('CR11 point 2: same tier on both sides reads "Both <name>"', () => {
 });
 
 test('CR11 point 2: different tiers that happen to draw different pressings read "Yours: X · <handle>’s: Y"', () => {
-  // tier 1 is always Jet (point 1) and tier 2/3 almost never are (15%/5%
-  // mix) -- pairing a tier-1 "their" side against a tier-3 "my" side on
-  // an album not already known to draw Jet at tier 3 guarantees a real,
-  // visible difference without any retry loop.
-  let title = null;
-  for(const candidate of ['Alpha Pressing','Beta Pressing','Gamma Pressing','Delta Pressing']){
-    if(selectVariantForAlbum('Diff Artist', candidate, 3).variant !== 'jet'){ title = candidate; break; }
-  }
-  assert.ok(title, 'at least one of the four candidates draws a non-Jet tier-3 pressing');
-  const item = { artist: 'Diff Artist', title, my_quality_tier: 3, their_quality_tier: 1 };
+  const drawn = (title, tier) => selectVariantForAlbum('Diff Artist', title, tier).variant;
+  const title = Array.from({length: 50}, (_, i) => 'Pressing ' + i).find(x => drawn(x, 3) !== drawn(x, 2));
+  assert.ok(title, 'at least one of the candidates draws differently at tier 2 and tier 3');
+  const item = { artist: 'Diff Artist', title, my_quality_tier: 3, their_quality_tier: 2 };
   const line = pressingLineFor(item, 'ken');
   const mine = getVariantDef(selectVariantForAlbum('Diff Artist', title, 3).variant);
-  assert.equal(line, 'Yours: ' + mine.name + ' · ken’s: Jet');
+  const theirs = getVariantDef(selectVariantForAlbum('Diff Artist', title, 2).variant);
+  assert.equal(line, 'Yours: ' + mine.name + ' · ken’s: ' + theirs.name);
+});
+
+// PC2 (docs/76_PRESSINGS_388.md): only its owner's device knows whether a
+// lossy copy pressed in a Color, so the line never guesses.
+test('PC2: a lossy copy on either side shows no line', () => {
+  assert.equal(pressingLineFor({ artist: 'A', title: 'T', my_quality_tier: 1, their_quality_tier: 2 }, 'ken'), null);
+  assert.equal(pressingLineFor({ artist: 'A', title: 'T', my_quality_tier: 2, their_quality_tier: 1 }, 'ken'), null);
 });
 
 test('CR11 point 2: a missing tier on either side (an old, unmigrated row) shows no line at all', () => {

@@ -48,6 +48,8 @@
      playedThrough,  (GS2, docs/30_GROOVES_AND_SHELF.md — the played-
        through log, same backed-up/union-by-id posture, already keyed by
        a portable id, merged by sync/merge.js's unionById())
+     pressingLuck,  (PC2, docs/76_PRESSINGS_388.md — {seed, at}, the number
+       behind lossy albums' chance at a Color; earliest across devices wins)
      sealedIds, brokenSealIds,       (S.sealed as an array, plus a *new*
        local list this device has ever broken — S doesn't track that today;
        see CLAUDE.md's step-03 note)
@@ -72,7 +74,7 @@
    building the id -> identityKey lookup, and every *Display record this
    module touches has its own `art` (a runtime object URL) stripped before
    it's written into the doc. */
-import { trackIdentityKey, albumKey } from '../record-art/tiers.js';
+import { trackIdentityKey, albumKey, isPressingLuck } from '../record-art/tiers.js';
 import { mergeRows } from './merge.js';
 
 // v3 (RF17, docs/12_REFINE.md) replaced every whole-blob `lastWrite.<field>`
@@ -390,6 +392,8 @@ export function toDoc(localState){
     // union-of-sets shape as turntableProgress.
     roomDays: s.roomDays || {},
     firstEverPlayedAt: s.firstEverPlayedAt || null,
+    // PC2 (docs/76_PRESSINGS_388.md): {seed, at}, earliest wins
+    pressingLuck: s.pressingLuck || null,
 
     sealed: { sealed: s.sealedIds || [], broken: s.brokenSealIds || [] },
 
@@ -751,6 +755,8 @@ export function validateDoc(doc){
   // WX2 (docs/53_WEATHER.md): roomDays is the same shape again.
   if(doc.roomDays !== undefined && !isAlbumDaySetMap(doc.roomDays)) return false;
   if(doc.firstEverPlayedAt != null && !isNonNegInt(doc.firstEverPlayedAt)) return false;
+  // PC2 (docs/76_PRESSINGS_388.md)
+  if(doc.pressingLuck != null && !isPressingLuck(doc.pressingLuck)) return false;
 
   const sealed = doc.sealed || {};
   if(!isStringArray(sealed.sealed || [])) return false;

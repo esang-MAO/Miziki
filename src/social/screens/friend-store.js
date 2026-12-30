@@ -211,6 +211,9 @@ function storeRuleCaption(text){
 export function pressingLineFor(item, friendHandle){
   const myTier = item.my_quality_tier, theirTier = item.their_quality_tier;
   if(myTier == null || theirTier == null) return null;
+  // PC2 (docs/76_PRESSINGS_388.md): a lossy copy may be Jet or a Color, and
+  // only its owner's device knows which, so no line shows for one.
+  if(myTier === 1 || theirTier === 1) return null;
   const mine = getVariantDef(selectVariantForAlbum(item.artist, item.title, myTier).variant);
   const theirs = getVariantDef(selectVariantForAlbum(item.artist, item.title, theirTier).variant);
   if(!mine || !theirs) return null;
@@ -659,11 +662,12 @@ function renderRecordSheetBody(full, item){
   }
   // CR11 point 2: name the pressing and its note, and — for an in-common
   // record whose two quality_tiers differ — one extra line saying so.
-  const theirPressing = theirTier ? getVariantDef(selectVariantForAlbum(item.artist, item.title, theirTier).variant) : null;
+  // PC2: not for a lossy copy, which may have pressed in a Color
+  const theirPressing = theirTier > 1 ? getVariantDef(selectVariantForAlbum(item.artist, item.title, theirTier).variant) : null;
   if(theirPressing){
     body.appendChild(el('div','record-pressing-name', theirPressing.name));
     if(theirPressing.note) body.appendChild(el('p','record-pressing-note', theirPressing.note));
-    if(item.my_quality_tier != null && item.my_quality_tier !== theirTier){
+    if(item.my_quality_tier > 1 && item.my_quality_tier !== theirTier){
       const minePressing = getVariantDef(selectVariantForAlbum(item.artist, item.title, item.my_quality_tier).variant);
       if(minePressing && minePressing.name !== theirPressing.name){
         body.appendChild(el('p','record-pressing-diff', 'Your own copy is ' + minePressing.name + '.'));

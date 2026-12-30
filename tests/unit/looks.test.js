@@ -77,7 +77,7 @@ function resetState(overrides){
   Object.assign(S, {
     tracks: [], collection: {}, zoetropesEnabled: true, zoetropeUnlocked: {},
     rareUnlocked: {}, mergedStats: undefined, metalEligibleSessions: {}, trackMetalEligiblePlays: {},
-    albumLookPref: {}, index: -1, sessionCounts: {},
+    albumLookPref: {}, index: -1, sessionCounts: {}, pressingLuck: null,
   }, overrides);
 }
 
@@ -228,8 +228,8 @@ test('discLook() reflects the picked look afterwards, for the same album', () =>
 
 // CO3 (docs/37_COLOUR.md, recommendation 3): a lossless (tier 2) or hi-res
 // (tier 3) record that happens to draw Jet is not a lossy file, so the
-// picker must not show Jet's own "a lossy file presses the same every
-// time" note for it. Brute-forces a synthetic album name whose draw lands
+// picker must not show Jet's own "how most lossy files press" note for
+// it. Brute-forces a synthetic album name whose draw lands
 // on Jet at each tier, deterministically (selectVariant() is pure).
 function findAlbumDrawingJet(meta){
   for(let i = 0; i < 500; i++){
@@ -253,7 +253,7 @@ test('CO3: a tier-2 record that draws Jet shows the lossless note, not the lossy
   openLookPicker(t);
   const notes = notesIn(elCache.get('#lookOptions').children);
   assert.ok(notes.some(n => n.includes('simply drew black')), 'expected the CO3 lossless Jet note');
-  assert.ok(!notes.some(n => n.includes('a lossy file presses')), 'the lossy-only note must not appear for a tier-2 record');
+  assert.ok(!notes.some(n => n.includes('lossy')), 'the lossy-only note must not appear for a tier-2 record');
 });
 
 test('CO3: a tier-3 record that draws Jet shows the lossless note too', () => {
@@ -270,9 +270,36 @@ test('CO3: a tier-1 (lossy) record keeps Jet\'s original note and the lossy hint
   resetState({ tracks: [t] });
   openLookPicker(t);
   const notes = notesIn(elCache.get('#lookOptions').children);
-  assert.ok(notes.some(n => n.includes('a lossy file presses the same every time')), 'tier-1 Jet keeps its original note');
+  assert.ok(notes.some(n => n.includes('how most lossy files press')), 'tier-1 Jet keeps its original note');
   const hints = elCache.get('#lookOptions').children.filter(c => c.className === 'note look-lossy-hint');
-  assert.equal(hints.length, 1, 'tier-1 still shows the separate "a lossless copy would press in colour" hint');
+  assert.equal(hints.length, 1, 'tier-1 still shows the separate hint about a lossless copy');
+});
+
+// PC2 (docs/76_PRESSINGS_388.md): a lossy record that pressed in a Color
+function luckyLossy(){
+  for(let i = 0; i < 100; i++){ const t = lossyTrack('c' + i, 'Lucky ' + i); if(selectVariant(t).variant !== 'jet') return t; }
+  throw new Error('none of 100 drew a Color');
+}
+test('PC2: a lossy record in a Color shows that Color, and the picker says so with no hint', () => {
+  resetState({ pressingLuck: { seed: 9, at: 1 } });
+  const t = luckyLossy(), { variant } = selectVariant(t);
+  S.tracks = [t];
+  const d = discLook(t);
+  assert.equal(d.look, 'variant');
+  assert.equal(d.variant, variant);
+  openLookPicker(t);
+  assert.ok(!notesIn(elCache.get('#lookOptions').children).some(n => n.includes('lossy')));
+  assert.equal(elCache.get('#lookOptions').children.filter(c => c.className === 'note look-lossy-hint').length, 0);
+});
+
+test('PC2: a lossy record in a Color keeps it on offer whatever else it has earned', () => {
+  resetState({ pressingLuck: { seed: 9, at: 1 } });
+  const t = luckyLossy(), id = albumKey(t);
+  t.art = 'data:image/png;base64,x';
+  Object.assign(S, { tracks: [t], rareUnlocked: { [id]: true }, zoetropeUnlocked: { [id]: true } });
+  S.albumLookPref[id] = 'variant';
+  assert.equal(resolveLook(t), 'variant');
+  assert.equal(discLook(t).variant, selectVariant(t).variant);
 });
 
 // TP2 (docs/44_TEST_PRESSINGS.md): a test pressing is plain black vinyl

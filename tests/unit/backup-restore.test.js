@@ -181,14 +181,18 @@ test('RF19 pt4: a fresh fake-indexeddb device reconstructs playlists, stats, ach
     // what any real listening leaves behind: a month number
     turntableProgress: { 'console:2020-winter': [0], slate: ['winter'] },
     sealedIds: [albKey],
+    // PC2 (docs/76_PRESSINGS_388.md): made before this device's own
+    pressingLuck: { seed: 77, at: 500 },
     overlaysRaw: [{ id: remoteLocalId, fields: { title: 'Nightdrive (Remaster)' }, editedAt: 500 }],
   });
+  S.pressingLuck = { seed: 5, at: 900 };
   const client = makePullClient([remote]);
   stubSocial(client);
 
   pullBackupOnForeground();
   await flushMicrotasks();
 
+  assert.deepEqual(S.pressingLuck, { seed: 77, at: 500 }, 'PC2: the older number is adopted');
   assert.equal(getBackupStatus().lastError, null, 'a well-formed remote row must not report a verification failure');
 
   // reconstructed in memory
@@ -241,6 +245,7 @@ test('RF19 pt4: a fresh fake-indexeddb device reconstructs playlists, stats, ach
   assert.deepEqual((await collection.all()).map(r => [r.albumId, r.variant]), [[albKey, 'rare']]);
   assert.deepEqual((await meta.get('playlists')).map(p => [p.name, p.items]), [['Night Shift', [track.id]]]);
   assert.deepEqual(await meta.get('turntableProgress'), { 'console:2020-winter': [0], slate: ['winter'] });
+  assert.deepEqual(await meta.get('pressingLuck'), { seed: 77, at: 500 });
 
   DB.db.close();
 });
