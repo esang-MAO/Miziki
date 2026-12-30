@@ -30,16 +30,16 @@ const scroll = y => { globalThis.window.scrollY = y; [...listeners].forEach(fn =
 const host = () => ({ appendChild(){} });
 beforeEach(() => { listeners = new Set(); scrolledTo = null; globalThis.window.scrollY = 0; });
 
-test('shows only after a full screen of scrolling', () => {
-  assert.equal(shouldShowToTop(0, 800), false);
-  assert.equal(shouldShowToTop(800, 800), false);
-  assert.equal(shouldShowToTop(801, 800), true);
+test('shows as soon as the list is scrolled down, and goes at the top', () => {
+  assert.equal(shouldShowToTop(0), false);
+  assert.equal(shouldShowToTop(-60), false, 'the bounce past the top');
+  assert.equal(shouldShowToTop(20), true);
   const b = addToTop(host());
   assert.equal(b.attrs['aria-label'], 'Back to top');
   assert.equal(b.classList.contains('on'), false);
-  scroll(900);
+  scroll(20);
   assert.equal(b.classList.contains('on'), true);
-  scroll(100);
+  scroll(0);
   assert.equal(b.classList.contains('on'), false);
 });
 

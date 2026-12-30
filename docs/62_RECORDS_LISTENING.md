@@ -26,7 +26,7 @@ All records gets a strip of A to Z and # down the right edge, with two or more l
 
 ### RL5: back to top (added Dec 29)
 
-Ken: "Also want to add a 'scroll to the top' arrow/button on the pressings/records menu." Both tabs get the app's round button with an up arrow (`ui/to-top.js`), just above the mini player, in line with the last column of covers and clear of the letter strip. It fades in once the list has moved a full screen and out again near the top. A tap glides up, or jumps with Reduce Motion on. Approved from the mockup "Miziki back to top".
+Ken: "Also want to add a 'scroll to the top' arrow/button on the pressings/records menu." Both tabs get the app's round button with an up arrow (`ui/to-top.js`), just above the mini player, in line with the last column of covers and clear of the letter strip. It fades in as soon as the list starts to move down and out again at the top (it first waited for a full screen; Ken, Dec 29: "should appear as soon as a user starts to scroll down"). A tap glides up, or jumps with Reduce Motion on. Approved from the mockup "Miziki back to top".
 
 ---
 
