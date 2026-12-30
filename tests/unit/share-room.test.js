@@ -96,14 +96,10 @@ test('recordClip: asks the screen to stay on, and stops if the app is left', asy
   }
 });
 
-test('WEATHER_SKIES: the same skies as 34-weather.css, for every kind by day and by night', () => {
-  const css = readFileSync(new URL('../../src/styles/34-weather.css', import.meta.url), 'utf8');
-  const found = {};
-  for(const m of css.matchAll(/\[data-weather="(\w+)"\]\[data-wx-day="([01])"\]\{--room-sky:[^}]*?(linear-gradient\([^)]*\))\}/g)){
-    found[m[1] + (m[2] === '1' ? '-day' : '-night')] = m[3];
-  }
-  assert.deepEqual(Object.keys(found).sort(), Object.keys(WEATHER_SKIES).sort());
-  for(const k of Object.keys(found)) assert.equal(WEATHER_SKIES[k], found[k], k);
+test('WEATHER_SKIES: a sky for every kind of weather, by day and by night, that the card can read', () => {
+  const keys = ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog'].flatMap(k => [k + '-day', k + '-night']);
+  assert.deepEqual(Object.keys(WEATHER_SKIES).sort(), keys.sort());
+  for(const k of keys) assert.equal(skyStops(WEATHER_SKIES[k]).length, 3, k);
 });
 
 test('weatherSky: picks the day or night sky for the weather now, and nothing without an answer', () => {

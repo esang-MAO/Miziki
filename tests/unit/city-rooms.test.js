@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { CITY_ROOMS, CITY_ROOM_IDS, nearestCityRoom } from '../../src/profile/city-rooms.js';
 import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish } from '../../src/profile/shelf-finish.js';
+import { roomPicture } from '../../src/profile/room-paint.js';
 import { roomFindsFor, foundLine } from '../../src/profile/room-finds.js';
 
 const read = rel => readFileSync(new URL('../../' + rel, import.meta.url), 'utf8');
@@ -61,18 +62,14 @@ test('a city room shows only once found; the found line and the note name the ci
     title: 'A new room colour: Kinshasa', body: 'It turned up as Kinshasa 1978 finished near Kinshasa.'});
 });
 
-test('36-city-rooms.css lays each touch over that room\'s own sky, on the profile and in the library only', () => {
-  const css = read('src/styles/36-city-rooms.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(m => [m[1].trim(), m[2]]);
-  const withDetail = CITY_ROOMS.filter(c => c.detail);
-  assert.equal(rules.length, withDetail.length);
-  withDetail.forEach(c => {
-    const r = rules.find(([sel]) => sel === `.profile-sides[data-finish="${c.id}"],.lib-room[data-finish="${c.id}"]`);
-    assert.ok(r, c.id);
-    assert.ok(r[1].replace(/\s+/g, '').endsWith(c.sky.replace(/\s+/g, '')), c.id + ' ends on its own sky');
-  });
-  assert.ok(!/animation|@keyframes/.test(css), 'nothing moves');
-  assert.match(read('miziki.html'), /<link rel="stylesheet" href="\/src\/styles\/36-city-rooms.css">/);
+test('RP1: a city with a touch of weather or light has it painted into its sky, and nothing moves', () => {
+  for(const c of CITY_ROOMS.filter(c => c.detail)){
+    const pic = roomPicture(c.id, 'dark');
+    assert.ok(pic.marks.length > 0, c.id);
+    assert.equal(roomPicture(c.id, 'dark', { flat: true }).marks.length, 0, c.id + ' swatch');
+  }
+  assert.doesNotMatch(read('src/profile/room-paint.js') + read('src/profile/room-air.js'), /<animate|@keyframes|requestAnimationFrame/);
+  assert.doesNotMatch(read('miziki.html'), /36-city-rooms/);
 });
 
 test('migration 034 allows every room colour id, and its undo goes back to the seven', () => {

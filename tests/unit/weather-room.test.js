@@ -7,13 +7,14 @@ function fakeEl(tag){
   return {
     tag, className: '', children: [], attrs: {}, isConnected: true, parent: null,
     appendChild(c){ c.parent = this; this.children.push(c); return c; },
-    setAttribute(k, v){ this.attrs[k] = String(v); }, removeAttribute(k){ delete this.attrs[k]; },
+    setAttribute(k, v){ this.attrs[k] = String(v); }, getAttribute(k){ return k in this.attrs ? this.attrs[k] : null; }, removeAttribute(k){ delete this.attrs[k]; },
     querySelector(sel){ return sel === ':scope > .wx' ? (this.children.find(c => c.className === 'wx') || null) : null; },
     remove(){ if(this.parent) this.parent.children = this.parent.children.filter(c => c !== this); },
   };
 }
 globalThis.document = { createElement: fakeEl };
 const { weatherLayers, paintWeather, startWeatherRoom } = await import('../../src/profile/weather-room.js');
+const { roomSkies } = await import('../../src/profile/room-paint.js');
 
 test('each kind of weather has its layers, back to front', () => {
   assert.deepEqual(weatherLayers('clear', false), []);
@@ -58,14 +59,23 @@ test('starting draws the last answer at once, then a fresh one, and keeps the la
   stop1(); stop2();
 });
 
-test('34-weather.css draws all twelve skies (Weather room only), keeps the weather to side A, and holds still with reduced motion', () => {
+test('RP1: the weather paints its own sky on the Weather room, and never over Live sky\'s Night sky', () => {
+  const painted = finish => {
+    const set = {}, h = fakeEl('div');
+    h.style = { setProperty(k, v){ set[k] = v; } };
+    h.setAttribute('data-finish', finish);
+    paintWeather(h, { kind: 'snow', isDay: true });
+    return set['--room-dark'];
+  };
+  assert.equal(painted('weather'), roomSkies('weather', { weather: { kind: 'snow', isDay: true }, still: false }).dark);
+  assert.equal(painted('sky'), undefined);
+});
+
+test('34-weather.css keeps the weather to side A, thin under white words, and still with reduced motion', () => {
   const css = readFileSync(new URL('../../src/styles/34-weather.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
-  for(const kind of ['clear', 'cloudy', 'rain', 'storm', 'snow', 'fog']){
-    for(const d of ['0', '1']) assert.match(css, new RegExp(`\\.profile-sides\\[data-finish="weather"\\]\\[data-weather="${kind}"\\]\\[data-wx-day="${d}"\\]\\{--room-sky:`), kind + d);
-  }
-  // WX2: the skies are the Weather room's alone, so Live sky keeps the
-  // real Night sky under its layers, and a clear sky adds nothing there.
-  assert.doesNotMatch(css, /(^|\})\.profile-sides\[data-weather="[a-z]+"\]\[data-wx-day/);
+  assert.doesNotMatch(css, /--room-sky/);
+  assert.match(css, /\.wx > \.wx-light\{opacity:\.2\}/);
+  assert.match(css, /\.wx > \.wx-fog\{inset:0 -10%;opacity:\.26;/, 'wider than the screen, so its drift shows no edge');
   assert.match(css, /\.profile-sides\[data-live-sky\]\[data-weather="clear"\] > \.wx\{display:none\}/);
   assert.match(css, /\.profile-sides\[data-side="b"\] > \.wx\{display:none\}/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)\{\s*\.wx > i\{animation:none\}\s*\.wx-flash\{display:none\}/);

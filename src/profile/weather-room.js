@@ -3,11 +3,12 @@
 // colour is Weather, the way the Night sky room starts night-sky.js, and
 // (WX2) on the Night sky room with Live sky on, where 34-weather.css keeps
 // the real sky and only the layers show.
-// It sets data-weather and data-wx-day on the holder (34-weather.css picks
-// the sky from those two) and puts the moving layers that kind of weather
+// It sets data-weather and data-wx-day on the holder, has room-paint.js
+// paint that weather's sky (RP1; not on Night sky), and puts the moving layers that kind of weather
 // needs in one .wx element. With location off, or before any answer, it
-// leaves the stand-in sky from 18-storefront.css and draws nothing.
+// leaves the Weather room's plain clear day and draws nothing.
 import { el } from '../util/dom.js';
+import { paintRoomSky } from './room-paint.js';
 import { currentWeather, lastWeather, WEATHER_KINDS } from '../weather/weather.js';
 
 const HOUR = 3600 * 1000;
@@ -26,6 +27,8 @@ export function weatherLayers(kind, isDay){
   }
 }
 
+const isWeatherRoom = holder => !!holder.getAttribute && holder.getAttribute('data-finish') === 'weather';
+
 // Draws one answer ({kind, isDay}) on the holder, or clears it.
 export function paintWeather(holder, w){
   if(!holder) return;
@@ -34,10 +37,13 @@ export function paintWeather(holder, w){
   if(!w || !WEATHER_KINDS.includes(w.kind)){
     holder.removeAttribute('data-weather');
     holder.removeAttribute('data-wx-day');
+    if(isWeatherRoom(holder)) paintRoomSky(holder, 'weather');
     return;
   }
   holder.setAttribute('data-weather', w.kind);
   holder.setAttribute('data-wx-day', w.isDay ? '1' : '0');
+  // the library keeps the moving layers off, so its sky holds still ones
+  if(isWeatherRoom(holder)) paintRoomSky(holder, 'weather', { weather: w, still: String(holder.className).includes('lib-room') });
   const layers = weatherLayers(w.kind, w.isDay);
   if(!layers.length) return;
   const wx = el('div', 'wx');

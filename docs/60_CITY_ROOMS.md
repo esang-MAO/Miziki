@@ -54,7 +54,7 @@ Proposed by Claude on the mockup, which Ken OK'd:
 
 - `src/profile/city-rooms.js`: `CITY_ROOMS` (id, city label, city-centre lat/lon, `detail`, note, the four values) and `nearestCityRoom(lat, lon)` (haversine; null with no real location). Pure.
 - `shelf-finish.js`: the 24 follow the seven in `SHELF_FINISHES`, labelled by city, so the Room colour sheet, the library room and the share card take them as they are. `18-storefront.css` holds the same four values under `[data-finish]` (the room-colours test keeps the two in step).
-- `36-city-rooms.css`: each touch, laid over that room's sky for `.profile-sides` and `.lib-room` only.
+- `36-city-rooms.css`: each touch, laid over that room's sky for `.profile-sides` and `.lib-room` only. (Painted by `room-air.js` since RP1, docs/80_ROOMS_REPAINTED.md.)
 - `room-finds.js`: `roomFindsFor()` adds `{id, how: 'city'}` when `sun.lat/lon` are real; `foundLine(entry, now, place)` reads "Found Dec 20, near Lagos." `find-note.js`: "It turned up as Kind of Blue finished near Lagos." `history/sessions.js` needs no change (`checkRoomFinds()` already keeps the first find of each).
 - Migration 034 widens `profiles.shelf_finish` to every id, with an undo. Nothing reads it while the social side is off.
 - Privacy policy (doc and in-app): one added sentence on the city rooms.

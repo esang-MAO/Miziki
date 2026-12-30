@@ -10,6 +10,7 @@ import { SHELF_FINISHES, shelfFinishInfo, displayShelfFinish } from './shelf-fin
 import { roomsHad, foundLine, LIVE_SKY_ID } from './room-finds.js';
 import { toggleRow } from '../ui/parts.js';
 import { WEATHER_CREDIT } from '../weather/weather.js';
+import { paintRoomSky } from './room-paint.js';
 import { SHELF_WOODS, shelfWoodInfo } from './shelf-wood.js';
 import { renderShelfUnit } from './shelf-unit.js';
 import { shelfUnitRenderProps, pushShelfChoice } from './storefront.js';
@@ -25,6 +26,7 @@ function finishSwatch(f, current){
   // from the same [data-finish] tokens the shelf unit reads.
   const chip = el('span', 'shelf-finish-chip');
   chip.setAttribute('data-finish', f.id);
+  paintRoomSky(chip, f.id, { flat: true, w: 390 });
   btn.appendChild(chip);
   btn.appendChild(el('span', 'shelf-finish-sw-label', f.label));
   btn.addEventListener('click', () => pickFinish(f.id));
@@ -66,7 +68,7 @@ function pickWood(id){
 
 // PS10: the Night sky preview draws the real sky, like the profile does.
 function paintPreviewSky(node, finish){
-  if(finish !== 'sky') return;
+  if(paintRoomSky(node, finish, { flat: true, w: 390 }) || finish !== 'sky') return;
   import('./night-sky.js').then(m => m.paintNightSky(node, {width: 360, height: 300}))
     .catch(() => {}); // the stand-in sky from the CSS stays
 }
