@@ -151,7 +151,7 @@ mock.module(new URL('../../src/share/sheet.js', import.meta.url).href, {
 let mockTopAlbums = [], mockTopTracks = [], mockAchievements = [], mockOwnedPressingIds = new Set();
 mock.module(new URL('../../src/history/achievements.js', import.meta.url).href, {
   namedExports: {
-    topAlbums(){ return mockTopAlbums; }, topTracks(){ return mockTopTracks; }, achievementsList(){ return mockAchievements; },
+    topTracksFromCounts(){ return []; }, topAlbums(){ return mockTopAlbums; }, topTracks(){ return mockTopTracks; }, achievementsList(){ return mockAchievements; },
     // CR11 point 3: ownedPressingIds() has its own coverage in
     // tests/unit/pressings.test.js — mocked here since this file's own
     // renderListeningScreen() tests only care that the card gets built,
@@ -420,6 +420,8 @@ test('renderProfile(listening): a season with a record played through shows its 
   assert.match(grooveCalls[0].opts.caption(grooveCalls[0].entries[0]), /^Side A · golden hour · /);
   const at = kids().findIndex(c => c.className === 'season-groove');
   assert.equal(kids()[at + 1].childNodes[0].textContent, 'All of the last 90 days ›');
+  // SV2 (docs/78_SEASON_VIDEOS.md): the season it is now, under it
+  assert.match(kids()[at + 2].childNodes[0].textContent, /^Share (Winter|Spring|Summer|Autumn) so far ›$/);
 });
 
 // GS9 (docs/30_GROOVES_AND_SHELF.md point 1): "the later button is

@@ -378,6 +378,10 @@ mock.module(new URL('../../src/sundown/solar.js', import.meta.url).href, {
 mock.module(new URL('../../src/share/now-playing-card.js', import.meta.url).href, {
   namedExports: { composePlayerShareImage: async () => ({ width:1, height:1 }), composeSpinScene: async () => null, formatStickerText: () => null },
 });
+const seasonAsked = [];
+mock.module(new URL('../../src/share/season-scene.js', import.meta.url).href, {
+  namedExports: { composeSeasonScene: async opts => { seasonAsked.push(opts); return { width:1080, height:1920, seconds:15, stillAt:15000, draw(){} }; } },
+});
 mock.module(new URL('../../src/share/pressings-card.js', import.meta.url).href, {
   namedExports: { composePressingsShareImage: async () => ({ width:1, height:1 }) },
 });
@@ -417,6 +421,7 @@ function makeChip(dataset){
 const fakeStyleChips = [makeChip({ style:'room' }), makeChip({ style:'cover' }), makeChip({ style:'paper' })];
 const fakeFormatChips = [makeChip({ format:'story' }), makeChip({ format:'square' })];
 globalThis.document = {
+  createElement: () => fakeEl(),
   querySelector(sel){
     if(sel.includes('shareStyleRow')) return fakeStyleChips.find(c => c._attrs['aria-pressed'] === 'true') || null;
     if(sel.includes('shareFormatSeg') || sel.includes('FormatSeg')) return fakeFormatChips.find(c => c._attrs['aria-pressed'] === 'true') || null;
@@ -430,9 +435,9 @@ globalThis.document = {
 };
 
 const { S } = await import('../../src/state.js');
-const { openShareSheet, shareCurrentCard } = await import('../../src/share/sheet.js');
+const { openShareSheet, closeShareSheet, shareCurrentCard, shareFilename } = await import('../../src/share/sheet.js');
 
-const ALL_CARDS = ['nowPlaying', 'pressings'];
+const ALL_CARDS = ['nowPlaying', 'pressings', 'seasonVideo'];
 
 test('openShareSheet: every one of the remaining cards registers the single "share" nav-stack layer', async () => {
   for(const card of ALL_CARDS){
@@ -449,12 +454,38 @@ test('openShareSheet: an unrecognized card falls back to Now Playing (the sheet\
   assert.equal(shareCurrentCard(), 'nowPlaying');
 });
 
+// SV2 (docs/78_SEASON_VIDEOS.md)
+test('openShareSheet: a season has its own name, room and filename, and no style to choose', async () => {
+  seasonAsked.length = 0;
+  await openShareSheet({ card:'seasonVideo', data:{ title:'Autumn', stem:'autumn-2026' } });
+  assert.equal(elCache.get('#shareHeadTitle').textContent, 'Share · Autumn');
+  assert.equal(elCache.get('#shareStyleRow').hidden, true);
+  assert.equal(elCache.get('#shareLengthSeg').hidden, true);
+  assert.equal(seasonAsked[0].format, 'story');
+  assert.equal(seasonAsked[0].data.includePhase, true);
+  assert.ok(seasonAsked[0].data.room.id);
+  assert.equal(shareFilename(), 'miziki-autumn-2026-story.png');
+  await openShareSheet({ card:'pressings', data:{} });
+  assert.equal(elCache.get('#shareStyleRow').hidden, false);
+  assert.equal(shareFilename(), 'miziki-pressings-story.png');
+});
+
+test('closeShareSheet: a season still loading its covers draws nothing once the sheet is closed', async () => {
+  const canvas = elCache.get('#shareCanvas');
+  canvas.width = 0;
+  const opening = openShareSheet({ card:'seasonVideo', data:{ title:'Autumn', stem:'autumn-2026' } });
+  closeShareSheet();
+  await opening;
+  assert.equal(canvas.width, 0);
+});
+
 test('S.shareSelectionByCard: defaults match SH1 item 3\'s own Include-toggle table', () => {
   // nowPlaying -> Time of day
   assert.deepEqual(Object.keys(S.shareSelectionByCard.nowPlaying), ['phase']);
   assert.equal(S.shareSelectionByCard.nowPlaying.phase, true);
   // pressings -> none
   assert.deepEqual(S.shareSelectionByCard.pressings, {});
+  assert.deepEqual(S.shareSelectionByCard.seasonVideo, { phase: true });
 });
 
 // BD11 (docs/38_BEFORE_THE_DOMAIN.md point 3): parsePrefs/serializePrefs
@@ -462,7 +493,7 @@ test('S.shareSelectionByCard: defaults match SH1 item 3\'s own Include-toggle ta
 // saved under one of those now-dead keys is just inert, not migrated.
 test('S.shareFormatByCard: every card (including the three BD11 removed) keeps its per-card default format', () => {
   assert.deepEqual(S.shareFormatByCard, {
-    nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square',
+    nowPlaying:'story', record:'square', pressings:'story', crate:'square', season:'square', seasonVideo:'story',
   });
 });
 

@@ -50,6 +50,24 @@ export function skyStops(sky){
   return [...String(sky || '').matchAll(/#([0-9A-Fa-f]{6})\s+(\d+(?:\.\d+)?)%/g)].map(m => ['#' + m[1].toUpperCase(), +m[2] / 100]);
 }
 
+// SV2 (docs/78_SEASON_VIDEOS.md): the room after dark, for a card whose
+// colours have to read on it (the season's groove). The room's own top sky
+// colour, taken down until it is no lighter than Sundown's, fading to the
+// floor. Returns four hex stops, top to bottom.
+const DARK_ROOM_LUMINANCE = 0.038;
+const rgbOf = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
+const luminance = rgb => rgb.reduce((sum, v, i) => {
+  const c = v / 255;
+  return sum + (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4) * [0.2126, 0.7152, 0.0722][i];
+}, 0);
+export function darkRoomStops(sky){
+  const top = rgbOf((skyStops(sky)[0] || ['#3B3150'])[0]), floor = rgbOf(ROOM_FLOOR);
+  const toward = k => top.map((v, i) => Math.round(v + (floor[i] - v) * k));
+  let start = 0;
+  while(start < 1 && luminance(toward(start)) > DARK_ROOM_LUMINANCE) start += 0.02;
+  return [0, 0.38, 0.74, 1].map(k => '#' + toward(Math.min(1, start + (1 - start) * k)).map(v => v.toString(16).padStart(2, '0')).join('').toUpperCase());
+}
+
 function edgeHex(edge){
   const m = String(edge).match(/rgba?\(([^)]+)\)/);
   if(!m) return ROOM_AMBER;
@@ -86,6 +104,12 @@ export async function roomShareKit(room, loadImage){
     ink: ROOM_INK, sub: ROOM_SUB, accent: roomAccent(f.id),
     chipBorder: 'rgba(239,233,223,.32)', chipBg: 'rgba(255,255,255,.05)',
     hairline: 'rgba(239,233,223,.14)',
+    // SV2: the whole card after dark, with no shelf across it
+    paintDark(ctx, w, h){
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      darkRoomStops(sky).forEach((c, i) => g.addColorStop([0, 0.3, 0.62, 1][i], c));
+      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    },
     // `horizon`: where the shelf ledge sits; the sky is above it, the
     // dark room below. Without one (a caller that only wants a ground),
     // the sky takes the top 45%.

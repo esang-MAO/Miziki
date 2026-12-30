@@ -12,15 +12,46 @@ mock.module(new URL('../../src/ui/wordmark.js', import.meta.url).href, {
   namedExports: { wordmarkMarkup: () => '<svg/>' },
 });
 
-const { WEATHER_SKIES, weatherSky, skyStops, roomAccent, ROOM_AMBER } = await import('../../src/share/room-kit.js');
+const { WEATHER_SKIES, weatherSky, skyStops, roomAccent, ROOM_AMBER, ROOM_FLOOR, darkRoomStops } = await import('../../src/share/room-kit.js');
 const { crateLineParts } = await import('../../src/share/styles.js');
 const { nowPlayingLayout, pressingLineText, spinSummaryParts, formatStickerText } = await import('../../src/share/now-playing-card.js');
 const { pressingsShelves, ownedFamilies, tileCountFor } = await import('../../src/share/pressings-card.js');
-const { pickVideoType, canRecordSpinVideo, discAngleAt, spinVideoFilename, SPIN_VIDEO_SECONDS } = await import('../../src/share/spin-video.js');
+const { pickVideoType, canRecordSpinVideo, discAngleAt, videoFilename, SPIN_VIDEO_SECONDS, spinClip, startClipPreview } = await import('../../src/share/spin-video.js');
 const { shareStyleFrom } = await import('../../src/storage/prefs.js');
+const { PHASE_COLOR } = await import('../../src/profile/rhythm-card.js');
+const { contrastRatio } = await import('../../src/ui/art-color.js');
 const { SHELF_FINISHES } = await import('../../src/profile/shelf-finish.js');
 const { SOLID_IDS, EFFECT_IDS } = await import('../../src/record-art/tiers.js');
 const { RPM_33, RPM_45 } = await import('../../src/record-art/format.js');
+
+// SV2 (docs/78_SEASON_VIDEOS.md)
+test('darkRoomStops: every room and every weather is dark enough for all seven groove colours', () => {
+  const skies = [...SHELF_FINISHES.map(f => f.sky), ...Object.values(WEATHER_SKIES)];
+  for(const sky of skies){
+    const stops = darkRoomStops(sky);
+    assert.equal(stops.length, 4);
+    assert.equal(stops[3], ROOM_FLOOR);
+    for(const stop of stops) for(const [phase, color] of Object.entries(PHASE_COLOR))
+      assert.ok(contrastRatio(color, stop) >= 3, phase + ' on ' + stop + ': ' + contrastRatio(color, stop));
+  }
+  assert.equal(darkRoomStops(SHELF_FINISHES[0].sky)[0], '#3B3150', 'Sundown keeps its own dusk');
+});
+
+test('startClipPreview: Reduce Motion shows the one still frame, otherwise a clip with an end plays over', () => {
+  const drawn = [], canvas = { getContext: () => 'ctx' }, clip = { seconds: 2, stillAt: 2000, draw: (ctx, ms) => drawn.push(ms) };
+  startClipPreview(canvas, clip, true)();
+  assert.deepEqual(drawn, [2000]);
+  drawn.length = 0;
+  let next = null;
+  globalThis.requestAnimationFrame = fn => { next = fn; return 1; }; globalThis.cancelAnimationFrame = () => {};
+  const stop = startClipPreview(canvas, clip, false);
+  [100, 1100, 2600].forEach(now => next(now));
+  assert.deepEqual(drawn, [0, 0, 1000, 500]);
+  stop(); next(9000);
+  assert.equal(drawn.length, 4, 'stopped');
+  delete globalThis.requestAnimationFrame; delete globalThis.cancelAnimationFrame;
+  assert.equal(spinClip({}, 33).stillAt, 0);
+});
 
 test('WEATHER_SKIES: the same skies as 34-weather.css, for every kind by day and by night', () => {
   const css = readFileSync(new URL('../../src/styles/34-weather.css', import.meta.url), 'utf8');
@@ -151,8 +182,9 @@ test('discAngleAt: the record turns at its real speed, 200° a second at 33⅓ a
   assert.ok(discAngleAt(10000, RPM_45) < 360, 'kept within one turn');
 });
 
-test('spinVideoFilename: card, format, length and the right extension', () => {
-  assert.equal(spinVideoFilename('story', 10, 'video/mp4;codecs=avc1'), 'miziki-now-playing-story-10s.mp4');
-  assert.equal(spinVideoFilename('square', 5, 'video/webm;codecs=vp9'), 'miziki-now-playing-square-5s.webm');
+test('videoFilename: card, format, length and the right extension', () => {
+  assert.equal(videoFilename('now-playing', 'story', 10, 'video/mp4;codecs=avc1'), 'miziki-now-playing-story-10s.mp4');
+  assert.equal(videoFilename('now-playing', 'square', 5, 'video/webm;codecs=vp9'), 'miziki-now-playing-square-5s.webm');
+  assert.equal(videoFilename('autumn-2026', 'story', 15, 'video/mp4'), 'miziki-autumn-2026-story-15s.mp4');
   assert.deepEqual(SPIN_VIDEO_SECONDS, [5, 10, 15]);
 });

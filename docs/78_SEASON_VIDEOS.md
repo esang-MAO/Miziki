@@ -38,3 +38,32 @@ A season's most played album is already known (`albumPlayCountsByDay`, `seasonSu
 **Preview focus (Ken):** nothing to see. Play a song to the end and check that Listening looks as it did.
 
 **Removes:** nothing. It adds one count, which only the two videos will read.
+
+## SV2: the season video
+
+**Read first:** `src/profile/season-groove.js`, `src/share/sheet.js`, `src/share/spin-video.js`, `src/share/room-kit.js`, docs/56_SHARE_ROOM.md.
+
+**Changes:**
+- `src/share/season-scene.js` (new): the video. The Listening screen's own groove (`grooveLayout()`, `pointAt()`) winds out from the middle while each record takes its turn there, and every stretch it played lights up. It closes on the whole groove, the most played song and album, and a row of every cover. `composeSeasonScene()` returns a clip: `draw(ctx, ms)` is one moment of it.
+- `src/profile/season-share.js` (new): what goes in it, read from the counts the screen already uses.
+- `src/profile/screens.js`: one row under "All of [season] ›". "Share Autumn ›" on a past season, "Share Winter so far ›" on the first view.
+- `src/share/sheet.js`: a third card, `seasonVideo`. It opens on Video, with Picture (the closing frame) beside it, Story or Square, and Time of day under More options.
+- `src/share/spin-video.js`: the recorder and the preview take any clip, so the spinning record and the season share them (`recordClip()`, `startClipPreview()`, `spinClip()`).
+- `src/share/room-kit.js`: `darkRoomStops()` and `paintDark()`, the room after dark.
+- `S.shareFormatByCard.seasonVideo`, saved with the other cards' choices. It isn't the old `season` key, where Square is already saved on every device.
+
+**Decisions:**
+1. **A calendar season, always.** The screen opens on the last 90 days, but songs are counted by season and a shared video keeps its name. So the first view shares the season it is now, with "so far", and its dates stop at this month.
+2. **Each record once,** in the order it first came on, about two thirds of a second each. So most videos are about 15 seconds, and 10 to 30 at the ends.
+3. **A record never shows before the groove reaches it.** The needle moves steadily and hurries only for that.
+4. **The groove is zoomed to fill the card,** up to a point, so a quiet season is smaller but not lost.
+5. **One style, the room after dark.** The groove's seven colours need a dark ground, so the room's own top colour is taken down until all seven clear 3:1. Cover and Paper aren't offered.
+6. **Time of day can be left off,** as on Now Playing. The groove is then one colour.
+7. **No song counted, none named.** Seasons before SV1 name the album alone.
+8. **Reduce Motion** shows the closing frame in the sheet. The video itself still moves.
+
+**Tests:** `season-share.test.js` (new: the dates, what goes in, the timing, the needle and the records, nothing touching on either shape, no numbers), `share-room.test.js` (every room and weather dark enough, the preview, file names), `share.test.js`, `prefs.test.js`, `profile.test.js`.
+
+**Preview focus (Ken), on the iPhone:** Profile › Listening › Share Winter so far. Watch the preview, make the video, save it and play it in Photos. Try Square, Picture, and Time of day off. Then go back to Autumn and share that. Share Now Playing as a video once too, because its recorder changed.
+
+**Removes:** nothing on screen. The recorder now has one path for both videos instead of a second one.

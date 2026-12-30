@@ -164,7 +164,11 @@ export function topAlbums(n){
     .slice(0, n);
 }
 export function topTracks(n){
-  const counts = S.mergedStats ? S.mergedStats.trackPlayCounts : S.trackPlayCounts;
+  return topTracksFromCounts(S.mergedStats ? S.mergedStats.trackPlayCounts : S.trackPlayCounts, n);
+}
+// the same ranking for any set of song counts -- a season's own
+// (SV2, docs/78_SEASON_VIDEOS.md)
+export function topTracksFromCounts(counts, n){
   let library = null;
   return Object.keys(counts)
     .map(trackKey => {

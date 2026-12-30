@@ -4,7 +4,8 @@ import { resolveLook } from '../record-art/looks.js';
 import { currentDayPosition } from '../sundown/solar.js';
 import { composePlayerShareImage, composeSpinScene, formatStickerText } from './now-playing-card.js';
 import { composePressingsShareImage } from './pressings-card.js';
-import { canRecordSpinVideo, recordSpinVideo, startSpinPreview, spinVideoFilename } from './spin-video.js';
+import { composeSeasonScene } from './season-scene.js';
+import { canRecordSpinVideo, recordClip, startClipPreview, spinClip, videoFilename } from './spin-video.js';
 import { weatherSky } from './room-kit.js';
 import { displayShelfFinish, shelfFinishInfo } from '../profile/shelf-finish.js';
 import { skyLocation, skySvg } from '../profile/night-sky.js';
@@ -18,18 +19,19 @@ import { queueSave } from '../storage/meta.js';
    comes from the pure composers above. Live preview re-renders are
    debounced ~100ms so rapid taps don't each trigger a full recompose.
    BD11 (docs/38_BEFORE_THE_DOMAIN.md) removed three of the five original
-   cards (Record, Crate, Season) and their entry points -- Now Playing and
-   Pressings are what's left. */
+   cards (Record, Crate, Season) and their entry points. SV2 (docs/
+   78_SEASON_VIDEOS.md) brought a season back as a video of its groove. */
 
 // one entry per card: the head title ("Share · <name>"), the kebab-case
 // token its filename uses, and which Include toggles it offers (label
 // text, keyed the same way as S.shareSelectionByCard[card]) -- pressings
 // has none at all (SH1 item 3).
-const CARD_TITLES = { nowPlaying:'Now playing', pressings:'Pressings' };
+const CARD_TITLES = { nowPlaying:'Now playing', pressings:'Pressings', seasonVideo:'Season' };
 const CARD_FILENAMES = { nowPlaying:'now-playing', pressings:'pressings' };
 const INCLUDE_LABELS = {
   nowPlaying: { phase:'Time of day' },
   pressings: {},
+  seasonVideo: { phase:'Time of day' },
 };
 
 let currentCard = 'nowPlaying';
@@ -80,11 +82,14 @@ export function shareDoCopy(canvas){
   });
 }
 
+// "now-playing", or the season's own name ("autumn-2026")
+function fileStem(){ return (currentData && currentData.stem) || CARD_FILENAMES[currentCard] || currentCard; }
+
 // the filename the sheet's own Save/Share buttons use for whichever card
 // is currently open: miziki-<card>-<format>.png (SH1 item 5)
 export function shareFilename(){
   const format = shareSelectedFormat('shareFormatSeg', S.shareFormatByCard[currentCard]);
-  return 'miziki-' + (CARD_FILENAMES[currentCard] || currentCard) + '-' + format + '.png';
+  return 'miziki-' + fileStem() + '-' + format + '.png';
 }
 
 // Now Playing's own data gather, under its card key rather than a
@@ -125,7 +130,19 @@ function gatherNowPlayingData(){
     ownerName: S.profile.name || null, room: gatherRoom(), formatText: formatStickerText(S.recordFormat) };
 }
 
+// SV2: the season's clip, in the room on the profile now. The picture is
+// its closing frame.
+function composeSeasonClip(format){
+  return composeSeasonScene({ format, data: Object.assign({ room: gatherRoom(), includePhase: S.shareSelectionByCard.seasonVideo.phase !== false }, currentData) });
+}
+
 async function composeForCurrentCard(style, format){
+  if(currentCard === 'seasonVideo'){
+    const clip = await composeSeasonClip(format), canvas = document.createElement('canvas');
+    canvas.width = clip.width; canvas.height = clip.height;
+    clip.draw(canvas.getContext('2d'), clip.stillAt);
+    return canvas;
+  }
   if(currentCard === 'pressings') return composePressingsShareImage({style, format, data: currentData ? Object.assign({ room: gatherRoom() }, currentData) : currentData});
   return composePlayerShareImage({style, format, data: gatherNowPlayingData()});
 }
@@ -136,14 +153,17 @@ async function composeForCurrentCard(style, format){
    then Share/Save hand over the finished file -- two taps, because a
    phone only lets a page open the share sheet straight after a tap, and
    making the video takes longer than that allows. */
-let mediaMode = 'picture';
+// SV2: a season is a video first, Now Playing a picture
+const mediaByCard = { nowPlaying:'picture', seasonVideo:'video' };
 let videoSeconds = 5;
 let stopPreview = () => {};
 let recording = null;      // AbortController while a video is being made
 let madeVideo = null;      // {blob, type, format, seconds}
 
-function videoOffered(){ return currentCard === 'nowPlaying' && canRecordSpinVideo(); }
-function inVideoMode(){ return mediaMode === 'video' && videoOffered(); }
+function videoOffered(){ return currentCard in mediaByCard && canRecordSpinVideo(); }
+function inVideoMode(){ return videoOffered() && mediaByCard[currentCard] === 'video'; }
+// a season is as long as its records need; Now Playing is 5, 10 or 15
+function clipSeconds(){ return (currentClip && currentClip.seconds) || videoSeconds; }
 function prefersReducedMotion(){
   try{ return !!(globalThis.matchMedia && globalThis.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   catch(_e){ return false; }
@@ -152,28 +172,37 @@ function discardVideo(){ madeVideo = null; }
 function stopRecording(){ if(recording){ recording.abort(); recording = null; } }
 
 let shareRenderTimer = null;
+let renderTurn = 0;        // a season's covers take a moment to load: only the newest render may draw
 async function renderShareCanvas(){
+  const turn = ++renderTurn;
   stopPreview(); stopPreview = () => {};
   const style = shareSelectedStyle('shareStyleRow');
   const format = shareSelectedFormat('shareFormatSeg', S.shareFormatByCard[currentCard]);
   const target = $('#shareCanvas');
   if(inVideoMode()){
-    const data = gatherNowPlayingData();
-    const scene = data ? await composeSpinScene({ style, format, data }) : null;
-    if(scene){
-      target.width = scene.bg.width; target.height = scene.bg.height;
-      if(!recording) stopPreview = startSpinPreview(target, scene, recordRpm(), prefersReducedMotion());
-      currentScene = scene;
+    const clip = await composeClip(style, format);
+    if(turn !== renderTurn) return;
+    if(clip){
+      target.width = clip.width; target.height = clip.height;
+      if(!recording) stopPreview = startClipPreview(target, clip, prefersReducedMotion());
+      currentClip = clip;
       updateVideoActions();
       return;
     }
   }
-  currentScene = null;
+  currentClip = null;
   const canvas = await composeForCurrentCard(style, format);
+  if(turn !== renderTurn) return;
   target.width = canvas.width; target.height = canvas.height;
   target.getContext('2d').drawImage(canvas, 0, 0);
 }
-let currentScene = null;
+let currentClip = null;
+async function composeClip(style, format){
+  if(currentCard === 'seasonVideo') return composeSeasonClip(format);
+  const data = gatherNowPlayingData();
+  const scene = data ? await composeSpinScene({ style, format, data }) : null;
+  return scene && Object.assign(spinClip(scene, recordRpm()), { width: scene.bg.width, height: scene.bg.height });
+}
 export function queueShareRender(){
   discardVideo(); stopRecording();
   updateVideoActions();
@@ -187,7 +216,7 @@ function updateVideoActions(){
   const media = $('#shareMediaSeg'), lengths = $('#shareLengthSeg');
   if(!makeBtn || !media) return;
   media.hidden = !videoOffered();
-  lengths.hidden = !inVideoMode();
+  lengths.hidden = !inVideoMode() || currentCard !== 'nowPlaying';
   if(!inVideoMode()){
     makeBtn.hidden = true;
     saveBtn.textContent = 'Save image';
@@ -209,16 +238,16 @@ function updateVideoActions(){
   } else {
     makeBtn.hidden = false;
     makeBtn.disabled = !!recording;
-    if(!recording) makeBtn.textContent = 'Make a ' + videoSeconds + '-second video';
+    if(!recording) makeBtn.textContent = currentClip || currentCard === 'nowPlaying' ? 'Make a ' + clipSeconds() + '-second video' : 'Make a video';
     shareBtn.style.display = 'none';
     saveBtn.style.display = 'none';
   }
 }
 
 export function setShareMedia(mode){
-  mediaMode = mode === 'video' ? 'video' : 'picture';
+  mediaByCard[currentCard] = mode === 'video' ? 'video' : 'picture';
   document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
+    b.setAttribute('aria-pressed', String(b.dataset.media === mediaByCard[currentCard])));
   queueShareRender();
 }
 export function setShareVideoSeconds(seconds){
@@ -229,10 +258,10 @@ export function setShareVideoSeconds(seconds){
 }
 
 export async function shareMakeVideo(){
-  if(!inVideoMode() || recording || !currentScene) return;
-  const scene = currentScene;
+  if(!inVideoMode() || recording || !currentClip) return;
+  const clip = currentClip;
   const format = shareSelectedFormat('shareFormatSeg', S.shareFormatByCard[currentCard]);
-  const seconds = videoSeconds;
+  const seconds = clipSeconds();
   stopPreview(); stopPreview = () => {};
   recording = new AbortController();
   const ctl = recording;
@@ -240,7 +269,7 @@ export async function shareMakeVideo(){
   updateVideoActions();
   note.hidden = true;
   try{
-    const out = await recordSpinVideo({ canvas: $('#shareCanvas'), scene, rpm: recordRpm(), seconds, signal: ctl.signal,
+    const out = await recordClip({ canvas: $('#shareCanvas'), clip, seconds, signal: ctl.signal,
       onProgress: p => { makeBtn.textContent = 'Making your video… ' + Math.round(p * 100) + '%'; } });
     if(recording !== ctl) return;
     madeVideo = { blob: out.blob, type: out.type, format, seconds };
@@ -251,7 +280,7 @@ export async function shareMakeVideo(){
   }finally{
     if(recording === ctl){
       recording = null;
-      if(currentScene === scene) stopPreview = startSpinPreview($('#shareCanvas'), scene, recordRpm(), prefersReducedMotion());
+      if(currentClip === clip) stopPreview = startClipPreview($('#shareCanvas'), clip, prefersReducedMotion());
       updateVideoActions();
     }
   }
@@ -261,7 +290,7 @@ export async function shareMakeVideo(){
 export function shareActionShare(){
   if(inVideoMode()){
     if(!madeVideo) return;
-    const file = new File([madeVideo.blob], spinVideoFilename(madeVideo.format, madeVideo.seconds, madeVideo.type), {type: madeVideo.blob.type});
+    const file = new File([madeVideo.blob], videoFilename(fileStem(), madeVideo.format, madeVideo.seconds, madeVideo.type), {type: madeVideo.blob.type});
     if(navigator.canShare && navigator.canShare({files:[file]})) navigator.share({files:[file], title:'Miziki'}).catch(()=>{});
     return;
   }
@@ -272,7 +301,7 @@ export function shareActionSave(){
     if(!madeVideo) return;
     const url = URL.createObjectURL(madeVideo.blob);
     const a = document.createElement('a');
-    a.href = url; a.download = spinVideoFilename(madeVideo.format, madeVideo.seconds, madeVideo.type);
+    a.href = url; a.download = videoFilename(fileStem(), madeVideo.format, madeVideo.seconds, madeVideo.type);
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(() => URL.revokeObjectURL(url), 4000);
     return;
@@ -308,20 +337,22 @@ export async function openShareSheet(opts){
   const { card, data } = opts || {};
   currentCard = CARD_TITLES[card] ? card : 'nowPlaying';
   currentData = data || null;
-  $('#shareHeadTitle').textContent = 'Share · ' + CARD_TITLES[currentCard];
+  $('#shareHeadTitle').textContent = 'Share · ' + ((currentData && currentData.title) || CARD_TITLES[currentCard]);
   const format = S.shareFormatByCard[currentCard] || 'square';
   document.querySelectorAll('#shareStyleRow .share-style-chip').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.style === S.shareStyle)));
   document.querySelectorAll('#shareFormatSeg [data-format]').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.format === format)));
   buildIncludeToggles(currentCard);
+  // the groove's seven colours need a dark ground, so a season has one style
+  $('#shareStyleLabel').hidden = $('#shareStyleRow').hidden = currentCard === 'seasonVideo';
   // SR1: the Room chip's swatch is the user's own room colour
   const roomSwatch = document.querySelector('#shareStyleRow .style-room');
   if(roomSwatch && roomSwatch.style) roomSwatch.style.background = shelfFinishInfo(displayShelfFinish(S.shelfFinish, S.roomsFound)).sky;
   stopRecording(); discardVideo();
-  if(!videoOffered()) mediaMode = 'picture';
+  currentClip = null;
   document.querySelectorAll('#shareMediaSeg [data-media]').forEach(b =>
-    b.setAttribute('aria-pressed', String(b.dataset.media === mediaMode)));
+    b.setAttribute('aria-pressed', String(b.dataset.media === mediaByCard[currentCard])));
   document.querySelectorAll('#shareLengthSeg [data-seconds]').forEach(b =>
     b.setAttribute('aria-pressed', String(Number(b.dataset.seconds) === videoSeconds)));
   if($('#shareVideoNote')) $('#shareVideoNote').hidden = true;
@@ -347,6 +378,7 @@ export async function openShareSheet(opts){
 export function closeShareSheet(){
   stopRecording(); discardVideo();
   stopPreview(); stopPreview = () => {};
+  currentClip = null; renderTurn++;   // its canvases are full size, and one still loading isn't wanted
   $('#shareOverlay').classList.remove('open');
   $('#shareOverlay').setAttribute('aria-hidden','true');
 }
