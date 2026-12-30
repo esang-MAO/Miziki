@@ -329,6 +329,11 @@ export const S = {
   // falsy check" rule albumFirstPlayed's per-album writes use), merged
   // with a min across devices the same way.
   firstEverPlayedAt:null,
+  // PC2 (docs/76_PRESSINGS_388.md): {seed, at}, the private random number
+  // that settles which lossy albums press in a Color, and when it was made.
+  // Made once (history/sessions.js), backed up, and across devices the
+  // earliest one wins. Not history: clearing listening history keeps it.
+  pressingLuck:null,
   albumLastPlayed:{}, trackLastPlayed:{}, albumDisplay:{}, trackDisplay:{},
   achievements:{}, collection:{}, albumEdge:{},
   // GS9 (docs/30_GROOVES_AND_SHELF.md): seasonOffset is the Listening

@@ -102,6 +102,19 @@ export function minScalarField(rows, field){
   return out;
 }
 
+// ---- PC2 (docs/76_PRESSINGS_388.md): pressingLuck, {seed, at} -- the
+// number made first wins, so every device settles on the same one; two
+// made in the same millisecond go to the smaller number.
+export function earliestLuck(rows, field){
+  let out = null;
+  for(const row of rows){
+    const v = row[field];
+    if(!v) continue;
+    if(!out || v.at < out.at || (v.at === out.at && v.seed < out.seed)) out = v;
+  }
+  return out;
+}
+
 // ---- rareUnlocked: union of {albumKey: true} maps ----
 export function unionFlags(rows, field){
   const out = {};
@@ -450,6 +463,8 @@ export function mergeRows(rows){
       roomDays: unionDaySets(fresh, 'roomDays'),
       firstEverPlayedAt: minScalarField(fresh, 'firstEverPlayedAt'),
     },
+    // PC2: not history, so a clear on another device doesn't drop it
+    pressingLuck: earliestLuck(rows, 'pressingLuck'),
     sealed: mergeSealed(rows),
     overlays: mergeOverlays(rows),
     covers: mergeCovers(rows),

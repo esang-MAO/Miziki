@@ -208,7 +208,7 @@ export const VARIANT_DEFS = {
     family: 'jet', finish: 'opaque', band: null, pattern: 'solid',
     colors: F('#2B2622', '#1A1716', '#0C0B0A'),
     name: 'Jet', sub: null,
-    note: 'Plain and warm-black — a lossy file presses the same every time.',
+    note: 'Plain and warm-black, how most lossy files press.',
   },
 
   // ---- tier 2: 120 solids, nine families. The 80 marked since:8 came with
@@ -859,7 +859,8 @@ function drawFromShelf(key, shelf){
   return drawFromCatalogue(key, frac32(key, '\u0007') < shelf.addedShare ? shelf.added : shelf.first);
 }
 
-// Tier mixes (README): lossy = Jet only; lossless = 55% solid / 35% effect
+// Tier mixes (README): lossy = Jet, with a chance of a solid on your own
+// copy (PC2, lossyVariant() below); lossless = 55% solid / 35% effect
 // / 10% Jet (PS1 — was 75/10/15, CO3); hi-res = 77% effect / 20% solid /
 // 3% Jet (PS1 — was 55/40/5, CC6). A third, independent hash slice decides the mix so it
 // never correlates with the band/colour draw.
@@ -897,7 +898,31 @@ function selectVariantForTierKey(tier, key){
 // unaffected: they still use variantHashKey(), so an already-earned rare
 // pressing or zoetrope never changes kind.
 export function selectVariant(t){
-  return selectVariantForTierKey(trackTier(t), pressingKey(t));
+  const tier = trackTier(t);
+  if(tier === 1) return {tier, variant: lossyVariant(t)};
+  return selectVariantForTierKey(tier, pressingKey(t));
+}
+
+// PC2 (docs/76_PRESSINGS_388.md): a lossy album has one chance at a Color,
+// settled by S.pressingLuck, a private random number each listener has
+// (history/sessions.js makes it, the account backup carries it), together
+// with the album's own key. So one person's copy can be in a Color while
+// another's is Jet, but the same person gets the same answer every time,
+// also after deleting the album and adding it again. Which Color never
+// depends on the listener: it's the one the album draws from the solids,
+// so it's the same in every crate. Never lowered after release.
+export const LOSSY_COLOUR_CHANCE = 0.3;
+export function isPressingLuck(v){
+  return !!v && typeof v === 'object' && Number.isInteger(v.seed) && v.seed >= 0 && v.seed <= 0xffffffff
+    && Number.isInteger(v.at) && v.at >= 0;
+}
+function lossyVariant(t){
+  const key = pressingKey(t), luck = S.pressingLuck;
+  // A Color already found stays, even if another device's number takes over
+  const found = S.collection[albumKey(t)];
+  const kept = !!found && found.tier === 1 && found.variant !== 'jet';
+  if(!kept && !(luck && frac32(key, '\u0008' + luck.seed + '\u0000') < LOSSY_COLOUR_CHANCE)) return 'jet';
+  return drawFromShelf(key, SOLID_SHELF);
 }
 // CR11 point 1: "the pressing is derived locally from the shared album
 // key, so no new column" — albumTitle is the same string both sides'
@@ -908,6 +933,10 @@ export function selectVariant(t){
 // pressingKey() does, so a friend's copy draws from the exact same key
 // selectVariant() would compute locally for that album — differing only
 // when the two quality_tier values actually differ.
+//
+// PC2: for a lossy copy this can only say Jet, since the chance of a Color
+// rests on that listener's own private number. A screen naming someone's
+// lossy pressing says nothing rather than guess (social/screens/friend-store.js).
 export function selectVariantForAlbum(artist, albumTitle, tier){
   return selectVariantForTierKey(tier, normKey(artist) + '|' + nameKey(albumTitle));
 }

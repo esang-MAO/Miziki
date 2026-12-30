@@ -73,7 +73,8 @@ function availableLooks(t){
   // no choice, even though variant-vs-that-one-look is a real choice. The
   // rule is the same either way: variant only drops out when it would be
   // the *sole* option with nothing to switch between.
-  if(tier !== 1 || looks.length <= 1) looks.push('variant');
+  // PC2: a lossy record in a Color is real variance too, so it's always offered.
+  if(tier !== 1 || looks.length <= 1 || selectVariant(pressingTrack).variant !== 'jet') looks.push('variant');
   return looks;
 }
 
@@ -148,8 +149,8 @@ function buildLookOptionContent(kind, t){
   const pressingTrack = albumPressingTrack(albumKey(t)) || t;
   const { variant } = selectVariant(pressingTrack);
   const def = getVariantDef(variant);
-  // CO3 (docs/37_COLOUR.md, recommendation 3): Jet's own note ("a lossy
-  // file presses the same every time") is only true at tier 1. A tier-2/3
+  // CO3 (docs/37_COLOUR.md, recommendation 3): Jet's own note ("how
+  // most lossy files press") is only true at tier 1. A tier-2/3
   // record that happens to draw Jet gets a note that doesn't claim that.
   const note = (variant === 'jet' && trackTier(pressingTrack) !== 1)
     ? 'Plain and warm-black — this one simply drew black, same as any other colour on the shelf.'
@@ -208,10 +209,11 @@ export function openLookPicker(t = current(), { onPicked } = {}){
     b.addEventListener('click', () => { setLookPref(albumId, kind); onPicked?.(kind); closeLayer('look'); });
     host.appendChild(b);
   });
-  // CR7 point 6: a lossy record only ever presses Jet — say so once, every
-  // time the picker opens for one, rather than leaving it unexplained.
-  if(trackTier(albumPressingTrack(albumId) || t) === 1){
-    host.appendChild(el('p', 'note look-lossy-hint', 'A lossless copy would press in colour.'));
+  // CR7 point 6: a lossy record that pressed Jet says why each time the
+  // picker opens for one. PC2: one that pressed in a Color needs no hint.
+  const pressed = selectVariant(albumPressingTrack(albumId) || t);
+  if(pressed.tier === 1 && pressed.variant === 'jet'){
+    host.appendChild(el('p', 'note look-lossy-hint', 'A lossless copy nearly always presses in colour.'));
   }
   $('#lookOverlay').classList.add('open');
   $('#lookOverlay').setAttribute('aria-hidden', 'false');

@@ -12,7 +12,7 @@
    src/library/sealed.js instead: S.sealed is deliberately independent of
    listening history (SEALED spec §2), so sealing isn't session-tracking. */
 import { S, current, touchBackupKey } from '../state.js';
-import { albumKey, trackTier, selectVariant, VARIANT_DEFS, CHART_VERSION } from '../record-art/tiers.js';
+import { albumKey, trackTier, selectVariant, isPressingLuck, VARIANT_DEFS, CHART_VERSION } from '../record-art/tiers.js';
 import { albumTracks } from '../library/model.js';
 import { sessions, meta, achievements, collection, profile } from '../storage/repo.js';
 // BD19: this used to be a real circular import with looks.js (step 6b) --
@@ -138,6 +138,15 @@ export async function persistTurntableProgress(){ await meta.put('turntableProgr
 // ST4: the Slate turntable's own "365 days since your first play ever"
 // milestone — written once, same posture as persistAlbumFirstPlayed above.
 export async function persistFirstEverPlayedAt(){ await meta.put('firstEverPlayedAt', S.firstEverPlayedAt); }
+// PC2 (docs/76_PRESSINGS_388.md): the number behind lossy albums' chance
+// at a Color, read at launch and made the first time there isn't one.
+async function restorePressingLuck(){
+  const saved = await meta.get('pressingLuck');
+  if(isPressingLuck(saved)){ S.pressingLuck = saved; return; }
+  S.pressingLuck = {seed: crypto.getRandomValues(new Uint32Array(1))[0], at: Date.now()};
+  // full storage mustn't stop the library opening; the next launch tries again
+  await meta.put('pressingLuck', S.pressingLuck).catch(() => {});
+}
 
 function startSession(albumId){
   const order = albumExpectedOrder(albumId);
@@ -575,7 +584,8 @@ export function markTurntableScratchDay(){
 // PRESSING_DRAW (docs/31_PRESSINGS_AND_LOOKS.md, PR A): v3 moves every
 // draw, tier 2 (solid) included — the band/colour draw was just as
 // correlated for a lossless album as it was for a hi-res one — so this
-// only skips tier 1 (always Jet, nothing to re-draw) rather than skipping
+// only skips a tier-1 Jet (nothing to re-draw; PC2's lossy Colors do
+// re-draw, so a Color stays the same in every crate) rather than skipping
 // everything but tier 3. Also writes `rec.tier` alongside `rec.variant`/
 // `.pattern` so a record's stored tier and pressing can never disagree,
 // and (PRESSING_DRAW A.3.3) carries any played-through "found" sticker
@@ -584,7 +594,7 @@ export function markTurntableScratchDay(){
 export async function migrateChartVersion(){
   for(const albumId of Object.keys(S.collection)){
     const rec = S.collection[albumId];
-    if(rec.tier === 1) continue;
+    if(rec.tier === 1 && rec.variant === 'jet') continue;
     if((rec.chartVersion || 1) >= CHART_VERSION) continue;
     const sample = S.tracks.find(t => albumKey(t) === albumId);
     if(!sample) continue;
@@ -720,6 +730,7 @@ export async function restoreSessions(){
   if(edge) S.albumEdge = edge;
   (await achievements.all()).forEach(r => { S.achievements[r.albumId] = r; });
   (await collection.all()).forEach(r => { S.collection[r.albumId] = r; });
+  await restorePressingLuck();
   catchUpUnlocks();   // PX1: before any record draws, so the new look shows on first paint
   await migrateChartVersion();
   await migrateAlbumFirstPlayed();

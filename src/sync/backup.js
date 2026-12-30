@@ -304,6 +304,8 @@ function buildLocalState(){
     // WX2 (docs/53_WEATHER.md): the same day-set shape as turntableProgress.
     roomDays: S.roomDays,
     firstEverPlayedAt: S.firstEverPlayedAt,
+    // PC2 (docs/76_PRESSINGS_388.md)
+    pressingLuck: S.pressingLuck,
     sealedIds: [...S.sealed],
     brokenSealIds: [...S.sealedBroken],
     overlaysRaw: B.overlaysRawCache || [],
@@ -747,6 +749,7 @@ function adoptedMeta(){
     albumLastPlayed: S.albumLastPlayed,
     albumFirstPlayed: S.albumFirstPlayed,
     firstEverPlayedAt: S.firstEverPlayedAt,
+    pressingLuck: S.pressingLuck,
     sealedAlbums: {init: true, ids: [...S.sealed]},
     sealedBrokenAlbums: {ids: [...S.sealedBroken]},
   };
@@ -836,6 +839,9 @@ async function applyMerged(merged, ownLocal, client, uid, firstTime){
   if(merged.totals.firstEverPlayedAt != null){
     S.firstEverPlayedAt = (S.firstEverPlayedAt != null) ? Math.min(S.firstEverPlayedAt, merged.totals.firstEverPlayedAt) : merged.totals.firstEverPlayedAt;
   }
+  // PC2: this device's own number is one of the merged rows, so the result
+  // is the one every device settles on. The 'applied' listener redraws.
+  if(merged.pressingLuck) S.pressingLuck = merged.pressingLuck;
   // RF4 (docs/12_REFINE.md): the cross-device counter sums, kept as their
   // own value rather than folded into the per-device counters above (see
   // state.js's own S.mergedStats comment for why, and the readers that use
@@ -1469,6 +1475,7 @@ export function collectLocalDownloadData(){
       roomsFound: local.roomsFound,
       roomDays: local.roomDays,
       firstEverPlayedAt: local.firstEverPlayedAt,
+      pressingLuck: local.pressingLuck,   // PC2 (docs/76_PRESSINGS_388.md)
       sealedIds: local.sealedIds,
       historyClearedAt: local.historyClearedAt,
       overlays: local.overlaysRaw,
