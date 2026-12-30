@@ -26,7 +26,7 @@ import { restoreThumbs, persistable } from '../library/thumbs.js';
 // dayKeyFor() is the already-established local-calendar-day-key helper
 // (RF22's own S.phasePlayCountsByDay bucketing), reused here rather than
 // a second date-keying scheme.
-import { dayKeyFor, pruneRecordsByAge, RHYTHM_PRUNE_KEEP_DAYS, seasonKeyFor } from '../sundown/rhythm.js';
+import { dayKeyFor, pruneRecordsByAge, PLAYED_THROUGH_KEEP_DAYS, seasonKeyFor } from '../sundown/rhythm.js';
 // GS2 (docs/30_GROOVES_AND_SHELF.md): splitSides() is the gatefold's own
 // pure side-split model (shell/ceremony-timing.js) -- reused here, not
 // reimplemented, so the played-through log's own side letters always
@@ -271,7 +271,7 @@ export function sessionTrackComplete(t){
     playedThroughEntry = { id, albumId, side: sideLabel, whole: wholeDone, phase: realDayPosition().phase, at, clean: !rec.seeked };
     rec.seeked = false;
     S.playedThrough[id] = playedThroughEntry;
-    S.playedThrough = pruneRecordsByAge(S.playedThrough, at, RHYTHM_PRUNE_KEEP_DAYS);
+    S.playedThrough = pruneRecordsByAge(S.playedThrough, at, PLAYED_THROUGH_KEEP_DAYS);
     persistPlayedThrough();
     // ST4 (docs/32_SHELF_AND_TURNTABLES.md): Linear -- 10 clean sides,
     // same side-level grain as the played-through log itself, independent

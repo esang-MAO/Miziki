@@ -155,7 +155,8 @@ const { clearListeningHistory } = await import('../../src/history/clear.js');
 const { S } = await import('../../src/state.js');
 // RF22 (docs/12_REFINE.md): played.js's own real sundown/rhythm.js import
 // (a pure, zero-import leaf -- no mocking needed) is where dayKeyFor lives.
-const { dayKeyFor } = await import('../../src/sundown/rhythm.js');
+const { dayKeyFor, seasonKeyFor } = await import('../../src/sundown/rhythm.js');
+const { trackIdentityKey } = await import('../../src/record-art/tiers.js');
 const {
   ZOETROPE_DAYS_TO_EARN, RARE_SESSIONS_TO_EARN, catchUpUnlocks,
   checkTurntableSeasonProgress, markTurntableScratchDay,
@@ -744,6 +745,26 @@ test('incrementTrackPlay: tallies the current real-clock phase into both phasePl
   incrementTrackPlay(t);
   assert.deepEqual(S.phasePlayCounts, { golden: 2 });
   assert.deepEqual(S.albumPhaseCounts, { al: { golden: 2 } });
+});
+
+test('incrementTrackPlay: SV1, a play also counts for the song in its season', () => {
+  resetState({ seasonSummaries: {} });
+  const t = fakeTrack();
+  incrementTrackPlay(t);
+  incrementTrackPlay(t);
+  assert.deepEqual(S.seasonSummaries[seasonKeyFor(Date.now())].tracks, { [trackIdentityKey(t)]: 2 });
+});
+
+test('clearListeningHistory: SV1, orphaned-only drops the songs that left the library from every season, a full clear drops all', async () => {
+  await openFresh();
+  const t = fakeTrack({ id:'t1' }), key = trackIdentityKey(t);
+  const seasons = () => ({ '2026-winter': { phases: {}, albums: {}, tracks: { [key]: 2, 'gone|gone|gone': 5 } }, '2026-autumn': { phases: { night: 1 }, albums: {} } });
+  resetState({ tracks: [t], seasonSummaries: seasons() });
+  await clearListeningHistory(true);
+  assert.deepEqual(S.seasonSummaries, { '2026-winter': { phases: {}, albums: {}, tracks: { [key]: 2 } }, '2026-autumn': { phases: { night: 1 }, albums: {} } });
+  await clearListeningHistory(false);
+  assert.deepEqual(S.seasonSummaries, {});
+  DB.db.close();
 });
 
 test('incrementTrackPlay: a second play in a different phase adds its own bucket rather than replacing the first', () => {

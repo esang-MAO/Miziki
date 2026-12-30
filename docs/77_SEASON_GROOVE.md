@@ -26,7 +26,7 @@ Only the coil is borrowed. The groove carries no horizon line, no cross, no four
 3. **The groove grows.** Its turns keep one spacing, so a season starts small around the cover and winds outward. A season too full for the space has every stretch shortened alike. There's no outline of a full season to fill.
 4. **It grows outward, though a record plays inward,** as the book's coil does.
 5. **Up and down scroll the page; sideways slides.** VoiceOver and the keyboard step along it one record at a time.
-6. **Nothing new is counted or saved.** The log already keeps 400 days, so a season older than that says nothing was played through, as the list did.
+6. **Nothing new is counted or saved.** The log already keeps 400 days (460 since SV1, docs/78_SEASON_VIDEOS.md), so a season older than that says nothing was played through, as the list did.
 
 **Tests:** `season-groove.test.js` (new: the sides that make a record, the layout, every stretch found by a tap at five sizes of season, tap, slide, scroll, keys, the colours), `rhythm-card.test.js`, `profile.test.js`.
 

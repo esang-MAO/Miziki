@@ -159,6 +159,17 @@ test('GS1: seasonSummaries keeps independent seasons separate and never cross-co
   });
 });
 
+test('SV1: a season\'s songs sum across devices, and a device that never counted any adds nothing', () => {
+  const a = baseLocal('a', { seasonSummaries: { '2026-winter': { phases: {}, albums: {}, tracks: { x: 3, y: 1 } }, '2026-autumn': { phases: { night: 1 }, albums: {} } } });
+  const b = toDoc(baseLocal('b', { seasonSummaries: { '2026-winter': { phases: {}, albums: {}, tracks: { x: 2 } } } }));
+  const c = toDoc(baseLocal('c', { seasonSummaries: { '2026-winter': { phases: { dawn: 1 }, albums: {} } } }));
+  assert.equal(validateDoc(b), true);
+  assert.deepEqual(fromDocs(a, [b, c]).totals.counters.seasonSummaries, {
+    '2026-winter': { phases: { dawn: 1 }, albums: {}, tracks: { x: 5, y: 1 } },
+    '2026-autumn': { phases: { night: 1 }, albums: {} },
+  });
+});
+
 test('GS1: repeated/duplicate syncs never inflate phasePlayCountsByDay/albumPlayCountsByDay/seasonSummaries', () => {
   const a = baseLocal('a', {
     phasePlayCountsByDay: { '2026-06-01': { night: 2 } },
@@ -209,7 +220,9 @@ test('validateDoc: rejects a doc whose seasonSummaries entry is malformed', () =
   const base = toDoc(baseLocal('a'));
   const badPhases = Object.assign({}, base, { counters: Object.assign({}, base.counters, { seasonSummaries: { '2026-spring': { phases: { night: -1 }, albums: {} } } }) });
   const notAnObject = Object.assign({}, base, { counters: Object.assign({}, base.counters, { seasonSummaries: { '2026-spring': 'nope' } }) });
+  const badSongs = Object.assign({}, base, { counters: Object.assign({}, base.counters, { seasonSummaries: { '2026-spring': { phases: {}, albums: {}, tracks: { x: 1.5 } } } }) });
   assert.equal(validateDoc(badPhases), false);
+  assert.equal(validateDoc(badSongs), false);
   assert.equal(validateDoc(notAnObject), false);
 });
 

@@ -22,7 +22,7 @@ mock.module(src('library/thumbs.js'), { namedExports: {
 const redrawn = [];
 mock.module(src('history/sessions.js'), { namedExports: {
   async migrateChartVersion(){ redrawn.push(Object.values(S.collection).filter(r => r.chartVersion === 0).map(r => r.albumId)); },
-  async persistTrackPlayCounts(){}, async persistTrackMetalEligiblePlays(){}, async persistAlbumKeptFor(){} } });
+  async persistTrackPlayCounts(){}, async persistTrackMetalEligiblePlays(){}, async persistAlbumKeptFor(){}, async persistSeasonSummaries(){} } });
 const { S } = await import('../../src/state.js');
 const { rereadFiles } = await import('../../src/library/reread.js');
 const { trackIdentityKey, albumKey, trackTier } = await import('../../src/record-art/tiers.js');

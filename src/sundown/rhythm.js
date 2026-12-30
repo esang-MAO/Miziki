@@ -59,6 +59,13 @@ export const RHYTHM_WINDOW_DAYS = 90;
 // stay around long enough to browse back through roughly a year before
 // foldIntoSeasons() below has folded them into a summary instead.
 export const RHYTHM_PRUNE_KEEP_DAYS = 400;
+// SV1 (docs/78_SEASON_VIDEOS.md): the played-through log is kept a season
+// longer than the day buckets, so a year (December to November) is still
+// whole all through the winter after it.
+export const PLAYED_THROUGH_KEEP_DAYS = 460;
+// SV1: an old season keeps this many of its songs, the most played ones,
+// so the account backup doesn't grow with every song ever played.
+export const SEASON_SONGS_KEPT = 50;
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // FS8 (docs/25_FROM_SCRATCH.md): the Season share card's own headline --
@@ -169,10 +176,13 @@ export function seasonKeyFor(ts){
 // integers wouldn't stay chronological across a year boundary.
 const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
 const SEASON_START_MONTH = {spring: 2, summer: 5, autumn: 8, winter: 11};
+// a season key as one running number, so two seasons can be compared
+function seasonIndex(key){
+  const [year, name] = key.split('-');
+  return Number(year) * 4 + SEASON_ORDER.indexOf(name);
+}
 export function seasonAtOffset(now, stepsBack){
-  const [y0, name0] = seasonKeyFor(now).split('-');
-  const index0 = Number(y0) * 4 + SEASON_ORDER.indexOf(name0);
-  const index = index0 - stepsBack;
+  const index = seasonIndex(seasonKeyFor(now)) - stepsBack;
   const year = Math.floor(index / 4), ord = ((index % 4) + 4) % 4;
   const name = SEASON_ORDER[ord];
   // Winter's own boundary starts in December of `year` (seasonKeyFor()'s
@@ -233,6 +243,7 @@ export function foldIntoSeasons(byDay, now, keepDays, summaries, field){
   Object.keys(summaries || {}).forEach(season => {
     const src = summaries[season] || {};
     out[season] = { phases: Object.assign({}, src.phases), albums: Object.assign({}, src.albums) };
+    if(src.tracks) out[season].tracks = src.tracks; // counted by countSongInSeason() below, never folded
   });
   Object.keys(map).forEach(key => {
     const parts = key.split('-');
@@ -243,6 +254,29 @@ export function foldIntoSeasons(byDay, now, keepDays, summaries, field){
     const entry = out[season] || (out[season] = { phases: {}, albums: {} });
     const target = entry[field] || (entry[field] = {});
     Object.keys(bucket).forEach(k => { target[k] = (target[k] || 0) + (bucket[k] || 0); });
+  });
+  return out;
+}
+
+// SV1 (docs/78_SEASON_VIDEOS.md): one play of a song, counted straight into
+// its season, `{ [seasonKey]: { tracks: { [trackIdentityKey]: count } } }`.
+// Songs have no day buckets the way albums do: nothing asks which day, and
+// a year of them would be too much for the account backup. Seasons more
+// than a year back keep only their SEASON_SONGS_KEPT most played. Pure --
+// returns a new object, sharing whatever didn't change.
+export function countSongInSeason(summaries, key, now){
+  const out = Object.assign({}, summaries);
+  const current = seasonKeyFor(now), index = seasonIndex(current);
+  const entry = out[current] || { phases: {}, albums: {} };
+  const tracks = entry.tracks || {};
+  out[current] = Object.assign({}, entry, { tracks: Object.assign({}, tracks, { [key]: (tracks[key] || 0) + 1 }) });
+  Object.keys(out).forEach(season => {
+    const songs = out[season].tracks;
+    if(!songs || index - seasonIndex(season) <= 4) return;
+    const keys = Object.keys(songs);
+    if(keys.length <= SEASON_SONGS_KEPT) return;
+    const kept = keys.sort((a, b) => songs[b] - songs[a]).slice(0, SEASON_SONGS_KEPT);
+    out[season] = Object.assign({}, out[season], { tracks: Object.fromEntries(kept.map(k => [k, songs[k]])) });
   });
   return out;
 }

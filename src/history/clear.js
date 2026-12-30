@@ -138,6 +138,9 @@ export async function clearListeningHistory(orphanedOnly){
     // albumId, the same identity shape as sessionCounts/achievements
     // above — pruned the same orphaned-only way.
     S.playedThrough = filterKeepByAlbumId(S.playedThrough, albumIds);
+    // SV1 (docs/78_SEASON_VIDEOS.md): a season's songs are keyed like
+    // trackPlayCounts, so they go the same way.
+    Object.values(S.seasonSummaries).forEach(s => { if(s.tracks) s.tracks = filterKeep(s.tracks, trackKeys); });
     for(const id of droppedAlbums) await achievements.del(id);
     for(const id of droppedCollection) await collection.del(id);
     for(const id of droppedSessions) await sessions.del(id);
@@ -147,7 +150,7 @@ export async function clearListeningHistory(orphanedOnly){
       persistZoetropeUnlocked(), persistZoetropeDayProgress(),
       persistAlbumLastPlayed(), persistAlbumFirstPlayed(), persistAlbumDisplay(droppedAlbumDisplay), persistAlbumLookPref(droppedAlbumLookPref),
       persistTrackPlayCounts(), persistTrackMetalEligiblePlays(), persistTrackLastPlayed(), persistTrackDisplay(droppedTrackDisplay),
-      persistPhasePlayCounts(), persistAlbumPhaseCounts(), persistPlayedThrough()
+      persistPhasePlayCounts(), persistAlbumPhaseCounts(), persistPlayedThrough(), persistSeasonSummaries()
     ]);
   } else {
     await resetLocalHistory();

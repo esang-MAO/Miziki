@@ -5,7 +5,7 @@ import {
   RHYTHM_WINDOW_DAYS, RHYTHM_PRUNE_KEEP_DAYS,
   computeRhythmShares, rhythmVerdictLabel, bestAlbumPerPhase,
   dayKeyFor, windowedPhaseCounts, windowedCounts, pruneDayBuckets, seasonLabelFor,
-  seasonKeyFor, foldIntoSeasons, pruneRecordsByAge,
+  seasonKeyFor, foldIntoSeasons, pruneRecordsByAge, countSongInSeason, SEASON_SONGS_KEPT, PLAYED_THROUGH_KEEP_DAYS,
 } from '../../src/sundown/rhythm.js';
 
 // DA5 (docs/DAY_ARC.md) — pure functions over plain {phase: count} maps,
@@ -305,6 +305,47 @@ test('foldIntoSeasons: 400-day prune keeps a season\'s day buckets around for ro
 test('foldIntoSeasons: empty/missing input never throws', () => {
   assert.deepEqual(foldIntoSeasons(undefined, Date.now(), RHYTHM_PRUNE_KEEP_DAYS, undefined, 'phases'), {});
   assert.deepEqual(foldIntoSeasons({}, Date.now(), RHYTHM_PRUNE_KEEP_DAYS, {}, 'albums'), {});
+});
+
+// SV1 (docs/78_SEASON_VIDEOS.md): the songs of each season
+test('countSongInSeason: counts a play into the season it falls in, and never mutates the input', () => {
+  const dec = new Date(2026, 11, 30).getTime(), feb = new Date(2027, 1, 2).getTime(), mar = new Date(2027, 2, 1).getTime();
+  const before = { '2026-winter': { phases: { night: 2 }, albums: { alb1: 2 } } };
+  let s = countSongInSeason(before, 'a|b|c', dec);
+  s = countSongInSeason(s, 'a|b|c', feb);
+  s = countSongInSeason(s, 'a|b|d', mar);
+  assert.deepEqual(s, {
+    '2026-winter': { phases: { night: 2 }, albums: { alb1: 2 }, tracks: { 'a|b|c': 2 } },
+    '2027-spring': { phases: {}, albums: {}, tracks: { 'a|b|d': 1 } },
+  });
+  assert.deepEqual(before, { '2026-winter': { phases: { night: 2 }, albums: { alb1: 2 } } });
+});
+
+test('countSongInSeason: starts from nothing', () => {
+  assert.deepEqual(countSongInSeason(undefined, 'k', new Date(2027, 6, 1)), { '2027-summer': { phases: {}, albums: {}, tracks: { k: 1 } } });
+});
+
+test('countSongInSeason: a season more than a year back keeps only its most played songs, newer ones keep them all', () => {
+  const songs = Object.fromEntries(Array.from({ length: SEASON_SONGS_KEPT + 30 }, (_, i) => ['s' + i, i + 1]));
+  const old = { phases: {}, albums: { alb1: 9 }, tracks: songs };
+  const out = countSongInSeason({ '2026-winter': old, '2027-spring': old }, 'new', new Date(2028, 3, 1)); // spring 2028
+  assert.equal(Object.keys(out['2026-winter'].tracks).length, SEASON_SONGS_KEPT);
+  assert.equal(Math.min(...Object.values(out['2026-winter'].tracks)), 31);
+  assert.deepEqual(out['2026-winter'].albums, { alb1: 9 });
+  assert.equal(Object.keys(out['2027-spring'].tracks).length, SEASON_SONGS_KEPT + 30);
+  assert.equal(Object.keys(songs).length, SEASON_SONGS_KEPT + 30);
+});
+
+test('foldIntoSeasons: folding old days leaves a season\'s songs as they are', () => {
+  const now = new Date(2028, 3, 1).getTime();
+  const existing = { '2026-winter': { phases: {}, albums: {}, tracks: { k: 4 } } };
+  const out = foldIntoSeasons({ '2026-12-20': { alb1: 3 } }, now, RHYTHM_PRUNE_KEEP_DAYS, existing, 'albums');
+  assert.deepEqual(out['2026-winter'], { phases: {}, albums: { alb1: 3 }, tracks: { k: 4 } });
+});
+
+test('PLAYED_THROUGH_KEEP_DAYS: a year from December to November is still whole at the end of the next winter', () => {
+  const first = new Date(2026, 11, 1).getTime(), end = new Date(2028, 1, 29, 23, 59).getTime();
+  assert.deepEqual(Object.keys(pruneRecordsByAge({ a: { at: first } }, end, PLAYED_THROUGH_KEEP_DAYS)), ['a']);
 });
 
 // GS2 (docs/30_GROOVES_AND_SHELF.md): pruneRecordsByAge() is pruneDayBuckets's

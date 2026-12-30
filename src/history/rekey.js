@@ -14,7 +14,7 @@ import { S, touchBackupKey } from '../state.js';
 import { normKey } from '../util/text.js';
 import { meta } from '../storage/repo.js';
 import { albumKey, trackIdentityKey } from '../record-art/tiers.js';
-import { persistTrackPlayCounts, persistTrackMetalEligiblePlays, persistAlbumKeptFor } from './sessions.js';
+import { persistTrackPlayCounts, persistTrackMetalEligiblePlays, persistAlbumKeptFor, persistSeasonSummaries } from './sessions.js';
 import { persistTrackDisplay } from '../library/thumbs.js';
 
 const has = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k);
@@ -39,7 +39,9 @@ async function rekeySongs(){
 // plays (library/reread.js). True when anything moved.
 export async function moveSongHistory(pairs){
   const merged = S.mergedStats || {};
-  const counts = [S.trackPlayCounts, S.trackMetalEligiblePlays, merged.trackPlayCounts, merged.trackMetalEligiblePlays];
+  // SV1 (docs/78_SEASON_VIDEOS.md): each season's songs are counts under the same keys
+  const seasonSongs = [S.seasonSummaries, merged.seasonSummaries].flatMap(m => Object.values(m || {}).map(s => s.tracks));
+  const counts = [S.trackPlayCounts, S.trackMetalEligiblePlays, merged.trackPlayCounts, merged.trackMetalEligiblePlays, ...seasonSongs];
   const moved = [];
   pairs.forEach(([old, key]) => {
     if(![...counts, S.trackLastPlayed, S.trackDisplay, S.trackMarks].some(map => has(map, old))) return;
@@ -63,6 +65,7 @@ export async function moveSongHistory(pairs){
   if(!moved.length) return false;
   await persistTrackPlayCounts();
   await persistTrackMetalEligiblePlays();
+  await persistSeasonSummaries();
   await meta.put('trackLastPlayed', S.trackLastPlayed);
   if(S.mergedStats) await meta.put('mergedStats', S.mergedStats);
   await persistTrackDisplay(moved);
