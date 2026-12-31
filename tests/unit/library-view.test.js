@@ -484,15 +484,32 @@ test('updateLibBodyInset: gives #libBody a scrollable max-height in Songs/Artist
   routeLibraryEl.classList.remove('on');
 });
 
+// AP1 (docs/55_LIBRARY_NAV.md): overflow-y:auto alone makes overflow-x auto
+// too, and the artist page's tilted card then let the whole page slide.
+test('updateLibBodyInset: #libBody never scrolls sideways, on an artist page or in search over the crate', () => {
+  routeLibraryEl.classList.add('on');
+  resetState({ tracks: [fakeTrack('a')], view: { mode: 'artists', group: 'A', playlist: null } });
+  updateLibBodyInset();
+  assert.equal($('#libBody').style.overflowX, 'hidden');
+  resetState({ tracks: [fakeTrack('a')], view: { mode: 'crate', group: null, playlist: null } });
+  $('#librarySearch').value = 'a';
+  updateLibBodyInset();
+  assert.equal($('#libBody').style.overflowX, 'hidden');
+  $('#librarySearch').value = '';
+  routeLibraryEl.classList.remove('on');
+});
+
 test('updateLibBodyInset: Crate view is exempt -- it already fits itself to the viewport (applyCrateMiniInset) and never relied on page scroll', () => {
   resetState({ tracks: [fakeTrack('a')], view: { mode: 'crate', group: null, playlist: null } });
   routeLibraryEl.classList.add('on');
   const host = elCache.get('#libBody') || (() => { const h = fakeEl(); elCache.set('#libBody', h); return h; })();
   host.style.maxHeight = '400px';
   host.style.overflowY = 'auto';
+  host.style.overflowX = 'hidden';
   updateLibBodyInset();
   assert.equal(host.style.maxHeight, '');
   assert.equal(host.style.overflowY, '');
+  assert.equal(host.style.overflowX, '');
   routeLibraryEl.classList.remove('on');
 });
 

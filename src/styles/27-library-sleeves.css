@@ -146,7 +146,7 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
   background:var(--stock-card);color:#2A2418;border-radius:2px;box-shadow:var(--sh-2);transform:rotate(-.8deg)}
 .artist-history-tape{position:absolute;top:-9px;left:50%;width:68px;height:18px;margin-left:-34px;
   background:rgba(232,217,168,.75);transform:rotate(3deg)}
-.artist-history-title{margin:0 0 var(--sp-3);color:inherit}
+.artist-history-title{margin:0 0 var(--sp-3);color:inherit;overflow-wrap:anywhere}
 .artist-history-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--sp-2)}
 .artist-history-stat{display:flex;flex-direction:column;gap:2px;min-width:0}
 .artist-history-stat b{font-weight:500;font-size:var(--fs-row);line-height:var(--lh-row);
