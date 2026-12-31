@@ -637,7 +637,7 @@ function playedThroughRow(entry){
 // identity header on every profile-home render. Point 1 ("a Listening
 // sub-screen — top album/song, metals, collection, listening rhythm —
 // linked from one row") moved it here instead, its own routed screen,
-// reached from src/profile/storefront.js's storeListeningRow() in every
+// reached from src/profile/storefront.js's storeListeningButton() in every
 // storefront state (local-only, open-store card, signed-in) — the avatar/
 // name identity itself stays exactly where it was, inline in whichever
 // store-header is already showing.
@@ -771,7 +771,7 @@ function renderListeningScreen(body){
 // GS9 point 2: "All of [season] ›" -- the full season's played-through
 // log as a list, a tap from the groove on the Listening screen. Reads the same
 // S.profileView.seasonOffset the Listening screen left behind (not reset
-// on this sub-screen's own entry, unlike storeListeningRow()'s reset on a
+// on this sub-screen's own entry, unlike storeListeningButton()'s reset on a
 // fresh entry into Listening itself), so it always lists the season the
 // person actually tapped through from.
 function renderPlayedThroughScreen(body){

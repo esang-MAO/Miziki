@@ -174,11 +174,8 @@
    navRow({label, value, onClick, danger}) (src/ui/parts.js). .p-nav-right
    pushes itself to the far right with margin-left:auto rather than the
    row using justify-content:space-between, so a caller can splice its own
-   leading element in before .p-nav-label (UN12 point 14's "disc dots kept"
-   row, src/profile/records.js's storePressingsTeaserRow()) and have it
-   group naturally with the label on the left -- identical result to
-   space-between for the plain two-child case every other navRow() caller
-   still is. */
+   leading element in before .p-nav-label and have it group with the label
+   on the left. */
 .p-nav-row{
   display:flex; align-items:center; gap:var(--sp-3);
   min-height:52px; width:100%; background:none; border:0; border-bottom:1px solid var(--line);

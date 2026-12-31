@@ -19,11 +19,6 @@ function fakeEl(){
     set innerHTML(v){ if(v === '') children.length = 0; },
     get innerHTML(){ return ''; },
     appendChild(child){ children.push(child); return child; },
-    // UN12 (docs/36_UNIFORMITY.md point 14): storePressingsTeaserRow()
-    // splices its disc-dots chip row in before navRow()'s own label via a
-    // real insertBefore() -- `ref === null` (insert at the end) is never
-    // used by that call site, so it's not implemented here.
-    insertBefore(child, ref){ children.splice(children.indexOf(ref), 0, child); return child; },
     get firstChild(){ return children[0]; },
     get childNodes(){ return children; },
     get children(){ return children; },
@@ -199,39 +194,15 @@ test('libraryRecords: one entry per album, A-Z, preferring the album thumbnail o
 // screen via storefront.js's own openRecords() (BD19 moved it there from
 // this file, since only storefront.js still needs renderProfile() for the
 // cross-screen jump; not covered here, this file no longer imports it).
-// storePressingsTeaserRow() is the one piece of the old section still
-// drawn on the profile home.
-
-// UN12 (docs/36_UNIFORMITY.md point 14, decision 14): the row is a plain
-// navRow() now (shared parts, src/ui/parts.js) -- a fixed label/value
-// ("Pressings & metals" / "Everything you've found, newest first") rather
-// than a count-dependent caption ("No counts"). The disc-dots chip row is
-// the one thing still count-dependent, so that's what these two tests
-// cover now instead of the old small-caption text.
-test('storePressingsTeaserRow: a disc dot per pressing/metal found, and calls its onOpenPressings on click', () => {
+// foundDiscs() is what the profile home's one button still draws from here.
+test('OB1: foundDiscs draws a small record per find, metal last, and nothing with no finds', () => {
   reset();
+  assert.equal(R.foundDiscs(), null);
   S.collection.a = {albumId: 'a', variant: 'woad-madder', pattern: 'swirl', name: 'A album'};
   mockAchievements = [{albumId: 'b', tier: 'gold', name: 'B', artist: '', updatedAt: 1}];
-  let opened = 0;
-  const row = R.storePressingsTeaserRow(()=> opened++);
-  const label = byClass(row, 'p-nav-label')[0];
-  const value = byClass(row, 'p-nav-value')[0];
-  assert.equal(label.textContent, 'Pressings & metals');
-  assert.equal(value, undefined, 'PS1: no second line');
-  const chips = byClass(row, 'store-records-chips')[0];
-  assert.equal(chips.childNodes.length, 2, 'one dot for the pressing, one for the metal');
-  row.click();
-  assert.equal(opened, 1, 'the caller\'s own cross-screen nav runs on click (BD19 -- this file no longer knows about profileView navigation itself)');
-});
-
-test('storePressingsTeaserRow: no chips when nothing is unlocked yet, label unchanged, no second line', () => {
-  reset();
-  const row = R.storePressingsTeaserRow();
-  const label = byClass(row, 'p-nav-label')[0];
-  const value = byClass(row, 'p-nav-value')[0];
-  assert.equal(label.textContent, 'Pressings & metals');
-  assert.equal(value, undefined, 'PS1: no second line');
-  assert.equal(byClass(row, 'store-records-chips').length, 0, 'the empty chip row is never appended');
+  assert.equal(R.foundDiscs().childNodes.length, 2);
+  for(const id of 'cdefg') S.collection[id] = {albumId: id, variant: 'jet', pattern: 'solid', name: id};
+  assert.equal(R.foundDiscs().childNodes.length, 5, 'four pressings at most, and the top metal');
 });
 
 test('renderRecordsScreen(all): letter heads group the records', () => {
@@ -432,12 +403,6 @@ test('PS1: the Pressings tab sorts newest first or A to Z, and remembers the cho
     assert.deepEqual(byClass(body, 'rec-artist').map(n => n.textContent), ['Apple', 'Zebra'], 'A to Z after the switch');
     assert.equal(byClass(body, 'pressings-sort-chip')[1].getAttribute('aria-checked'), 'true');
   } finally { delete globalThis.localStorage; }
-});
-
-test('PS1: the Profile row is just "Pressings & metals", with no second line', () => {
-  reset();
-  const row = R.storePressingsTeaserRow(() => {});
-  assert.equal(byClass(row, 'p-nav-value').length, 0);
 });
 
 test('pressingDisc: painted at the small size, since every disc it draws is a little one', async () => {

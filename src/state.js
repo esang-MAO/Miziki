@@ -341,7 +341,7 @@ export const S = {
   // a negative integer is that many calendar seasons back (sundown/
   // rhythm.js's seasonAtOffset()). Runtime-only like the rest of this
   // object; reset to 0 whenever the screen is entered fresh (storefront.js's
-  // storeListeningRow()).
+  // storeListeningButton()).
   profileView:{screen:'home', recordsFilter:'all', seasonOffset:0, from:null},
   // SH1 (docs/18_SHARE.md): one sheet -- Include toggles are per card now
   // (`shareSelectionByCard`), replacing the old shareSelection/

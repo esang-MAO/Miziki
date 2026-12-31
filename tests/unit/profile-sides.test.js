@@ -314,15 +314,18 @@ test('signed out: the profile opens on side A with the sign-in card there, and s
   const b = find(holder, 'profile-side--b');
   assert.ok(find(a, 'store-open-card'), 'the sign-in card stays at the end of side A');
   assert.ok(find(a, 'store-wall'));
-  assert.equal(find(a, 'store-listening-row'), null, 'Listening moved off the room');
-  assert.equal(find(a, 'store-records-pressings'), null, 'the pressings row moved off the room');
+  assert.equal(find(a, 'p-btn store-listening-btn'), null, 'the Listening & records button is not on the room');
   assert.ok(find(b, 'record-front'));
   assert.ok(find(b, 'record-list'));
   assert.ok(find(b, 'record-sleeve'));
-  assert.ok(find(b, 'store-records-pressings'), 'the pressings row sits under the inner sleeve');
   assert.equal(find(b, 'store-section-digging'), null, 'no digging signed out');
   const kids = find(b, 'record-side').kids;
-  assert.equal(kids[kids.length - 1].className, 'store-listening-row', 'Listening is last on side B');
+  assert.equal(kids[kids.length - 1].className, 'p-btn store-listening-btn', 'the one button is last on side B');
+  S.profileView.recordsFilter = 'all';
+  kids[kids.length - 1].click();
+  assert.equal(S.profileView.screen, 'listening', 'OB1: it opens Listening');
+  assert.equal(S.profileView.recordsFilter, 'pressings', 'and Records from there opens on Pressings');
+  S.profileView.screen = 'home'; S.profileView.recordsFilter = 'all';
 });
 
 test('no account at all draws the same two sides, with no sign-in card', () => {
@@ -418,7 +421,7 @@ test('signed in: the visibility chip and requests stay on side A, digging goes t
   assert.equal(find(a, 'store-section-digging'), null);
   const kids = find(b, 'record-side').kids.map(k => k.className);
   assert.equal(kids[kids.length - 2], 'store-section store-section-digging');
-  assert.equal(kids[kids.length - 1], 'store-listening-row');
+  assert.equal(kids[kids.length - 1], 'p-btn store-listening-btn');
   assert.equal(find(b, 'record-front-name').textContent, 'Ken');
   assert.equal(find(body, 'profile-sides').getAttribute('data-side'), 'a');
 });

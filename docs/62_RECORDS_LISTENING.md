@@ -65,3 +65,10 @@ Ken: a record on Listening or Records opens in the library, but "when a user goe
 - **The Profile tab** goes back to that screen (`returnToProfile()`), closing an open record first. From deeper in the library, which keeps its place, Profile's entries are laid down again, home first.
 - Back on the screen then goes to the one before it, by the button or the swipe. The visit carries on, so Profile comes back on the side you left.
 - With no Profile screen open, the tabs' history is as it was.
+
+### OB1: one button on Profile (added Dec 30)
+
+Ken: "Since the listening button and the 'pressings & metals' button lead to the same menu, mockup combining them to 1 button." The two rows at the end of the record side are one pill, "Listening & records", the same words as the chips on the screens it opens. Approved from the mockup "Miziki one Listening button".
+
+- It opens Listening. Records, from the chips, opens on its Pressings tab, so what Pressings & metals led to is one tap further on.
+- The same finds the old row showed as dots (up to four pressings and the top metal) are small records with a paper label and a thin edge, so a black pressing shows on a dark sky. With nothing found, only the name shows.
