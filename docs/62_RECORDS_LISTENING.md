@@ -56,3 +56,12 @@ Ken (Dec 20): "Remove the line for pressings stating 'everything you've found, n
 - **Back follows the way you came.** Opening a Profile screen from another is a step (`nav-stack.js`'s `pushProfilePage()`, one history entry with `navProfile`, its depth). Back and the phone's back swipe go back one screen at a time, and Back is named after the screen it returns to: Top albums opened from Listening says "‹ Listening". Every history entry now carries `navProfile`, so closing a sheet never pops a screen. `screens.js` keeps the matching trail; every existing "set the screen, then renderProfile()" call site becomes a step without changing.
 - **Listening and Records chips** under the back header on both screens hop between the two without a new step (Records keeps its All records and Pressings tabs).
 - **The Profile tab, tapped on any Profile screen,** goes straight back to your Profile (`goProfileHome()`), forgetting the steps. A sign-out that lands on Profile home does the same.
+
+### BK1: Back after a trip to the library (added Dec 30)
+
+Ken: a record on Listening or Records opens in the library, but "when a user goes back to the profile view, then back button in the record or listening doesn't go back to the profile correctly, instead going to the album in the library again". The library used to take over that screen's own history entry, so the screen came back with the library behind it, and Back from the record skipped the screen.
+
+- **To the library with a Profile screen open** is now a step of its own (`recordRoute()`), so Back from the record returns to the screen it was opened from.
+- **The Profile tab** goes back to that screen (`returnToProfile()`), closing an open record first. From deeper in the library, which keeps its place, Profile's entries are laid down again, home first.
+- Back on the screen then goes to the one before it, by the button or the swipe. The visit carries on, so Profile comes back on the side you left.
+- With no Profile screen open, the tabs' history is as it was.

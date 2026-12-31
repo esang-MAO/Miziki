@@ -39,9 +39,12 @@ mock.module(new URL('../../src/gatefold/view.js', import.meta.url).href, {
 // overlay's own close function directly, and records the route for the
 // tab-switch Back exception — both stubbed to no-ops, same "stop the chain
 // at the door" reasoning as every other mock in this file.
-let forceClosed = [];
+let forceClosed = [], depth = 0, stepsBack = false, layersAsked = null;
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { forceCloseLayer(id){ forceClosed.push(id); }, recordRoute(){} },
+  namedExports: {
+    forceCloseLayer(id){ forceClosed.push(id); }, recordRoute(){}, profileDepth(){ return depth; },
+    afterLayersClosed(ids, fn){ layersAsked = ids; fn(); }, returnToProfile(){ return stepsBack; },
+  },
 });
 // RF26 (docs/12_REFINE.md): "sundown"/"character" no longer switch to a
 // .route element at all — showRoute() hands both off to
@@ -122,6 +125,7 @@ globalThis.document = {
 // so a real window stand-in is enough -- no mock.module needed for it.
 globalThis.window = { scrollY: 0, scrollTo(x, y){ globalThis.window.scrollY = y; } };
 
+const { profileSide, setProfileSide } = await import('../../src/profile/sides.js');
 const { showRoute, routeFromTab } = await import('../../src/shell/routes.js');
 
 test('routeFromTab: a Library tap with a record open closes it, then shows Library', () => {
@@ -157,4 +161,27 @@ test('routeFromTab: a Profile tap on a Profile screen goes back to your Profile'
   routeFromTab('profile');
   assert.equal(wentHome, 1, 'tapped again on a Profile screen: home');
   profileDeep = false;
+});
+
+// BK1 (docs/62_RECORDS_LISTENING.md): from the library, with a Profile
+// screen still open, the tab goes back to that screen.
+test('routeFromTab: a Profile tap from the library steps back to the screen it left, closing the record first', () => {
+  routeFromTab('library');
+  depth = 1; stepsBack = true; layersAsked = null;
+  routeFromTab('profile');
+  assert.ok(layersAsked.includes('gatefold'));
+  assert.equal(routeEls['route-library'].classList.contains('on'), true, 'the step back itself shows Profile');
+  stepsBack = false; // deeper in the library
+  routeFromTab('profile');
+  assert.equal(routeEls['route-profile'].classList.contains('on'), true);
+  depth = 0;
+});
+
+test('showRoute("profile"): a visit opens on the room, but coming back to a Profile screen keeps the side', () => {
+  showRoute('library'); setProfileSide('b'); depth = 1;
+  showRoute('profile');
+  assert.equal(profileSide(), 'b');
+  showRoute('library'); depth = 0;
+  showRoute('profile');
+  assert.equal(profileSide(), 'a');
 });
