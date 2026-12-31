@@ -1357,6 +1357,7 @@ export function updateLibBodyInset(){
   if(S.view.mode === 'crate' && !searching){
     host.style.maxHeight = '';
     host.style.overflowY = '';
+    host.style.overflowX = '';
     return;
   }
   const top = host.getBoundingClientRect().top;
@@ -1364,6 +1365,10 @@ export function updateLibBodyInset(){
   const maxH = Math.max(120, window.innerHeight - top - chromeInset);
   host.style.maxHeight = maxH + 'px';
   host.style.overflowY = 'auto';
+  // AP1 (docs/55_LIBRARY_NAV.md): this list only scrolls up and down. Set on its own, overflow-y:auto
+  // makes the browser treat overflow-x as auto too, so one tilted card a
+  // fraction of a pixel too wide let the whole page slide sideways.
+  host.style.overflowX = 'hidden';
 }
 
 // Ken, 2026-10-31: drilling into an artist/album/playlist/person from a

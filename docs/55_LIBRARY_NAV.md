@@ -41,3 +41,11 @@ Mockup Ken approved on Dec 18, 2026: six phones you can tap through (crate → A
 **Removes:** the artist page's and playlist page's fixed "‹ Artists"/"‹ Playlists" as the only way back, and the pressings row's sideways scroll.
 
 **Not in this step:** credit names written as legal names (planned next: MusicBrainz aliases); a new playlist opening as a page (its name sheet's close races a new history entry, so it stays as before).
+
+## AP1: the artist page holds still (added Dec 30)
+
+Ken, with a recording: "Fix the artist menu so that it doesn't move like this." The whole page slid left and right while it scrolled up and down. Approved from the mockup "Miziki artist page, holding still".
+
+- **Why it moved:** `updateLibBodyInset()` gave `#libBody` `overflow-y:auto` alone, which makes a browser treat `overflow-x` as auto too. The "You & [artist]" card is tilted .8 degrees, so its corners pass the list's edges by under a pixel. That made the list one pixel wider than its box, enough for an iPhone to drag and bounce it both ways.
+- **The fix:** `overflow-x:hidden` beside it, cleared with it in the crate. It clips where the list already clipped, so nothing looks different. The records shelf is its own scroller and still swipes.
+- **Every list in `#libBody` gets it:** Songs, Artists, Playlists, a person's page and search. A person's page could slide too, when an album title held one word wider than the screen, so that title and the card's heading now break a word that long.
