@@ -67,12 +67,13 @@ test('songStart: a little before the hook, and never so late that it runs out', 
 const buffer = (seconds, rate = 100) => ({ sampleRate: rate, numberOfChannels: 2, length: seconds * rate, duration: seconds, getChannelData: () => Float32Array.from({ length: seconds * rate }, (_, i) => i) });
 // the mixer's own context, writing down what it is asked for
 const mixes = [];
+let silent = false;
 class Offline {
   constructor(channels, length, rate){ this.log = { channels, seconds: length / rate, sources: [], ramps: [] }; mixes.push(this.log); this.destination = {}; }
   createBuffer(_c, n, rate){ const b = { duration: n / rate, copyToChannel(d){ b.first = d[0]; } }; return b; }
   createGain(){ const { ramps } = this.log; return { connect: to => to, gain: { setValueAtTime(){}, linearRampToValueAtTime(v, t){ ramps.push([Number(v.toFixed(3)), Number(t.toFixed(2))]); } } }; }
   createBufferSource(){ const { sources } = this.log, s = { connect: to => to, start(t){ sources.push([s.buffer.first, s.buffer.duration, t]); } }; return s; }
-  async startRendering(){ return { mixed: this.log }; }
+  async startRendering(){ return { mixed: this.log, getChannelData: () => Float32Array.of(0, silent ? 0 : .5) }; }
 }
 globalThis.OfflineAudioContext = Offline;
 const engine = { ensureContext: async () => {}, decodeAudioFile: async () => buffer(200) };
@@ -97,6 +98,9 @@ test('mixSong: uses a song that is already decoded, and leaves it as it was', as
 test('mixSong: a missing file or one that will not decode is a SongError', async () => {
   await assert.rejects(mixSong(songParts([track('gone', 'Red')], [0], 15), 15, engine), { name: 'SongError' });
   await assert.rejects(mixSong(songParts([one], [0], 15), 15, { ensureContext: async () => {}, decodeAudioFile: async () => { throw new Error('no'); } }), { name: 'SongError' });
+  silent = true;
+  await assert.rejects(mixSong(songParts([one], [0], 15), 15, engine), { name: 'SongError' }, 'a song that comes out silent is said, not shared');
+  silent = false;
 });
 
 test('liveSound: into a stream of its own, never the speakers', () => {

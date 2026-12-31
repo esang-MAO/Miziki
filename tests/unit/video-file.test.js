@@ -22,7 +22,7 @@ const words = b => Array.from({ length: Math.floor(b.length / 4) }, (_, i) => ne
 const join = parts => Uint8Array.from(parts.flatMap(p => [...p]));
 
 const video = (n, at = i => i) => ({ description: Uint8Array.of(1, 100, 0, 42), fps: 60, samples: Array.from({ length: n }, (_, i) => ({ data: new Uint8Array(3 + i % 5).fill(i), at: Math.round(at(i) * 1e6 / 60), key: i % 120 === 0 })) });
-const audio = n => ({ description: Uint8Array.of(17, 144), rate: 48000, channels: 2, bitrate: 192000, samples: Array.from({ length: n }, (_, i) => ({ data: new Uint8Array(2 + i % 3).fill(200 + i % 50) })) });
+const audio = n => ({ rate: 48000, channels: 2, bitrate: 192000, samples: Array.from({ length: n }, (_, i) => ({ data: new Uint8Array(2 + i % 3).fill(200 + i % 50) })) });
 
 test('writeMp4: every sample is where the index says, with the index first', () => {
   const v = video(150), a = audio(117), file = join(writeMp4({ width: 1080, height: 1920, video: v, audio: a })), b = boxes(file);
@@ -43,6 +43,19 @@ test('writeMp4: every sample is where the index says, with the index first', () 
   assert.equal(b.ctts, undefined, 'in order, so nothing to say'); assert.equal(b.edts, undefined);
 });
 
+// Ken, 2026-12-30: "the sound is not attaching to the video". Safari's
+// encoder describes AAC in a wrapper of its own, which made the track one
+// that nothing could play.
+test('writeMp4: the sound says what it is in the two bytes players look for', () => {
+  const said = (rate, channels) => {
+    const { body } = boxes(join(writeMp4({ width: 2, height: 2, video: video(1), audio: { ...audio(1), rate, channels } }))).stsd[1];
+    const at = body.findIndex((b, i) => b === 5 && body[i + 1] === 2 && body[i + 4] === 6);
+    return [...body.subarray(at + 2, at + 4)];
+  };
+  assert.deepEqual(said(48000, 2), [0x11, 0x90]);
+  assert.deepEqual(said(44100, 1), [0x12, 0x08]);
+});
+
 test('writeMp4: frames encoded out of order still show in order; no sound, no sound track', () => {
   // I P B B P B B: shown 0 3 1 2 6 4 5
   const order = [0, 3, 1, 2, 6, 4, 5], b = boxes(join(writeMp4({ width: 1080, height: 1080, video: video(7, i => order[i]), audio: null })));
@@ -53,7 +66,7 @@ test('writeMp4: frames encoded out of order still show in order; no sound, no so
   assert.equal(b.trak.length, 1);
 });
 
-const fake = { queue: 0, closed: 0, frames: [], failAt: -1, drop: false };
+const fake = { closed: 0, frames: [], failAt: -1, drop: false };
 class Encoder {
   static async isConfigSupported(c){ return { supported: fake.can(c) }; }
   constructor(h){ this.h = h; this.encodeQueueSize = 0; this.state = 'configured'; }
@@ -62,15 +75,16 @@ class Encoder {
     fake.frames.push([f.timestamp, o && o.keyFrame]);
     if(fake.failAt === fake.frames.length) return this.h.error(new Error('hardware'));
     this.encodeQueueSize++;
-    setTimeout(() => { this.encodeQueueSize--; if(!fake.drop || f.timestamp) this.h.output({ byteLength: 4, timestamp: f.timestamp, type: o && o.keyFrame ? 'key' : 'delta', copyTo(d){ d.fill(7); } }, { decoderConfig: { description: Uint8Array.of(1, 2, 3).buffer, colorSpace: {} } }); }, 0);
+    const made = this.c.sampleRate ? (fake.mute ? 0 : Math.ceil(f.numberOfFrames / 1024)) : fake.drop && !f.timestamp ? 0 : 1;
+    setTimeout(() => { this.encodeQueueSize--; for(let i = 0; i < made; i++) this.h.output({ byteLength: 4, timestamp: f.timestamp, type: o && o.keyFrame ? 'key' : 'delta', copyTo(d){ d.fill(7); } }, { decoderConfig: { description: Uint8Array.of(1, 2, 3).buffer, colorSpace: {} } }); }, 0);
   }
   async flush(){ while(this.encodeQueueSize) await new Promise(r => setTimeout(r, 1)); }
   close(){ this.state = 'closed'; fake.closed++; }
 }
-class Frame { constructor(_c, o){ Object.assign(this, o); } close(){} }
+class Frame { constructor(a, o){ Object.assign(this, o || a); } close(){} }
 let hidden = null;
 function browser(can = () => true){
-  Object.assign(fake, { can, frames: [], closed: 0, failAt: -1, drop: false });
+  Object.assign(fake, { can, frames: [], closed: 0, failAt: -1, drop: false, mute: false });
   Object.assign(globalThis, { VideoEncoder: Encoder, AudioEncoder: Encoder, VideoFrame: Frame, AudioData: Frame,
     document: { visibilityState: 'visible', addEventListener: (_t, fn) => { hidden = fn; }, removeEventListener: () => { hidden = null; } } });
 }
@@ -121,4 +135,6 @@ test('encodeClip: stops when told, when the app is left, and when the encoder gi
   browser(); fake.drop = true;
   await assert.rejects(make(), { name: 'EncodeError' }, 'a missing frame is not a video');
   assert.equal(fake.closed, 1); assert.equal(hidden, null);
+  browser(); fake.mute = true;
+  await assert.rejects(encodeClip({ canvas, clip, seconds: 1, plan: await videoPlan({ ...size, sound }), sound }), { name: 'EncodeError' }, 'nor is one that lost its song');
 });

@@ -68,8 +68,10 @@ async function encodeSound(sound, config){
     }
     await got.encoder.flush();
   } finally { if(got.encoder.state !== 'closed') got.encoder.close(); }
-  if(got.failed || !got.info) throw got.failed || encodeError('no sound came out');
-  return { description: bytesOf(got.info.description), rate, channels: 2, bitrate: config.bitrate, samples: got.samples };
+  if(got.failed) throw got.failed;
+  // all of it, or the recorder makes the video instead: never one gone quiet
+  if(got.samples.length < Math.floor(sound.length / 1024) - 4) throw encodeError('sound is missing');
+  return { rate, channels: 2, bitrate: config.bitrate, samples: got.samples };
 }
 
 // Draws every frame of `clip` onto `canvas` and encodes it. Resolves to
