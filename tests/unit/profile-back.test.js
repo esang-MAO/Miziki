@@ -50,7 +50,7 @@ function reset(){
   if(route !== 'library') show('library');
   entries.length = pos + 1;
 }
-const back = () => history.back();
+const back = () => globalThis.history.back();
 
 for(const name of ['listening', 'records']){
   test('BK1: Back from the library returns to ' + name + ', then to Profile', () => {
