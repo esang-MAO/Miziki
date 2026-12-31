@@ -4,7 +4,7 @@
 // just the name when there's nothing to show), the side B list (most
 // played tracks on your own profile; a friend's liner notes since PS4) and
 // the inner sleeve (found pressings, each disc half out of its sleeve).
-// `extras` follow at the bottom (the Listening row, the digging list).
+// `extras` follow at the bottom (the Listening & records button, the digging list).
 //
 // Everything here is drawn from what the caller hands in, so the same
 // function serves your own profile and a friend's crate (PS4): the caller
@@ -17,7 +17,7 @@ import { el } from '../util/dom.js';
 
 // {name, counts, covers: [node], list: {title, onAll, allLabel, rows: [{title,
 // sub, count, note, anchor, slot, onTap}], empty}, sleeve: {title, items:
-// [{disc, title, sub}], empty, footer, box}, extras: [node]}
+// [{disc, title, sub}], empty, box}, extras: [node]}
 //
 // A row's `note` is a friend's sleeve note and `anchor` the track it's
 // pinned to ("SIDE A · 1"); `slot` is an empty node the caller fills
@@ -95,7 +95,7 @@ function recordTrack(row, i){
   return li;
 }
 
-function recordSleeve({ title, items = [], empty, footer, box }){
+function recordSleeve({ title, items = [], empty, box }){
   const section = el('div', 'store-section record-sleeve');
   section.appendChild(sectionHead(title));
   if(box) section.appendChild(box);
@@ -104,7 +104,6 @@ function recordSleeve({ title, items = [], empty, footer, box }){
     fillRecordSleeve(own, items, empty);
     section.appendChild(own);
   }
-  if(footer) section.appendChild(footer);
   return section;
 }
 

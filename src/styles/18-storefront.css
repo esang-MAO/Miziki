@@ -95,13 +95,20 @@
 .store-stat span{font-family:var(--body);font-size:13px;color:var(--muted)}
 .store-stat.accent b{color:var(--paper)}
 
-/* RF11 (docs/12_REFINE.md, point 1): the one row every storefront state
-   links into the new routed Listening screen (top album/song, metals,
-   collection, the rhythm card — src/profile/screens.js). */
-.store-listening-row{display:flex;align-items:center;justify-content:space-between;width:100%;
-  margin-top:14px;padding:14px 2px;background:none;border:0;border-top:1px solid var(--line);
-  border-bottom:1px solid var(--line);color:var(--paper);font-size:var(--fs-body);text-align:left;min-height:44px}
-.store-listening-row .g-chev{color:var(--muted)}
+/* OB1 (docs/62_RECORDS_LISTENING.md): Profile's one way in to Listening
+   and Records (storeListeningButton(), src/profile/storefront.js), on
+   .p-btn's own pill. Each find is a small record: a paper label, and a thin
+   edge so a black one shows on a dark sky. */
+.store-listening-btn{display:flex;width:100%;min-height:52px;margin:var(--sp-5) 0 var(--sp-3);padding:0 20px 0 14px;
+  gap:12px;justify-content:flex-start;text-align:left}
+.store-listening-btn>.store-listening-label:first-child{padding-left:6px}
+.store-listening-label{flex:1;min-width:0}
+.store-listening-btn .g-chev{color:var(--muted);font-size:var(--fs-row)}
+.store-found-discs{display:flex;flex:none}
+.store-found-discs span{position:relative;width:24px;height:24px;border-radius:50%;box-shadow:0 0 0 1px rgba(244,239,228,.55)}
+.store-found-discs span+span{margin-left:-8px}
+.store-found-discs span::after{content:'';position:absolute;inset:32%;border-radius:50%;
+  background:radial-gradient(circle,#07080C 0,#07080C 20%,rgba(0,0,0,0) 24%),radial-gradient(circle at 38% 32%,#F4EFE4,#DCD3BE)}
 
 .store-card{margin-top:14px;background:var(--panel);padding:13px 15px;display:flex;align-items:center;gap:var(--sp-3);border-radius:var(--radius-panel)}
 .store-card-count{width:38px;height:38px;border-radius:50%;flex:none;background:var(--cream);color:#1A1410;
@@ -249,14 +256,6 @@ button.pressing-chip{cursor:pointer}
 .rec-label > span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rec-cell.pulled .rec-label{margin-top:6px}
 .rec-dot{width:8px;height:8px;border-radius:50%;flex:none}
-/* UN12 (docs/36_UNIFORMITY.md point 14, decision 14): the Pressings &
-   metals row is a plain navRow() now (.p-nav-row, 05-parts.css) -- this
-   modifier only adds back the one thing navRow() doesn't build itself,
-   the little disc-dots chip row spliced in before the label
-   (storePressingsTeaserRow(), src/profile/records.js). */
-.store-records-pressings{margin-top:var(--sp-2)}
-.store-records-chips{display:flex;gap:var(--sp-1);flex:none}
-.store-records-chips span{width:10px;height:10px;border-radius:50%}
 .records-screen{padding-bottom:var(--sp-6)}
 /* SH1 (docs/18_SHARE.md): the Pressings tab's own Share entry point. */
 .store-records-share{width:100%;margin-top:var(--sp-3)}
@@ -484,7 +483,6 @@ button.pressing-chip{cursor:pointer}
 .record-sleeve-pocket .store-pressing-disc{position:absolute;top:7%;left:50%;width:67%;max-width:none;z-index:1;transform:translateX(-50%)}
 .record-sleeve-paper{position:absolute;left:0;right:0;bottom:0;height:40%;z-index:2;background:inherit;
   box-shadow:0 -4px 8px rgba(0,0,0,.25)}
-.record-sleeve .store-records-pressings{margin-top:var(--sp-4)}
 
 /* GS8 point 4-5: "a cube-shelving view of your crate (2 columns), records
    spines-out by the crate's current order; pins 4-5 face-out" -- shared

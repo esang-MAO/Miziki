@@ -7,12 +7,12 @@ import { metalBackground } from '../record-art/metals.js';
 import { thumbURL } from '../library/thumbs.js';
 import { peekBackgroundFor } from '../record-art/peek.js';
 import { achievementsList, ownedPressingIds, ownedRarePressingIds, ownedZoetropePressingIds, ownedSignPressingIds, ownedKongoPressingIds } from '../history/achievements.js';
-import { navRow, segmented } from '../ui/parts.js';
+import { segmented } from '../ui/parts.js';
 import { addToTop } from '../ui/to-top.js';
 // BD19: this file no longer imports back from screens.js (it used to, for
 // renderProfile() -- see CLAUDE.md's src/profile/ entry for the remaining
 // storefront.js<->screens.js knot). storefront.js still imports
-// storePressingsTeaserRow() from here; screens.js still imports
+// foundDiscs() from here; screens.js still imports
 // renderRecordsScreen().
 import { renderPressingCard, openAlbumInCrate } from './storefront.js';
 import { opensInCrate } from './opens-in-crate.js';
@@ -208,42 +208,17 @@ function recordCell(opts){
   return cell;
 }
 
-// GS11 (docs/30_GROOVES_AND_SHELF.md, Ken: "'the shelves' should replace
-// the 'records' menu on the profile"): the old storeRecordsSection() here
-// -- a second, 10-record preview grid with its own "See all," right below
-// the shelves cube grid storefront.js already draws -- was a duplicate
-// entry point into this same screen. One in, one out: that preview grid
-// is gone (storeShelvesSection()'s own "Browse all" opens the All tab in
-// its place); this row is the one piece of it worth keeping on its own --
-// nothing else on the profile home points at the pressing chart/metals.
-// UN12 (docs/36_UNIFORMITY.md point 14, decision 14): a navRow (shared
-// parts, src/ui/parts.js) -- the little disc-dots chip row is the one
-// thing kept from the old custom row, spliced in before navRow()'s own
-// label, since navRow() itself has no concept of a leading icon. The
-// value is now the fixed "Everything you've found, newest first" --
-// no counts, same as the Records screen's own tabs now (UN13 point 4),
-// so the pressingCounts() helper that used to feed both went away too.
-// onOpenPressings: the caller's own cross-screen nav into the Pressings
-// tab (BD19 -- this file no longer imports renderProfile() to do that
-// itself; see the file header).
-export function storePressingsTeaserRow(onOpenPressings){
-  const chips = el('span','store-records-chips');
-  chips.setAttribute('aria-hidden','true');
-  Object.values(S.collection).slice(0, 4).forEach(rec => {
-    const c = el('span'); c.style.background = pressingDisc(rec); chips.appendChild(c);
-  });
+// OB1 (docs/62_RECORDS_LISTENING.md): what you've found, as small records
+// for the profile's Listening & records button: up to four pressings and
+// the top metal, or null when nothing is found yet.
+export function foundDiscs(){
+  const discs = el('span','store-found-discs');
+  discs.setAttribute('aria-hidden','true');
+  const add = bg => { const d = el('span'); d.style.background = bg; discs.appendChild(d); };
+  Object.values(S.collection).slice(0, 4).forEach(rec => add(pressingDisc(rec)));
   const topMetal = achievementsList()[0];
-  if(topMetal){ const c = el('span'); c.style.background = metalDisc(topMetal); chips.appendChild(c); }
-  // PS1 (docs/62_RECORDS_LISTENING.md, Ken: "Remove the line for
-  // pressings stating 'everything you've found, newest first'"): the
-  // Pressings tab sorts either way now, so the row is just its name.
-  const row = navRow({
-    label: 'Pressings & metals',
-    onClick: onOpenPressings,
-  });
-  row.className += ' store-records-pressings';
-  if(chips.childNodes.length) row.insertBefore(chips, row.firstChild);
-  return row;
+  if(topMetal) add(metalDisc(topMetal));
+  return discs.childNodes.length ? discs : null;
 }
 
 /* ---------- the Records screen ---------- */

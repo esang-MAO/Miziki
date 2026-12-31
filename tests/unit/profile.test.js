@@ -286,7 +286,7 @@ function resetProfileState(){
 
 // RF11 (docs/12_REFINE.md, "Profile is your crate") moved the rhythm card
 // off the home screen onto the new routed Listening sub-screen (reached
-// from storeListeningRow(), mocked away above as part of renderStorefrontSection) —
+// from storeListeningButton(), mocked away above as part of renderStorefrontSection) —
 // the season's verdict is no longer asked for from renderProfileHome at all, so
 // rhythmCalls stays empty throughout this suite's home-screen tests; only
 // the storefront host is tracked here now.

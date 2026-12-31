@@ -13,7 +13,7 @@ import { beginSocialSignIn } from './settings.js';
 // records.js's own header. BD19 moved the cross-screen nav into Records
 // (this file's own openRecords(), below) so only this file still imports
 // renderProfile() back from screens.js; records.js no longer does.
-import { storePressingsTeaserRow, metalDisc, pressingDisc, libraryRecords, recordsCountLine } from './records.js';
+import { foundDiscs, metalDisc, pressingDisc, libraryRecords, recordsCountLine } from './records.js';
 import { thumbURL } from '../library/thumbs.js';
 import { buildHouseSleeve, houseSleeveKind } from '../ui/house-sleeve.js';
 import { achievementsList, topAlbums, topTracks } from '../history/achievements.js';
@@ -52,8 +52,8 @@ export const STORE_VIS_LABEL = {private:'Only you', friends:'Friends only', publ
 
 // The shared "open Records on a given tab" nav, formerly records.js's own
 // openRecords() — moved here since only this file still needs to reach
-// renderProfile() to do it (storeShelfUnitSection's "Browse all" and
-// storePressingsTeaserRow's own row, both below).
+// renderProfile() to do it (storeShelfUnitSection's "Browse all",
+// below).
 // PS3: side B's host for whichever profile render is current -- set by
 // renderStorefrontSection(), filled by fillRecordSide().
 let recordHost = null;
@@ -149,17 +149,25 @@ export function storeStat(label, value, accent){
 }
 
 
-// RF11 (docs/12_REFINE.md, "Profile is your crate"): the one row every
-// storefront state links into the new Listening sub-screen (top album/song,
-// metals, collection, the rhythm card — src/profile/screens.js's
-// renderListeningScreen()). Since PS3 (docs/50_PROFILE_SIDES.md) it sits
-// at the bottom of side B in every storefront state.
-export function storeListeningRow(){
-  const row = el('button','store-listening-row');
-  row.appendChild(el('span', null, 'Listening'));
-  row.appendChild(el('span','g-chev','›'));
-  row.addEventListener('click', ()=>{ S.profileView.screen = 'listening'; S.profileView.seasonOffset = 0; renderProfile(); });
-  return row;
+// OB1 (docs/62_RECORDS_LISTENING.md, Ken: "combining them to 1 button"):
+// the one way in from Profile to Listening and Records, last on side B in
+// every storefront state, in place of a row for each. It opens Listening;
+// the chips there (screens.js's profileChips()) go on to Records, which
+// this opens on its Pressings tab. The finds are drawn as small records.
+export function storeListeningButton(){
+  const btn = el('button','p-btn store-listening-btn');
+  btn.type = 'button';
+  const discs = foundDiscs();
+  if(discs) btn.appendChild(discs);
+  btn.appendChild(el('span','store-listening-label','Listening & records'));
+  btn.appendChild(el('span','g-chev','›'));
+  btn.addEventListener('click', ()=>{
+    S.profileView.screen = 'listening';
+    S.profileView.seasonOffset = 0;
+    S.profileView.recordsFilter = 'pressings';
+    renderProfile();
+  });
+  return btn;
 }
 
 export function storeRequestsCard(requests, onChange){
@@ -316,7 +324,7 @@ export function renderStorefrontSection(body){
   // RF11 (docs/12_REFINE.md, "Profile is your crate") moved the Top
   // Album/Achievements/Collection/Share content out to its own routed
   // Listening screen (src/profile/screens.js), reached by the
-  // storeListeningRow() every storefront state below appends right after
+  // storeListeningButton() every storefront state below appends right after
   // its own stats row.
   // PS3 (docs/50_PROFILE_SIDES.md): side A, the room, and side B, the
   // record, sit in one .profile-sides holder (src/profile/sides.js), and
@@ -470,7 +478,7 @@ function renderLocalStorefront(host, cta){
   const picks = localStaffPicks();
   host.appendChild(storeWallSection(picks));
   host.appendChild(storeShelfUnitSection(shelfItemsFromCrate(crateFlatAlbumOrder(S.crateGroup)), picks.map(p => p.release_id), null));
-  fillRecordSide({name: S.profile.username || formatDisplayName(S.profile.name) || 'Your crate', picks, extras: [storeListeningRow()]});
+  fillRecordSide({name: S.profile.username || formatDisplayName(S.profile.name) || 'Your crate', picks, extras: [storeListeningButton()]});
 
   if(cta){
     const needsProfile = cta === 'needsProfile';
@@ -735,8 +743,7 @@ function recordSleeveItems(){
 
 // Fills side B (recordHost, set by renderStorefrontSection()) for your own
 // profile, signed in or not: the cover, your four most played tracks, the
-// inner sleeve with today's pressings row under it, then `extras` (the
-// Listening row last, and the digging list above it when signed in).
+// inner sleeve, then `extras` (the Listening & records button last, and the digging list above it when signed in).
 function fillRecordSide({name, picks, extras}){
   if(!recordHost) return;
   recordHost.innerHTML = '';
@@ -755,7 +762,6 @@ function fillRecordSide({name, picks, extras}){
       title: 'Inner sleeve',
       items: recordSleeveItems(),
       empty: 'Play an album start to finish…',
-      footer: storePressingsTeaserRow(()=> openRecords('pressings')),
     },
     extras,
   }));
@@ -1294,7 +1300,7 @@ function renderStorefront(host, full, requests){
   host.appendChild(storeWallSection(full.staffPicks));
   host.appendChild(storeShelfUnitSection(shelfItemsFromCrate(crateFlatAlbumOrder(S.crateGroup)), full.staffPicks.map(p => p.release_id), null));
   fillRecordSide({name: full.profile.display_name || full.profile.handle, picks: full.staffPicks,
-    extras: [full.diggingShared ? storeDiggingSection(full, host) : null, storeListeningRow()]});
+    extras: [full.diggingShared ? storeDiggingSection(full, host) : null, storeListeningButton()]});
 }
 
 // QC1 (docs/24_QUIET_COUNTS.md): pressings are found, never counted toward
