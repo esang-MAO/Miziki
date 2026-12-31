@@ -7,7 +7,7 @@ import { socialFeaturesOn } from '../social/social-on.js';
 import { updateHeaderActionsAvailability, isSearchFieldOpen } from './header.js';
 // GF is read-only here (see refactor rule 7) — not reassigned, only read.
 import { GF } from '../gatefold/view.js';
-import { forceCloseLayer, recordRoute } from './nav-stack.js';
+import { forceCloseLayer, recordRoute, afterLayersClosed, returnToProfile, profileDepth } from './nav-stack.js';
 import { saveScrollPosition, restoreScrollPosition } from './scroll-memory.js';
 import { updateLibBodyInset } from '../library/view.js';
 import { clearPulledAlbum } from '../crate/pick.js';
@@ -83,6 +83,13 @@ export function routeFromTab(name){
   // PN1 (docs/62_RECORDS_LISTENING.md): the Profile tab, tapped on any
   // Profile screen, goes straight back to your Profile.
   if(name === 'profile' && currentRouteName === 'profile' && goProfileHome()) return;
+  // BK1: back to the Profile screen you left for the library. An open
+  // record closes first, and its history entry has to be gone before
+  // Profile's go in.
+  if(name === 'profile' && currentRouteName === 'library' && profileDepth()){
+    afterLayersClosed(['gatefold', 'search-field'], () => { if(!returnToProfile()) showRoute(name); });
+    return;
+  }
   showRoute(name);
 }
 
@@ -149,7 +156,9 @@ export function showRoute(name){
     // PS3 (docs/50_PROFILE_SIDES.md decision 3): every visit opens on side
     // A, the room; a re-render within the visit keeps the side.
     // FR2b (docs/51_FREE.md): and each visit may show one find note.
-    if(isNewRoute){ resetProfileSide(); startFindNoteVisit(); }
+    // BK1: coming back to a screen inside Profile carries the visit on, so
+    // Back from it still lands on the side it was opened from.
+    if(isNewRoute){ if(!profileDepth()) resetProfileSide(); startFindNoteVisit(); }
     renderProfile();
   }
   if(name === 'home') renderHome();

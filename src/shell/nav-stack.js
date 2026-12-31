@@ -412,6 +412,14 @@ function handlePagePopstate(ev){
 // so a single Back press from a non-Library tab always lands on Library
 // first (matching how a phone's own app-switcher-style navigation behaves),
 // and only a second Back press from Library actually exits the app.
+//
+// BK1 (docs/62_RECORDS_LISTENING.md): Profile's own screens each hold an
+// entry, so two crossings with one open (Listening, Records, ...) keep
+// those entries whole. Going to the library pushes, so Back from a record
+// opened there returns to that screen; the library's entry carries
+// `navFromProfile`, which returnToProfile() reads. Coming back with the
+// Profile tab from anywhere deeper lays Profile's entries down again, home
+// first, so Back on the screen still steps to the one before it.
 let lastRoute = null;
 let restoreRouteCb = null;
 
@@ -425,9 +433,28 @@ export function recordRoute(route){
   // library stands, so a Back onto it never mistakes it for the library's
   // first page.
   const state = { navRoute: route, navPage: pages.length, navProfile: profilePages.length };
-  if(lastRoute === 'library' && route !== 'library') history.pushState(state, '');
-  else history.replaceState(state, '');
+  if(lastRoute === 'library' && route !== 'library'){
+    for(let i = 0; route === 'profile' && i < profilePages.length; i++){
+      history.pushState({ ...state, navProfile: i }, '');
+    }
+    history.pushState(state, '');
+  } else if(lastRoute === 'profile' && route === 'library' && profilePages.length){
+    history.pushState({ ...state, navFromProfile: true }, '');
+  } else {
+    if(route === 'library' && history.state && history.state.navFromProfile) state.navFromProfile = true;
+    history.replaceState(state, '');
+  }
   lastRoute = route;
+}
+
+// BK1: the Profile tab, tapped on the very library entry a Profile screen
+// led to: a plain step back to that screen. False anywhere else, or when
+// that screen has since been left, so the caller switches as usual.
+export function returnToProfile(){
+  const st = history.state;
+  if(layers.length || !profilePages.length || !st || !st.navFromProfile) return false;
+  history.back();
+  return true;
 }
 
 function handleRoutePopstate(ev){

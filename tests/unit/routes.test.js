@@ -36,7 +36,7 @@ mock.module(new URL('../../src/gatefold/view.js', import.meta.url).href, {
 // tab-switch Back exception — both stubbed to no-ops, same "stop the chain
 // at the door" reasoning as every other mock in this file.
 mock.module(new URL('../../src/shell/nav-stack.js', import.meta.url).href, {
-  namedExports: { forceCloseLayer(){}, recordRoute(){} },
+  namedExports: { forceCloseLayer(){}, recordRoute(){}, afterLayersClosed(ids, fn){ fn(); }, returnToProfile(){ return false; }, profileDepth(){ return 0; } },
 });
 // RF26 (docs/12_REFINE.md): "sundown"/"character" no longer switch to a
 // .route element at all — showRoute() hands both off to
