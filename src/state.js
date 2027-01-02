@@ -478,7 +478,7 @@ export function touchBackupMembership(playlistName, localId, kind){
 }
 // Background playback (optional, on by default) — see the section below
 S.bgAudio = true;
-S.bg = {el:null, failed:false, swapping:false, idleTimer:null, silentURL:null, handlers:false, msKey:'', awaitingReturnOffer:false};
+S.bg = {el:null, failed:false, swapping:false, idleTimer:null, preview:false, silentURL:null, handlers:false, msKey:'', awaitingReturnOffer:false};
 // Launch intro (cold start only, on by default) — see the launch sequence section
 S.launchSeq = 0;
 S.launchIntro = true;

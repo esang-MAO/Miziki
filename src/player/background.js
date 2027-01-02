@@ -89,6 +89,15 @@ export function bgPrime(){
   bgStartEl();
 }
 
+// A crate preview (audio/hook-preview.js) comes out of the same element while
+// no song is playing, so it has to run for that long too. Turn it on inside
+// the tap that asks for the preview, before any await, like bgPrime().
+export function bgPreview(on){
+  S.bg.preview = on;
+  if(on) bgPrime();
+  else bgSync();
+}
+
 function bgSwapGuard(){
   S.bg.swapping = true;
   setTimeout(() => { S.bg.swapping = false; }, 400);
@@ -115,7 +124,7 @@ export function applyOutputRoute(){
     bgSwapGuard();
     el.loop = false; el.removeAttribute('src');
     el.srcObject = n.bgDest.stream;
-    if(S.playing) bgStartEl();
+    if(S.playing || S.bg.preview) bgStartEl();
   } else if(!want && n.bgDest){
     try{ n.out.disconnect(); }catch(_e){} // already disconnected -- expected, not logged
     n.out.connect(S.ctx.destination);
@@ -152,7 +161,7 @@ function bgTeardown(){
 export function bgSync(){
   if(bgRouteActive()){
     clearTimeout(S.bg.idleTimer);
-    if(S.playing){
+    if(S.playing || S.bg.preview){
       const el = bgEl();
       if(el.srcObject && el.paused) bgStartEl();
     } else {
@@ -164,7 +173,7 @@ export function bgSync(){
 
 export function bgIdleNow(){
   const el = S.bg.el;
-  if(el && el.srcObject && !el.paused) el.pause();
+  if(el && el.srcObject && !el.paused && !S.bg.preview) el.pause();
   if('mediaSession' in navigator){ try{ navigator.mediaSession.playbackState = 'paused'; }catch(_e){} } // mediaSession unsupported or playbackState rejected -- expected, not logged
 }
 

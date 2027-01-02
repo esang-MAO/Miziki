@@ -9,15 +9,19 @@
    transport is in, while still passing through the shared output stage
    downstream of it (norm/EQ/mono-balance/limiter/deviceVolume, §1).
 
-   This never touches S.source, S.gen, play()/pause()/load() or any of the
-   rule-9 transport code — it's a second, independent source node the same
-   way AU6/RF28's audition-hold functions (auditionStageAlone, etc.,
-   engine.js) are a second, independent gain setting, not a second
-   playback path through the real transport. The crate hold card
-   (crate/view.js's openCrateHoldCard()) is the one caller. */
+   A song that's playing is paused while the preview sounds and carries on
+   from the same place afterwards, through the transport's own pause() and
+   play(). Nothing else here touches S.source, S.gen or the rule-9 transport
+   code — it's a second, independent source node the same way AU6/RF28's
+   audition-hold functions (auditionStageAlone, etc., engine.js) are a
+   second, independent gain setting, not a second playback path through the
+   real transport. The crate hold card (crate/view.js's
+   openCrateHoldCard()) is the one caller. */
 import { S } from '../state.js';
 import { ensureContext } from './engine.js';
 import { ensureBuffer } from '../player/buffers.js';
+import { bgPreview } from '../player/background.js';
+import { play, pause } from '../player/transport.js';
 
 const FADE_SEC = 0.35;        // the stop fade, and the preview's own fade-out
 const FADE_IN_SEC = 1.0;      // LI2 (docs/35_LEAD_IN.md): longer than the fade-out
@@ -31,6 +35,19 @@ const DEFAULT_SPAN_SEC = 20;
 const LEAD_IN_SEC = 5;
 
 let active = null;   // {source, gain, analyser, ctx, trackIdx, hookStart, hookEnd, span, startedAt}
+let asked = 0;       // counts asks and stops, so an ask that's still decoding can tell it's been called off
+let holding = false; // from the tap until the preview is over
+let pausedAt = null; // the song a preview paused, by index
+
+// The preview is over, however it ended: the song it paused carries on,
+// unless something else has started or another song is on the platter.
+function release(){
+  if(!holding) return;
+  const back = pausedAt;
+  holding = false; pausedAt = null;
+  bgPreview(false);
+  if(back !== null && back === S.index && !S.playing) play();
+}
 
 // LI2 (docs/35_LEAD_IN.md): pure so the lead-in math is unit-testable
 // without an AudioContext. rawStart/rawEnd are the detector's own stored
@@ -63,9 +80,14 @@ export function hookPreviewAnalyser(){
 }
 
 export function stopHookPreview(){
-  if(!active) return;
-  const {source, gain, ctx} = active;
+  asked++;
+  const was = active;
   active = null;
+  if(was) fadeOut(was);
+  release();
+}
+
+function fadeOut({source, gain, ctx}){
   try{
     const now = ctx.currentTime;
     gain.gain.cancelScheduledValues(now);
@@ -81,13 +103,20 @@ export function stopHookPreview(){
 // trackIdx into S.tracks (not a track object) — the same shape
 // player/buffers.js's ensureBuffer() already takes, so this reuses the
 // exact same decoded-audio LRU cache every other preload already shares.
+// Call it from the tap itself: iOS lets sound start only then. Resolves to
+// the window it plays, null if it can't play, or false if it was stopped
+// while the song was still decoding.
 export async function playHookPreview(trackIdx, onEnded){
   stopHookPreview();
+  const mine = asked;
+  holding = true;
+  bgPreview(true);   // before any await, while this is still inside the tap
   await ensureContext();
-  if(!S.ctx || !S.nodes) return null;
-  const ok = await ensureBuffer(trackIdx);
+  const ok = S.ctx && S.nodes && await ensureBuffer(trackIdx);
+  if(mine !== asked) return false;
   const t = S.tracks[trackIdx];
-  if(!ok || !t || !t.buffer) return null;
+  if(!ok || !t || !t.buffer){ release(); return null; }
+  if(S.playing){ pausedAt = S.index; pause(); }
   const buf = t.buffer;
   const dur = buf.duration;
   const d = t.details || {};
@@ -122,6 +151,7 @@ export async function playHookPreview(trackIdx, onEnded){
   source.onended = () => {
     if(active && active.source === source){
       active = null;
+      release();
       if(onEnded) onEnded();
     }
   };
