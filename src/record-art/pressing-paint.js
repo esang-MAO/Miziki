@@ -453,6 +453,53 @@ function seamMix(own, other, dist, n, x, y){
   return lerp4(own, other, Math.min(0.5, Math.max(0, 0.5 - dist / 0.03 + f * near)));
 }
 
+/* FB5 (docs/81_FIVE_BOOKS.md): how two colours meet on a real record. The
+   lumps of vinyl sit side by side under the press and are squeezed out from
+   the middle, so the seam is tight by the label and frays on the way to the
+   rim: long tongues of each colour run out into the other, along the flow
+   and never across it, with thin veils of colour past them.
+   `dist` is the signed distance to the seam (in disc radii), below zero on
+   `a`'s side and above on `b`'s. `fray` is less where the seam lies across
+   the flow: there it's the pull outward (flowBack()) that draws it out. */
+const ramp = (lo, hi, v) => { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
+export function inkBleed(a, b, dist, n, rad, ang, fray = 1){
+  const out = Math.max(0, Math.min(1, (rad - LABEL_R) / (1 - LABEL_R)));
+  const reach = 0.02 + 0.15 * Math.pow(out, 1.15), far = Math.abs(dist);
+  if(far > reach * 3.4) return dist < 0 ? a : b;
+  // noise drawn out along the radius: many steps round the disc, few out
+  const lean = ang + rad * 0.22, cx = Math.cos(lean), cy = Math.sin(lean);
+  const wide = fbm(n, cx * 7 + 9, cy * 7 + 9, rad * 1.5, 2) - 0.5;
+  const fine = fbm(n, cx * 24 + 31, cy * 24 + 31, rad * 2.1, 2) - 0.5;
+  const at = dist + (wide * 2.1 + fine * 1.5) * reach * fray;
+  const soft = 0.007 + 0.03 * out;
+  let t = ramp(-soft, soft, at);
+  // the veils: faint wisps of the other colour beyond the tongues
+  const wisp = ramp(0.5, 0.74, fbm(n, cx * 15 + 60, cy * 15 + 60, rad * 1.1 + 4, 2)) * 0.42 * out * Math.exp(-far / (reach * 1.1));
+  t += (t < 0.5 ? 1 - t : -t) * wisp;
+  return lerp4(a, b, t);
+}
+
+// Where the vinyl at this spot came from: nearer the middle, by an amount
+// that changes round the disc, which draws a seam lying across the flow out
+// into rounded tongues.
+function flowBack(n, rad, ang){
+  const out = Math.max(0, (rad - LABEL_R) / (1 - LABEL_R)), cx = Math.cos(ang), cy = Math.sin(ang);
+  const long = fbm(n, cx * 4.5 + 17, cy * 4.5 + 17, 0.6, 2) - 0.5, thin = fbm(n, cx * 13 + 43, cy * 13 + 43, 2.6, 2) - 0.5;
+  return rad * (1 - out * (0.16 + long * 0.75 + thin * 0.4));
+}
+
+// Which seam a pixel sits nearest, of seams running out from the label at
+// `angleOf(i)`, and the signed distance to it: above zero past the seam,
+// going round.
+function nearestSeam(k, ang, rad, angleOf){
+  let best = 9, seam = 0;
+  for(let i = 0; i < k; i++){
+    const d = wrapAngle(ang - angleOf(i)) * rad;
+    if(Math.abs(d) < Math.abs(best)){ best = d; seam = i; }
+  }
+  return { seam, dist: best };
+}
+
 // opts.across: a split's, tri-split's or pinwheel's seams run across the
 // disc instead of at the seeded angle, so the share card's half disc
 // shows every colour on its visible left side (plan 49 decision 10).
@@ -468,29 +515,21 @@ export function paintZones(ctx, def, size, seed, opts){
     const curl = p === 'pinwheel' ? 0.7 : 0, wander = p === 'split' ? 0.9 : 0.4;
     const bases = Array.from({ length: k }, (_, i) => rot + i * Math.PI * 2 / k + (r() - 0.5) * 0.15);
     return paintPixels(ctx, S, rim, (x, y, rad, ang) => {
-      let bestD = 9, own = 0, ownD = 9;
-      for(let i = 0; i < k; i++){
-        const th = bases[i] + curl * (rad - LABEL_R) + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * wander;
-        const da = wrapAngle(ang - th);
-        if(Math.abs(da) * rad < bestD) bestD = Math.abs(da) * rad;
-        // the zone a pixel is in starts at the last seam before it,
-        // going round: the smallest angle back to a seam, 0 to 2 PI
-        const back = da < 0 ? da + Math.PI * 2 : da;
-        if(back < ownD){ ownD = back; own = i; }
-      }
-      return seamMix(inks[own % 2], inks[(own + 1) % 2], bestD, n, x, y);
+      const { seam, dist } = nearestSeam(k, ang, rad, i => bases[i] + curl * (rad - LABEL_R) + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * wander);
+      return inkBleed(inks[(seam + 1) % 2], inks[seam % 2], dist, n, rad, ang, curl ? 0.45 : 1);
     });
   }
   if(p === 'tri-split'){
     // three bands across; stacked top to bottom when across
     const rot = across ? Math.PI / 2 : seeded, ca = Math.cos(rot), sa = Math.sin(rot);
     const inks = (def.inks || def.colors).map(parseColor);
-    return paintPixels(ctx, S, rim, (x, y) => {
-      const u = x * ca + y * sa, v = -x * sa + y * ca;
-      const b1 = -0.34 + (fbm(n, v * 2, 1.3, 0.2, 3) - 0.5) * 0.14, b2 = 0.34 + (fbm(n, v * 2, 7.9, 3.1, 3) - 0.5) * 0.14;
-      const zone = u < b1 ? 0 : u < b2 ? 1 : 2;
-      const d1 = Math.abs(u - b1), d2 = Math.abs(u - b2), other = zone === 1 ? (d1 < d2 ? 0 : 2) : 1;
-      return seamMix(inks[zone], inks[other], Math.min(d1, d2), n, x, y);
+    return paintPixels(ctx, S, rim, (x, y, rad, ang) => {
+      // the middle band is squeezed out both ways, so it widens to the rim
+      const pull = rad > 0 ? flowBack(n, rad, ang) / rad : 1;
+      const u = (x * ca + y * sa) * pull, v = (-x * sa + y * ca) * pull, half = 0.22 + 0.1 * v * v;
+      const fray = 1 - 0.8 * Math.abs(u) / Math.max(0.01, Math.hypot(u, v));
+      const b1 = -half + (fbm(n, v * 2, 1.3, 0.2, 3) - 0.5) * 0.14, b2 = half + (fbm(n, v * 2, 7.9, 3.1, 3) - 0.5) * 0.14;
+      return Math.abs(u - b1) < Math.abs(u - b2) ? inkBleed(inks[0], inks[1], u - b1, n, rad, ang, fray) : inkBleed(inks[1], inks[2], u - b2, n, rad, ang, fray);
     });
   }
   if(p === 'ring' || p === 'core'){
@@ -618,15 +657,8 @@ export function paintQuad(ctx, def, size, seed, opts){
   const inks = (def.inks || def.colors).map(parseColor), k = 4;
   const bases = Array.from({ length: k }, (_, i) => rot + i * Math.PI / 2 + (r() - 0.5) * 0.12);
   return paintPixels(ctx, S, def.rim || def.colors[2], (x, y, rad, ang) => {
-    let bestD = 9, own = 0, ownD = 9;
-    for(let i = 0; i < k; i++){
-      const th = bases[i] + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * 0.6;
-      const da = wrapAngle(ang - th);
-      if(Math.abs(da) * rad < bestD) bestD = Math.abs(da) * rad;
-      const back = da < 0 ? da + Math.PI * 2 : da;
-      if(back < ownD){ ownD = back; own = i; }
-    }
-    return seamMix(inks[own % inks.length], inks[(own + 1) % inks.length], bestD, n, x, y);
+    const { seam, dist } = nearestSeam(k, ang, rad, i => bases[i] + (fbm(n, rad * 1.6, i * 3.1, 0.7, 2) - 0.5) * 0.6);
+    return inkBleed(inks[(seam + k - 1) % inks.length], inks[seam % inks.length], dist, n, rad, ang);
   });
 }
 
