@@ -420,8 +420,9 @@ export function gatefoldTrackMenuToggleFavorite(){
 export function gatefoldTrackMenuOpenCredits(){
   if(!gfTrackMenuCtx) return;
   const t = S.tracks[gfTrackMenuCtx.i];
-  forceCloseLayer('gf-track-menu', {skipHistory: true});
-  if(t) openCreditsSheet(t, gatefoldReturn);
+  // not skipHistory: the entry it would leave behind sits over the record's
+  // own, so closing the credits landed on it and shut the record too
+  closeLayerThen('gf-track-menu', () => { if(t) openCreditsSheet(t, gatefoldReturn); });
 }
 // RW7 (docs/23_RHYTHM_AND_WEAR.md): pure per-side play-count sums, from
 // trackPlayCounts summed over each side's own track indices -- pulled out

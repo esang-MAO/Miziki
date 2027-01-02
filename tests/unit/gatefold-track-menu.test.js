@@ -303,6 +303,13 @@ test('gatefoldTrackMenuOpenCredits closes the menu then opens this track\'s read
   assert.equal(openCreditsSheetMock.mock.calls[0].arguments[0], S.tracks[0]);
 });
 
+test('a song\'s credits wait for its menu to close, so closing them leaves the record open', async () => {
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('../../src/gatefold/view.js', import.meta.url), 'utf8');
+  const fn = view.slice(view.indexOf('export function gatefoldTrackMenuOpenCredits'));
+  assert.match(fn.slice(0, fn.indexOf('\n}\n')), /closeLayerThen\('gf-track-menu', /);
+});
+
 test('closeGatefoldTrackMenu hides the overlay', () => {
   resetAll();
   openGatefoldTrackMenu(0, [0, 1]);
