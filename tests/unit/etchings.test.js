@@ -4,9 +4,11 @@
 // touch #deadWax* via $() at call time, never at module load.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   DEAD_WAX_MESSAGES, matrixTail, matrixLineFor, messageFor, etchingFor, glyphJitter,
-  deadWaxEtchRadius, deadWaxArcPath, etchThirdLine,
+  deadWaxEtchRadius, deadWaxArcPath, etchThirdLine, messagesForSide, loupeFor, LABEL_RADIUS,
+  DEAD_WAX_FIRST_FACE, DEAD_WAX_SECOND_FACE, DEAD_WAX_SIDE_B, DEAD_WAX_MAX_CHARS,
 } from '../../src/record-art/etchings.js';
 
 test('matrixTail is the same for the same release id, different for a different one', () => {
@@ -29,7 +31,7 @@ test('matrixLineFor falls back to side A when sides are off ("")', () => {
 
 test('messageFor picks one of the known messages, deterministically per release+side', () => {
   const m = messageFor('album-1', 'A');
-  assert.ok(DEAD_WAX_MESSAGES.includes(m));
+  assert.ok(messagesForSide('A').includes(m));
   assert.equal(messageFor('album-1', 'A'), m);
 });
 
@@ -80,9 +82,9 @@ test('deadWaxEtchRadius: clamps to 0..1', () => {
   assert.equal(deadWaxEtchRadius(5), deadWaxEtchRadius(1));
 });
 
-test('deadWaxArcPath: an SVG arc centered on the 200×200 viewBox, radius reflected in the path', () => {
+test('deadWaxArcPath: a full circle centered on the 200×200 viewBox, radius reflected in the path', () => {
   const p = deadWaxArcPath(50);
-  assert.match(p, /^M 50 100 A 50 50 0 1 1 150 100$/);
+  assert.match(p, /^M 50 100 A 50 50 0 1 1 150 100 A 50 50 0 1 1 50 100$/);
 });
 
 // GS5 (docs/30_GROOVES_AND_SHELF.md): etchThirdLine -- format alone before
@@ -106,4 +108,59 @@ test('etchThirdLine: an older entry without a stamped phase shows the date alone
 
 test('etchThirdLine: no entry, no meta -- empty', () => {
   assert.equal(etchThirdLine(null, undefined), '');
+});
+
+// FB2 (docs/81_FIVE_BOOKS.md): more lines, each on the right face, all of
+// it clear of the label.
+test('lines fit, are never repeated, and the ones about a side stay on it', () => {
+  const all = [...DEAD_WAX_MESSAGES, ...DEAD_WAX_FIRST_FACE, ...DEAD_WAX_SECOND_FACE, ...DEAD_WAX_SIDE_B];
+  assert.equal(new Set(all).size, all.length);
+  assert.ok(all.every(l => l.length <= DEAD_WAX_MAX_CHARS));
+  for(let i = 0; i < 2000; i++){
+    assert.ok(!['≈ side two', 'you came back'].includes(messageFor('r' + i, 'A')));
+    assert.ok(!DEAD_WAX_FIRST_FACE.includes(messageFor('r' + i, 'B')));
+    assert.ok(!['≈ side two', ...DEAD_WAX_FIRST_FACE].includes(messageFor('r' + i, 'D')));
+    assert.ok(DEAD_WAX_MESSAGES.includes(messageFor('r' + i, '')));
+  }
+});
+
+test('every line turns up, about as often as any other', () => {
+  const seen = {}, n = 8000;
+  for(let i = 0; i < n; i++){ const m = messageFor('album ' + i, 'B'); seen[m] = (seen[m] || 0) + 1; }
+  const lines = messagesForSide('B'), fair = n / lines.length;
+  lines.forEach(l => assert.ok(seen[l] > fair * .7 && seen[l] < fair * 1.3, l + ' ' + seen[l]));
+});
+
+test('a new line only takes the sides it wins; the rest keep theirs', () => {
+  const before = Array.from({ length: 1000 }, (_, i) => messageFor('r' + i, 'A'));
+  DEAD_WAX_MESSAGES.push('a new one');
+  try{
+    const after = before.map((_, i) => messageFor('r' + i, 'A'));
+    const moved = after.filter((m, i) => m !== before[i]);
+    assert.ok(moved.length > 5 && moved.length < 60, String(moved.length));
+    assert.ok(moved.every(m => m === 'a new one'));
+  } finally { DEAD_WAX_MESSAGES.pop(); }
+});
+
+test('on every size, a full side clears the label with room for the third line', () => {
+  for(const size of ['7', '10', '12']){
+    assert.ok(deadWaxEtchRadius(1, size) - 7 > LABEL_RADIUS[size] + 1);
+    assert.ok(deadWaxEtchRadius(0, size) > deadWaxEtchRadius(1, size));
+    assert.ok(deadWaxEtchRadius(0, size) < 80);
+  }
+  assert.equal(deadWaxEtchRadius(.5), deadWaxEtchRadius(.5, '12'));
+});
+
+test('the loupe keeps the writing on the record', () => {
+  for(const size of ['7', '10', '12']) for(const f of [0, .5, 1]){
+    const r = deadWaxEtchRadius(f, size), { zoom, type } = loupeFor(r);
+    assert.ok(r * zoom <= 87);
+    assert.ok(Math.abs(zoom * type - 1.9) < 1e-9);
+  }
+});
+
+test('LABEL_RADIUS matches the label sizes in the stylesheet', () => {
+  const css = readFileSync(new URL('../../src/styles/02-stage-platter.css', import.meta.url), 'utf8');
+  const inset = { 12: /^\.label\{position:absolute;inset:([\d.]+)%/m, 10: /data-size="10"\] \.label\{inset:([\d.]+)%/, 7: /data-size="7"\] \.label\{inset:([\d.]+)%/ };
+  for(const size in inset) assert.equal(LABEL_RADIUS[size], 100 - 2 * Number(css.match(inset[size])[1]));
 });

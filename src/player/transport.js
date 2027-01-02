@@ -507,7 +507,7 @@ export function load(i){
   // written-at-load platter readout just above it. AU10: the band's own
   // radius now follows this side's fullness (record-art/format.js).
   const sideLen = albumTrackIdx ? sideLengthOf(t, i) : 0;
-  applyDeadWaxEtching(t, sideLetterFor(t, i), sideFullness(sideLen, S.recordFormat), recordKey(t, i));
+  applyDeadWaxEtching(t, sideLetterFor(t, i), sideFullness(sideLen, S.recordFormat), recordKey(t, i), platterSizeAttr(S.recordFormat));
   // PL8 item 10: a new track's spec line always starts collapsed (plain
   // format + resample arrow, no state word) -- renderTrackSpecLine()
   // reads specExpanded, so it has to be reset before that first render.

@@ -32,19 +32,32 @@ function hashSeed(seed, index){
   return h;
 }
 
-// A handful of hand-written marks/messages a release can be stamped with —
-// deliberately plain, mirroring the spec's own examples. "Later" (not this
-// build): artist-written etchings replacing this generated pick.
+// The hand-written lines a side can be stamped with (FB2,
+// docs/81_FIVE_BOOKS.md), 24 characters at most. The first eight are the
+// originals. Adding a line moves only the few sides that draw it, so the
+// list can grow without changing everyone's records (see messageFor()).
+export const DEAD_WAX_MAX_CHARS = 24;
 export const DEAD_WAX_MESSAGES = [
-  'K.N.',
-  'cut at night',
-  'more bass please',
-  '★',
-  '≈ side two',
-  'hello',
-  'play loud',
-  'no skips',
+  'K.N.', 'cut at night', 'more bass please', '★', 'hello', 'play loud', 'no skips',
+  'mind the dust', 'still warm', 'no hurry', 'sit down first', 'by hand, badly', 'second take',
+  'too late to fix it', 'windows open', 'rain on the roof', 'who left this on', 'coffee went cold',
+  'found you', 'stay for this', 'the neighbors know', 'slow down', 'close the door',
+  'tape was rolling', 'one good ear', 'kitchen speakers', 'hold it by the edges',
+  'made on a Sunday', 'lights off for this', 'ask about the drums', 'keep this one',
+  'not for the car', 'from the back room', 'louder than it looks', 'heard you humming',
 ];
+// Lines that only make sense on one face of a disc: the one you turn over
+// from (A, C, E...), the one you turn to (B, D, F...), and side B alone.
+export const DEAD_WAX_FIRST_FACE = ['other side next', 'turn me over'];
+export const DEAD_WAX_SECOND_FACE = ['you came back'];
+export const DEAD_WAX_SIDE_B = ['≈ side two'];
+
+// Every line one side may carry. No letter (sides off) gets the plain ones.
+export function messagesForSide(side){
+  const n = /^[A-Z]$/.test(side || '') ? side.charCodeAt(0) - 65 : -1;
+  if(n < 0) return DEAD_WAX_MESSAGES;
+  return DEAD_WAX_MESSAGES.concat(n % 2 ? DEAD_WAX_SECOND_FACE : DEAD_WAX_FIRST_FACE, side === 'B' ? DEAD_WAX_SIDE_B : []);
+}
 
 // The matrix number's own release-specific tail (e.g. "7F3A2") — shared by
 // every side of the same release, since a real pressing's matrix prefix
@@ -68,11 +81,26 @@ export function matrixLineFor(releaseId, side){
   return 'MZK-' + matrixTail(releaseId) + '-' + letter + '1';
 }
 
-// Picks one of DEAD_WAX_MESSAGES deterministically per release+side, so a
-// given side of a given release always shows the same mark.
+// FNV-1a with a last stir, so near-identical strings land far apart.
+function textHash(str){
+  let h = 2166136261;
+  for(let i = 0; i < str.length; i++) h = Math.imul(h ^ str.charCodeAt(i), 16777619);
+  h ^= h >>> 16; h = Math.imul(h, 2246822507);
+  return (h ^ (h >>> 13)) >>> 0;
+}
+
+// One line per release and side, always the same one: each line gets a
+// number from the release, the side and its own words, and the highest
+// wins. A new line can only take the sides it wins itself, where picking by
+// position would have dealt every record again.
 export function messageFor(releaseId, side){
-  const seed = releaseSeed(releaseId, side);
-  return DEAD_WAX_MESSAGES[seed % DEAD_WAX_MESSAGES.length];
+  const who = String(releaseId || '') + '|' + String(side || '') + '~';
+  let best = '', top = -1;
+  messagesForSide(side).forEach(line => {
+    const n = textHash(who + line);
+    if(n > top){ top = n; best = line; }
+  });
+  return best;
 }
 
 // The pair shown together for one side.
@@ -100,14 +128,35 @@ export function glyphJitter(seed, index){
 // own edge. Plain units of the 200×200 #deadWax viewBox the path already
 // uses (center 100,100) -- MAX_RADIUS kept well inside the groove area,
 // MIN_RADIUS well outside the label.
-const DEAD_WAX_MAX_RADIUS = 62; // fullness 0 (short side -- wide dead-wax band)
-const DEAD_WAX_MIN_RADIUS = 38; // fullness 1 (full side -- narrow band, close to the groove's end)
-export function deadWaxEtchRadius(fullness){
+// FB2: the smallest radius clears the center label, whose own radius
+// (LABEL_RADIUS, from .label's inset in 02-stage-platter.css) depends on
+// the record's size, with room between them for the third line. It was one
+// fixed 38 for every size, which put the writing under the label on most
+// 7-inch records and the third line under it on a full 12-inch side.
+export const LABEL_RADIUS = { 12: 33, 10: 40, 7: 51.5 };
+const MAX_RADIUS = { 12: 62, 10: 66, 7: 74 };
+const LABEL_CLEARANCE = 9, THIRD_LINE_GAP = 7;
+const sizeKey = size => (LABEL_RADIUS[size] ? size : 12);
+export function deadWaxEtchRadius(fullness, size){
+  const k = sizeKey(size), min = LABEL_RADIUS[k] + LABEL_CLEARANCE;
   const f = Math.max(0, Math.min(1, fullness == null ? 1 : fullness));
-  return DEAD_WAX_MAX_RADIUS - f * (DEAD_WAX_MAX_RADIUS - DEAD_WAX_MIN_RADIUS);
+  return MAX_RADIUS[k] - f * (MAX_RADIUS[k] - min);
 }
+// All the way round from 9 o'clock, clockwise. A half circle cut the end
+// off a long line on a full side.
 export function deadWaxArcPath(radius){
-  return 'M ' + (100 - radius) + ' 100 A ' + radius + ' ' + radius + ' 0 1 1 ' + (100 + radius) + ' 100';
+  const r = Math.round(radius * 100) / 100, arc = 'A ' + r + ' ' + r + ' 0 1 1 ';
+  return 'M ' + (100 - r) + ' 100 ' + arc + (100 + r) + ' 100 ' + arc + (100 - r) + ' 100';
+}
+
+// The loupe: the writing grows about the disc's center until its arc sits
+// near the rim, whatever radius it started at, and the letters make up the
+// rest of LOUPE. Scaling everything by LOUPE alone sent a short side's
+// writing off the edge of the record.
+const LOUPE = 1.9, LOUPE_RADIUS = 86;
+export function loupeFor(radius){
+  const zoom = LOUPE_RADIUS / radius;
+  return { zoom, type: LOUPE / zoom };
 }
 
 // "14 NOV" -- a hand-stamped date reads the same regardless of locale, so
@@ -140,10 +189,14 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // applies to any generated text, not just file tags).
 function writeEtchingGlyphs(textPathEl, str, seed){
   while(textPathEl.firstChild) textPathEl.removeChild(textPathEl.firstChild);
+  // dy adds up from letter to letter, so each one undoes the last's: every
+  // letter sits within glyphJitter()'s own small offset of the arc
+  let last = 0;
   for(let i = 0; i < str.length; i++){
     const { dy, rotate } = glyphJitter(seed, i);
     const tspan = document.createElementNS(SVGNS, 'tspan');
-    tspan.setAttribute('dy', dy.toFixed(2));
+    tspan.setAttribute('dy', (dy - last).toFixed(2));
+    last = dy;
     tspan.setAttribute('rotate', rotate.toFixed(1));
     tspan.textContent = str[i];
     textPathEl.appendChild(tspan);
@@ -156,22 +209,29 @@ function writeEtchingGlyphs(textPathEl, str, seed){
 // `fullness` (AU10, docs/16_AUDIO.md §5) is this side's 0..1 fullness —
 // see sideFullness() in record-art/format.js — and sets the arc's own
 // radius; omitted (undefined) reads as fully used, the fixed radius this
-// path always had before AU10.
+// path always had before AU10. `size` is the record's own, '7', '10' or
+// '12' (platterSizeAttr(), record-art/format.js).
 // TP2 (docs/44_TEST_PRESSINGS.md): releaseId is the record's own key
 // (pressing/test-pressing.js's recordKey()) -- the album's, as before, unless
 // a test pressing is playing, whose dead wax is seeded from its playlist.
-export function applyDeadWaxEtching(t, side, fullness, releaseKey){
+export function applyDeadWaxEtching(t, side, fullness, releaseKey, size){
   const matrixEl = $('#deadWaxMatrixText');
   const messageEl = $('#deadWaxMessageText');
   const thirdEl = $('#deadWaxThirdText');
-  const radius = deadWaxEtchRadius(fullness);
+  const radius = deadWaxEtchRadius(fullness, size);
   const pathEl = $('#deadWaxPath');
   if(pathEl) pathEl.setAttribute('d', deadWaxArcPath(radius));
   // GS5: the third line rides its own, slightly smaller concentric arc --
   // same shape a real pressing's matrix/hand-etch/spec stamp often takes,
   // rather than packing a third string onto the matrix/message arc above.
   const pathEl2 = $('#deadWaxPath2');
-  if(pathEl2) pathEl2.setAttribute('d', deadWaxArcPath(Math.max(radius - 7, DEAD_WAX_MIN_RADIUS - 7)));
+  if(pathEl2) pathEl2.setAttribute('d', deadWaxArcPath(radius - THIRD_LINE_GAP));
+  const svg = $('#deadWax');
+  if(svg && svg.style && svg.style.setProperty){
+    const loupe = loupeFor(radius);
+    svg.style.setProperty('--wax-zoom', loupe.zoom.toFixed(3));
+    svg.style.setProperty('--wax-type', loupe.type.toFixed(3));
+  }
   if(!matrixEl || !messageEl) return;
   if(!t){
     writeEtchingGlyphs(matrixEl, '', 1);
