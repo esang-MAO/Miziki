@@ -94,6 +94,8 @@ function softDab(ctx, x, y, ang, rx, ry, color, blur, off){
   ctx.restore();
 }
 
+export const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));   // 137.5 degrees
+
 // Paints a splatter pressing into ctx, a size x size square at the
 // origin. def is the tiers.js definition (base, ink, rim); seed a 32-bit
 // number. ctx must have no transform of its own (a fresh canvas), since
@@ -111,8 +113,14 @@ export function paintSplatter(ctx, def, size, seed){
   // each streak is a chain of soft dabs along a ray from the label, each
   // dab a stretched ellipse of its own width, so a streak swells and
   // breaks like ink pushed out by the press
+  // FB4 (docs/81_FIVE_BOOKS.md): each streak turns the golden angle from the
+  // last, as seeds do in a sunflower, so the ink reaches all the way round
+  // with no two streaks on one line; the record's own seed picks where the
+  // first one lies. Lengths, widths, shades and gaps stay random.
+  const turn = r() * Math.PI * 2;
+  let count = 0;
   const streak = (blur, aLo, aHi, wLo, wHi, dabsLo, dabsHi) => {
-    const th = r() * Math.PI * 2, start = labelR * 1.03 + r() * (R - labelR) * 0.5;
+    const th = turn + (count++) * GOLDEN_ANGLE, start = labelR * 1.03 + r() * (R - labelR) * 0.5;
     const len = R * (0.15 + r() * 0.5), dabs = dabsLo + Math.floor(r() * (dabsHi - dabsLo + 1));
     const fill = shades[Math.floor(r() * shades.length)];
     ctx.fillStyle = fill;
