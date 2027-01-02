@@ -1,5 +1,6 @@
 import { test, mock } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 
 // LI2 (docs/35_LEAD_IN.md): hook-preview.js imports audio/engine.js (for
 // ensureContext) and player/buffers.js (for ensureBuffer), and engine.js's
@@ -13,7 +14,39 @@ mock.module(new URL('../../src/ui/path-note.js', import.meta.url).href, {
   namedExports: { setPathNote(){} },
 });
 
-const { computeHookPreviewWindow } = await import('../../src/audio/hook-preview.js');
+const calls = [];
+mock.module(new URL('../../src/player/background.js', import.meta.url).href, {
+  namedExports: { bgPreview(on){ calls.push(on ? 'element on' : 'element off'); } },
+});
+mock.module(new URL('../../src/player/transport.js', import.meta.url).href, {
+  namedExports: {
+    play(){ calls.push('song on'); S.playing = true; },
+    pause(){ calls.push('song paused'); S.playing = false; },
+  },
+});
+let decode = async () => true;
+mock.module(new URL('../../src/player/buffers.js', import.meta.url).href, {
+  namedExports: { ensureBuffer: i => decode(i) },
+});
+
+const { S } = await import('../../src/state.js');
+const { computeHookPreviewWindow, playHookPreview, stopHookPreview, hookPreviewInfo } = await import('../../src/audio/hook-preview.js');
+
+let started = [];
+function reset({ playing = false } = {}){
+  const param = () => ({ value: 0, setValueAtTime(){}, linearRampToValueAtTime(){}, cancelScheduledValues(){} });
+  const node = extra => ({ connect(){}, disconnect(){}, ...extra });
+  S.ctx = {
+    currentTime: 0,
+    createBufferSource(){ const n = node({ start(){ started.push(n); }, stop(){} }); return n; },
+    createGain: () => node({ gain: param() }), createAnalyser: () => node({}),
+  };
+  S.nodes = { master: node({}) };
+  S.tracks = [{ details: {}, buffer: { duration: 60 } }, { details: {}, buffer: { duration: 60 } }];
+  S.index = 0; S.playing = playing;
+  decode = async () => true;
+  calls.length = 0; started = [];
+}
 
 test('computeHookPreviewWindow: hook near the start clamps the lead-in to 0', () => {
   // hookStart at 2s, lead-in is 5s -- can't go negative.
@@ -42,4 +75,59 @@ test('computeHookPreviewWindow: no stored hook falls back to the track start', (
   assert.equal(playStart, 0);
   assert.equal(hookEnd, 20);
   assert.equal(span, 20);
+});
+
+test('with no song on, the hidden element runs for the preview, from inside the tap', async () => {
+  reset();
+  const asked = playHookPreview(1, () => calls.push('button back'));
+  assert.deepEqual(calls, ['element on'], 'before the first await: iOS lets sound start only in the tap');
+  assert.ok(await asked);
+  assert.equal(started.length, 1);
+  started[0].onended();
+  assert.deepEqual(calls, ['element on', 'element off', 'button back']);
+  assert.equal(hookPreviewInfo(), null);
+});
+
+test('a playing song is paused for the preview and carries on after it', async () => {
+  reset({ playing: true });
+  await playHookPreview(1);
+  assert.deepEqual(calls, ['element on', 'song paused']);
+  stopHookPreview();
+  assert.deepEqual(calls, ['element on', 'song paused', 'element off', 'song on']);
+  stopHookPreview();
+  assert.equal(calls.length, 4, 'a second stop does nothing');
+});
+
+test('a song put on during the preview is left alone when it ends', async () => {
+  reset({ playing: true });
+  await playHookPreview(1);
+  S.index = 1;
+  stopHookPreview();
+  assert.ok(!calls.includes('song on'));
+});
+
+test('closing the menu while the song is still decoding means no preview later', async () => {
+  reset({ playing: true });
+  let ready; decode = () => new Promise(r => { ready = r; });
+  const asked = playHookPreview(1);
+  await new Promise(r => setTimeout(r));
+  stopHookPreview();
+  ready(true);
+  assert.equal(await asked, false);
+  assert.equal(started.length, 0);
+  assert.deepEqual(calls, ['element on', 'element off'], 'the song was never paused');
+});
+
+test('a song that cannot be read gives the sound back', async () => {
+  reset();
+  decode = async () => false;
+  assert.equal(await playHookPreview(1), null);
+  assert.deepEqual(calls, ['element on', 'element off']);
+});
+
+test('the hold menu stays open when the finger that opened it lifts', () => {
+  const view = readFileSync(new URL('../../src/crate/view.js', import.meta.url), 'utf8');
+  const card = view.slice(view.indexOf('function openCrateHoldCard'), view.indexOf("openLayer('crate-hold'"));
+  assert.match(card, /let lifting = true;/);
+  assert.match(card, /if\(lifting && e\.detail\)\{ e\.stopImmediatePropagation\(\); e\.preventDefault\(\); \}\n\s*\}, true\);/);
 });

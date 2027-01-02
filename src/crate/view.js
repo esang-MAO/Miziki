@@ -1642,16 +1642,35 @@ export function renderCrate(host){
   }
 
   function openCrateHoldCard(item){
+    // one hold can arrive twice, from the timer and from the browser's own
+    // long-press contextmenu
+    if(document.querySelector('.crate-hold-card[data-hold]')) return;
     const scrim = el('div', 'crate-hold-scrim');
     const card = el('div', 'crate-hold-card');
     card.setAttribute('role', 'menu');
+    card.dataset.hold = '';   // sticker.js's sheet borrows these classes
+
+    // The finger that opened this is still down, and lifting it sends a click
+    // to whatever is under it now: the scrim, which closed the card again, or
+    // one of the card's own buttons. Clicks count once that finger is up, or
+    // from the next press. (A keyboard's click has detail 0.)
+    let lifting = true;
+    const lifted = () => setTimeout(() => { lifting = false; }, 400);
+    ['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, lifted, {capture:true, once:true}));
+    [scrim, card].forEach(part => {
+      part.addEventListener('pointerdown', () => { lifting = false; }, true);
+      part.addEventListener('click', e => {
+        if(lifting && e.detail){ e.stopImmediatePropagation(); e.preventDefault(); }
+      }, true);
+    });
 
     // AU12 (docs/16_AUDIO.md §7): "a Preview button at the top of the
     // crate's hold card plays the album's hook... It fades in and out,
     // goes through the output stage, and stops when the card closes. It
     // never counts as a play or a session." playHookPreview()/
     // stopHookPreview() (audio/hook-preview.js) are a parallel, isolated
-    // playback path — nothing here touches S.source/the real transport.
+    // playback path; all they ask of the real transport is to pause a
+    // playing song until the preview is over.
     const previewRow = el('div', 'crate-hold-preview');
     const previewBtn = document.createElement('button');
     previewBtn.type = 'button'; previewBtn.className = 'crate-hold-preview-btn';
@@ -1686,6 +1705,7 @@ export function renderCrate(host){
     function tickPreviewUI(){
       const info = hookPreviewInfo();
       if(!info){ stopPreviewUI(); return; }
+      if(S.playing){ stopHookPreview(); stopPreviewUI(); return; }   // Play on the lock screen or the headphones
       const elapsed = hookPreviewElapsedSec();
       previewBarFill.style.width = (clamp(elapsed / info.span, 0, 1) * 100) + '%';
       const an = hookPreviewAnalyser();
@@ -1707,6 +1727,7 @@ export function renderCrate(host){
       previewStatus.hidden = false;
       previewLabel.textContent = 'Previewing the hook';
       const res = await playHookPreview(idx, stopPreviewUI);
+      if(res === false) return;   // stopped while it was decoding, and the button is already back
       if(!res){ stopPreviewUI(); return; }
       previewLabel.textContent = 'Previewing the hook — FROM ' + (t.tags.title || 'Track').toUpperCase() +
         ' · ' + fmt(res.hookStart) + '–' + fmt(res.hookEnd);

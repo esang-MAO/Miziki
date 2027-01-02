@@ -224,6 +224,7 @@ source → trackGain ─┬─ Pure ──────────────�
 - **At import** (and in the same idle pass as §4), find each track's most-repeated section. Downmix and downsample to 11 kHz, take 12-bin chroma frames at 200 ms hops, extend each frame with its neighbors, build a self-similarity matrix, and pick the most repeated stretch of 8–30 s (CSMT, music summary detection). Store `hookStart`/`hookEnd` per track.
 - **Use** (`png/07-HoldPreview.png`): a **Preview** button at the top of the crate's hold card plays the album's hook (while playing it reads "Previewing the hook", `FROM [TRACK] · 1:02–1:24`, with a stop button, a level meter and a progress bar), from its most-played track or track 1 if none has been played. It fades in and out, goes through the output stage, and stops when the card closes. It never counts as a play or a session.
 - **iOS:** the preview starts from the button tap itself, which keeps it inside a user gesture. It never starts from the long-press timer.
+- **Since Jan 2, 2027:** with background playback on (the default) the sound leaves through the hidden `<audio>` element, so the element runs for the preview even when no song is on (`bgPreview()`, `player/background.js`). A playing song is paused for the preview and carries on after it. The hold card ignores the click that comes from lifting the finger that opened it.
 - Later, the same data can suggest preview segments for artist pages.
 
 ---
