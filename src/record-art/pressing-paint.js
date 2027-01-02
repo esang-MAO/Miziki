@@ -30,35 +30,10 @@
 // pure data modules with no imports of their own
 import { SIGN_FIGURES } from './sign-figures.js';
 import { SIGN_GLYPHS } from './sign-glyphs.js';
+import { mulberry32, seedFrom, hexRgb, makeNoise, fbm, parseColor, lerp4, ramp, paintPixels } from './paint-kit.js';
+import { paintPour, paintDye } from './pressing-dye.js';
+export { mulberry32, seedFrom, makeNoise, fbm, parseColor };
 
-// mulberry32: a small, fast seeded random source -- the same one the
-// Dec 16 mockup drew with, so the shipped pattern matches what Ken saw.
-export function mulberry32(seed){
-  let a = seed >>> 0;
-  return function(){
-    a = (a + 0x6D2B79F5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-// FNV-1a, so a seed string (an album key) becomes a stable 32-bit number.
-export function seedFrom(str){
-  let h = 0x811C9DC5;
-  const s = String(str == null ? '' : str);
-  for(let i = 0; i < s.length; i++){
-    h ^= s.charCodeAt(i);
-    h = Math.imul(h, 0x01000193) >>> 0;
-  }
-  return h >>> 0;
-}
-
-function hexRgb(h){
-  const s = String(h).replace('#', '');
-  return [0, 2, 4].map(i => parseInt(s.slice(i, i + 2), 16));
-}
 // a mix of two #rrggbb colours, t of the way from a to b
 export function mixHex(a, b, t){
   const A = hexRgb(a), B = hexRgb(b);
@@ -156,52 +131,6 @@ export function paintSplatter(ctx, def, size, seed){
    as a soft cloud (where the noise rises past a level) or as a thin vein
    (where the noise crosses its middle). Per pixel, so a marble is drawn
    to ImageData rather than with canvas shapes. */
-
-// A seeded 3D value noise, in [0, 1], trilinear with a smoothstep fade.
-export function makeNoise(seed){
-  const r = mulberry32(seed), P = new Uint8Array(512), G = new Float32Array(256);
-  for(let i = 0; i < 256; i++){ P[i] = i; G[i] = r(); }
-  for(let i = 255; i > 0; i--){
-    const j = Math.floor(r() * (i + 1));
-    const t = P[i]; P[i] = P[j]; P[j] = t;
-  }
-  for(let i = 0; i < 256; i++) P[i + 256] = P[i];
-  const v = (x, y, z) => G[P[P[P[x & 255] + (y & 255)] + (z & 255)]];
-  return (x, y, z) => {
-    const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z);
-    let u = x - X, w = y - Y, q = z - Z;
-    u = u * u * (3 - 2 * u); w = w * w * (3 - 2 * w); q = q * q * (3 - 2 * q);
-    const a = v(X, Y, Z), b = v(X + 1, Y, Z), c = v(X, Y + 1, Z), d = v(X + 1, Y + 1, Z);
-    const e = v(X, Y, Z + 1), f = v(X + 1, Y, Z + 1), g = v(X, Y + 1, Z + 1), h = v(X + 1, Y + 1, Z + 1);
-    const ab = a + (b - a) * u, cd = c + (d - c) * u, ef = e + (f - e) * u, gh = g + (h - g) * u;
-    const lo = ab + (cd - ab) * w, hi = ef + (gh - ef) * w;
-    return lo + (hi - lo) * q;
-  };
-}
-// fractal sum of `octaves` layers of noise n, normalised back to [0, 1]
-export function fbm(n, x, y, z, octaves){
-  let s = 0, a = 0.5, t = 0;
-  for(let i = 0; i < octaves; i++){
-    s += a * n(x, y, z); t += a;
-    x *= 2.03; y *= 2.03; z *= 2.03; a *= 0.5;
-  }
-  return s / t;
-}
-
-// '#rrggbb', 'rgb(...)' or 'rgba(...)' to [r, g, b, a], a in [0, 1]
-export function parseColor(str){
-  const s = String(str || '').trim();
-  if(s[0] === '#'){
-    const [r, g, b] = hexRgb(s.length === 4 ? '#' + s[1] + s[1] + s[2] + s[2] + s[3] + s[3] : s);
-    return [r, g, b, 1];
-  }
-  const m = s.match(/rgba?\(([^)]*)\)/i);
-  if(m){
-    const p = m[1].split(',').map(x => parseFloat(x));
-    return [p[0] || 0, p[1] || 0, p[2] || 0, p.length > 3 && !isNaN(p[3]) ? p[3] : 1];
-  }
-  return [0, 0, 0, 1];
-}
 
 /* The inks for a marble def. A def can list its own in swirlInks (the
    four new marbles, inked as in the mockup); otherwise they come from its body,
@@ -425,31 +354,8 @@ export function paintBurst(ctx, def, size, seed){
    the line between two colours wanders a little and blends slightly,
    the way pressed vinyl's inks meet, rather than running ruler-straight. */
 
-const lerp4 = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t,
-  A[2] + (B[2] - A[2]) * t, A[3] + (B[3] - A[3]) * t];
 // an angle folded into (-PI, PI]
 const wrapAngle = a => { a %= Math.PI * 2; if(a > Math.PI) a -= Math.PI * 2; if(a <= -Math.PI) a += Math.PI * 2; return a; };
-
-// Per pixel: fn(x, y, rad, ang), with x and y in disc radii from the
-// centre, gives [r, g, b, a] for a point on the disc. The last few
-// percent ease toward the rim colour, as paintMarble() does, and outside
-// the disc is the rim colour (the image is a JPEG and the disc is round).
-function paintPixels(ctx, S, rimColor, fn, clearOutside){
-  const img = ctx.createImageData(S, S), D = img.data, c = S / 2, rimC = parseColor(rimColor);
-  for(let y = 0; y < S; y++){
-    for(let x = 0; x < S; x++){
-      const o = (y * S + x) * 4, dx = (x - c + 0.5) / c, dy = (y - c + 0.5) / c, rad = Math.hypot(dx, dy);
-      let p;
-      if(rad > 1) p = [rimC[0], rimC[1], rimC[2], clearOutside ? 0 : 1];
-      else {
-        p = fn(dx, dy, rad, Math.atan2(dy, dx));
-        if(rad > 0.94) p = lerp4(p, [rimC[0], rimC[1], rimC[2], Math.max(p[3], rimC[3])], (rad - 0.94) / 0.06 * 0.35);
-      }
-      D[o] = p[0]; D[o + 1] = p[1]; D[o + 2] = p[2]; D[o + 3] = Math.round(p[3] * 255);
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-}
 
 // Two inks across a seam `dist` (in disc radii) away: they blend over
 // about 3% of the radius, with fine noise close to the line so the
@@ -469,7 +375,6 @@ function seamMix(own, other, dist, n, x, y){
    `dist` is the signed distance to the seam (in disc radii), below zero on
    `a`'s side and above on `b`'s. `fray` is less where the seam lies across
    the flow: there it's the pull outward (flowBack()) that draws it out. */
-const ramp = (lo, hi, v) => { const t = Math.max(0, Math.min(1, (v - lo) / (hi - lo))); return t * t * (3 - 2 * t); };
 export function inkBleed(a, b, dist, n, rad, ang, fray = 1){
   const out = Math.max(0, Math.min(1, (rad - LABEL_R) / (1 - LABEL_R)));
   const reach = 0.02 + 0.15 * Math.pow(out, 1.15), far = Math.abs(dist);
@@ -1201,19 +1106,19 @@ const MARBLE_MAX = 640;   // the share card's largest marble, painted once
 export const PRESSING_CACHE_LIMIT = 80;
 // Small ones are kept apart, and enough of them for the whole Pressings
 // chart: with one list of 80, a longer chart was painted again every time.
-export const SMALL_CACHE_LIMIT = 400;
+export const SMALL_CACHE_LIMIT = 450;
 
 const PAINTERS = { splatter: paintSplatter, marble: paintMarble,
   swirl: paintEffect, smoke: paintEffect, cloud: paintEffect, galaxy: paintGalaxy, aurora: paintEffect, burst: paintBurst,
   split: paintZones, 'tri-split': paintZones, pinwheel: paintZones, ring: paintZones, core: paintZones, target: paintZones,
   quad: paintQuad, butterfly: paintButterfly, haze: paintHaze, spiral: paintSpiral, corona: paintCorona, 'speckle-split': paintSpeckleSplit,
   constellation: paintConstellation, seal: paintSeal, taijitu: paintTaijitu, bagua: paintBagua,
-  kongo: paintKongo,
+  kongo: paintKongo, pour: paintPour, dye: paintDye,
   solid: paintClearSolid, nychthemeron: paintClearSolid,
   glow: paintGlow, liquid: paintLiquid, 'black-ice': paintBlackIce };
 // painted per pixel, so at the marble sizes (plan 49 decision 12)
 const PS1_PIXELS = new Set(['quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
-  'constellation', 'seal', 'taijitu', 'bagua', 'kongo']);   // PS2's signs and PS3's Kongo too
+  'constellation', 'seal', 'taijitu', 'bagua', 'kongo', 'pour', 'dye']);   // PS2's signs, PS3's Kongo and DP1's pours and tie dyes too
 const perPixel = def => def.pattern === 'marble' || EFFECT_SWIRLS.has(def.pattern) || ZONES.has(def.pattern) || PS1_PIXELS.has(def.pattern)
   || CLEAR_SOLIDS.has(def.pattern) || RARES.has(def.pattern);
 // a see-through body, kept clear in a PNG (plan 49 decision 6)

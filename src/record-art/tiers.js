@@ -122,7 +122,7 @@ export function albumPressingTrack(albumId){
 }
 
 /* ================= CR7: pressings and finishes (docs/13_CRATE.md) =================
-   The catalogue: 120 solids in nine families, 200 effects across 19
+   The catalogue: 120 solids in nine families, 250 effects across 21
    techniques, the pressings earned by listening (rares, zoetropes, signs
    and Kongo), plus the one tier-1 pressing, Jet. Three stops are label ring /
    body / rim — kept as a flat `colors` 3-tuple so every existing consumer
@@ -130,7 +130,7 @@ export function albumPressingTrack(albumId){
    radial fallback below) keeps working unchanged; pattern-specific
    fields (inks/veins/tones/drift/rim/etc.) carry whatever each richer
    pattern needs beyond that 3-stop summary. `band` is 'common' |
-   'uncommon' | 'scarce' for the solids (60/42/18) and effects (86/80/34).
+   'uncommon' | 'scarce' for the solids (60/42/18) and effects (108/100/42).
    `since` is the CHART_VERSION a pressing arrived with, on those added
    from version 8 on: the draw below reads it to leave older records
    where they are. Jet and the rares aren't banded — Jet is the only
@@ -200,7 +200,11 @@ const F = (ring, body, rim) => [ring, body, rim];
 // effects. The draw first asks whether an album moves to the new
 // pressings at all (drawFromShelf() below); one that doesn't keeps the
 // pressing version 7 gave it, so only the records that move change.
-export const CHART_VERSION = 8;
+//
+// DP1 (docs/84_DYED_AND_POURED.md): bumped 8 -> 9 — 50 more effects, 25
+// pours and 25 tie dyes, on the same terms: a record only changes if its
+// album moves to one of them. Solids are as version 8 left them.
+export const CHART_VERSION = 9;
 
 export const VARIANT_DEFS = {
   // ---- tier 1: the one lossy pressing ----
@@ -570,6 +574,61 @@ export const VARIANT_DEFS = {
   'iris-pinwheel': {family:'effects', finish:'opaque', band:'common', since:8, pattern:'pinwheel', inks:['#7F6DE0', '#FFFCC4'], rim:'#463C7B', colors:F('#7F6DE0','#FFFCC4','#463C7B'), name:'Iris Pinwheel', sub:null, note:'Violet and pale yellow in six wedges.'},
   'peony-pinwheel': {family:'effects', finish:'opaque', band:'uncommon', since:8, pattern:'pinwheel', inks:['#EE4593', '#1A1716'], rim:'#832651', colors:F('#EE4593','#1A1716','#832651'), name:'Peony Pinwheel', sub:null, note:'Strong pink and black, cut into six wedges.'},
 
+  // ---- DP1 (docs/84_DYED_AND_POURED.md, Ken Jan 2): 25 pours and 25 tie
+  // dyes, two new techniques, painted in pressing-dye.js. A pour is `base`
+  // with `inks` lying in it; a tie dye is `inks` in the order the cloth took
+  // them, by how it was folded (`fold`). ----
+  'magenta-yellow': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#C2356F', inks:['#E3CF5C'], rim:'#6B1D3D', colors:F('#E3CF5C','#C2356F','#6B1D3D'), name:'Magenta & Yellow', sub:null, note:'Soft yellow poured into deep pink, torn where it reached the rim.'},
+  'cobalt-coral-pour': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#3660BE', inks:['#E8806A'], rim:'#1E3569', colors:F('#E8806A','#3660BE','#1E3569'), name:'Cobalt & Coral Pour', sub:null, note:'Coral run out across strong blue.'},
+  'black-bone': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#1A1716', inks:['#DED7C7'], rim:'#0E0D0C', colors:F('#DED7C7','#1A1716','#0E0D0C'), name:'Black & Bone', sub:null, note:'Off-white pooled on black, its edges thinning to grey.'},
+  'indigo-saffron': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#3B4080', inks:['#E8A33A'], rim:'#202346', colors:F('#E8A33A','#3B4080','#202346'), name:'Indigo & Saffron', sub:null, note:'Gold poured over a dusky blue.'},
+  'pine-pink': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#2A6A4F', inks:['#F0A9BE'], rim:'#173A2B', colors:F('#F0A9BE','#2A6A4F','#173A2B'), name:'Pine & Pink', sub:null, note:'Soft pink lying in forest green.'},
+  'terracotta-sea-green': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#A8452B', inks:['#7CC6BE'], rim:'#5C2618', colors:F('#7CC6BE','#A8452B','#5C2618'), name:'Terracotta & Sea Green', sub:null, note:'Pale sea green on baked clay.'},
+  'pale-yellow-teal-red': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'pour', base:'#F5F5B8', inks:['#28868B', '#C4302B'], rim:'#878765', colors:F('#28868B','#F5F5B8','#878765'), name:'Pale Yellow, Teal & Red', sub:null, note:'Teal and red, each in its own pools on the palest yellow.'},
+  'plum-saffron-sage': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'pour', base:'#5B1A3C', inks:['#E8A33A', '#9FB8A4'], rim:'#320E21', colors:F('#E8A33A','#5B1A3C','#320E21'), name:'Plum, Saffron & Sage', sub:null, note:'Gold and grey-green poured into dark plum.'},
+  'olive-lilac': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#6B7433', inks:['#D3C2F5'], rim:'#3B401C', colors:F('#D3C2F5','#6B7433','#3B401C'), name:'Olive & Lilac', sub:null, note:'Pale violet spilled on olive.'},
+  'aquamarine-carmine-indigo': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'pour', base:'#8FD3CF', inks:['#A42145', '#2C2F5E'], rim:'#4F7472', colors:F('#A42145','#8FD3CF','#4F7472'), name:'Aquamarine, Carmine & Indigo', sub:null, note:'Deep red and dark blue, adrift in pale sea green.'},
+  'bottle-peony': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#256F26', inks:['#FF5BA7'], rim:'#143D15', colors:F('#FF5BA7','#256F26','#143D15'), name:'Bottle & Peony', sub:null, note:'Strong pink poured into bottle green.'},
+  'larkspur-tangerine': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#4670DD', inks:['#FF8C53'], rim:'#263E7A', colors:F('#FF8C53','#4670DD','#263E7A'), name:'Larkspur & Tangerine', sub:null, note:'Bright orange on flower blue.'},
+  'aubergine-absinthe': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#3F2C50', inks:['#91DD73'], rim:'#23182C', colors:F('#91DD73','#3F2C50','#23182C'), name:'Aubergine & Absinthe', sub:null, note:'A sharp green loose in near-black purple.'},
+  'rust-lagoon': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#A25C15', inks:['#00D1E1'], rim:'#59330C', colors:F('#00D1E1','#A25C15','#59330C'), name:'Rust & Lagoon', sub:null, note:'Bright water blue on rusted iron.'},
+  'raspberry-powder-blue': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#AD2E48', inks:['#CFE4F2'], rim:'#5F1928', colors:F('#CFE4F2','#AD2E48','#5F1928'), name:'Raspberry & Powder Blue', sub:null, note:'The palest blue poured into berry red.'},
+  'jade-shell': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#008E75', inks:['#FFF0EA'], rim:'#004E40', colors:F('#FFF0EA','#008E75','#004E40'), name:'Jade & Shell', sub:null, note:'Shell white washed over jade.'},
+  'cerulean-flax': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#20ACE0', inks:['#FAE091'], rim:'#125F7B', colors:F('#FAE091','#20ACE0','#125F7B'), name:'Cerulean & Flax', sub:null, note:'Straw yellow run into sky blue.'},
+  'wisteria-chalk': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#9352C4', inks:['#F4F1EA'], rim:'#512D6C', colors:F('#F4F1EA','#9352C4','#512D6C'), name:'Wisteria & Chalk', sub:null, note:'Chalk white settling in violet.'},
+  'umber-peach': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'pour', base:'#5E3E25', inks:['#FFD2A4'], rim:'#342214', colors:F('#FFD2A4','#5E3E25','#342214'), name:'Umber & Peach', sub:null, note:'Peach pooled on dark brown earth.'},
+  'petrol-persimmon': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#204A52', inks:['#FFB98C'], rim:'#12292D', colors:F('#FFB98C','#204A52','#12292D'), name:'Petrol & Persimmon', sub:null, note:'Soft orange on deep blue-green.'},
+  'garnet-carnation': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#5C1522', inks:['#FFB9D2'], rim:'#330C13', colors:F('#FFB9D2','#5C1522','#330C13'), name:'Garnet & Carnation', sub:null, note:'Pale pink in the darkest red.'},
+  'abyss-seafoam-coral': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'pour', base:'#1C4E5C', inks:['#40E2CD', '#E8806A'], rim:'#0F2B33', colors:F('#40E2CD','#1C4E5C','#0F2B33'), name:'Abyss, Seafoam & Coral', sub:null, note:'Bright foam green and coral over deep water.'},
+  'bone-jet-vermilion': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#F1EDE3', inks:['#1A1716', '#D94A32'], rim:'#85827D', colors:F('#1A1716','#F1EDE3','#85827D'), name:'Bone, Jet & Vermilion', sub:null, note:'Black and bright red spilled on bone white.'},
+  'lilac-indigo-pear': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'pour', base:'#AA92DC', inks:['#2C2F5E', '#D3D760'], rim:'#5E5079', colors:F('#2C2F5E','#AA92DC','#5E5079'), name:'Lilac, Indigo & Pear', sub:null, note:'Dark blue and yellow-green poured on lilac.'},
+  'peach-magenta-cobalt': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'pour', base:'#FFE2BA', inks:['#A93B9F', '#2A4FA0'], rim:'#8C7C66', colors:F('#A93B9F','#FFE2BA','#8C7C66'), name:'Peach, Magenta & Cobalt', sub:null, note:'Magenta and blue run together on pale peach.'},
+  'sunday-rainbow': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'spiral', inks:['#C4302B', '#E8A33A', '#F0DE4F', '#2A8F5C', '#2F5DC0', '#6B2F8F'], rim:'#2A2120', colors:F('#E8A33A','#C4302B','#6C1A18'), name:'Sunday Rainbow', sub:null, note:'Six colors wound out from the middle, the one everybody made first.'},
+  'sherbet-twist': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'spiral', inks:['#FF8C53', '#FFB0A8', '#FAE091', '#FF5BA7'], twist:6.5, rim:'#2A2120', colors:F('#FFB0A8','#FF8C53','#8C4D2E'), name:'Sherbet Twist', sub:null, note:'Orange, pink and lemon, twisted tight.'},
+  'deep-pool': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'spiral', inks:['#1E3A8A', '#0084AC', '#40E2CD', '#C4FFDE'], twist:4, rim:'#2A2120', colors:F('#0084AC','#1E3A8A','#10204C'), name:'Deep Pool', sub:null, note:'Blue at its darkest to the palest green, wound slowly.'},
+  'campfire-twist': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'spiral', inks:['#5C1522', '#D94A32', '#FF8C53', '#FAE091'], arms:2, twist:4.4, rim:'#2A2120', colors:F('#D94A32','#5C1522','#330C13'), name:'Campfire Twist', sub:null, note:'Two arms of ember red and flame, turning together.'},
+  'grape-soda': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'spiral', inks:['#6D4198', '#FF5BA7', '#349BF1'], off:0.46, rim:'#2A2120', colors:F('#FF5BA7','#6D4198','#3C2454'), name:'Grape Soda', sub:null, note:'Purple, pink and blue, twisted around a point off the middle.'},
+  creekside: {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'spiral', inks:['#1E4D3A', '#91DD73', '#2F9BA8', '#D8E7A6'], off:0.46, twist:7, rim:'#2A2120', colors:F('#91DD73','#1E4D3A','#102A20'), name:'Creekside', sub:null, note:'Greens and creek blue, wound about a point near the edge.'},
+  'sunrise-rings': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'rings', inks:['#FAE091', '#FF8C53', '#D94A32', '#831783'], rim:'#2A2120', colors:F('#FF8C53','#FAE091','#8A7B50'), name:'Sunrise Rings', sub:null, note:'Yellow through orange and red to purple, ring after ring.'},
+  'rain-barrel': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'rings', inks:['#CFE4F2', '#349BF1', '#1E3A8A'], rings:6.5, rim:'#2A2120', colors:F('#349BF1','#CFE4F2','#727D85'), name:'Rain Barrel', sub:null, note:'Close rings of blue, as if something had just dropped in.'},
+  'melon-rings': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'rings', inks:['#FF7D80', '#FFF0EA', '#3CBF72', '#256F26'], rings:4.4, rim:'#2A2120', colors:F('#FFF0EA','#FF7D80','#8C4546'), name:'Melon Rings', sub:null, note:'Red flesh, white rind and green skin, over again.'},
+  planetarium: {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'rings', inks:['#2C2F5E', '#A362D1', '#FFD1FF'], rings:7, pleats:36, rim:'#2A2120', colors:F('#A362D1','#2C2F5E','#181A34'), name:'Planetarium', sub:null, note:'Dark blue, violet and pale pink in narrow rings.'},
+  fairground: {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'rays', inks:['#C4302B', '#F0DE4F', '#20ACE0'], rays:9, rim:'#2A2120', colors:F('#F0DE4F','#C4302B','#6C1A18'), name:'Fairground', sub:null, note:'Red, yellow and blue fanned out from the label.'},
+  'sunflower-field': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'rays', inks:['#E8A33A', '#784317', '#FAE091'], rays:12, rim:'#2A2120', colors:F('#784317','#E8A33A','#805A20'), name:'Sunflower Field', sub:null, note:'Gold and seed brown in a dozen rays.'},
+  'peacock-fan': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'rays', inks:['#0084AC', '#00B190', '#6557C0'], rays:6, rim:'#2A2120', colors:F('#00B190','#0084AC','#00495F'), name:'Peacock Fan', sub:null, note:'Broad rays of teal, green and violet.'},
+  'garden-star': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'star', inks:['#F0DE4F', '#2E8B57', '#2F5DC0', '#831783'], points:6, rim:'#2A2120', colors:F('#2E8B57','#F0DE4F','#847A2B'), name:'Garden Star', sub:null, note:'A six-pointed star in four garden colors.'},
+  hibiscus: {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'star', inks:['#FAE091', '#FF5BA7', '#A42145', '#1E4D3A'], points:5, petal:2, rim:'#2A2120', colors:F('#FF5BA7','#FAE091','#8A7B50'), name:'Hibiscus', sub:null, note:'Five long petals, pink and deep red, on green.'},
+  'church-window': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'dye', fold:'star', inks:['#E8A33A', '#A42145', '#1E3A8A', '#2E8B57'], points:8, rings:5, rim:'#2A2120', colors:F('#A42145','#E8A33A','#805A20'), name:'Church Window', sub:null, note:'Eight points of gold, red, blue and green, like leaded glass.'},
+  'frost-flower': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'star', inks:['#CFE4F2', '#8A7BD8', '#2A4FA0'], points:6, white:0.75, rim:'#2A2120', colors:F('#8A7BD8','#CFE4F2','#727D85'), name:'Frost Flower', sub:null, note:'A pale star left mostly bare, edged in cold blue.'},
+  'porch-awning': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'rows', inks:['#D94A32', '#FFF0EA', '#2B4A7A'], bands:3.6, rim:'#2A2120', colors:F('#FFF0EA','#D94A32','#77291C'), name:'Porch Awning', sub:null, note:'Red, cream and navy, pleated in rows.'},
+  'sea-wall': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'rows', inks:['#1C4E5C', '#8FD3CF', '#FFE2BA'], bands:4.4, jag:0.9, rim:'#2A2120', colors:F('#8FD3CF','#1C4E5C','#0F2B33'), name:'Sea Wall', sub:null, note:'Rows of deep and pale water against sand.'},
+  'tiger-lily': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'rows', inks:['#FF8C53', '#7A3010', '#FAE091'], bands:5, jag:1.1, rim:'#2A2120', colors:F('#7A3010','#FF8C53','#8C4D2E'), name:'Tiger Lily', sub:null, note:'Orange and dark brown in ragged rows.'},
+  'indigo-knots': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'knots', inks:['#26357E', '#4C6FB8'], white:0.75, rim:'#2A2120', colors:F('#4C6FB8','#26357E','#151D45'), name:'Indigo Knots', sub:null, note:'White rings where the string held, in two blues.'},
+  'madder-knots': {family:'effects', finish:'opaque', band:'uncommon', since:9, pattern:'dye', fold:'knots', inks:['#8A2E2A', '#D3694A'], knots:10, white:0.75, rim:'#2A2120', colors:F('#D3694A','#8A2E2A','#4C1917'), name:'Madder Knots', sub:null, note:'Ten tied knots in root red and clay.'},
+  'crumpled-meadow': {family:'effects', finish:'opaque', band:'common', since:9, pattern:'dye', fold:'scrunch', inks:['#76C247', '#FAE091', '#FF5BA7'], rim:'#2A2120', colors:F('#FAE091','#76C247','#416B27'), name:'Crumpled Meadow', sub:null, note:'Grass green, straw and pink, scrunched up by hand.'},
+  'storm-glass': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'dye', fold:'scrunch', inks:['#3E4A5C', '#93B2C5', '#6557C0'], white:0.7, rim:'#2A2120', colors:F('#93B2C5','#3E4A5C','#222933'), name:'Storm Glass', sub:null, note:'Grey, pale blue and violet, scrunched and barely dyed.'},
+  'bleached-black': {family:'effects', finish:'opaque', band:'scarce', since:9, pattern:'dye', fold:'scrunch', inks:['#1A1716', '#1F1A18', '#B8703C'], cloth:'#E5B58A', white:0.7, rim:'#2A2120', colors:F('#B8703C','#1A1716','#0E0D0C'), name:'Bleached Black', sub:null, note:'Black cloth with the color taken out of it, down to rust and tan.'},
+
   // ---- PS2 (docs/59_PRESSINGS_250.md, Ken Dec 20): the 26 signs, earned
   // by listening, never drawn from the file. Twelve full play-throughs earn
   // an album its signs from its release date (record-art/signs.js): its
@@ -841,22 +900,32 @@ function drawFromCatalogue(key, byBand){
 }
 
 // PC1 (docs/76_PRESSINGS_388.md): a shelf that grows without reshuffling.
-// Its pressings are split into the ones it had before version 8 and the
-// ones added then (`since`). One more independent slice ('\u0007') sends an
-// album to the added ones as often as their share of the whole shelf's
-// weight; every other album draws from the older ones exactly as it did
-// under version 7, so its record doesn't change. The odds come out the
-// same as one draw over the whole shelf: every pressing's chance is its
-// band's weight over the shelf's total.
+// Its pressings are split into the ones it had before version 8 and one
+// batch for each version that added some (`since`). Newest batch first, an
+// independent slice of the album's hash sends it to that batch as often as
+// the batch's share of the shelf as it stood then; an album none of them
+// takes draws from the older ones exactly as it did before, so its record
+// doesn't change. The odds come out the same as one draw over the whole
+// shelf: every pressing's chance is its band's weight over the shelf's total.
+// A batch's slice has its own salt byte, never reused or changed.
+const BATCH_SALT = { 8: '\u0007', 9: '\u0009' };
 const poolWeight = byBand => BAND_NAMES.reduce((sum, b) => sum + byBand[b].length * BAND_WEIGHT[b], 0);
 function shelfOf(ids){
-  const first = bandPools(ids.filter(id => !VARIANT_DEFS[id].since));
-  const added = bandPools(ids.filter(id => VARIANT_DEFS[id].since));
-  return { first, added, addedShare: poolWeight(added) / (poolWeight(first) + poolWeight(added)) };
+  const from = since => bandPools(ids.filter(id => VARIANT_DEFS[id].since === since));
+  const first = from(undefined), batches = [];
+  let weight = poolWeight(first);
+  for(const [since, salt] of Object.entries(BATCH_SALT)){
+    const pool = from(Number(since)), added = poolWeight(pool);
+    if(!added) continue;
+    weight += added;
+    batches.unshift({ pool, salt, share: added / weight });
+  }
+  return { first, batches };
 }
 const SOLID_SHELF = shelfOf(SOLID_IDS), EFFECT_SHELF = shelfOf(EFFECT_IDS);
-function drawFromShelf(key, shelf){
-  return drawFromCatalogue(key, frac32(key, '\u0007') < shelf.addedShare ? shelf.added : shelf.first);
+function drawFromShelf(key, { first, batches }){
+  const batch = batches.find(b => frac32(key, b.salt) < b.share);
+  return drawFromCatalogue(key, batch ? batch.pool : first);
 }
 
 // Tier mixes (README): lossy = Jet, with a chance of a solid on your own
@@ -1224,6 +1293,23 @@ export function variantBackground(def, format, seed, size){
       const ink = def.ink || c, dots = [[22,30],[64,18],[78,62],[36,74],[54,44],[18,58],[70,84]];
       return dots.map(([x, y]) => 'radial-gradient(circle at ' + x + '% ' + y + '%,' + ink + ' 0 1.5%,transparent 2.5%)').join(',')
         + ',conic-gradient(from 0deg,' + i1 + ' 0deg 180deg,' + i2 + ' 180deg 360deg)';
+    }
+    // ---- DP1 (docs/84_DYED_AND_POURED.md): pours and tie dyes, painted in
+    // pressing-dye.js; each CSS below is only the no-canvas fallback ----
+    case 'pour': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const ink = i => def.inks[i % def.inks.length];
+      return 'radial-gradient(ellipse 26% 20% at 28% 30%,' + ink(0) + ' 0 70%,transparent),'
+        + 'radial-gradient(ellipse 20% 28% at 74% 62%,' + ink(1) + ' 0 70%,transparent),'
+        + 'radial-gradient(circle at 50% 50%,' + def.base + ' 0 90%,' + (def.rim || c) + ' 100%)';
+    }
+    case 'dye': {
+      const painted = pressingImage(def, seed, size);
+      if(painted) return 'url("' + painted + '") center/cover';
+      const inks = def.inks, all = [...inks, inks[0]].join(',');
+      return def.fold === 'rings' || def.fold === 'star' || def.fold === 'knots'
+        ? 'radial-gradient(circle at 50% 50%,' + all + ')' : 'conic-gradient(from 0deg,' + all + ')';
     }
     // ---- PS2 (docs/59_PRESSINGS_250.md): the 26 signs, painted in
     // pressing-paint.js; each CSS below is only the no-canvas fallback ----

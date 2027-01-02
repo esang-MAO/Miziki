@@ -162,7 +162,7 @@ test('PX2: patterns that are not painted are left to CSS', () => {
   for(const [id, def] of Object.entries(VARIANT_DEFS)){
     if(['splatter', 'marble', 'swirl', 'smoke', 'cloud', 'galaxy', 'aurora', 'burst', 'split', 'tri-split', 'pinwheel', 'ring', 'core', 'target', 'nychthemeron', 'glow', 'liquid', 'black-ice',
       'quad', 'butterfly', 'haze', 'spiral', 'corona', 'speckle-split',
-      'constellation', 'seal', 'taijitu', 'bagua', 'kongo'].includes(def.pattern)) continue;
+      'constellation', 'seal', 'taijitu', 'bagua', 'kongo', 'pour', 'dye'].includes(def.pattern)) continue;
     if(def.pattern === 'solid' && def.finish === 'translucent') continue;
     assert.equal(paint.pressingImage(def, 'a|b'), null, id);
   }

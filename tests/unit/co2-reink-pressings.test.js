@@ -45,8 +45,8 @@ test('CO2: CHART_VERSION is unchanged by the re-ink', () => {
   // (docs/48_PRESSINGS_REDESIGN.md) bumped it 5 -> 6 for four new marbles,
   // PS1 (docs/59_PRESSINGS_250.md) 6 -> 7 for 84 new effects and new odds,
   // and PC1 (docs/76_PRESSINGS_388.md) 7 -> 8 for 80 new solids and 58 more
-  // effects.
-  assert.equal(CHART_VERSION, 8);
+  // effects, and DP1 (docs/84_DYED_AND_POURED.md) 8 -> 9 for 50 more.
+  assert.equal(CHART_VERSION, 9);
 });
 
 test('CO2: every re-inked pale equals its WADA hex in palette-ref.js', () => {
@@ -96,9 +96,9 @@ test('CO2: a snapshot of the variant drawn for 20 fixed album ids is unchanged',
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    // PC1 (CHART_VERSION 8): 80 new solids and 58 new effects re-pinned
+    // PC1 (CHART_VERSION 8) and DP1 (9) added pressings and re-pinned
     // this; CO2 itself still moves nothing
-    'teal-saffron', 'tigers-eye', 'sage-plum-split', 'amethyst', 'cobalt-pinwheel',
+    'teal-saffron', 'tigers-eye', 'sage-plum-split', 'melon-rings', 'cobalt-pinwheel',
     'chestnut-and-turquoise-speckle', 'juniper-cloud', 'aubergine', 'ember', 'vermilion-ring',
     'blush', 'serpentine', 'dusk-haze', 'jet', 'apple',
     'madder', 'teal-saffron', 'pine-saffron-plum', 'slate', 'madder-spiral',

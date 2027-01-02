@@ -153,8 +153,8 @@ test('pressing draw: two keys that normalize the same way draw the same variant'
 });
 
 // CO3 (docs/37_COLOUR.md): a snapshot of the tier-2 draw for 50 fixed
-// album ids, pinned under CHART_VERSION 8 (PC1: 80 new solids and 58 new
-// effects, so some draws moved onto one of them). Guards against a
+// album ids, pinned under CHART_VERSION 9 (DP1: 50 new effects, so three
+// of the effect draws moved onto one of them). Guards against a
 // future change accidentally moving a tier-2 draw (a TIER_MIX typo, or a
 // pool/salt change) going unnoticed.
 const V7_TIER_2 = [
@@ -176,14 +176,14 @@ test('CO3: a snapshot of the tier-2 draw for 50 fixed album ids is unchanged', (
     snapshot.push(variant);
   }
   assert.deepEqual(snapshot, [
-    'reseda', 'aquamarine', 'pistachio', 'amethyst', 'cobalt-pinwheel',
+    'reseda', 'aquamarine', 'pistachio', 'melon-rings', 'cobalt-pinwheel',
     'biscuit', 'periwinkle', 'indigo-butterfly', 'cyclamen', 'vermilion-ring',
     'pine-split', 'madder', 'dusk-haze', 'jet', 'orchard',
     'jet-bone', 'teal-saffron', 'pine-saffron-plum', 'cyclamen-haze', 'dove',
     'rust-quad', 'cerulean', 'pear', 'heliotrope', 'pine-split',
     'violet-smoke', 'peach', 'indigo', 'wisteria', 'seafoam',
-    'camel', 'petrol', 'cobalt-burst', 'jet-in-saffron', 'sepia',
-    'bone', 'verdigris-corona', 'carnation', 'periwinkle', 'walnut',
+    'camel', 'petrol', 'cobalt-burst', 'peacock-fan', 'sepia',
+    'bone', 'madder-knots', 'carnation', 'periwinkle', 'walnut',
     'cobalt', 'garnet', 'camel', 'jet', 'coral-cloud',
     'iron', 'shell', 'madder-quad', 'jet', 'cornflower',
   ], 'tier-2 draw for fixed album ids moved — check CHART_VERSION and TIER_MIX[2]');
@@ -202,7 +202,7 @@ test('PC1: every draw either stays where version 7 left it or lands on a new pre
     const { variant } = selectVariantForAlbum('Fixed Artist', 'album ' + i, 2);
     if(variant === before) return;
     moved++;
-    assert.equal(VARIANT_DEFS[variant].since, 8, `album ${i} went from ${before} to ${variant}`);
+    assert.ok(VARIANT_DEFS[variant].since >= 8, `album ${i} went from ${before} to ${variant}`);
     assert.equal(EFFECT_IDS.includes(variant), EFFECT_IDS.includes(before), 'a solid stays a solid, an effect an effect');
   });
   assert.ok(moved > 0 && moved < V7_TIER_2.length);
@@ -220,5 +220,23 @@ test('PC1: the odds are the same as one weighted draw over the whole shelf', () 
       if(VARIANT_DEFS[variant].since) added++;
     }
     withinTolerance(added / total, sum(ids.filter(id => VARIANT_DEFS[id].since)) / sum(ids), 0.01);
+  }
+});
+
+// DP1 (docs/84_DYED_AND_POURED.md): a second batch on the same shelf. Each
+// batch takes its share of the shelf as it stood when it came, so an album
+// that had moved in version 8 is no likelier to move again than any other.
+test('DP1: each batch is drawn as often as its weight, and the solids have none from version 9', () => {
+  const weight = list => list.reduce((a, id) => a + BAND_WEIGHT[VARIANT_DEFS[id].band], 0);
+  const total = weight(EFFECT_IDS), counts = { 0: 0, 8: 0, 9: 0 };
+  let effects = 0;
+  for(const name of NAMES){
+    const { variant } = selectVariantForAlbum('Fixed Artist', name, 3);
+    if(!EFFECT_IDS.includes(variant)){ assert.notEqual(VARIANT_DEFS[variant].since, 9, variant); continue; }
+    effects++;
+    counts[VARIANT_DEFS[variant].since || 0]++;
+  }
+  for(const since of [0, 8, 9]){
+    withinTolerance(counts[since] / effects, weight(EFFECT_IDS.filter(id => (VARIANT_DEFS[id].since || 0) === since)) / total, 0.01);
   }
 });
