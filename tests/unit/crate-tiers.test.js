@@ -55,3 +55,31 @@ test('buildCrateTier: a current small tier is skipped (the heal pass stays resum
   assert.equal(await tiers.buildCrateTier(aid, 'S'), true);
   assert.equal(fetchCalls.length, 0);
 });
+
+// MO1 (docs/85_MOTION.md): the small covers a moving card wears
+mock.module(new URL('../../src/util/image-scale.js', import.meta.url).href, { namedExports: { cropSquareImage: async () => ({ size: 9 }) } });
+test('warmSmallCovers: makes each cover once, nearest first, and an art change drops it', async () => {
+  const small = await import('../../src/crate/tiers.js?small');
+  const live = new Set(); let n = 0;
+  const { createObjectURL, revokeObjectURL } = URL, { fetch } = globalThis;
+  URL.createObjectURL = () => { const u = 'blob:small-' + (++n); live.add(u); return u; };
+  URL.revokeObjectURL = u => live.delete(u);
+  globalThis.fetch = async () => ({ blob: async () => ({ size: 1 }) });
+  try{
+    store.clear();
+    for(const id of ['near', 'far']) store.set('crate640:' + id, { id, blob: {}, px: small.CRATE_TIER_S_PX });
+    const ready = [];
+    await small.warmSmallCovers(['near', 'far', 'no-art'], id => ready.push(id));
+    assert.deepEqual(ready, ['near', 'far']);
+    assert.ok(live.has(small.smallCover('near')));
+    assert.equal(small.smallCover('no-art'), null);
+    assert.equal(live.size, 2);                         // the larger copies it read are let go
+    const url = small.smallCover('near');
+    await small.warmSmallCovers(['near', 'far'], id => ready.push(id));
+    assert.deepEqual(ready, ['near', 'far', 'near', 'far']);   // told again, for a card made since
+    assert.equal(small.smallCover('near'), url);               // but not made again
+    await small.deleteCrateArtTiers('near');
+    assert.equal(small.smallCover('near'), null);
+    assert.equal(live.has(url), false);
+  } finally { Object.assign(URL, { createObjectURL, revokeObjectURL }); globalThis.fetch = fetch; }
+});

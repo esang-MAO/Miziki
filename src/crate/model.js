@@ -944,13 +944,18 @@ export function crateAlbumJumpTarget(model, albumId){
 // drag is purely vertical (e.clientY only, no horizontal tracking), so
 // "moves up 24px before it moves 12px in either flip direction" reads as:
 // sustained upward displacement from the pointerdown point commits to a
-// pull once it reaches CRATE_PULL_UP_PX, provided it hasn't first fallen
+// pull once it reaches CRATE_PULL_UP_PX (MO1: a flip if it got there within
+// CRATE_SWIPE_MS), provided it hasn't first fallen
 // back by CRATE_PULL_REVERSAL_PX from its own peak -- which commits to an
 // ordinary flip instead (the same read a flick-up-then-back-down, or a
 // plain downward drag, already gets today).
 export const CRATE_PULL_UP_PX = 24;
 export const CRATE_PULL_REVERSAL_PX = 12;
 export const CRATE_PULL_HOLD_MS = 450;
+// MO1 (docs/85_MOTION.md): reaching CRATE_PULL_UP_PX this soon after the
+// finger went down (about 270px a second) is a swipe, which flips on; any
+// slower is a pull
+export const CRATE_SWIPE_MS = 90;
 export const CRATE_PULL_COMMIT_FRACTION = 0.4;
 
 // Trap: a steadily-rising drag that never crosses CRATE_PULL_UP_PX and
@@ -995,7 +1000,7 @@ export function classifyCratePointerTrace(trace){
   for(let i = 1; i < trace.length; i++){
     const curUp = -trace[i].dy;
     if(curUp > peakUp) peakUp = curUp;
-    if(peakUp >= CRATE_PULL_UP_PX) return 'pull';
+    if(peakUp >= CRATE_PULL_UP_PX) return trace[i].t <= CRATE_SWIPE_MS ? 'flip' : 'pull';
     if((peakUp - curUp) >= CRATE_PULL_REVERSAL_PX) return 'flip';
   }
   const elapsed = trace[trace.length - 1].t;

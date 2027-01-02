@@ -116,13 +116,61 @@ export async function getCrateArtURL(albumId, tier){
   return url;
 }
 
+/* MO1 (docs/85_MOTION.md): a 200px copy of each cover near the front of the
+   crate, held in memory and ready at once, so a card never has to be drawn
+   blank while the crate moves. Cut from the S tier above and never stored.
+   Map insertion order is recency, as in crateArtCache. */
+const SMALL_COVER_PX = 200, SMALL_COVER_Q = 0.8;
+export const SMALL_COVER_CAP = 300;
+const smallCovers = new Map();   // albumId -> object URL
+export function smallCover(albumId){ return smallCovers.get(albumId) || null; }
+
+function dropSmallCover(albumId){
+  const url = smallCovers.get(albumId);
+  if(!url) return;
+  smallCovers.delete(albumId);
+  URL.revokeObjectURL(url);
+}
+
+async function buildSmallCover(albumId){
+  const src = await crateArtSampleURL(albumId);
+  if(!src) return false;
+  try{
+    const blob = await cropSquareImage(await (await fetch(src)).blob(), SMALL_COVER_PX, SMALL_COVER_Q);
+    dropSmallCover(albumId);
+    smallCovers.set(albumId, URL.createObjectURL(blob));
+    while(smallCovers.size > SMALL_COVER_CAP) dropSmallCover(smallCovers.keys().next().value);
+    return true;
+  }catch(_e){ return false; }   // the card keeps its palette colour, as before
+  finally{ URL.revokeObjectURL(src); }
+}
+
+// makes the small covers for `albumIds` in the order given and tells onReady
+// as each is there, those already made included: a card can be older than
+// its cover. A newer call takes over from one still at work.
+let smallCoverRun = 0;
+export async function warmSmallCovers(albumIds, onReady){
+  const run = ++smallCoverRun;
+  for(const albumId of albumIds.slice(0, SMALL_COVER_CAP)){
+    if(smallCovers.has(albumId)){
+      const url = smallCovers.get(albumId);   // bump recency
+      smallCovers.delete(albumId); smallCovers.set(albumId, url);
+      onReady(albumId);
+      continue;
+    }
+    const made = await buildSmallCover(albumId);
+    if(made) onReady(albumId);
+    if(run !== smallCoverRun) return;
+  }
+}
+
 function revokeCrateArtTier(albumId, tier){
   const cache = crateArtCache[tier];
   if(cache.has(albumId)){ try{ URL.revokeObjectURL(cache.get(albumId)); }catch(_e){} cache.delete(albumId); } // already revoked -- expected, not logged
 }
 
 export async function deleteCrateArtTiers(albumId){
-  revokeCrateArtTier(albumId, 'S'); revokeCrateArtTier(albumId, 'L');
+  revokeCrateArtTier(albumId, 'S'); revokeCrateArtTier(albumId, 'L'); dropSmallCover(albumId);
   await artwork.del(crateTierKey('S', albumId));
   await artwork.del(crateTierKey('L', albumId));
 }

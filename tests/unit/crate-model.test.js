@@ -20,7 +20,7 @@ const {
   ensureCrateModel, invalidateCrateModel, isNowPlayingAlbum, onPlatterLabel,
   persistCrateAnchor, crateRailJumpTarget, libraryHasGenres, crateGroupOptions, CRATE_GROUP_LABELS,
   stickerFor, stickerAriaLabel, catalogLineFor, recordPlayIdx, playedLineFor, eraTintFor, crate45ChipFor,
-  classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved,
+  classifyCratePointerTrace, CRATE_SWIPE_MS, cratePullProgress, cratePendingTraceMoved,
   CRATE_PULL_UP_PX, CRATE_PULL_REVERSAL_PX, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION, CRATE_PENDING_RELEASE_MOVE_PX,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits,
   CRATE_HORIZONTAL_MIN_PX, CRATE_HORIZONTAL_RATIO,
@@ -436,8 +436,21 @@ test('classifyCratePointerTrace: no movement yet, or only the pointerdown sample
 });
 
 test('classifyCratePointerTrace: sustained upward movement past the threshold, with no reversal, commits to pull', () => {
-  const trace = [{dy:0, t:0}, {dy:-8, t:16}, {dy:-16, t:32}, {dy:-(CRATE_PULL_UP_PX), t:48}];
+  const trace = [{dy:0, t:0}, {dy:-8, t:60}, {dy:-16, t:120}, {dy:-(CRATE_PULL_UP_PX), t:180}];
   assert.equal(classifyCratePointerTrace(trace), 'pull');
+});
+
+// MO1 (docs/85_MOTION.md): the same 24px up, quick or slow
+test('classifyCratePointerTrace: 24px up within CRATE_SWIPE_MS is a swipe that flips on; slower is a pull', () => {
+  const up = ms => [{dy:0, t:0}, {dy:-10, t:ms / 2}, {dy:-26, t:ms}];
+  assert.equal(classifyCratePointerTrace(up(60)), 'flip');
+  assert.equal(classifyCratePointerTrace(up(CRATE_SWIPE_MS)), 'flip');
+  assert.equal(classifyCratePointerTrace(up(CRATE_SWIPE_MS + 1)), 'pull');
+  assert.equal(classifyCratePointerTrace(up(300)), 'pull');
+});
+
+test('classifyCratePointerTrace: a pull that speeds up after it has begun stays a pull', () => {
+  assert.equal(classifyCratePointerTrace([{dy:0, t:0}, {dy:-4, t:120}, {dy:-60, t:180}]), 'pull');
 });
 
 test('classifyCratePointerTrace: a flick up that reverses back down past the threshold is a flip, never a pull', () => {
@@ -475,7 +488,7 @@ test('classifyCratePointerTrace: pull wins the instant the trace crosses 24px up
   // so a trace that keeps going after the pull commits (as the real one
   // would, mid-lift) must not retroactively read as a flip.
   const trace = [
-    {dy:0, t:0}, {dy:-CRATE_PULL_UP_PX, t:40}, {dy:-(CRATE_PULL_UP_PX + 20), t:80}, {dy:-(CRATE_PULL_UP_PX - 5), t:120},
+    {dy:0, t:0}, {dy:-CRATE_PULL_UP_PX, t:160}, {dy:-(CRATE_PULL_UP_PX + 20), t:200}, {dy:-(CRATE_PULL_UP_PX - 5), t:240},
   ];
   assert.equal(classifyCratePointerTrace(trace), 'pull');
 });
