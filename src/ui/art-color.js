@@ -210,6 +210,14 @@ export function artTint(hsl){
       return { from: anchor.hex, to: darkenHex(anchor.hex, ANCHOR_TO_DARKEN_FACTOR) };
     }
   }
+  return ownHueTint(hsl);
+}
+
+// The cover's own hue, dark enough for the same words, with no anchor
+// tried first: what sits right beside the cover, like the ring on a center
+// label (record-art/company-ring.js), has to look like part of it.
+export function ownHueTint(hsl){
+  if(!hsl || hsl.s == null || hsl.s < GREY_SATURATION_FLOOR || hsl.h == null) return { from: DISC_A, to: DISC_B };
   const h = hsl.h, s = Math.min(hsl.s, SATURATION_CAP);
   let l = 0.6;
   let from = hslToHex(h, s, l);

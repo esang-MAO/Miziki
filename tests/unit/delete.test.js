@@ -49,6 +49,10 @@ globalThis.MizikiSocial = { stopSpinning(){}, libraryChanged(){} };
 // own direct import too since BD19 (docs/38_BEFORE_THE_DOMAIN.md) moved it
 // here from history/sessions.js — mocked as a no-op for the same reason;
 // its own correctness is covered by looks.test.js/history.test.js.
+// FB3: the label's company ring needs a real DOM; company-ring.test.js has it.
+mock.module(new URL('../../src/record-art/company-ring.js', import.meta.url).href, {
+  namedExports: { paintCompanyRing(){}, companyOfRecord(){ return { company: '', catalog: '' }; } },
+});
 mock.module(new URL('../../src/record-art/looks.js', import.meta.url).href, {
   namedExports: { applyDiscVariant(){} },
 });

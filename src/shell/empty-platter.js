@@ -9,6 +9,7 @@
    this file out of the large import cycle those modules are in. */
 import { $ } from '../util/dom.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
+import { paintCompanyRing } from '../record-art/company-ring.js';
 import { renderMarks } from '../player/marks-ui.js';
 import { forceCloseLayer } from './nav-stack.js';
 import { showFollowThread, hideFollowThread } from './follow-thread.js';
@@ -23,6 +24,7 @@ export function showEmptyPlatter({ keepPlayerOpen = false, followFrom = null } =
   $('#trackBy').textContent = ''; $('#trackSpec').textContent = '';
   $('#nowSideKicker').textContent = '';
   $('#label').classList.remove('has-art'); $('#labelArt').removeAttribute('src');
+  paintCompanyRing($('#label'), null);
   $('#labelTitle').textContent = '';
   applyDeadWaxEtching(null, '');
   // Closing the player lands a record it was still putting away, which

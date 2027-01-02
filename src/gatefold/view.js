@@ -24,6 +24,7 @@ import { wearStage, wearCopy, wearPhaseWord } from '../record-art/wear.js';
 import { recallLineFor } from '../history/recall.js';
 import { formatRecordName, formatSpeedText, formatSizeText, platterSizeAttr, RPM_45 } from '../record-art/format.js';
 import { etchingFor } from '../record-art/etchings.js';
+import { paintCompanyRing, companyOfRecord } from '../record-art/company-ring.js';
 import { buildBackCoverEl, buildBackCoverImageEl, getAlbumBackCoverBlob, backCoverMenuRowsVisible } from './back-cover.js';
 import { albumTracks, albumOrderKey, idOf, idxOf } from '../library/model.js';
 import { albumLinerNotes, albumLinerNoteIsOverride, albumLinerNotesSource, setAlbumLinerNoteOverride, clearAlbumLinerNoteOverride, albumDynamicsNote, buildDynamicsNoteEl, openPerson, openThread, openCreditsSheet, trackHasCreditsContent } from '../library/credits.js';
@@ -1740,10 +1741,13 @@ async function gatefoldSetCoverArt(item){
   // pocket markup never toggled -- so a no-art pocket showed a blank
   // circle instead of that fallback. Fixed here the same way transport.js
   // already does for the main platter's own #label.
+  const company = companyOfRecord(item.idx);
   const setDiscArt = src => gatefoldSleevePocketEls().forEach(wrap => {
     const discArt = wrap.querySelector('.art'), label = wrap.querySelector('.label');
     if(discArt){ if(src) discArt.src = src; else discArt.removeAttribute('src'); }
     if(label) label.classList.toggle('has-art', !!src);
+    const disc = Number(wrap.getAttribute('data-disc')) || 1;
+    paintCompanyRing(label, discArt, { ...company, side: String.fromCharCode(63 + disc * 2) });
   });
   if(fallback){
     img.src = fallback; if(cueImg) cueImg.src = fallback; setDiscArt(fallback);

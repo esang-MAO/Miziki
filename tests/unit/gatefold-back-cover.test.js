@@ -75,7 +75,8 @@ test('buildBackCoverData: label/year omitted when absent, included when the tags
   assert.equal(bare.label, null);
   assert.equal(bare.year, null);
 
-  S.tracks = [track('One', 100, { label: 'Tidewater Records', year: 2024 })];
+  S.tracks = [track('One', 100, { year: 2024 })];
+  S.tracks[0].details = { label: 'Tidewater Records' };   // where every reader puts it
   const withMeta = buildBackCoverData({ albumId: 'r', artist: 'A', album: 'B', year: null }, [0], { size: '12"', speed: 33.333 });
   assert.equal(withMeta.label, 'Tidewater Records');
   assert.equal(withMeta.year, 2024);

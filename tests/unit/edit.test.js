@@ -19,6 +19,9 @@ function fakeEl(){
     setAttribute(){}, removeAttribute(){}, src: '',
   };
 }
+mock.module(new URL('../../src/record-art/company-ring.js', import.meta.url).href, {
+  namedExports: { paintCompanyRing(){}, companyOfRecord(){ return {}; } },
+});
 mock.module(new URL('../../src/library/thumbs.js', import.meta.url).href, {
   namedExports: { async updateAlbumSplits(){} },
 });

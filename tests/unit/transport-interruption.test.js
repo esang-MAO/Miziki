@@ -104,6 +104,9 @@ mock.module(new URL('../../src/sundown/solar.js', import.meta.url).href, {
 mock.module(new URL('../../src/record-art/etchings.js', import.meta.url).href, {
   namedExports: { applyDeadWaxEtching(){} },
 });
+mock.module(new URL('../../src/record-art/company-ring.js', import.meta.url).href, {
+  namedExports: { paintCompanyRing(){}, companyOfRecord(){ return {}; } },
+});
 mock.module(new URL('../../src/shell/runout.js', import.meta.url).href, {
   namedExports: { performPendingFlip(){ return false; }, sideFlipTurnAt(){ return null; } },
 });

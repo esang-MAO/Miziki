@@ -16,6 +16,7 @@ const url = p => new URL('../../src/' + p, import.meta.url).href;
 const log = [];
 mock.module(url('util/dom.js'), { namedExports: { $, el: () => fakeEl() } });
 mock.module(url('record-art/etchings.js'), { namedExports: { applyDeadWaxEtching: t => log.push(['etching', t]) } });
+mock.module(url('record-art/company-ring.js'), { namedExports: { paintCompanyRing(){}, companyOfRecord(){ return {}; } } });
 mock.module(url('player/marks-ui.js'), { namedExports: { renderMarks: t => log.push(['marks', t]) } });
 // closing the player lands the record, which shows the disc and sleeve again
 mock.module(url('shell/nav-stack.js'), { namedExports: { forceCloseLayer: id => {
