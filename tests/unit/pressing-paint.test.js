@@ -64,6 +64,22 @@ test('PX2: the same album and size give the same image, two albums give differen
   assert.notEqual(a1, b, 'two albums should get two patterns');
 });
 
+// FB4 (docs/81_FIVE_BOOKS.md): each streak turns the golden angle from the
+// last, so no record is left with a bare wedge.
+test('FB4: a splatter reaches all the way round, and starts somewhere else on each record', () => {
+  const def = getVariantDef('coral-teal'), TAU = Math.PI * 2, firsts = new Set();
+  for(const key of ['a|one', 'b|two', 'c|three', 'd|four', 'e|five']){
+    const cv = fakeCanvas();
+    paint.paintSplatter(cv.getContext('2d'), def, 512, paint.seedFrom(key));
+    const turns = cv.log.filter(l => l.startsWith('rotate')).map(l => ((Number(l.slice(6)) % TAU) + TAU) % TAU);
+    firsts.add(turns[0].toFixed(2));
+    const round = turns.slice().sort((x, y) => x - y);
+    const gaps = round.map((v, i) => (i ? v - round[i - 1] : v + TAU - round[round.length - 1]));
+    assert.ok(Math.max(...gaps) < 0.08, key + ' has a gap of ' + Math.max(...gaps).toFixed(3));
+  }
+  assert.equal(firsts.size, 5);
+});
+
 test('PX2: the seeded random source is stable across runs', () => {
   const r = paint.mulberry32(paint.seedFrom('artist|album'));
   const first = [r(), r(), r()];
