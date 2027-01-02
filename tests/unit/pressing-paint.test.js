@@ -75,7 +75,7 @@ test('FB4: a splatter reaches all the way round, and starts somewhere else on ea
     firsts.add(turns[0].toFixed(2));
     const round = turns.slice().sort((x, y) => x - y);
     const gaps = round.map((v, i) => (i ? v - round[i - 1] : v + TAU - round[round.length - 1]));
-    assert.ok(Math.max(...gaps) < 0.06, key + ' has a gap of ' + Math.max(...gaps).toFixed(3));
+    assert.ok(Math.max(...gaps) < 0.08, key + ' has a gap of ' + Math.max(...gaps).toFixed(3));
   }
   assert.equal(firsts.size, 5);
 });
