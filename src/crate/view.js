@@ -39,7 +39,7 @@ import { openSealedFront } from '../gatefold/sealed-front.js';
 import { makeOrigin } from '../gatefold/exits.js';
 import { isSingleRecord, openPictureSleeve } from '../gatefold/picture-sleeve.js';
 import { playNext, addToQueue } from '../player/queue.js';
-import { openLayer, closeLayer } from '../shell/nav-stack.js';
+import { openLayer, closeLayer, closeLayerThen } from '../shell/nav-stack.js';
 import { updateTicker } from './ticker.js';
 import { trackIdentityKey, selectVariant, getVariantDef } from '../record-art/tiers.js';
 import { fmt } from '../util/text.js';
@@ -1737,11 +1737,14 @@ export function renderCrate(host){
 
     card.appendChild(el('p', 'crate-hold-title', item.artist + ' — ' + item.album));
     function teardown(){ stopHookPreview(); stopPreviewUI(); scrim.remove(); card.remove(); }
-    function action(label, fn){
+    // `close`: closeLayerThen for an action that opens a layer of its own.
+    // Opened in the same moment, that layer would be shut by this menu's
+    // step back in history.
+    function action(label, fn, close = (id, then) => { closeLayer(id); then(); }){
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'crate-hold-btn'; b.setAttribute('role', 'menuitem');
       b.textContent = label;
-      b.addEventListener('click', () => { closeLayer('crate-hold'); fn(); });
+      b.addEventListener('click', () => close('crate-hold', fn));
       card.appendChild(b);
     }
     action('Play next', () => { recordPlayIdx(item).reverse().forEach(i => playNext(i)); });
@@ -1753,7 +1756,8 @@ export function renderCrate(host){
       if(pinned) MizikiSocial.unpin(item.albumId);
       else MizikiSocial.pin(item.albumId);
     });
-    action('Sleeve note', () => openCrateAlbum(item));
+    // the note is the last thing on the record's Inside panel, so it opens there
+    action('Sleeve note', () => openCrateAlbum(item, { place: { panel: 'left', tops: [0, 1e6, 1e6], unfolded: [] } }), closeLayerThen);
     document.body.appendChild(scrim);
     document.body.appendChild(card);
     scrim.addEventListener('click', () => closeLayer('crate-hold'));

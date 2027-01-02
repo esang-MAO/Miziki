@@ -309,3 +309,9 @@ test('closeGatefoldTrackMenu hides the overlay', () => {
   closeGatefoldTrackMenu();
   assert.equal(elCache.get('#gfTrackMenuOverlay').classList.contains('open'), false);
 });
+
+test('Keep for… opens its list once the record menu has closed', async () => {
+  const { readFileSync } = await import('node:fs');
+  const view = readFileSync(new URL('../../src/gatefold/view.js', import.meta.url), 'utf8');
+  assert.match(view, /export function gatefoldMoreMenuKeepFor\(\)\{\n  closeLayerThen\('gf-more-menu', openGatefoldKeepForMenu\);/);
+});
