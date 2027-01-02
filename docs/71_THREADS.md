@@ -42,6 +42,7 @@ Proposed by Claude (Dec 24); Ken confirms them by merging:
 - `library/linked.js` (new): Linked to, on the artist page after Your pressings.
 - `shell/follow-thread.js` (new) and `#followThread` in `miziki.html`: From here, shown by `showEmptyPlatter({followFrom})`.
 - `crate/bins.js` (new) and `#binsOverlay`: the Bins sheet, from the Sort list's last row and Library tools' Crate bins row. `S.crateHidden` in prefs.
+  Both open it with `closeLayerThen()` (Jan 2, 2027): opened in the same moment their own menu closed, it was shut again by that menu's step back in history.
 - `credits.js`'s `renderCreditsSheet()`: the three tabs.
 - `src/styles/37-threads.css`.
 

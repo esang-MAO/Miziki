@@ -31,7 +31,7 @@ globalThis.window = { scrollY: 0, addEventListener(){} };
 
 let lastGroups = null, lastItems = [];
 const calls = {closeLayer: 0, pull: 0, bins: 0};
-let canPull = true;
+let canPull = true, afterClose = null;
 
 mock.module(src('util/dom.js'), { namedExports: {
   $(sel){ if(!els.has(sel)) els.set(sel, fakeEl()); return els.get(sel); },
@@ -48,6 +48,7 @@ mock.module(src('ui/parts.js'), { namedExports: {
 }});
 mock.module(src('shell/nav-stack.js'), { namedExports: {
   openLayer(){}, closeLayer(){ calls.closeLayer++; },
+  closeLayerThen(_id, after){ calls.closeLayer++; afterClose = after; },
 }});
 mock.module(src('storage/meta.js'), { namedExports: { queueSave(){} } });
 mock.module(src('library/view.js'), { namedExports: { renderTracks(){} } });
@@ -154,5 +155,13 @@ test('TH5: Bins… is a plain row, never checked, and opens the Bins sheet', () 
   assert.equal(bins.getAttribute('aria-checked'), null);
   bins.onClick();
   assert.equal(calls.closeLayer, 1);
+  // opened in the same moment, the sheet was shut again by the menu's own
+  // step back in history
+  assert.equal(calls.bins, 0, 'waits for the menu to have closed');
+  afterClose();
   assert.equal(calls.bins, 1);
+});
+
+test('TH5: Library tools opens the Bins sheet the same way, after its own sheet has closed', () => {
+  assert.match(read('src/wiring/library-view.js'), /\$\('#crateBinsRow'\)\.addEventListener\('click', \(\)=> closeLayerThen\('lib-tools-sheet', openBinsSheet\)\);/);
 });
