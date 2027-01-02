@@ -453,7 +453,7 @@ function seamMix(own, other, dist, n, x, y){
   return lerp4(own, other, Math.min(0.5, Math.max(0, 0.5 - dist / 0.03 + f * near)));
 }
 
-/* FB5 (docs/81_FIVE_BOOKS.md): how two colours meet on a real record. The
+/* FB5 (docs/83_INK_BLEED.md): how two colours meet on a real record. The
    lumps of vinyl sit side by side under the press and are squeezed out from
    the middle, so the seam is tight by the label and frays on the way to the
    rim: long tongues of each colour run out into the other, along the flow

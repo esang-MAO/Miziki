@@ -473,7 +473,7 @@ test('RP2: the splatter notes describe streaks, not spots', () => {
   }
 });
 
-// FB5 (docs/81_FIVE_BOOKS.md): two colours bleed along the press.
+// FB5 (docs/83_INK_BLEED.md): two colours bleed along the press.
 test('FB5: two inks stay apart by the label, run together toward the rim, and are pure away from the seam', () => {
   const noise = paint.makeNoise(7), a = [0, 0, 0, 255], b = [255, 255, 255, 255];
   const mixed = rad => {
