@@ -36,6 +36,10 @@ mock.module(new URL('../../src/util/dom.js', import.meta.url).href, {
 
 globalThis.MizikiSocial = { stopSpinning(){}, libraryChanged(){}, getClient(){ return null; } };
 
+// FB3: the label's company ring needs a real DOM; company-ring.test.js has it.
+mock.module(new URL('../../src/record-art/company-ring.js', import.meta.url).href, {
+  namedExports: { paintCompanyRing(){}, companyOfRecord(){ return { company: '', catalog: '' }; } },
+});
 mock.module(new URL('../../src/record-art/looks.js', import.meta.url).href, {
   namedExports: { applyDiscVariant(){} },
 });
