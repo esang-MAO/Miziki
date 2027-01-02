@@ -131,3 +131,10 @@ test('the hold menu stays open when the finger that opened it lifts', () => {
   assert.match(card, /let lifting = true;/);
   assert.match(card, /if\(lifting && e\.detail\)\{ e\.stopImmediatePropagation\(\); e\.preventDefault\(\); \}\n\s*\}, true\);/);
 });
+
+test('Sleeve note opens the record once the menu has closed, at the note itself', () => {
+  const view = readFileSync(new URL('../../src/crate/view.js', import.meta.url), 'utf8');
+  const action = view.split('\n').find(l => l.includes("action('Sleeve note'"));
+  assert.match(action, /panel: 'left'/, 'the note is on the Inside panel');
+  assert.match(action, /, closeLayerThen\);$/, 'opened in the same moment, the record was shut by the menu stepping back');
+});

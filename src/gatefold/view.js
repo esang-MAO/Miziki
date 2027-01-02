@@ -1417,7 +1417,9 @@ export function gatefoldMoreMenuPin(){
 // (or "Not kept") is currently checked each time it opens, since the
 // static rows have no other way to reflect S.albumKeptFor.
 export function gatefoldMoreMenuKeepFor(){
-  closeLayer('gf-more-menu');
+  closeLayerThen('gf-more-menu', openGatefoldKeepForMenu);   // same reason as gatefoldMoreMenuLook()
+}
+function openGatefoldKeepForMenu(){
   if(!GF) return;
   const kept = S.albumKeptFor[GF.item.albumId] || null;
   KEPT_FOR_PHASES.forEach(p => $('#gfKeepFor' + keptForBtnSuffix(p) + 'Btn').setAttribute('aria-checked', String(p === kept)));
