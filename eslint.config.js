@@ -148,6 +148,7 @@ module.exports = [
       'src/history/sessions.js',
       'src/library/credits.js',
       'src/library/connected.js',
+      'src/library/catalog-pictures.js',
       'src/library/stage-names.js',
       'src/library/discography.js',
       'src/library/family.js',
