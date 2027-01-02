@@ -27,6 +27,7 @@ import { emptyDetails } from './tags/index.js';
 import { albumFormatFor, sideLengthsFor } from '../shell/ceremony-timing.js';
 import { applyWobbleRate, applyCharacter } from '../audio/engine.js';
 import { formatRecordName, formatSpeedText } from '../record-art/format.js';
+import { paintCompanyRing, companyOfRecord } from '../record-art/company-ring.js';
 import { setTrackBy } from '../player/track-by.js';
 import { showSocialOnly } from '../social/social-on.js';
 
@@ -111,6 +112,7 @@ function recomputeTrack(i){
     const lab = $('#label'), img = $('#labelArt');
     if(t.art){ img.src = t.art; lab.classList.add('has-art'); }
     else { img.removeAttribute('src'); lab.classList.remove('has-art'); }
+    paintCompanyRing(lab, img, companyOfRecord(albumTracks(albumKey(t)), i));
     // RF15 (docs/12_REFINE.md): the label's own title (visible only
     // without art) has to follow a retag the same way #trackName/#trackBy
     // just above already do.

@@ -9,6 +9,7 @@ import { play } from '../player/transport.js';
 import { forceCloseLayer, openLayer } from './nav-stack.js';
 import { closePlayer } from './player-overlay.js';
 import { discLook, paintDiscLook } from '../record-art/looks.js';
+import { paintCompanyRing, companyOfRecord } from '../record-art/company-ring.js';
 
 /* ================= Part 2 §1: gatefold-to-player hand-off =================
    Replaces the sleeve pull specifically for a track picked inside an open
@@ -59,6 +60,7 @@ export async function runGatefoldHandoff(startRect, t, info, startAudio){
   ghost.style.transform = 'rotate(0deg) scale(1)';
   if(gfArt) ghostArt.src = gfArt; else ghostArt.removeAttribute('src');
   ghostLabel.classList.toggle('has-art', !!gfArt);
+  paintCompanyRing(ghostLabel, ghostArt, { ...companyOfRecord([S.index]), side: 'A' });
   // the flying disc shows the same pressing the gatefold's sleeve disc and
   // the platter it's landing on both already agree on — discLook() (shared
   // with gatefold/view.js and record-art/looks.js's own applyDiscVariant())

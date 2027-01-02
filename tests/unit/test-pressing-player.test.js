@@ -106,6 +106,9 @@ const etchingMock = mock.fn();
 mock.module(new URL('../../src/record-art/etchings.js', import.meta.url).href, {
   namedExports: { applyDeadWaxEtching: etchingMock },
 });
+mock.module(new URL('../../src/record-art/company-ring.js', import.meta.url).href, {
+  namedExports: { paintCompanyRing(){}, companyOfRecord(){ return {}; } },
+});
 mock.module(new URL('../../src/shell/runout.js', import.meta.url).href, {
   namedExports: { performPendingFlip(){ return false; }, sideFlipTurnAt(){ return null; } },
 });

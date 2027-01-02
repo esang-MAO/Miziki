@@ -240,6 +240,13 @@
    now overrides it. */
 .label.has-art{box-shadow:inset 0 0 0 3px var(--amber),inset 0 0 0 5px rgba(0,0,0,.45)}
 .label.rare{box-shadow:none}
+/* FB3 (docs/81_FIVE_BOOKS.md): the record company around the cover
+   (record-art/company-ring.js). --company-bg is the cover's own colour,
+   always dark enough for the cream words. */
+.label.has-company{background:var(--company-bg,#242127)}
+.label.has-company .art{inset:16.5%;width:67%;height:67%;border-radius:50%;box-shadow:0 0 0 1px var(--on-dark)}
+.label-ring{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.label-ring text{font-family:var(--body);font-weight:600;letter-spacing:.05em;fill:var(--on-dark)}
 /* RF15 (docs/12_REFINE.md, "the record store in the surfaces"): the
    art-less label used to show only a plain "33.3" + "vinyl"/"pure" pair —
    a blank surface where the vinyl idea doesn't reach. The album title now

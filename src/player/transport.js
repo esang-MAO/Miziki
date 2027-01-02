@@ -30,6 +30,7 @@ import { renderPlayerSidePanel } from '../shell/player-side-panel.js';
 import { realDayPosition } from '../sundown/solar.js';
 import { trackTier } from '../record-art/tiers.js';
 import { applyDeadWaxEtching } from '../record-art/etchings.js';
+import { paintCompanyRing, companyOfRecord } from '../record-art/company-ring.js';
 import {
   releaseSeed, noiseFloorScale, surfaceNoiseActive,
   playNeedleDrop, startLeadIn, startUnderMusicBed, startGapNoise,
@@ -431,6 +432,7 @@ export function load(i){
   // TP2: a test pressing's white label never shows a cover (decision 5)
   if(t.art && !pressing){ img.src = t.art; lab.classList.add('has-art'); }
   else { img.removeAttribute('src'); lab.classList.remove('has-art'); }
+  paintCompanyRing(lab, img, pressing ? {} : { ...companyOfRecord(albumTrackIdx, i), side: sideLetterFor(t, i) });
   const m = t.meta;
   // RF15 (docs/12_REFINE.md): the art-less label's album title + mono arc
   // (real RPM/side/format, not a fixed "33⅓" — see Player.dc.html). The

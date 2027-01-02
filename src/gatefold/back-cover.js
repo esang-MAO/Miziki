@@ -21,6 +21,7 @@ import { fmt } from '../util/text.js';
 import { splitSides } from '../shell/ceremony-timing.js';
 import { matrixTail } from '../record-art/etchings.js';
 import { formatSpeedText } from '../record-art/format.js';
+import { companyOfRecord } from '../record-art/company-ring.js';
 import { wordmarkEl } from '../ui/wordmark.js';
 import { artwork } from '../storage/repo.js';
 import { queueBackCoverUpload, clearBackCoverClaim } from '../sync/backup.js';
@@ -128,7 +129,7 @@ export function buildBackCoverData(item, trackIdx, format){
   const formatLine = [
     size.replaceAll('"', '″'), speed + ' RPM', ch === 1 ? 'MONO' : 'STEREO', fmt(totalSec),
   ].join(' · ');
-  const label = (t0 && t0.tags && t0.tags.label) || null;
+  const label = companyOfRecord(idx).company || null;
   const year = item.year || (t0 && t0.tags && t0.tags.year) || null;
   return {
     artist: item.artist,
