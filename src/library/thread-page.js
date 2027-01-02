@@ -8,6 +8,7 @@
    opening a record, the queue, thumbnails) is handed in as `deps`, so this
    file stays outside it. Text goes in by textContent only. */
 import { el } from '../util/dom.js';
+import { shuffledSongs } from '../player/shuffle.js';
 import { threadPage, threadPageSub } from './threads.js';
 
 export function initialsOf(name){
@@ -45,12 +46,6 @@ export function nameRow(name, sub, onTap){
   return b;
 }
 
-export function shuffledCopy(list, rand = Math.random){
-  const out = list.slice();
-  for(let i = out.length - 1; i > 0; i--){ const j = Math.floor(rand() * (i + 1)); [out[i], out[j]] = [out[j], out[i]]; }
-  return out;
-}
-
 export function playActions(label, idx, deps){
   const actions = el('div', 'thread-actions');
   const play = el('button', 'cta', label);
@@ -58,7 +53,7 @@ export function playActions(label, idx, deps){
   play.addEventListener('click', () => deps.setQueue(idx, 0, true));
   const shuffle = el('button', 'cta ghost', 'Shuffle');
   shuffle.type = 'button';
-  shuffle.addEventListener('click', () => deps.setQueue(shuffledCopy(idx), 0, true));
+  shuffle.addEventListener('click', () => deps.setQueue(shuffledSongs(idx), 0, true));
   actions.append(play, shuffle);
   return actions;
 }

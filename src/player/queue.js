@@ -24,6 +24,7 @@ import {
   playNeedleLift, playSkipDrop, fadeMusicTo,
   SKIP_LIFT_MS, SKIP_AIR_MS, SKIP_FADE_MS
 } from '../audio/surface-noise.js';
+import { shuffledSongs } from './shuffle.js';
 import { rotationHz, RPM_33, RPM_45 } from '../record-art/format.js';
 
 // LI6 (docs/35_LEAD_IN.md): the only two places that assign S.queue/
@@ -41,13 +42,12 @@ import { rotationHz, RPM_33, RPM_45 } from '../record-art/format.js';
 export function setQueueList(list){ S.queue = list; }
 export function setQpos(pos){ S.qpos = pos; }
 
-export function buildOrder(first){
-  const rest = S.baseQueue.filter(i => i !== first);
-  for(let i = rest.length - 1; i > 0; i--){
-    const j = Math.floor(Math.random()*(i+1));
-    [rest[i], rest[j]] = [rest[j], rest[i]];
-  }
-  setQueueList((first === undefined || first === null) ? rest : [first].concat(rest));
+// Shuffle's order (player/shuffle.js): `first` plays first; with none (the
+// list starting over on repeat), `after` is the song that just ended.
+export function buildOrder(first, after){
+  const has = first !== undefined && first !== null;
+  const rest = shuffledSongs(S.baseQueue.filter(i => i !== first), has ? first : (after === undefined ? null : after));
+  setQueueList(has ? [first].concat(rest) : rest);
 }
 
 // TP1 (docs/44_TEST_PRESSINGS.md): opts.testPressing is the playlist page's
@@ -204,7 +204,7 @@ export function advance(dir, auto){
   if(!auto) invalidateActiveSessionIfAny();     // an explicit next/prev press is a skip
   let n = S.qpos + dir;
   if(n >= S.queue.length){
-    if(S.repeat === 'all'){ if(S.shuffle) buildOrder(); n = 0; }
+    if(S.repeat === 'all'){ if(S.shuffle) buildOrder(null, S.queue[S.qpos]); n = 0; }
     else {
       pause(); S.pos = 0; drawTime();
       // RW4: a real finish rides the run-out groove, goes back in its
