@@ -27,7 +27,7 @@ mock.module(src('storage/meta.js'), { namedExports: { queueSave(){} } });
 
 const { S } = await import('../../src/state.js');
 const { _resetThreads } = await import('../../src/library/threads.js');
-const { renderThreadPage, initialsOf, shuffledCopy } = await import('../../src/library/thread-page.js');
+const { renderThreadPage, initialsOf } = await import('../../src/library/thread-page.js');
 const { pathQueue, appendLinkedShelf } = await import('../../src/library/linked.js');
 const { showFollowThread, hideFollowThread, setFollowOpener } = await import('../../src/shell/follow-thread.js');
 const { appendGatefoldThreads } = await import('../../src/gatefold/threads.js');
@@ -127,7 +127,6 @@ test('TH2: a label\'s page lists its records and artists; an unknown thread draw
   assert.equal(renderThreadPage(fakeEl('div'), 'label', 'Nobody', d), false);
   assert.equal(initialsOf('Kojo Mensah'), 'KM');
   assert.equal(initialsOf('.Paak'), 'P');
-  assert.deepEqual(shuffledCopy([1, 2, 3], () => 0).sort(), [1, 2, 3]);
 });
 
 test('TH1: the gatefold lists threads that open their pages', () => {

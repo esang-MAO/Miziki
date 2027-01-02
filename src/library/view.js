@@ -23,6 +23,7 @@ import { openAddToPlaylistSheet } from './add-to-playlist.js';
 import { dragTargetIndex, reorderPresentIds } from './drag-reorder.js';
 import { fmt } from '../util/text.js';
 import { setQueue, setQueueList, setQpos, playNext, addToQueue } from '../player/queue.js';
+import { shuffledSongs } from '../player/shuffle.js';
 import { testPressingFor, MIN_TEST_PRESSING_TRACKS } from '../pressing/test-pressing.js';
 import { buildTestJacket, jacketSides, jacketCaption } from '../pressing/test-jacket.js';
 import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, openCreditsSheet, openPersonOrArtist, artistPageFor } from './credits.js';
@@ -1193,11 +1194,7 @@ function renderPlaylistDetail(host, pl){
   shuffleBtn.type = 'button';
   shuffleBtn.disabled = !present.length;
   shuffleBtn.addEventListener('click', ()=>{
-    const shuffled = present.slice();
-    for(let k = shuffled.length - 1; k > 0; k--){
-      const j = Math.floor(Math.random() * (k + 1));
-      [shuffled[k], shuffled[j]] = [shuffled[j], shuffled[k]];
-    }
+    const shuffled = shuffledSongs(present);
     setQueue(shuffled, 0, true, { testPressing: testPressingFor(pl, shuffled) });
   });
   const addBtn = el('button','p-btn','Add songs');
@@ -1822,14 +1819,7 @@ function renderTracksBody(host){
       const playAll = el('button','cta','Play all');
       playAll.addEventListener('click', ()=> setQueue(flat, 0, true));
       const shuffleBtn = el('button','cta ghost','Shuffle');
-      shuffleBtn.addEventListener('click', ()=>{
-        const shuffled = flat.slice();
-        for(let k = shuffled.length - 1; k > 0; k--){
-          const j = Math.floor(Math.random() * (k + 1));
-          [shuffled[k], shuffled[j]] = [shuffled[j], shuffled[k]];
-        }
-        setQueue(shuffled, 0, true);
-      });
+      shuffleBtn.addEventListener('click', ()=> setQueue(shuffledSongs(flat), 0, true));
       const creditsBody = el('div','artist-credits');
       creditsBody.hidden = true;
       artistCreditsToggle = () => {
