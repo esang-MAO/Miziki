@@ -20,6 +20,7 @@ import { normKey } from '../util/text.js';
 import { S } from '../state.js';
 import { queueSave } from '../storage/meta.js';
 import { isLibraryArtist, openPersonOrArtist } from './credits.js';
+import { coverNow, loadCover } from './catalog-pictures.js';
 
 export const PREVIEW_COUNT = 4;
 const ROLE_LABEL = { member: 'Member', band: 'Band', collab: 'Collab', bandmate: 'Bandmate', featured: 'Featured', labelmate: 'Label' };
@@ -53,10 +54,23 @@ export function safeBuyUrl(u){
   return typeof u === 'string' && /^https:\/\/[^\s"'<>]+$/.test(u) ? u : null;
 }
 
-function sleeve(title){
+// The title lettered on a plain sleeve, and the record's own cover over it
+// once there is one (AP2, docs/82_ARTIST_PORTRAITS.md).
+function sleeve(title, mbid){
   const s = el('span','connected-sleeve');
   s.setAttribute('aria-hidden','true');
   s.appendChild(el('span','connected-sleeve-title', title));
+  const show = src => {
+    if(!src) return;
+    const im = el('img','connected-cover');
+    im.alt = ''; im.decoding = 'async';
+    im.onerror = () => im.remove();
+    im.src = src;
+    s.appendChild(im);
+  };
+  const here = coverNow(mbid);
+  if(here) show(here);
+  else loadCover(mbid, () => s.isConnected).then(src => { if(s.isConnected) show(src); });
   return s;
 }
 
@@ -145,7 +159,7 @@ function buyLink(url, name){
 
 function connectedRow(it, pageArtist){
   const row = el('li','connected-row');
-  row.appendChild(sleeve(it.title));
+  row.appendChild(sleeve(it.title, it.release_group_mbid));
 
   const text = el('span','connected-text');
   text.appendChild(el('b', null, it.title));

@@ -171,6 +171,22 @@ export function installSocialDemo(){
     {release_group_mbid:'demo-rg8', title:'Same Imprint', year:2011, via_mbid:'demo-a7', via_name:'Demo Labelmate', role:'labelmate', buy_url:null, label_name:'Demo Small Label', label_rank:0, label_big:false},
     {release_group_mbid:'demo-rg9', title:'Big House Debut', year:2013, via_mbid:'demo-a8', via_name:'Demo Big-Label Artist', role:'labelmate', buy_url:null, label_name:'Demo Major Label', label_rank:1, label_big:true, label_genre:'indie rock'}
   ]});
+  // AP1/AP2 (docs/82_ARTIST_PORTRAITS.md): every artist gets a drawn figure
+  // and every connected record a drawn cover, to review the layout.
+  MizikiSocial.artistPortrait = async () => ({ok:true, status:'fresh', portrait:{mbid:'demo', sure:true, author:'Demo picture', licence:'CC0',
+    page_url:'https://commons.wikimedia.org/wiki/Main_Page'}});
+  MizikiSocial.catalogPicture = async (kind, id) => {
+    const face = kind === 'portrait', c = document.createElement('canvas');
+    c.width = face ? 720 : 250; c.height = face ? 960 : 250;
+    const x = c.getContext('2d'), w = c.width, h = c.height, hue = [...String(id)].reduce((n, ch) => (n * 7 + ch.charCodeAt(0) * 47) % 360, 20);
+    const g = x.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, `hsl(${hue} 62% 62%)`); g.addColorStop(1, `hsl(${(hue + 40) % 360} 55% 34%)`);
+    x.fillStyle = g; x.fillRect(0, 0, w, h);
+    x.fillStyle = 'rgba(30,20,18,.82)';
+    x.beginPath(); x.ellipse(w / 2, h * (face ? .36 : .42), w * .19, h * (face ? .19 : .22), 0, 0, 7); x.fill();
+    x.beginPath(); x.ellipse(w / 2, h * (face ? .9 : 1.02), w * .42, h * (face ? .34 : .36), 0, 0, 7); x.fill();
+    return {ok:true, blob: await new Promise(done => c.toBlob(done, 'image/jpeg', .85))};
+  };
   MizikiSocial.addToDigging = async (releaseId, sourceUserId) => {
     const f = friendById(sourceUserId);
     if(f){

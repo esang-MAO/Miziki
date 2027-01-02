@@ -923,6 +923,27 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(threw, 'expected anon to be refused writes');
    psql(`delete from artist_connections where artist_mbid='${A}'; delete from mb_artists where name_norm='connected 033 test'`); });
 
+ // docs/82_ARTIST_PORTRAITS.md, migration 039: where an artist's photo is,
+ // never without its credit, and read-only to clients.
+ await t('AP1 039: artist_portrait() answers missing, none, fresh and stale, and no photo is saved without its credit',()=>{
+   const A='c0390000-0000-4000-8000-000000000001', P='https://upload.wikimedia.org/p.jpg', W='https://commons.wikimedia.org/wiki/File:P.jpg';
+   psql(`insert into mb_portraits(name_norm,artist_mbid,picture_url,page_url,author,licence,fetched_at) values
+     ('ap1 fresh','${A}','${P}','${W}','Jane','CC BY 4.0',now()),
+     ('ap1 stale','${A}','${P}','${W}',null,'CC0',now() - interval '40 days'),
+     ('ap1 none','${A}',null,null,null,null,now()),
+     ('ap1 old none',null,null,null,null,null,now() - interval '40 days')`);
+   const ask=n=>JSON.parse(psql(`set role anon; select artist_portrait('${n}')`).split('\n').pop());
+   assert.deepEqual(ask('ap1 fresh'), {status:'fresh', portrait:{mbid:A, page_url:W, author:'Jane', licence:'CC BY 4.0'}});
+   assert.equal(ask('ap1 stale').status, 'stale');
+   assert.deepEqual(ask('ap1 none'), {status:'none', portrait:null});
+   assert.equal(ask('ap1 old none').status, 'missing');
+   assert.equal(ask('ap1 never').status, 'missing');
+   const refused=(sql,re)=>{ let m=''; try{ psql(sql); }catch(e){ m=e.message; } assert.ok(re.test(m), 'expected a refusal: '+sql); };
+   refused(`insert into mb_portraits(name_norm,artist_mbid,picture_url) values ('ap1 bare','${A}','${P}')`, /mb_portraits_credited/);
+   refused(`insert into mb_portraits(name_norm,artist_mbid,picture_url,page_url,licence) values ('ap1 host','${A}','https://evil.example/p.jpg','${W}','CC0')`, /check constraint/);
+   refused(`set role authenticated; insert into mb_portraits(name_norm) values ('ap1 mine')`, /permission denied/);
+   psql(`delete from mb_portraits where name_norm like 'ap1 %'`); });
+
  // docs/64_CREDIT_LINKS.md, migration 035: credited legal names to stage
  // names -- legal_names() answers each name once, with its status, and the
  // cache stays read-only to clients.

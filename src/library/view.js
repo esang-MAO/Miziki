@@ -30,6 +30,7 @@ import { trackHasCreditsContent, albumCreditRoll, creditRow, renderPersonView, o
 import { appendLinkedShelf } from './linked.js';
 import { isFavorite, toggleFavorite } from './favorites.js';
 import { appendConnectedShelf } from './connected.js';
+import { openWithPortrait } from './artist-portrait.js';
 import { appendMostSpun, appendArtistHistory, appendPressings, markShelfOverflow } from './artist-shelves.js';
 import { albumYearFor, albumArtistFor } from '../crate/model.js';
 import { queueSave } from '../storage/meta.js';
@@ -1642,9 +1643,8 @@ function renderTracksBody(host){
     const header = backHeader(libBackLabel() || 'Artists', '', moreBtn);
     header.backBtn.addEventListener('click', ()=>{ if(libBack()) return; v.group = null; renderTracks(); });
     moreBtn.addEventListener('click', ()=> openArtistMoreMenu(moreBtn));
-    host.appendChild(header);
     const artistIdx = leadArtistIdx(v.group);
-    const artistAlbumCount = groupAlbums(artistIdx).length;
+    const artistAlbums = groupAlbums(artistIdx), artistAlbumCount = artistAlbums.length;
     const titleBlock = el('div','artist-page-title');
     // JUDGMENT CALL: the addendum's literal text calls for "Antonio 700
     // 30px" -- neither --fs-hero (28px) nor --fs-giant (44px) lands on
@@ -1658,7 +1658,11 @@ function renderTracksBody(host){
     titleBlock.appendChild(el('p','artist-page-meta',
       artistAlbumCount + (artistAlbumCount === 1 ? ' record · ' : ' records · ') +
       artistIdx.length + (artistIdx.length === 1 ? ' song' : ' songs')));
-    host.appendChild(titleBlock);
+    const top = el('div','artist-top');
+    top.appendChild(header); top.appendChild(titleBlock);
+    host.appendChild(top);
+    // AP1 (docs/82_ARTIST_PORTRAITS.md)
+    openWithPortrait(top, titleBlock, v.group, artistAlbums.map(([album]) => album), () => host.scrollTop + window.scrollY);
   }
 
   const ul = el('ul','tracklist');

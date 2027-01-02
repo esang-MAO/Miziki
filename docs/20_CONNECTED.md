@@ -46,7 +46,7 @@ All parsing is pure (`supabase/functions/_shared/mb-connections.js`) and unit-te
 
 - Hidden until the cache returns at least one record; no spinner, no empty state.
 - A switch under the heading: **Artists / Albums / Labelmates** (Labelmates only when there are any). Albums is the default; `S.connectedView` remembers the choice.
-- **Albums:** a preview of 4, round-robin across related artists (one record per person before a second); **See all N** expands in place. Each row: a plain manila sleeve with the title lettered on, title, "related artist · year", "· Ab-Soul on N tracks" when the page artist is on that record, a role chip (Member / Band / Collab / Bandmate / Featured), and **Buy ↗** when MusicBrainz has an https Bandcamp/official link.
+- **Albums:** a preview of 4, round-robin across related artists (one record per person before a second); **See all N** expands in place. Each row: a plain manila sleeve with the title lettered on, or the record's cover once the Cover Art Archive has one (AP2, docs/82_ARTIST_PORTRAITS.md), title, "related artist · year", "· Ab-Soul on N tracks" when the page artist is on that record, a role chip (Member / Band / Collab / Bandmate / Featured), and **Buy ↗** when MusicBrainz has an https Bandcamp/official link.
 - **Artists:** one row per related artist (round placeholder face, name, "N tracks together · M records", chip, Buy). Tapping one shows just their records, with **All artists** to go back.
 - **Labelmates:** grouped by label, the smaller label first, each under its name ("everyone on the label", or "hip hop artists only, a big label"). Rows as in Artists, chip **Label**; tapping one shows their records, with **All labelmates** to go back. Labelmates' records stay out of Albums.
 - The related artist's name links to their artist page when they're already in your library.
@@ -67,6 +67,5 @@ All parsing is pure (`supabase/functions/_shared/mb-connections.js`) and unit-te
 - **Album matching (RF24, docs/12_REFINE.md):** today the lookup goes by artist *name*. Once local albums are pinned to release-group MBIDs, look the artist up by MBID instead and skip the name search.
 - **Producer / engineer credits** — release-level relationships; heavier on MusicBrainz calls, so they come after the cache has proven itself. (Featured artists came in with 033.)
 - **You may also like** — similar artists from ListenBrainz, fetched by the same server, with a privacy line naming it.
-- **Cover art** from the Cover Art Archive — a new third-party image host on the device (CSP + privacy note), or proxied through Supabase Storage. Sleeves stay lettered until then.
 - **Friend stickers** on connected records — `release_credits`/`crate_items` already hold what's needed once releases carry MBIDs.
 - **Throttling across simultaneous users** — each function call spaces its own requests ≥1.1 s apart; two people opening two uncached artists at the same moment could briefly exceed MusicBrainz's rate. Fine at friends-and-family scale; a shared queue table if it ever isn't.
