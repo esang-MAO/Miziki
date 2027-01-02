@@ -437,3 +437,92 @@ export function performedWork(recordingJson){
   const perf = ((recordingJson && recordingJson.relations) || []).find(rel => rel.type === 'performance' && rel['target-type'] === 'work');
   return perf && perf.work && perf.work.id || null;
 }
+
+// ---- AP1/AP2 (docs/82_ARTIST_PORTRAITS.md): a photo for the artist page,
+// and covers for the Connected shelf. MusicBrainz holds no photos of
+// artists. It can point to one: an `image` link to a file on Wikimedia
+// Commons, or the artist's Wikidata page, which names one (P18).
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function isMbid(s){ return typeof s === 'string' && UUID.test(s); }
+
+const urlOf = (s) => { try { return new URL(s); } catch(_e) { return null; } };
+
+// From /artist/<mbid>?inc=url-rels: { file, wikidata }, either one null.
+export function portraitSources(lookupJson){
+  const out = { file: null, wikidata: null };
+  ((lookupJson && lookupJson.relations) || []).forEach(r => {
+    const u = urlOf(r && !r.ended && r.url && r.url.resource);
+    if(!u) return;
+    if(r.type === 'image' && u.hostname === 'commons.wikimedia.org' && !out.file){
+      const m = /^\/wiki\/File:(.+)$/.exec(u.pathname);
+      if(m){ try { out.file = decodeURIComponent(m[1]).replace(/_/g, ' '); } catch(_e) { /* a broken link: no file */ } }
+    }
+    if(r.type === 'wikidata' && !out.wikidata){
+      const m = /(?:^|\/)(Q\d+)$/.exec(u.pathname);
+      if(m && /(^|\.)wikidata\.org$/.test(u.hostname)) out.wikidata = m[1];
+    }
+  });
+  return out;
+}
+
+// From Wikidata's wbgetclaims for P18: the file's name, a preferred claim
+// first.
+export function wikidataImage(claimsJson){
+  const claims = ((claimsJson && claimsJson.claims && claimsJson.claims.P18) || []).filter(c => c && c.rank !== 'deprecated');
+  const best = claims.find(c => c.rank === 'preferred') || claims[0];
+  const v = best && best.mainsnak && best.mainsnak.datavalue && best.mainsnak.datavalue.value;
+  return typeof v === 'string' && v ? v : null;
+}
+
+const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+// Commons gives credits as HTML. Only the words are kept; the phone shows
+// them as text, never as markup.
+export function plainCredit(html, max = 120){
+  let t = String(html || '');
+  for(let was = ''; was !== t;){ was = t; t = t.replace(/<[^<>]*>/g, ' '); }
+  t = t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if(e[0] !== '#') return ENTITIES[e.toLowerCase()] || ' ';
+    const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+    return n > 31 && n < 0x110000 ? String.fromCodePoint(n) : ' ';
+  }).replace(/\s+/g, ' ').trim();
+  return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
+}
+
+// A picture the server may pass on: Wikimedia's own image host, nothing else.
+export function isWikimediaPicture(u){
+  const x = urlOf(u);
+  return !!x && x.protocol === 'https:' && x.hostname === 'upload.wikimedia.org' && !x.username && !x.port;
+}
+
+// Too small to open a page with, below this many pixels across.
+export const PORTRAIT_MIN = 480;
+// One of the widths Wikimedia keeps ready-made.
+export const PORTRAIT_WIDTH = 960;
+
+// From Commons' imageinfo: what the cache keeps about one photo, or null
+// when there isn't a photo that can be shown with its credit.
+export function commonsPortrait(queryJson){
+  const pages = (queryJson && queryJson.query && queryJson.query.pages) || [];
+  const page = Array.isArray(pages) ? pages[0] : Object.values(pages)[0];
+  const info = page && page.imageinfo && page.imageinfo[0];
+  if(!info || !/^image\/(jpeg|png|webp)$/.test(info.mime || '') || !(info.width >= PORTRAIT_MIN)) return null;
+  const meta = info.extmetadata || {};
+  const field = k => (meta[k] && meta[k].value) || '';
+  const licence = plainCredit(field('LicenseShortName'), 60);
+  const picture = info.thumburl || info.url, where = urlOf(info.descriptionurl);
+  if(!licence || !isWikimediaPicture(picture)) return null;
+  if(!where || where.protocol !== 'https:' || where.hostname !== 'commons.wikimedia.org') return null;
+  return { picture_url: picture, page_url: where.href, author: plainCredit(field('Artist')) || null, licence };
+}
+
+// The Cover Art Archive's front cover of a release group, 250px.
+export function coverUrl(releaseGroupMbid){
+  return isMbid(releaseGroupMbid) ? 'https://coverartarchive.org/release-group/' + releaseGroupMbid.toLowerCase() + '/front-250' : null;
+}
+// It answers by sending you on to the Internet Archive, which holds the files.
+export function isArchiveHost(u){
+  const x = urlOf(u);
+  return !!x && x.protocol === 'https:' && /(^|\.)(archive\.org|coverartarchive\.org)$/.test(x.hostname);
+}
+export const PICTURE_MAX_BYTES = 4 * 1024 * 1024;

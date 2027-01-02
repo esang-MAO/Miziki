@@ -1,6 +1,6 @@
 # Miziki privacy policy
 
-**Last updated: December 24, 2026**
+**Last updated: January 2, 2027**
 
 This is the canonical source for the Privacy Policy shown inside the app
 (`src/profile/legal.js`'s `renderPrivacyPolicyScreen`). The two must say the
@@ -96,7 +96,12 @@ optional account features (sign-in, backup, social).
   the credit can open that artist's page. Only the name is sent. And
   when you open a song's credits, the server may ask MusicBrainz which
   songs it samples or covers, and which sampled or covered it. Only that
-  song's artist and title are sent.
+  song's artist and title are sent. To open an artist's page with a photo,
+  the server follows MusicBrainz's link to Wikidata and Wikimedia Commons
+  (wikimedia.org, a free picture library), and for related artists' records
+  it asks the Cover Art Archive (coverartarchive.org) for their covers. The
+  pictures reach your phone through Miziki's server, so neither learns who
+  is looking, and Miziki's server keeps no copy of them.
 
 ## Who can see what
 

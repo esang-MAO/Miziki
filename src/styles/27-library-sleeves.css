@@ -40,6 +40,36 @@
 .artist-page-name{padding-bottom:.12em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .artist-page-meta{margin:var(--sp-1) 0 0;font-family:var(--body);font-size:var(--fs-body);color:var(--muted)}
 
+/* ---- AP1 (docs/82_ARTIST_PORTRAITS.md): a large photo opens the page ----
+   The photo runs to the screen's edges on a phone (the list's own box,
+   which clips, is widened to them), with the page's header and title on
+   it. The header's parts take their light-on-dark colours in both themes. */
+.artist-top.has-portrait{--paper:#F4EEE2;--ring:rgba(244,238,226,.5);--pill-fill:rgba(16,12,10,.45);
+  position:relative;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;overflow:hidden;
+  height:min(125vw,66svh);max-height:640px;margin:0 -20px var(--sp-2);padding:0 20px;box-sizing:border-box;color:#F4EEE2;background:#16110E}
+#libBody:has(> .artist-top.has-portrait){margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px}
+.artist-portrait{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:50% 22%}
+/* The shade is the title's own, so it reaches as high as the name does:
+   large white type keeps 3:1 and the small lines 4.5:1 on a white photo. */
+.has-portrait .artist-page-title{position:relative;padding:0 0 var(--sp-3)}
+.has-portrait .artist-page-title::before{content:'';position:absolute;inset:-84px -20px 0;z-index:-1;pointer-events:none;
+  background:linear-gradient(to bottom,rgba(12,10,8,0),rgba(12,10,8,.52) 84px,rgba(12,10,8,.84) calc(100% - 64px),rgba(12,10,8,.9))}
+/* larger than any type token: here the name is the picture's own headline */
+.has-portrait .artist-page-name{font-size:clamp(44px,15vw,72px);line-height:1.02;color:inherit}
+.has-portrait .artist-page-meta{color:inherit}
+.artist-portrait-credit{display:block;padding:var(--sp-2) 0 0;font-family:var(--body);font-size:var(--fs-caption);line-height:var(--lh-caption);
+  color:inherit;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.portrait-arriving .artist-portrait{animation:portrait-in .5s ease both}
+@keyframes portrait-in{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){.portrait-arriving .artist-portrait{animation:none}}
+/* On a computer the page is wide and the photo is tall, so it stands at the
+   right and fades into the name's side. */
+@media (min-width:1024px){
+  .artist-top.has-portrait{height:440px;margin:0 0 var(--sp-2);border-radius:8px}
+  #libBody:has(> .artist-top.has-portrait){margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+  .artist-portrait{left:auto;width:min(58%,560px);-webkit-mask:linear-gradient(to right,transparent,#000 45%);mask:linear-gradient(to right,transparent,#000 45%)}
+}
+
 /* ---- Artists/Songs: sticky letter heads + the crate's rail, reused ---- */
 /* letter-head sticks to the top of the list while scrolling, so it needs an
    opaque background -- var(--sky2) matches body's own flat background
@@ -188,6 +218,8 @@ li.letter-head{list-style:none;padding:0;content-visibility:visible;contain-intr
   box-shadow:var(--sh-1);display:flex;align-items:flex-end;padding:3px;box-sizing:border-box;overflow:hidden}
 .connected-sleeve-title{font-family:var(--display);font-size:var(--fs-caption);line-height:1.05;color:#2A2418;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.connected-sleeve{position:relative}
+.connected-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .connected-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .connected-text b{font-weight:400;font-size:var(--fs-body);line-height:var(--lh-body);
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

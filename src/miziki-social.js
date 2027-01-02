@@ -1292,6 +1292,35 @@ const artistDiscography = (name, nameNorm) => guarded(async () => {
   discographyCache.set(nameNorm, out);
   return out;
 });
+// AP1 (docs/82_ARTIST_PORTRAITS.md): whether there's a free photo of an
+// artist, and its credit, from the shared cache (migration 039). Same
+// shape as artistDiscography(). → { ok, status, portrait: {mbid, page_url,
+// author, licence} | null }
+const portraitCache = new Map();
+const artistPortrait = (name, nameNorm) => guarded(async () => {
+  if (!nameNorm) return { ok: true, status: 'missing', portrait: null };
+  if (portraitCache.has(nameNorm)) return portraitCache.get(nameNorm);
+  let res = (await rpc('artist_portrait', { p_name_norm: nameNorm })) || { status: 'missing', portrait: null };
+  if ((res.status === 'missing' || res.status === 'stale') && X.st.auth === 'ready' && X.sb.functions) {
+    try {
+      const { data, error } = await X.sb.functions.invoke('mb-connections', { body: { portrait: name } });
+      if (!error && data && (data.status === 'fresh' || data.status === 'stale' || data.status === 'none')) res = data;
+    } catch (_e) { /* function not deployed yet, or offline: keep what the cache had */ }
+  }
+  const out = { ok: true, status: res.status, portrait: res.portrait || null };
+  portraitCache.set(nameNorm, out);
+  return out;
+});
+// AP1/AP2: one picture, passed through by the mb-connections function so
+// the phone never contacts Wikimedia or the Cover Art Archive. `kind` is
+// 'portrait' (an artist's MBID) or 'cover' (a release group's). Signed in
+// only. → { ok, blob } (null: there isn't one)
+const catalogPicture = (kind, id) => guarded(async () => {
+  if ((kind !== 'portrait' && kind !== 'cover') || !/^[0-9a-f-]{36}$/i.test(id || '')) return { ok: true, blob: null };
+  if (X.st.auth !== 'ready' || !X.sb.functions) return { ok: true, blob: null };
+  const { data, error } = await X.sb.functions.invoke('mb-connections?' + kind + '=' + id, { method: 'GET' });
+  return { ok: true, blob: !error && data instanceof Blob && data.size ? data : null };
+});
 // TH7 (docs/71_THREADS.md): a song's samples and covers, both ways, from
 // the shared cache (migration 037); asks the mb-connections function to
 // fill it when signed in and the cache is missing or stale. What the
@@ -1506,7 +1535,8 @@ root.MizikiSocial = {
   syncNow, confirmRemovals,
   // people, and reading other people's crates -- SO1: each answers
   // socialOff() without a server call while the social side is off.
-  // artistConnections, stageNames, artistDiscography and recordingFamily stay open:
+  // artistConnections, stageNames, artistDiscography, recordingFamily,
+  // artistPortrait and catalogPicture stay open:
   // MusicBrainz data, not friends'.
   ...gateAll({
     searchProfiles, follow, unfollow, respondToRequest, removeFollower, listRequests, listFollowing, listFollowers,
@@ -1515,7 +1545,7 @@ root.MizikiSocial = {
     friendsStickerCounts, friendsStickerDetail, friendsStickerCountsByKeys, getCountInStickers, setCountInStickers,
     getListeningRhythm
   }),
-  artistConnections, stageNames, artistDiscography, recordingFamily,
+  artistConnections, stageNames, artistDiscography, recordingFamily, artistPortrait, catalogPicture,
   // helpers (also used by tests / UI)
   releaseKey, labelColor, sha256hex, mizikiAdapter,
   _internals: { X, buildItems, normAlbum, normArtist, cleanNote }

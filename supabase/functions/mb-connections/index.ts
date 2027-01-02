@@ -18,6 +18,16 @@
 //     the recording's own page and, when it performs a work, that work's
 //     page: three calls at most.
 //
+// POST { portrait: "Ines Okafor-Vale" }  (AP1, docs/82_ARTIST_PORTRAITS.md)
+//   → the artist_portrait() row (migration 039): where a free photo of the
+//     artist is, and its credit. One search (skipped when mb_artists
+//     already knows the artist), the artist's own page, then Wikidata and
+//     Wikimedia Commons, one call each.
+// GET ?portrait=<artist mbid>, GET ?cover=<release group mbid>  (AP1, AP2)
+//   → that picture's bytes, passed straight through and never kept here: a
+//     photo the cache names, or the Cover Art Archive's cover of a record
+//     on the Connected shelf. Nothing else can be asked for.
+//
 // One lookup makes up to about 25 MusicBrainz calls, a little over a
 // second apart (search, the artist, their bands, their recordings, the
 // albums they guest on, their labels, then each related artist), so the
@@ -36,7 +46,8 @@
 // the shared cache through artist_connections(), and call this only when
 // that comes back 'missing' or 'stale'. What MusicBrainz receives: the
 // artist name being looked up, and this function's User-Agent. Nothing
-// about the user who asked.
+// about the user who asked. The same goes for Wikimedia and the Cover Art
+// Archive, which are asked for one picture each.
 //
 // Off until Ken turns it on: with the MB_ENABLED secret unset (or anything
 // but "true") every call returns { status: "disabled" } without touching
@@ -51,6 +62,8 @@ import {
   stageNameFrom, legalNameQuery, LEGAL_BATCH, discographyFrom,
   songKey, pickRecording, recordingQuery, familyFrom, performedWork,
   BUSY_RETRIES, busyWaitMs, FRESH_DAYS, fetchedAtFor,
+  isMbid, portraitSources, wikidataImage, commonsPortrait, isWikimediaPicture,
+  PORTRAIT_WIDTH, coverUrl, isArchiveHost, PICTURE_MAX_BYTES,
 } from "../_shared/mb-connections.js";
 
 const MB = "https://musicbrainz.org/ws/2";
@@ -81,7 +94,7 @@ const TIME_BUDGET_MS = 90000;
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -116,9 +129,35 @@ async function mb(path: string, ua: string, deadline: number) {
   }
 }
 
+// Wikidata's and Commons' own APIs: one plain read.
+async function wiki(url: string, ua: string) {
+  const res = await fetch(url, { headers: { "User-Agent": ua, Accept: "application/json" }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) { await res.body?.cancel(); throw new Error("wikimedia " + res.status); }
+  return await res.json();
+}
+
+// A picture passed straight through. It goes out as plain bytes because the
+// app's Supabase client hands those back as a Blob (an image/* answer it
+// would read as text), and the phone may keep it for `days`.
+const noPicture = (status = 404) =>
+  new Response(null, { status, headers: { ...CORS, "Cache-Control": status === 404 ? "private, max-age=86400" : "no-store" } });
+async function passPicture(url: string, ua: string, hostOk: (u: string) => boolean, days: number) {
+  const res = await fetch(url, { headers: { "User-Agent": ua, Accept: "image/*" }, signal: AbortSignal.timeout(20000) });
+  const type = (res.headers.get("Content-Type") || "").split(";")[0].trim();
+  const size = Number(res.headers.get("Content-Length") || 0);
+  if (!res.ok || !hostOk(res.url) || !/^image\/(jpeg|png|webp)$/.test(type) || size > PICTURE_MAX_BYTES) {
+    await res.body?.cancel();
+    return noPicture(res.ok || res.status === 404 ? 404 : 502);
+  }
+  return new Response(res.body, { headers: {
+    ...CORS, "Content-Type": "application/octet-stream", "X-Content-Type-Options": "nosniff",
+    "Cache-Control": `private, max-age=${days * 86400}`,
+  } });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  if (req.method !== "POST") return json({ error: "POST only" }, 405);
+  if (req.method !== "POST" && req.method !== "GET") return json({ error: "GET or POST only" }, 405);
 
   if (Deno.env.get("MB_ENABLED") !== "true") return json({ status: "disabled", artist: null, items: [] });
   const contact = Deno.env.get("MB_CONTACT") || "";
@@ -135,6 +174,30 @@ Deno.serve(async (req) => {
   const asUser = createClient(url, anonKey, { global: { headers: { Authorization: auth } } });
   const { data: who } = await asUser.auth.getUser();
   if (!who || !who.user) return json({ error: "sign in required" }, 401);
+
+  // AP1/AP2: a picture. Only one the cache already names, so this can't be
+  // used to fetch anything else.
+  if (req.method === "GET") {
+    const ask = new URL(req.url).searchParams;
+    const face = ask.get("portrait"), cover = ask.get("cover");
+    const db = createClient(url, serviceKey, { auth: { persistSession: false } });
+    try {
+      if (isMbid(face)) {
+        const { data: row } = await db.from("mb_portraits").select("picture_url").eq("artist_mbid", face).not("picture_url", "is", null).limit(1).maybeSingle();
+        if (!row || !isWikimediaPicture(row.picture_url)) return noPicture();
+        return await passPicture(row.picture_url, ua, isWikimediaPicture, 30);
+      }
+      if (isMbid(cover)) {
+        const { data: row } = await db.from("artist_connections").select("release_group_mbid").eq("release_group_mbid", cover).limit(1).maybeSingle();
+        if (!row) return noPicture();
+        return await passPicture(coverUrl(cover)!, ua, isArchiveHost, 30);
+      }
+    } catch (e) {
+      console.warn("mb-connections picture skipped", face || cover, String(e));
+      return noPicture(502);
+    }
+    return json({ error: "portrait or cover required" }, 400);
+  }
 
   let body: Record<string, unknown> = {};
   try { body = (await req.json()) || {}; } catch (_e) { /* bad body */ }
@@ -203,6 +266,48 @@ Deno.serve(async (req) => {
     } catch (e) {
       console.error("mb-connections family failed for", fkey, e);
       return json({ status: "error", items: [] }, 502);
+    }
+  }
+
+  // AP1: where a free photo of an artist is, and who to credit.
+  if (typeof body.portrait === "string") {
+    const pname = body.portrait.slice(0, 200);
+    const pkey = normName(pname);
+    if (!pkey) return json({ error: "name required" }, 400);
+    const { data: had } = await db.from("mb_portraits").select("fetched_at").eq("name_norm", pkey).maybeSingle();
+    if (had && Date.now() - Date.parse(had.fetched_at) < FRESH_MS) {
+      const { data } = await db.rpc("artist_portrait", { p_name_norm: pkey });
+      return json(data);
+    }
+    const deadline = Date.now() + TIME_BUDGET_MS;
+    try {
+      const { data: known } = await db.from("mb_artists").select("mbid").eq("name_norm", pkey).maybeSingle();
+      let mbid = known && known.mbid;
+      if (!mbid) {
+        const hit = pickArtist(await mb(`/artist?query=${encodeURIComponent('artist:"' + pname.replace(/"/g, "") + '"')}&limit=5`, ua, deadline), pname);
+        mbid = hit ? hit.mbid : null;
+      }
+      let photo = null;
+      if (mbid) {
+        const from = portraitSources(await mb(`/artist/${mbid}?inc=url-rels`, ua, deadline));
+        let file = from.file;
+        if (!file && from.wikidata) {
+          file = wikidataImage(await wiki(`https://www.wikidata.org/w/api.php?action=wbgetclaims&entity=${from.wikidata}&property=P18&format=json`, ua));
+        }
+        if (file) {
+          photo = commonsPortrait(await wiki("https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url|mime|size|extmetadata" +
+            `&iiurlwidth=${PORTRAIT_WIDTH}&format=json&formatversion=2&titles=${encodeURIComponent("File:" + file)}`, ua));
+        }
+      }
+      const up = await db.from("mb_portraits").upsert({
+        name_norm: pkey, artist_mbid: mbid, picture_url: null, page_url: null, author: null, licence: null, ...(photo || {}), fetched_at: new Date().toISOString(),
+      });
+      if (up.error) throw up.error;
+      const { data } = await db.rpc("artist_portrait", { p_name_norm: pkey });
+      return json(data);
+    } catch (e) {
+      console.error("mb-connections portrait failed for", pkey, e);
+      return json({ status: "error", portrait: null }, 502);
     }
   }
 
