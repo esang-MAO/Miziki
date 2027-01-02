@@ -19,7 +19,7 @@ import {
 import { deleteTracks } from '../library/delete.js';
 import { openEditSheet } from '../library/edit.js';
 import { openLibraryToolsPanel, isLibraryToolsPanelOpen } from '../shell/header.js';
-import { closeLayer, forceCloseLayer } from '../shell/nav-stack.js';
+import { closeLayer, closeLayerThen, forceCloseLayer } from '../shell/nav-stack.js';
 import { isGatefoldOpen } from '../gatefold/view.js';
 import { applyLibraryRoom } from '../library/room-colour.js';
 import { libClear } from '../library/trail.js';
@@ -128,7 +128,8 @@ export function wireLibraryView(){
     (albumId, idx) => thumbURL['album:' + albumId] || (S.tracks[idx[0]] && S.tracks[idx[0]].art) || '');
   wireFollowThread();
   // TH5 (docs/71_THREADS.md): Library tools' own way into the Bins sheet.
-  $('#crateBinsRow').addEventListener('click', ()=>{ if(isLibraryToolsPanelOpen()) forceCloseLayer('lib-tools-sheet'); openBinsSheet(); });
+  // (In Profile's Settings the row sits on a page, with no sheet to close.)
+  $('#crateBinsRow').addEventListener('click', ()=> closeLayerThen('lib-tools-sheet', openBinsSheet));
   $('#selectCancel').addEventListener('click', exitSelectMode);
   $('#selectAll').addEventListener('click', selectAllVisible);
   $('#selectEdit').addEventListener('click', ()=>{

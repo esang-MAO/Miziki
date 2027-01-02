@@ -109,6 +109,33 @@ async function checkSoundSide(page){
   await page.click('#sundownSheetClose');
 }
 
+// The Bins sheet from both of its ways in. Opened while the menu before it
+// was still stepping back in history, it used to shut in the same moment.
+async function checkBinsSheet(page){
+  const open = () => page.locator('#binsOverlay').evaluate(o => o.classList.contains('open'));
+  const sheetFrom = async (...taps) => {
+    for(const sel of taps) await page.click(sel, { timeout: 5000 });
+    await page.waitForTimeout(500);
+    assert.equal(await open(), true, `the Bins sheet should stay open after ${taps.at(-1)}`);
+  };
+  const ordersInSort = async () => {
+    await page.click('#crateGroupToggleTab');
+    const names = await page.locator('#crateSortMenu .p-list-menu-item').allTextContents();
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(200);
+    return names;
+  };
+  await page.click('#tabbar [data-route="library"]');
+  await page.click('[data-view="crate"]');
+  assert.ok((await ordersInSort()).includes('Decade'));
+  await sheetFrom('#crateGroupToggleTab', '.crate-sort-bins');
+  await page.click('#binsBody [aria-label="Decade"]');
+  await page.click('#binsHead .p-sheet-close');
+  assert.ok(!(await ordersInSort()).includes('Decade'), 'an order switched off leaves the Sort list');
+  await sheetFrom('#hdrOverflowBtn', '#crateBinsRow');
+  await page.click('#binsHead .p-sheet-close');
+}
+
 async function main(){
   const distDir = path.join(ROOT, 'dist');
   if(!existsSync(distDir)){
@@ -287,6 +314,9 @@ async function main(){
     );
     await checkSoundSide(page);
     console.log('ok   sundown: every control on the Sound side takes a tap');
+
+    await checkBinsSheet(page);
+    console.log('ok   bins: the sheet stays open from both ways in, and a switch takes effect');
   } finally {
     await browser.close();
     server.close();

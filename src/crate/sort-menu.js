@@ -14,7 +14,7 @@
 import { S } from '../state.js';
 import { $ } from '../util/dom.js';
 import { listMenu } from '../ui/parts.js';
-import { openLayer, closeLayer } from '../shell/nav-stack.js';
+import { openLayer, closeLayer, closeLayerThen } from '../shell/nav-stack.js';
 import { queueSave } from '../storage/meta.js';
 import { renderTracks } from '../library/view.js';
 import { invalidateCrateModel, crateGroupOptions, libraryHasGenres, CRATE_GROUP_LABELS } from './model.js';
@@ -72,8 +72,9 @@ export function closeCrateSortMenu(){
 }
 
 function openBins(){
-  closeLayer(LAYER);
-  openBinsSheet();
+  // never closeLayer() then open: this menu's own step back in history lands
+  // after the sheet has opened, and shut it again in the same moment
+  closeLayerThen(LAYER, openBinsSheet);
 }
 
 function pullOne(){
