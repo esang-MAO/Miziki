@@ -489,6 +489,24 @@ test('RP2: the splatter notes describe streaks, not spots', () => {
   }
 });
 
+// FB5 (docs/83_INK_BLEED.md): two colours bleed along the press.
+test('FB5: two inks stay apart by the label, run together toward the rim, and are pure away from the seam', () => {
+  const noise = paint.makeNoise(7), a = [0, 0, 0, 255], b = [255, 255, 255, 255];
+  const mixed = rad => {
+    let n = 0;
+    for(let i = 0; i < 400; i++) for(const d of [-0.1, -0.05, 0, 0.05, 0.1]){
+      const v = paint.inkBleed(a, b, d, noise, rad, i / 64)[0], own = d < 0 ? v : 255 - v;
+      if(own > 12) n++;
+    }
+    return n;
+  };
+  assert.ok(mixed(0.95) > mixed(0.4) * 2, mixed(0.95) + ' at the rim, ' + mixed(0.4) + ' by the label');
+  for(let i = 0; i < 50; i++){
+    assert.deepEqual(paint.inkBleed(a, b, -0.7, noise, 0.95, i), a);
+    assert.deepEqual(paint.inkBleed(a, b, 0.7, noise, 0.95, i), b);
+  }
+});
+
 /* ================= plan 49 RP3: seams ================= */
 
 const ZONE_KINDS = ['split', 'tri-split', 'pinwheel', 'ring', 'core', 'target'];
