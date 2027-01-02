@@ -18,7 +18,9 @@ import { setQueue } from '../player/queue.js';
 import { crateCountLabel } from '../library/model.js';
 import { queueSave } from '../storage/meta.js';
 import { isLibraryRouteVisible } from '../shell/routes.js';
-import { getCrateArtURL, prewarmCrateAnchorL } from './tiers.js';
+import { getCrateArtURL, prewarmCrateAnchorL, smallCover, warmSmallCovers } from './tiers.js';
+import { flickTarget, settleMove, withEndGive } from './settle.js';
+import { createSideStacks } from './side-stacks.js';
 import { runCrateColourPass } from './colour.js';
 import { METAL_COLORS } from '../record-art/metals.js';
 import { buildPeekDisc } from '../record-art/peek.js';
@@ -30,6 +32,7 @@ import {
   ensureCrateModel, invalidateCrateModel, crateLatelyStale, isNowPlayingAlbum, onPlatterLabel, persistCrateAnchor,
   crateRailJumpTarget, crateVariantJumpTarget, crateAlbumJumpTarget, libraryHasGenres, libraryHasLabels, CRATE_GROUP_LABELS, stickerFor, stickerAriaLabel, crate45ChipFor, crateLpCountFor, catalogLineFor, playedLineFor, eraTintFor,
   classifyCratePointerTrace, cratePullProgress, cratePendingTraceMoved, cratePeekRise, CRATE_PULL_HOLD_MS, CRATE_PULL_COMMIT_FRACTION,
+  CRATE_PULL_REVERSAL_PX, CRATE_SWIPE_MS,
   sectionIndexAt, clampToSection, isHorizontalCrateDrag, crateSectionDragCommits, crateLetterFor, recordPlayIdx, crateDividerRecords, shuffledRecordsIdx, crateHidden,
 } from './model.js';
 import { resolveLastPlayedAlbum } from '../launch/intro.js';
@@ -71,6 +74,10 @@ const SVGNS = 'http://www.w3.org/2000/svg';
 // time the empty state shows (src/library/view.js's renderTracks()),
 // rather than a fixed Miziki mark set once at module load.
 const BASE_CRATE_CARD_SIZE = 278;
+// MO1 (docs/85_MOTION.md): how many records round the front one keep a small
+// cover ready (a hard flick runs about 15), how long a section takes to slide
+// across, and how long the opening gatefold takes to cover the crate
+const WARM_RECORDS = 60, SECTION_SLIDE_MS = 300, GATEFOLD_COVERS_MS = 620;
 function currentCardSize(){
   const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--crate-card-size'));
   return (v > 0) ? v : BASE_CRATE_CARD_SIZE;
@@ -776,6 +783,8 @@ export function renderCrate(host){
     let artist = null;
     if(model.group === 'az' && section.key === 'az'){
       const idx = clamp(Math.round(position), section.start, section.end - 1);
+      // MO1: on a divider the line names the records it heads, not the last ones before it
+      if(itemAt(idx).type === 'div' && idx + 1 < section.end && itemAt(idx + 1).type === 'rec') artist = itemAt(idx + 1).artist;
       for(let i = idx; i >= section.start && artist == null; i--){ const it = itemAt(i); if(it.type === 'rec') artist = it.artist; }
       if(artist == null) for(let i = idx + 1; i < section.end && artist == null; i++){ const it = itemAt(i); if(it.type === 'rec') artist = it.artist; }
     }
@@ -981,6 +990,7 @@ export function renderCrate(host){
       const face = document.createElement('div'); face.className = 'crate-card-face';
       face.style.background = CRATE_PALETTE[i % CRATE_PALETTE.length];
       card.appendChild(face);
+      addSmallCover(item, face);
       // CL2 (docs/68_CRATE_IDEAS.md): a double (or bigger) LP shows a
       // second sleeve's edge behind its cover, drawn once however many discs
       if(crateLpCountFor(item) >= 2) card.classList.add('crate-card-multi');
@@ -1029,16 +1039,53 @@ export function renderCrate(host){
     const kind = houseSleeveKind(item.artist, item.album, pressingDef);
     return buildHouseSleeve(kind, { title: item.album, artist: item.artist, pressingDef });
   }
+  // MO1 (docs/85_MOTION.md): what a card wears from the moment it exists --
+  // its 200px cover, or its house sleeve when it has no art. The sharper
+  // tiers below go over it once the card is near the front and slow.
+  const FULL_COVER = 'img:not(.crate-small)';
+  function addSmallCover(item, face){
+    const url = smallCover(item.albumId);
+    if(url){
+      const img = document.createElement('img');
+      img.alt = ''; img.className = 'crate-small'; img.decoding = 'sync'; img.src = url;
+      face.insertBefore(img, face.firstChild);
+    } else if(!thumbURL['album:' + item.albumId] && !item.idx.some(i => S.tracks[i] && S.tracks[i].art)) face.appendChild(buildCardHouseSleeve(item));
+  }
+  // the covers this section needs next, nearest the front first
+  function warmCovers(){
+    const at = Math.round(S.crate.pos), section = curSection(), ids = new Set();
+    for(let d = 0; d < section.end - section.start && ids.size < WARM_RECORDS; d++){
+      for(const i of d ? [at + d, at - d] : [at]){
+        if(i >= section.start && i < section.end && itemAt(i).type === 'rec') ids.add(itemAt(i).albumId);
+      }
+    }
+    [activeSectionIdx + 1, activeSectionIdx - 1].forEach(s => {
+      const near = model.sections[s];
+      if(!near) return;
+      const pos = Math.round(sectionRestorePos(near));
+      for(let i = pos; i < Math.min(near.end, pos + CRATE_VISIBLE_A); i++) if(itemAt(i).type === 'rec') ids.add(itemAt(i).albumId);
+    });
+    warmSmallCovers([...ids], dressCards).catch(() => {});
+  }
+  // a small cover that arrives after its cards were made goes on them in place
+  function dressCards(albumId){
+    const dress = (item, card) => {
+      const face = card && item && item.type === 'rec' && item.albumId === albumId && card.querySelector('.crate-card-face');
+      if(face && !face.querySelector('.crate-small')) addSmallCover(item, face);
+    };
+    pool.forEach((card, i) => dress(itemAt(i), card));
+    [peekPrev, peekNext].forEach(peek => dress(itemAt(+peek.dataset.pos), peek.querySelector('.crate-card')));
+  }
   function setCardImage(i, card){
     const item = itemAt(i);
     if(item.type !== 'rec') return;
     const face = card.querySelector('.crate-card-face');
-    if(!face || face.querySelector('img') || face.querySelector('.house-sleeve') || card.dataset.artPending) return;
+    if(!face || face.querySelector(FULL_COVER) || face.querySelector('.house-sleeve') || card.dataset.artPending) return;
     card.dataset.artPending = '1';
     getCrateArtURL(item.albumId, 'S').then(tierUrl => {
       delete card.dataset.artPending;
       if(pool.get(i) !== card) return;        // recycled while the lookup was in flight
-      if(face.querySelector('img') || face.querySelector('.house-sleeve')) return;
+      if(face.querySelector(FULL_COVER) || face.querySelector('.house-sleeve')) return;
       const art = tierUrl || thumbURL['album:' + item.albumId] || (S.tracks[item.idx[0]] && S.tracks[item.idx[0]].art);
       if(!art){ face.appendChild(buildCardHouseSleeve(item)); return; }
       const img = document.createElement('img');
@@ -1048,8 +1095,7 @@ export function renderCrate(host){
     });
   }
   function clearCardImage(card){
-    const img = card.querySelector('img'); if(img) img.remove();
-    const sleeve = card.querySelector('.house-sleeve'); if(sleeve) sleeve.remove();
+    const img = card.querySelector('.crate-card-face > ' + FULL_COVER); if(img) img.remove();
     delete card.dataset.artPending;
   }
 
@@ -1072,7 +1118,7 @@ export function renderCrate(host){
       try{ await img.decode(); }catch(_e){ return; }
       if(Math.round(S.crate.pos) !== idx || pool.get(idx) !== card) return;
       const face = card.querySelector('.crate-card-face');
-      const liveImg = face && face.querySelector('img');
+      const liveImg = face && face.querySelector(FULL_COVER);
       if(liveImg) liveImg.src = url; else if(face){ img.alt = ''; face.appendChild(img); }
     }, 200);
   }
@@ -1267,6 +1313,7 @@ export function renderCrate(host){
     if(item && item.type === 'rec') persistCrateAnchor(item);
     announceCurrent();
     scheduleLargeSwap();
+    warmCovers();
   }
 
   // the animation loop is draw-on-demand: paused outright (not just slowed)
@@ -1293,21 +1340,19 @@ export function renderCrate(host){
     rafHandle = requestAnimationFrame(step);
   }
 
-  function momentumThenSnap(velocity){
+  // MO1: one move from the finger's speed into the record it rests on
+  // (crate/settle.js), in place of a coast, a stop and a slide back
+  function settleFlick(velocity){
     cancelAnim();
-    const token = ++animToken;
-    let v = velocity, last = performance.now();
+    const token = ++animToken, from = S.crate.pos;
+    const target = flickTarget(from, velocity, curSection(), i => itemAt(i).type === 'div');
+    const at = settleMove(from, target, velocity), t0 = performance.now();
     function step(now){
       if(token !== animToken) return;
-      if(pausedNow()){ snapTo(Math.round(S.crate.pos)); return; }
-      const dt = Math.min(48, now - last); last = now;
-      v *= Math.exp(-0.0022 * dt);
-      const section = curSection();
-      let pos = clampToSection(section, S.crate.pos + v * dt);
+      const { pos, speed, done } = pausedNow() ? { pos: target, speed: 0, done: true } : at(Math.max(0, now - t0));
       S.crate.pos = pos;
-      draw(clamp(Math.abs(v) * 40, 0, 1));
-      if(Math.abs(v) > 0.00025 && pos > section.start && pos < section.end - 1){ rafHandle = requestAnimationFrame(step); }
-      else snapTo(Math.round(pos));
+      draw(clamp(speed * 40, 0, 1));
+      if(done) onSettled(); else rafHandle = requestAnimationFrame(step);
     }
     rafHandle = requestAnimationFrame(step);
   }
@@ -1356,6 +1401,8 @@ export function renderCrate(host){
   // once hActive flips true, that path's own vertical/pull state is torn
   // down and every further move/up on this pointer is routed here instead.
   let hStartX = null, hStartY = null, hGestureT0 = 0, hActive = false, hDragX = 0;
+  const sides = createSideStacks({stage, sections: model.sections, restingPos: sectionRestorePos, makeCard: makeCardEl, spread: () => cardSpread});
+  function slideTo(dx){ hDragX = dx; draw(0); sides.place(dx); }
   function rubberBandX(dx){
     if(dx > 0 && activeSectionIdx === 0) return dx * 0.35;
     if(dx < 0 && activeSectionIdx === model.sections.length - 1) return dx * 0.35;
@@ -1371,12 +1418,10 @@ export function renderCrate(host){
     hActive = true; gestureConsumed = true;
     if(pullState){ clearHoldTimer(); pullState.cardEl.style.transform = pullState.baseTransform; dropPullPeek(pullState); pullState = null; }
     dragState = null;
+    sides.show(activeSectionIdx, hDragX);
     return true;
   }
-  function handleHorizontalMove(e){
-    hDragX = rubberBandX(e.clientX - hStartX);
-    draw(0);
-  }
+  function handleHorizontalMove(e){ slideTo(rubberBandX(e.clientX - hStartX)); }
   function rebuildPeeks(){
     [[peekPrev, -1], [peekNext, 1]].forEach(([container, dir]) => {
       container.innerHTML = '';
@@ -1386,13 +1431,15 @@ export function renderCrate(host){
       const card = makeCardEl(pos);
       card.classList.remove('crate-moving');
       container.appendChild(card);
+      container.dataset.pos = pos;
     });
   }
   // The actual section switch, once a horizontal gesture (or an arrow/dot
   // tap, or the now-playing/sidebar-jump shortcuts below) commits:
-  // snapshot this section's own position, animate the whole stack off
-  // toward the edge, then swap the active section's bounds and resolve its
-  // own remembered (or default) position before drawing it back in.
+  // snapshot this section's own position, slide the whole stack off one edge
+  // with the next section's stack beside it (MO1), then swap the active
+  // section's bounds and draw it for real at its own remembered (or default)
+  // position, which is where the sliding stack showed it.
   function switchToSectionIndex(toIdx, animate, then){
     const fromSection = curSection();
     toIdx = clamp(toIdx, 0, model.sections.length - 1);
@@ -1404,6 +1451,7 @@ export function renderCrate(host){
       pool.forEach(c => c.remove()); pool.clear();
       S.crate.pos = sectionRestorePos(section);
       hDragX = 0;
+      sides.drop();
       refreshSectionHeaderUI();
       rebuildPeeks();
       updateHeaderLeft();
@@ -1413,18 +1461,17 @@ export function renderCrate(host){
     };
     if(!animate){ settle(); return; }
     const dir = toIdx > activeSectionIdx ? -1 : 1;
-    const width = stage.getBoundingClientRect().width || 300;
-    animateHDrag(hDragX, dir * width, 170, settle);
+    sides.show(activeSectionIdx, hDragX, toIdx);
+    animateHDrag(hDragX, dir * (stage.clientWidth || 300), SECTION_SLIDE_MS, settle);
   }
   function switchToSection(delta){ switchToSectionIndex(activeSectionIdx + delta, true); }
-  function springBackHorizontal(){ animateHDrag(hDragX, 0, 160, () => { hDragX = 0; draw(0); }); }
+  function springBackHorizontal(){ animateHDrag(hDragX, 0, 200, () => { hDragX = 0; draw(0); sides.drop(); }); }
   function animateHDrag(from, to, ms, cb){
     const start = performance.now();
     function step(now){
       const p = clamp((now - start) / ms, 0, 1);
       const eased = 1 - Math.pow(1 - p, 3);
-      hDragX = from + (to - from) * eased;
-      draw(0.3);
+      slideTo(from + (to - from) * eased);
       if(p < 1) requestAnimationFrame(step);
       else { hDragX = to; cb && cb(); }
     }
@@ -1448,7 +1495,8 @@ export function renderCrate(host){
   // a flag set live, during the gesture, has no such ordering race.
   let gestureConsumed = false;
   function beginFlipDrag(e, moved){
-    dragState = {startY:e.clientY, lastY:e.clientY, lastT:performance.now(), v:0, moved:!!moved};
+    // raw: where the finger has asked for, past the ends included
+    dragState = {startY:e.clientY, lastY:e.clientY, lastT:performance.now(), v:0, moved:!!moved, raw:S.crate.pos};
     if(moved) gestureConsumed = true;
   }
   stage.addEventListener('pointermove', e => {
@@ -1460,7 +1508,8 @@ export function renderCrate(host){
     if(Math.abs(e.clientY - dragState.startY) > 3){ dragState.moved = true; gestureConsumed = true; }
     const dt = Math.max(1, now - dragState.lastT);
     const deltaPos = -dy / 70;
-    S.crate.pos = clampToSection(curSection(), S.crate.pos + deltaPos);
+    dragState.raw += deltaPos;
+    S.crate.pos = withEndGive(dragState.raw, curSection());
     const instV = deltaPos / dt;
     dragState.v = dragState.v * 0.7 + instV * 0.3;
     dragState.lastY = e.clientY; dragState.lastT = now;
@@ -1478,7 +1527,8 @@ export function renderCrate(host){
     const v = dragState.v, moved = dragState.moved;
     dragState = null;
     if(!moved) return;   // a plain tap — the click handler below deals with it
-    if(Math.abs(v) > 0.00035) momentumThenSnap(v);
+    if(S.crate.pos !== clampToSection(curSection(), S.crate.pos)) snapTo(Math.round(S.crate.pos), 320);
+    else if(Math.abs(v) > 0.00035) settleFlick(v);
     else snapTo(Math.round(S.crate.pos));
   }
   stage.addEventListener('pointerup', endDrag);
@@ -1572,8 +1622,9 @@ export function renderCrate(host){
   }
 
   function commitPull(ps){
-    ps.cardEl.style.transform = ps.baseTransform;
-    dropPullPeek(ps);
+    // MO1: the record stays where the finger left it until the gatefold has
+    // covered it, in place of dropping back into the crate first
+    setTimeout(() => { ps.cardEl.style.transform = ps.baseTransform; dropPullPeek(ps); }, GATEFOLD_COVERS_MS);
     // The README's "the gatefold opens with the disc already out" entrance
     // choreography: the gatefold's own sleeve-disc icon starts in its
     // pulled-out position (gatefoldSleeveFlourish's shape, reused via the
@@ -1787,7 +1838,7 @@ export function renderCrate(host){
     const front = frontRecordAt(e);
     if(!front){ beginFlipDrag(e, false); return; }
     pullState = {
-      startY: e.clientY, startT: performance.now(),
+      startY: e.clientY, startT: e.timeStamp,   // the finger's own clock, so a busy moment can't turn a swipe into a pull
       trace: [{dy:0, t:0}], phase: 'pending',
       item: front.item, cardEl: front.cardEl, baseTransform: front.cardEl.style.transform,
       lastUpPx: 0,
@@ -1806,7 +1857,7 @@ export function renderCrate(host){
     if(!pullState) return;
     if(pullState.phase === 'pending' && maybeTakeOverHorizontal(e)){ handleHorizontalMove(e); e.preventDefault(); return; }
     const dy = e.clientY - pullState.startY;
-    pullState.trace.push({dy, t: performance.now() - pullState.startT});
+    pullState.trace.push({dy, t: e.timeStamp - pullState.startT});
     e.preventDefault();
     if(pullState.phase === 'pending'){
       const cls = classifyCratePointerTrace(pullState.trace);
@@ -1814,8 +1865,16 @@ export function renderCrate(host){
       else if(cls === 'flip'){
         clearHoldTimer();
         pullState.cardEl.style.transform = pullState.baseTransform; dropPullPeek(pullState);
+        const made = pullState.trace[pullState.trace.length - 1];
         pullState = null;
         beginFlipDrag(e, true);
+        // MO1: a swipe may be over by now, so the flip starts with the way
+        // it has already come and the speed it came at
+        if(made.t <= CRATE_SWIPE_MS && Math.abs(made.dy) >= CRATE_PULL_REVERSAL_PX){
+          dragState.v = -made.dy / 70 / Math.max(16, made.t);
+          dragState.raw -= made.dy / 70;
+          S.crate.pos = withEndGive(dragState.raw, curSection());
+        }
         return;
       } else return;   // still pending — no visual change until it commits
     }
@@ -1979,6 +2038,7 @@ export function renderCrate(host){
   applyCrateMiniInset();
   announceCurrent();
   scheduleLargeSwap();
+  warmCovers();
   prewarmCrateAnchorL().catch(() => {});
 }
 

@@ -116,6 +116,13 @@
    (05-parts.css), since that selector's specificity loses to this one's
    class selector -- a keyboard user tabbing to the stage got no visible
    focus at all. Keyboard focus only; a tap/drag focus still gets none. */
+/* MO1 (docs/85_MOTION.md): on phones the stage runs to both screen edges, so a
+   section slides off the screen and not into the page's own 20px margin */
+@media (max-width:1023px){ .crate-stage{margin-inline:-20px} }
+/* the sections either side, beside the one being swiped (crate/side-stacks.js) */
+.crate-side{position:absolute;inset:0;transform-style:preserve-3d;pointer-events:none}
+.crate-peek{transition:opacity .2s}
+.crate-sliding .crate-peek{opacity:0}
 .crate-stage:focus-visible{outline:2px solid var(--ring);outline-offset:2px}
 /* CR14: the neighbouring section's own front card, clipped to a thin
    sliver at the stage's edge (the spec's own "accepted ~30px sliver —
@@ -502,6 +509,10 @@
   /* a divider: name over its count line, Play all at the right */
   .crate-info>h3{grid-column:1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .crate-info>.crate-info-sub{display:none}
+  /* MO1 (docs/85_MOTION.md): the same two line heights as a record's row, so
+     the row doesn't grow as the crate passes a divider */
+  .crate-info>h3{line-height:var(--lh-title)}
+  .crate-info>.crate-info-meta{margin:2px 0 0;font-size:13px;line-height:17px}
   .crate-info>.crate-info-meta{grid-column:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .crate-info>.crate-divider-actions{grid-column:2;grid-row:1 / span 2;margin:0}
 }

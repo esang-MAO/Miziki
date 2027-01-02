@@ -100,9 +100,9 @@ export function pickTarget(model, albumId, sectionIdx){
 
 // PK2 (docs/45_PICK_A_RECORD.md decisions 2, 14): the crate's own flip-
 // through to the pulled record. It lasts RIFFLE_MIN_MS..RIFFLE_MAX_MS,
-// longer the further the record is, and eases out the whole way with the
-// same cubic as a hard flick settling (crate/view.js's momentumThenSnap()
-// and snapTo()), so it never starts or stops with a jolt of its own.
+// longer the further the record is, and eases out the whole way with
+// snapTo()'s own cubic (crate/view.js), so it never starts or stops with a
+// jolt of its own.
 export const RIFFLE_MIN_MS = 600;
 export const RIFFLE_MAX_MS = 1600;
 export const RIFFLE_MS_PER_RECORD = 40;
@@ -119,7 +119,7 @@ export function rifflePosAt(start, target, p){
 }
 
 // Records per millisecond at `p`, for the stage's motion blur (draw()'s
-// speed, the same scale momentumThenSnap() feeds it).
+// speed, the same scale settleFlick() feeds it).
 export function riffleSpeed(start, target, p, durMs){
   const t = Math.min(1, Math.max(0, p));
   return Math.abs(target - start) * 3 * Math.pow(1 - t, 2) / (durMs || RIFFLE_MIN_MS);
