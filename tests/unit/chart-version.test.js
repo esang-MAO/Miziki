@@ -195,8 +195,8 @@ function albumDrawingANewTechnique(){
   throw new Error('no album in 2000 draws a new technique');
 }
 
-test('PC1: CHART_VERSION is 8', () => {
-  assert.equal(CHART_VERSION, 8);
+test('DP1: CHART_VERSION is 9', () => {
+  assert.equal(CHART_VERSION, 9);
 });
 
 test('PS1: a version 6 record is re-drawn once onto its new pressing, and its found log follows', async () => {
@@ -269,4 +269,26 @@ test('PC1: a version 7 record keeps its pressing unless its album draws a new on
   assert.equal(S.collection[keyFor(moved)].variant, selectVariant(moved).variant);
   assert.equal(S.collection[keyFor(moved)].discoveredAt, 77);
   assert.equal(S.playedThrough.m.found, selectVariant(moved).variant);
+});
+
+// DP1 (docs/84_DYED_AND_POURED.md): a version 8 record moves only onto a
+// pour or a tie dye; one that had moved in version 8 can move once more.
+test('DP1: a version 8 record keeps its pressing unless its album draws a pour or a tie dye', async () => {
+  const tracks = Array.from({ length: 400 }, (_, i) => hiResTrack('DP1 album ' + i));
+  const kept = tracks.find(t => VARIANT_DEFS[selectVariant(t).variant].since === 8);
+  const moved = tracks.find(t => VARIANT_DEFS[selectVariant(t).variant].since === 9);
+  const before = selectVariant(kept).variant;
+  const rec = (t, variant) => ({ albumId: keyFor(t), tier: 3, variant, pattern: VARIANT_DEFS[variant].pattern, discoveredAt: 78, chartVersion: 8 });
+  resetState({
+    tracks: [kept, moved],
+    collection: { [keyFor(kept)]: rec(kept, before), [keyFor(moved)]: rec(moved, 'sodalite') },
+    playedThrough: { m: { id: 'm', albumId: keyFor(moved), found: 'sodalite', side: 'A', at: 2 } },
+  });
+  await migrateChartVersion();
+  assert.equal(S.collection[keyFor(kept)].variant, before);
+  assert.equal(S.collection[keyFor(kept)].chartVersion, CHART_VERSION);
+  const now = S.collection[keyFor(moved)];
+  assert.ok(['pour', 'dye'].includes(now.pattern), now.pattern);
+  assert.equal(now.discoveredAt, 78);
+  assert.equal(S.playedThrough.m.found, now.variant);
 });
